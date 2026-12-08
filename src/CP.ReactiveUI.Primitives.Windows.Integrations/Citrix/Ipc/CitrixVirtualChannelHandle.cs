@@ -2,9 +2,12 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
 
 /// <summary>Represents a virtual channel opened by the injected Citrix virtual-driver adapter.</summary>
+[System.Diagnostics.DebuggerDisplay("Channel {Value}")]
 public readonly struct CitrixVirtualChannelHandle : IEquatable<CitrixVirtualChannelHandle>
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixVirtualChannelHandle"/> struct.</summary>
@@ -24,6 +27,7 @@ public readonly struct CitrixVirtualChannelHandle : IEquatable<CitrixVirtualChan
     /// <param name="left">The left handle.</param>
     /// <param name="right">The right handle.</param>
     /// <returns><see langword="true"/> when the handles are equal.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(CitrixVirtualChannelHandle left, CitrixVirtualChannelHandle right) => left.Equals(right);
 
     /// <summary>Compares two handles for inequality.</summary>

@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 #endif
 /// <summary>This is used to similate a union in the RawInput struct, were cannot use Explicit due to 32/64 bit.</summary>
+[System.Diagnostics.DebuggerDisplay("RawDevice: {Mouse}")]
 [StructLayout(LayoutKind.Explicit)]
 public readonly record struct RawDevice
 {

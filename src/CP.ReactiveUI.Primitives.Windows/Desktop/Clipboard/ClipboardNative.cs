@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard;
 #else
@@ -51,7 +53,7 @@ public static class ClipboardNative
             .Subscribe(
                 message =>
                 {
-                    ClipboardUpdateInformation information =
+                    var information =
                         ClipboardUpdateInformation.Create((nint)message.Hwnd);
                     if (information.Id <= _previousSequence)
                     {
@@ -91,17 +93,20 @@ public static class ClipboardNative
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
     /// <returns>IClipboard, which will unlock when Dispose is called.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IClipboardAccessToken Access() => ClipboardLockProvider.Lock();
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
     /// <param name="windowHandle">IntPtr with the windows handle.</param>
     /// <returns>IClipboard, which will unlock when Dispose is called.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IClipboardAccessToken Access(IntPtr windowHandle) => ClipboardLockProvider.Lock(windowHandle);
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
     /// <param name="windowHandle">IntPtr with the windows handle.</param>
     /// <param name="retries">int with the amount of lock attempts are made.</param>
     /// <returns>IClipboard, which will unlock when Dispose is called.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IClipboardAccessToken Access(IntPtr windowHandle, int retries) => ClipboardLockProvider.Lock(windowHandle, retries);
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
@@ -109,6 +114,7 @@ public static class ClipboardNative
     /// <param name="retries">int with the amount of lock attempts are made.</param>
     /// <param name="retryInterval">Timespan between retries.</param>
     /// <returns>IClipboard, which will unlock when Dispose is called.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IClipboardAccessToken Access(IntPtr windowHandle, int retries, TimeSpan retryInterval) => ClipboardLockProvider.Lock(windowHandle, retries, retryInterval);
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
@@ -117,6 +123,7 @@ public static class ClipboardNative
     /// <param name="retryInterval">Timespan between retries.</param>
     /// <param name="timeout">Timeout for getting the lock.</param>
     /// <returns>IClipboard, which will unlock when Dispose is called.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IClipboardAccessToken Access(
         IntPtr windowHandle,
         int retries,
@@ -126,22 +133,26 @@ public static class ClipboardNative
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync() => ClipboardLockProvider.LockAsync();
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
     /// <param name="cancellationToken">CancellationToken.</param>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync(CancellationToken cancellationToken) => ClipboardLockProvider.LockAsync(cancellationToken);
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
     /// <param name="windowHandle">IntPtr with the windows handle.</param>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync(IntPtr windowHandle) => ClipboardLockProvider.LockAsync(windowHandle);
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
     /// <param name="windowHandle">IntPtr with the windows handle.</param>
     /// <param name="retries">int with the amount of lock attempts are made.</param>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync(IntPtr windowHandle, int retries) => ClipboardLockProvider.LockAsync(windowHandle, retries);
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
@@ -149,6 +160,7 @@ public static class ClipboardNative
     /// <param name="retries">int with the amount of lock attempts are made.</param>
     /// <param name="retryInterval">Timespan between retries.</param>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync(IntPtr windowHandle, int retries, TimeSpan retryInterval) => ClipboardLockProvider.LockAsync(windowHandle, retries, retryInterval);
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
@@ -157,6 +169,7 @@ public static class ClipboardNative
     /// <param name="retryInterval">Timespan between retries.</param>
     /// <param name="timeout">Timespan to wait for a lock.</param>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync(
         IntPtr windowHandle,
         int retries,
@@ -171,6 +184,7 @@ public static class ClipboardNative
     /// <param name="timeout">Timespan to wait for a lock.</param>
     /// <param name="cancellationToken">CancellationToken.</param>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync(
         IntPtr windowHandle,
         int retries,
@@ -182,11 +196,13 @@ public static class ClipboardNative
     /// <summary>Test if the specified format is available on the clipboard.</summary>
     /// <param name="formatId">uint.</param>
     /// <returns>bool.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool HasFormat(uint formatId) => _operations.IsFormatAvailable(formatId);
 
     /// <summary>Test if the specified format is available on the clipboard.</summary>
     /// <param name="format">string.</param>
     /// <returns>bool.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool HasFormat(string format) => _operations.IsFormatAvailable(ClipboardFormatExtensions.MapFormatToId(format));
 
     /// <summary>Overrides native clipboard operations for deterministic tests.</summary>
@@ -215,12 +231,14 @@ public static class ClipboardNative
     /// <summary>Creates a render-format request from a clipboard window message for deterministic coverage tests.</summary>
     /// <param name="message">The source window message.</param>
     /// <returns>The render-format request.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static ClipboardRenderFormatRequest CreateRenderFormatRequestForTesting(WindowMessage message) =>
         CreateRenderFormatRequest(message);
 
     /// <summary>Creates a render-format request from a clipboard window message.</summary>
     /// <param name="message">The source window message.</param>
     /// <returns>The render-format request.</returns>
+    /// <exception cref="InvalidOperationException">The message is not a supported clipboard render message.</exception>
     private static ClipboardRenderFormatRequest CreateRenderFormatRequest(WindowMessage message) =>
         message.Msg switch
         {
@@ -245,15 +263,18 @@ public static class ClipboardNative
     {
         /// <summary>Gets the current clipboard owner handle.</summary>
         /// <returns>The owner handle.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IntPtr GetOwner() => getOwner();
 
         /// <summary>Gets the current clipboard sequence number.</summary>
         /// <returns>The sequence number.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public uint GetSequenceNumber() => getSequenceNumber();
 
         /// <summary>Determines whether a clipboard format is available.</summary>
         /// <param name="formatId">The clipboard format identifier.</param>
         /// <returns><see langword="true" /> when the format is available.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsFormatAvailable(uint formatId) => isFormatAvailable(formatId);
     }
 }

@@ -17,45 +17,45 @@ internal enum FileOpenOptions : uint
     /// <summary>No file-open options are set.</summary>
     None = 0U,
     /// <summary>When saving a file, prompt before overwriting an existing file of the same name.</summary>
-    OverwritePrompt = 2U,
+    OverwritePrompt = 1 << 1,
     /// <summary>In the Save dialog, only allow the user to choose a file that has one of the file name extensions specified through IFileDialog::SetFileTypes.</summary>
-    StrictFileTypes = 4U,
+    StrictFileTypes = 1 << 2,
     /// <summary>Don't change the current working directory.</summary>
-    NoChangeDir = 8U,
+    NoChangeDir = 1 << 3,
     /// <summary>Present an Open dialog that offers a choice of folders rather than files.</summary>
-    PickFolders = 0x20U,
+    PickFolders = 1 << 5,
     /// <summary>Ensures that returned items are file system items (SFGAO_FILESYSTEM).</summary>
-    ForceFileSystem = 0x40U,
+    ForceFileSystem = 1 << 6,
     /// <summary>Enables the user to choose any item in the Shell namespace.</summary>
-    AllNonStorageItems = 0x80U,
+    AllNonStorageItems = 1 << 7,
     /// <summary>Do not check for situations that would prevent an application from opening the selected file.</summary>
-    NoValidate = 0x100U,
+    NoValidate = 1 << 8,
     /// <summary>Enables the user to select multiple items in the open dialog.</summary>
-    AllowMultiSelect = 0x200U,
+    AllowMultiSelect = 1 << 9,
     /// <summary>The item returned must be in an existing folder.</summary>
-    PathMustExist = 0x800U,
+    PathMustExist = 1 << 11,
     /// <summary>The item returned must exist.</summary>
-    FileMustExist = 0x1000U,
+    FileMustExist = 1 << 12,
     /// <summary>Prompt to create a new file if the user specifies a file that does not exist.</summary>
-    CreatePrompt = 0x2000U,
+    CreatePrompt = 1 << 13,
     /// <summary>Always show the readonly checkbox.</summary>
-    ShareAware = 0x4000U,
+    ShareAware = 1 << 14,
     /// <summary>Do not return read-only items.</summary>
-    NoReadOnlyReturn = 0x8000U,
+    NoReadOnlyReturn = 1 << 15,
     /// <summary>Do not test creation of the returned item.</summary>
-    NoTestFileCreate = 0x10000U,
+    NoTestFileCreate = 1 << 16,
     /// <summary>Hide the list of places from which the user has recently opened or saved items.</summary>
-    HideMruPlaces = 0x20000U,
+    HideMruPlaces = 1 << 17,
     /// <summary>Hide items shown by default in the view's navigation pane.</summary>
-    HidePinnedPlaces = 0x40000U,
+    HidePinnedPlaces = 1 << 18,
     /// <summary>Shortcuts should not be treated as their target items.</summary>
-    NoDereferenceLinks = 0x100000U,
+    NoDereferenceLinks = 1 << 20,
     /// <summary>Do not add the item being opened or saved to the recent documents list.</summary>
-    DontAddToRecent = 0x2000000U,
+    DontAddToRecent = 1 << 25,
     /// <summary>Include hidden and system items.</summary>
-    ForceShowHidden = 0x10000000U,
+    ForceShowHidden = 1 << 28,
     /// <summary>Indicates to the Save As dialog box that it should open in expanded mode.</summary>
-    DefaultNoMiniMode = 0x20000000U,
+    DefaultNoMiniMode = 1 << 29,
     /// <summary>Indicates to the Open dialog box that the preview pane should always be displayed.</summary>
-    ForcePreviewPaneOn = 0x40000000U,
+    ForcePreviewPaneOn = 1 << 30,
 }

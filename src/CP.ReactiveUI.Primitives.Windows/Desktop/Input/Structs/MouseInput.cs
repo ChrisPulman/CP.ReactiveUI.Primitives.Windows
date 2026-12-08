@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs;
 #else
@@ -12,6 +14,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 ///     See
 ///     <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms646273(v=vs.85).aspx">MOUSEINPUT structure</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("MouseInput: {Dx}")]
 public readonly record struct MouseInput
 {
     /// <summary>The mouse data value for the first extended button.</summary>
@@ -22,9 +25,6 @@ public readonly record struct MouseInput
 
     /// <summary>The maximum absolute mouse coordinate.</summary>
     private const int AbsoluteCoordinateMaximum = 65_535;
-
-    /// <summary>Gets the flags used when a mouse location is supplied.</summary>
-    private const MouseEventFlags MouseMoveMouseEventFlags = MouseEventFlags.Move | MouseEventFlags.Virtualdesk | MouseEventFlags.Absolute;
 
     /// <summary>Gets the virtual-desktop bounds used to normalize pointer locations.</summary>
     private static Func<NativeRect> _getScreenBounds = static () => DisplayTopology.ScreenBounds;
@@ -96,12 +96,14 @@ public readonly record struct MouseInput
     /// <summary>Create a MouseInput struct for a wheel move.</summary>
     /// <param name="wheelDelta">How much does the wheel move.</param>
     /// <returns>MouseInput.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static MouseInput MoveMouseWheel(int wheelDelta) => MoveMouseWheel(wheelDelta, null, null);
 
     /// <summary>Create a MouseInput struct for a wheel move at a specific location.</summary>
     /// <param name="wheelDelta">How much does the wheel move.</param>
     /// <param name="location">Location of the event.</param>
     /// <returns>MouseInput.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static MouseInput MoveMouseWheel(int wheelDelta, NativePoint? location) => MoveMouseWheel(wheelDelta, location, null);
 
     /// <summary>Create a MouseInput struct for a wheel move.</summary>
@@ -120,6 +122,7 @@ public readonly record struct MouseInput
     /// <summary>Create a MouseInput struct for a mouse move.</summary>
     /// <param name="location">Where is the click located.</param>
     /// <returns>MouseInput.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static MouseInput MouseMove(NativePoint location) => MouseMove(location, null);
 
     /// <summary>Create a MouseInput struct for a mouse move.</summary>
@@ -136,12 +139,14 @@ public readonly record struct MouseInput
     /// <summary>Create a MouseInput struct for a mouse button down.</summary>
     /// <param name="mouseButtons">MouseButtons to specify which mouse buttons.</param>
     /// <returns>MouseInput.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static MouseInput MouseDown(MouseButtons mouseButtons) => MouseDown(mouseButtons, null, null);
 
     /// <summary>Create a MouseInput struct for a mouse button down at a specific location.</summary>
     /// <param name="mouseButtons">MouseButtons to specify which mouse buttons.</param>
     /// <param name="location">Where is the click located.</param>
     /// <returns>MouseInput.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static MouseInput MouseDown(MouseButtons mouseButtons, NativePoint? location) => MouseDown(mouseButtons, location, null);
 
     /// <summary>Create a MouseInput struct for a mouse button down.</summary>
@@ -161,12 +166,14 @@ public readonly record struct MouseInput
     /// <summary>Create a MouseInput struct for a mouse button up.</summary>
     /// <param name="mouseButtons">MouseButtons to specify which mouse buttons.</param>
     /// <returns>MouseInput.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static MouseInput MouseUp(MouseButtons mouseButtons) => MouseUp(mouseButtons, null, null);
 
     /// <summary>Create a MouseInput struct for a mouse button up at a specific location.</summary>
     /// <param name="mouseButtons">MouseButtons to specify which mouse buttons.</param>
     /// <param name="location">Where is the click located.</param>
     /// <returns>MouseInput.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static MouseInput MouseUp(MouseButtons mouseButtons, NativePoint? location) => MouseUp(mouseButtons, location, null);
 
     /// <summary>Create a MouseInput struct for a mouse button up.</summary>
@@ -266,11 +273,13 @@ public readonly record struct MouseInput
     /// <param name="mouseData">The accumulated native mouse data.</param>
     private static void AddButtonData(MouseButtons mouseButtons, MouseButtons button, MouseEventFlags flag, uint data, ref MouseEventFlags mouseEventFlags, ref uint mouseData)
     {
-        if ((mouseButtons & button) != MouseButtons.None)
+        if ((mouseButtons & button) == MouseButtons.None)
         {
-            mouseEventFlags |= flag;
-            mouseData |= data;
+            return;
         }
+
+        mouseEventFlags |= flag;
+        mouseData |= data;
     }
 
     /// <summary>The native mouse button input data.</summary>

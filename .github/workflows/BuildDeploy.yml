@@ -167,10 +167,9 @@ jobs:
         uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: |
-            8.0.x
-            9.0.x
             10.0.x
             11.0.x
+          dotnet-quality: ga
           cache: true
           cache-dependency-path: |
             **/Directory.Packages.props
@@ -203,8 +202,6 @@ jobs:
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v3
-        with:
-          vs-prerelease: true
 
       - name: Build
         uses: reactiveui/actions-common/.github/actions/dotnet-build@main

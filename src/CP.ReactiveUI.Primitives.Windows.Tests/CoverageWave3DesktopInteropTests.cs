@@ -382,6 +382,7 @@ public sealed class CoverageWave3DesktopInteropTests
     /// <param name="target">Target byte buffer.</param>
     /// <param name="offset">Byte offset.</param>
     /// <param name="value">Value to write.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static void WriteInt32(byte[] target, int offset, int value) =>
         BitConverter.GetBytes(value).CopyTo(target.AsSpan(offset));
 
@@ -428,6 +429,7 @@ public sealed class CoverageWave3DesktopInteropTests
         }
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => completion.TrySetResult(error);
 
         /// <inheritdoc />

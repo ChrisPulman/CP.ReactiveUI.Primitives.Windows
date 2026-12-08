@@ -23,7 +23,7 @@ public class NativePointFloatTypeConverter : TypeConverter
     {
         if (value is string pointStringValue)
         {
-            string[] xy = pointStringValue.Split(',');
+            var xy = pointStringValue.Split(',');
             if (
                 xy.Length == 2
                 && float.TryParse(

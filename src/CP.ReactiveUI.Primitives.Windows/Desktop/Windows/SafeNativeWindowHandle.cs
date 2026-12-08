@@ -35,6 +35,7 @@ public sealed class SafeNativeWindowHandle : SafeHandleZeroOrMinusOneIsInvalid
 
     /// <summary>Invokes the non-owning release path.</summary>
     /// <returns>true because the wrapper never owns the native handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool TryRelease() => ReleaseHandle();
 
     /// <inheritdoc />

@@ -46,7 +46,7 @@ Creates the default SoftwareDetails value.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.SoftwareDetails()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:11`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:12`.
 
 ```csharp
 internal static class ApiExample
@@ -68,7 +68,7 @@ Returns a string that represents the current object.
 public override string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.ToString()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:95`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:96`.
 
 ```csharp
 internal static class ApiExample
@@ -90,7 +90,7 @@ Gets or sets the ARPAUTHORIZEDCDFPREFIX property.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.AuthorizedCDFPrefix { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:17`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:18`.
 
 ```csharp
 internal static class ApiExample
@@ -113,7 +113,7 @@ Gets or sets comments provided to the Add or Remove Programs control panel.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.Comments { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:23`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:24`.
 
 ```csharp
 internal static class ApiExample
@@ -136,7 +136,7 @@ Gets or sets the ARPCONTACT property.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.Contact { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:20`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:21`.
 
 ```csharp
 internal static class ApiExample
@@ -159,7 +159,7 @@ Gets or sets the ProductName property.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.DisplayName { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:26`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:27`.
 
 ```csharp
 internal static class ApiExample
@@ -182,7 +182,7 @@ Gets or sets the display version derived from the ProductVersion property.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.DisplayVersion { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:29`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:30`.
 
 ```csharp
 internal static class ApiExample
@@ -205,7 +205,7 @@ Gets or sets the estimated size determined by the Windows Installer.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.EstimatedSize { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:32`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:33`.
 
 ```csharp
 internal static class ApiExample
@@ -228,7 +228,7 @@ Gets or sets the ARPHELPLINK property.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.HelpLink { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:35`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:36`.
 
 ```csharp
 internal static class ApiExample
@@ -251,7 +251,7 @@ Gets or sets the ARPHELPTELEPHONE property.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.HelpTelephone { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:38`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:39`.
 
 ```csharp
 internal static class ApiExample
@@ -274,7 +274,7 @@ Gets or sets the application's product code GUID.
 public System.Guid? CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.Id { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:14`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:15`.
 
 ```csharp
 internal static class ApiExample
@@ -297,7 +297,7 @@ Gets or sets the last time this product received service.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.InstallDate { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:41`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:42`.
 
 ```csharp
 internal static class ApiExample
@@ -320,7 +320,7 @@ Gets or sets the ARPINSTALLLOCATION property.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.InstallLocation { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:47`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:48`.
 
 ```csharp
 internal static class ApiExample
@@ -343,7 +343,7 @@ Gets or sets the SourceDir property.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.InstallSource { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:50`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:51`.
 
 ```csharp
 internal static class ApiExample
@@ -366,7 +366,7 @@ Gets or sets the ProductLanguage property.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.Language { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:53`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:54`.
 
 ```csharp
 internal static class ApiExample
@@ -389,7 +389,7 @@ Gets or sets the modify path determined by the Windows Installer.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.ModifyPath { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:56`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:57`.
 
 ```csharp
 internal static class ApiExample
@@ -412,7 +412,7 @@ Gets or sets a value indicating whether modify operations are disabled.
 public bool CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.NoModify { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:89`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:90`.
 
 ```csharp
 internal static class ApiExample
@@ -435,7 +435,7 @@ Gets or sets a value indicating whether repair operations are disabled.
 public bool CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.NoRepair { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:92`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:93`.
 
 ```csharp
 internal static class ApiExample
@@ -458,7 +458,7 @@ Gets or sets the Manufacturer property advertised for the product.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.Publisher { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:59`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:60`.
 
 ```csharp
 internal static class ApiExample
@@ -481,7 +481,7 @@ Gets or sets the readme path or URL.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.Readme { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:62`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:63`.
 
 ```csharp
 internal static class ApiExample
@@ -504,7 +504,7 @@ Gets or sets the installed size.
 public long CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.Size { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:65`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:66`.
 
 ```csharp
 internal static class ApiExample
@@ -527,7 +527,7 @@ Gets or sets a value indicating whether the software is a system component.
 public bool CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.SystemComponent { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:44`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:45`.
 
 ```csharp
 internal static class ApiExample
@@ -550,7 +550,7 @@ Gets or sets the ARPURLINFOABOUT property.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.URLInfoAbout { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:71`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:72`.
 
 ```csharp
 internal static class ApiExample
@@ -573,7 +573,7 @@ Gets or sets the ARPURLUPDATEINFO property.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.URLUpdateInfo { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:74`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:75`.
 
 ```csharp
 internal static class ApiExample
@@ -596,7 +596,7 @@ Gets or sets the uninstall string determined by Windows Installer.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.UninstallString { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:68`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:69`.
 
 ```csharp
 internal static class ApiExample
@@ -619,7 +619,7 @@ Gets or sets the version derived from the ProductVersion property.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.Version { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:77`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:78`.
 
 ```csharp
 internal static class ApiExample
@@ -642,7 +642,7 @@ Gets or sets the major version derived from the ProductVersion property.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.VersionMajor { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:80`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:81`.
 
 ```csharp
 internal static class ApiExample
@@ -665,7 +665,7 @@ Gets or sets the minor version derived from the ProductVersion property.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.VersionMinor { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:83`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:84`.
 
 ```csharp
 internal static class ApiExample
@@ -688,7 +688,7 @@ Gets or sets a value indicating whether Windows Installer manages the software.
 public bool CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails.WindowsInstaller { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:86`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Software/SoftwareDetails.cs:87`.
 
 ```csharp
 internal static class ApiExample

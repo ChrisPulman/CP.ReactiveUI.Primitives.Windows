@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 #else
@@ -22,6 +24,7 @@ public static class CpuMonitoring
     /// <summary>Observes CPU information with independent counter history per subscription.</summary>
     /// <param name="interval">The positive polling interval.</param>
     /// <returns>A stream of CPU samples.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<CpuSample> Observe(TimeSpan interval) =>
         SystemPolling.Observe(static () => new CpuSampler(), interval);
 }

@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.Primitives.Signals;
 
@@ -13,6 +14,7 @@ public static class CitrixHostSessionManagement
     /// <summary>Retrieves session information through the installed Citrix CCM SDK.</summary>
     /// <param name="sessionId">The CCM session identifier.</param>
     /// <returns>An observable that emits one session-information result and completes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<CcmHostSessionInformationResult> CCMGetSessionInformation(int sessionId) =>
         Signal.CreateWithState<CcmHostSessionInformationResult, int>(
             sessionId,
@@ -59,6 +61,7 @@ public static class CitrixHostSessionManagement
     /// <summary>Disconnects a running session through the installed Citrix CCM SDK.</summary>
     /// <param name="sessionId">The CCM session identifier.</param>
     /// <returns>An observable that emits one operation result and completes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<CcmHostOperationResult> CCMDisconnectSession(int sessionId) =>
         Signal.CreateWithState<CcmHostOperationResult, int>(
             sessionId,
@@ -86,6 +89,7 @@ public static class CitrixHostSessionManagement
     /// <summary>Logs off a running session through the installed Citrix CCM SDK.</summary>
     /// <param name="sessionId">The CCM session identifier.</param>
     /// <returns>An observable that emits one operation result and completes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<CcmHostOperationResult> CCMLogoffSession(int sessionId) =>
         Signal.CreateWithState<CcmHostOperationResult, int>(
             sessionId,
@@ -95,6 +99,7 @@ public static class CitrixHostSessionManagement
     /// <param name="windowHandle">The window handle to register.</param>
     /// <param name="scope">The notification scope.</param>
     /// <returns>An observable whose subscription owns the native registration lifetime.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<WtsSessionNotificationRegistration> WTSRegisterSessionNotification(
         IntPtr windowHandle,
         WtsSessionNotificationScope scope) =>

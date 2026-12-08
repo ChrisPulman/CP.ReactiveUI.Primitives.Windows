@@ -16,28 +16,28 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums;
 /// files or resources, including whether to use system colors, load images as DIB sections, or share image handles
 /// across multiple loads.</remarks>
 [Flags]
-public enum LoadImageFlags : uint
+public enum LoadImageFlags
 {
     /// <summary>No load-image flags are enabled.</summary>
-    None = 0U,
+    None = 0,
     /// <summary>Loads the image in black and white.</summary>
-    LR_MONOCHROME = 1U,
+    LR_MONOCHROME = 1 << 0,
     /// <summary>Loads the image in color.</summary>
-    LR_COLOR = 2U,
+    LR_COLOR = 1 << 1,
     /// <summary>Replaces the first gray pixel in the color table with the system window color.</summary>
-    LR_LOADTRANSPARENT = 0x20U,
+    LR_LOADTRANSPARENT = 1 << 5,
     /// <summary>Uses system metric values for cursors or icons if the requested width or height is zero.</summary>
-    LR_DEFAULTSIZE = 0x40U,
+    LR_DEFAULTSIZE = 1 << 6,
     /// <summary>Uses true VGA colors.</summary>
-    LR_VGACOLOR = 0x80U,
+    LR_VGACOLOR = 1 << 7,
     /// <summary>Loads the standalone image from the file specified by lpszName (icon, cursor, or bitmap file).</summary>
-    LR_LOADFROMFILE = 0x10U,
+    LR_LOADFROMFILE = 1 << 4,
     /// <summary>Replaces shades of gray in the color table with corresponding 3-D object colors.</summary>
-    LR_LOADMAP3DCOLORS = 0x1000U,
+    LR_LOADMAP3DCOLORS = 1 << 12,
     /// <summary>Maps the first image color table to the current desktop colors.</summary>
-    LR_CREATEDIBSECTION = 0x2000U,
+    LR_CREATEDIBSECTION = 1 << 13,
     /// <summary>Loads the image as a DIB section rather than a compatible bitmap.</summary>
-    LR_COPYFROMRESOURCE = 0x4000U,
+    LR_COPYFROMRESOURCE = 1 << 14,
     /// <summary>Shares the image handle if the image is loaded multiple times.</summary>
-    LR_SHARED = 0x8000U,
+    LR_SHARED = 1 << 15,
 }

@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 
 /// <summary>A provider result that keeps expected failures separate from measured values.</summary>
 /// <typeparam name="T">The provider snapshot type.</typeparam>
+[System.Diagnostics.DebuggerDisplay("MonitoringResult: {Status}")]
 public sealed class MonitoringResult<T>
 {
     /// <summary>The Windows access-denied error code.</summary>

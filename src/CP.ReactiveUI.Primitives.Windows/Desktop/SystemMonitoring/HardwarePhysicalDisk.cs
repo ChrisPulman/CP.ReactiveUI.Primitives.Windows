@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Detached hardware physical disk properties; null means the provider did not report a value.</summary>
+[System.Diagnostics.DebuggerDisplay("HardwarePhysicalDisk: {DeviceId}")]
 public sealed class HardwarePhysicalDisk
 {
     /// <summary>Initializes a new instance of the <see cref="HardwarePhysicalDisk"/> class.</summary>

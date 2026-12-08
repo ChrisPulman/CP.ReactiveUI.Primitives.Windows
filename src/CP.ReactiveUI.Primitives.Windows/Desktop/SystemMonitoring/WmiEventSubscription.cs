@@ -73,6 +73,7 @@ internal sealed class WmiEventSubscription : IDisposable
     /// <param name="started">Completion of the startup call.</param>
     /// <param name="release">The resource release operation.</param>
     /// <returns>The asynchronous release operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static Task ReleaseAfterStart(Task started, Action release) =>
         started.ContinueWith(
             static (_, state) =>
@@ -127,12 +128,11 @@ internal sealed class WmiEventSubscription : IDisposable
     /// <param name="args">The provider event.</param>
     private void OnEvent(object sender, EventArrivedEventArgs args)
     {
-        using var item = args.NewEvent;
         lock (_gate)
         {
             if (!_disposed)
             {
-                _observer.OnNext(WindowsManagement.Detach(item));
+                _observer.OnNext(WindowsManagement.Detach(args.NewEvent));
             }
         }
     }

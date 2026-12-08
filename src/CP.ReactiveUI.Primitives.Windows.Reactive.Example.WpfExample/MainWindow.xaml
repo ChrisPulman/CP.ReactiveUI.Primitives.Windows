@@ -5,7 +5,7 @@
                            xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                            xmlns:local="clr-namespace:CP.ReactiveUI.Primitives.Windows.Reactive.Example.WpfExample"
                            xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-                           Title="ReactiveUI 24 Rx · Windows Interaction Laboratory"
+                           Title="ReactiveUI 28 Rx · Windows Interaction Laboratory"
                            Width="1260"
                            Height="820"
                            MinWidth="980"
@@ -30,7 +30,7 @@
                 <StackPanel>
                     <TextBlock FontSize="25" FontWeight="SemiBold" Text="Windows Interaction Laboratory" />
                     <TextBlock Margin="0,5,0,0" Foreground="{StaticResource MutedBrush}"
-                               Text="ReactiveUI 24 Rx + local CP.ReactiveUI.Primitives.Windows.Reactive · System.Reactive, safe, activation-scoped" />
+                               Text="ReactiveUI 28 Rx + local CP.ReactiveUI.Primitives.Windows.Reactive · System.Reactive, safe, activation-scoped" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" HorizontalAlignment="Right">
                     <TextBlock HorizontalAlignment="Right" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"

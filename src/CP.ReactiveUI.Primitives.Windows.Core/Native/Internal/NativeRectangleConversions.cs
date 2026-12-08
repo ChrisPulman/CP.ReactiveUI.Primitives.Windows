@@ -32,7 +32,7 @@ internal static class NativeRectangleConversions
     /// <returns>The native rectangle.</returns>
     internal static NativeRect ToNativeRect(NativeRectangleBounds<float> rectangle)
     {
-        Rectangle drawingRectangle = NativeRectangleGeometry<float>.ToRectangle(rectangle);
+        var drawingRectangle = NativeRectangleGeometry<float>.ToRectangle(rectangle);
         return new(
             drawingRectangle.Left,
             drawingRectangle.Top,

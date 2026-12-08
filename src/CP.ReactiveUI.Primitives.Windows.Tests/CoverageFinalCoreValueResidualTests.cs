@@ -77,12 +77,6 @@ public sealed class CoverageFinalCoreValueResidualTests
     /// <summary>Specifies the height of the rectangle docked beside the baseline rectangle.</summary>
     private const int DockedHeight = 4;
 
-    /// <summary>Specifies the left coordinate of the rectangle docked to the baseline rectangle's right side.</summary>
-    private const int DockedLeft = -11;
-
-    /// <summary>Specifies the right coordinate of the rectangle docked to the baseline rectangle's left side.</summary>
-    private const int DockedRight = 11;
-
     /// <summary>Specifies the top coordinate of the docked rectangles.</summary>
     private const int DockedTop = 2;
 
@@ -134,9 +128,6 @@ public sealed class CoverageFinalCoreValueResidualTests
     /// <summary>Specifies the Windows XP major version for version-predicate coverage.</summary>
     private const int WindowsXpMajorVersion = 5;
 
-    /// <summary>Specifies the Windows XP minor version that satisfies the XP predicate.</summary>
-    private const int WindowsXpMinorVersion = 1;
-
     /// <summary>Specifies the Windows XP minor version for version-predicate coverage.</summary>
     private const int XpMinorVersion = 0;
 
@@ -159,9 +150,9 @@ public sealed class CoverageFinalCoreValueResidualTests
     {
         using (WindowsVersion.OverrideVersionProviderForTesting(static () => new(FutureWindowsMajorVersion, XpMinorVersion, TestBuildNumber)))
         {
-            bool isWindows11OrLater = WindowsVersion.IsWindows11OrLater;
-            bool isWindowsVista = WindowsVersion.IsWindowsVista;
-            bool isWindowsXp = WindowsVersion.IsWindowsXp;
+            var isWindows11OrLater = WindowsVersion.IsWindows11OrLater;
+            var isWindowsVista = WindowsVersion.IsWindowsVista;
+            var isWindowsXp = WindowsVersion.IsWindowsXp;
 
             await Assert.That(isWindows11OrLater).IsFalse();
             await Assert.That(isWindowsVista).IsFalse();
@@ -170,9 +161,9 @@ public sealed class CoverageFinalCoreValueResidualTests
 
         using (WindowsVersion.OverrideVersionProviderForTesting(static () => new(TestWindowsMajorVersion, XpMinorVersion, TestBuildNumber)))
         {
-            bool isWindows11OrLater = WindowsVersion.IsWindows11OrLater;
-            bool isWindows7OrLater = WindowsVersion.IsWindows7OrLater;
-            bool isWindowsXpOrLater = WindowsVersion.IsWindowsXpOrLater;
+            var isWindows11OrLater = WindowsVersion.IsWindows11OrLater;
+            var isWindows7OrLater = WindowsVersion.IsWindows7OrLater;
+            var isWindowsXpOrLater = WindowsVersion.IsWindowsXpOrLater;
 
             await Assert.That(isWindows11OrLater).IsFalse();
             await Assert.That(isWindows7OrLater).IsTrue();
@@ -181,9 +172,9 @@ public sealed class CoverageFinalCoreValueResidualTests
 
         using (WindowsVersion.OverrideVersionProviderForTesting(static () => new(WindowsSevenMajorVersion, WindowsSevenMinorVersion)))
         {
-            bool isWindows7OrLater = WindowsVersion.IsWindows7OrLater;
-            bool isWindowsVista = WindowsVersion.IsWindowsVista;
-            bool isWindowsXp = WindowsVersion.IsWindowsXp;
+            var isWindows7OrLater = WindowsVersion.IsWindows7OrLater;
+            var isWindowsVista = WindowsVersion.IsWindowsVista;
+            var isWindowsXp = WindowsVersion.IsWindowsXp;
 
             await Assert.That(isWindows7OrLater).IsTrue();
             await Assert.That(isWindowsVista).IsFalse();
@@ -192,8 +183,8 @@ public sealed class CoverageFinalCoreValueResidualTests
 
         using (WindowsVersion.OverrideVersionProviderForTesting(static () => new(WindowsXpMajorVersion, WindowsXpSupportedMinorVersion)))
         {
-            bool isWindowsXp = WindowsVersion.IsWindowsXp;
-            bool isWindowsXpOrLater = WindowsVersion.IsWindowsXpOrLater;
+            var isWindowsXp = WindowsVersion.IsWindowsXp;
+            var isWindowsXpOrLater = WindowsVersion.IsWindowsXpOrLater;
 
             await Assert.That(isWindowsXp).IsTrue();
             await Assert.That(isWindowsXpOrLater).IsTrue();

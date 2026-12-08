@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Windows.Media.Imaging;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
@@ -504,6 +505,7 @@ public sealed class CoverageFinalIconTests
     /// <summary>Creates a unique temporary directory.</summary>
     /// <param name="prefix">The directory name prefix.</param>
     /// <returns>The created directory.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static DirectoryInfo CreateTemporaryDirectory(string prefix) =>
         Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N")));
 
@@ -526,6 +528,7 @@ public sealed class CoverageFinalIconTests
     /// <param name="expectedResourceParameter">The resource parameter that produces an icon.</param>
     /// <param name="color">The returned icon color.</param>
     /// <returns>The previous icon-window operations.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IconWindowOperations SetOperationsWithResourceIcon(IntPtr expectedResourceParameter, Color color) =>
         Icons.IconExtensions.SetOperationsForTesting(CreateWindowOperations(
             (IntPtr _, WindowsMessages _, IntPtr resourceParameter, out IntPtr result) =>
@@ -536,6 +539,7 @@ public sealed class CoverageFinalIconTests
     /// <param name="expectedClassLongIndex">The class-long index that produces an icon.</param>
     /// <param name="color">The returned icon color.</param>
     /// <returns>The previous icon-window operations.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IconWindowOperations SetOperationsWithClassIcon(ClassLongIndex expectedClassLongIndex, Color color) =>
         Icons.IconExtensions.SetOperationsForTesting(CreateWindowOperations(
             TryReturnNoIcon,
@@ -543,6 +547,7 @@ public sealed class CoverageFinalIconTests
 
     /// <summary>Sets operations that do not return icons.</summary>
     /// <returns>The previous icon-window operations.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IconWindowOperations SetOperationsWithoutIcons() =>
         Icons.IconExtensions.SetOperationsForTesting(CreateWindowOperations(TryReturnNoIcon, static (_, _) => IntPtr.Zero));
 
@@ -670,10 +675,12 @@ public sealed class CoverageFinalIconTests
         public Icons.NativeIconMethods.DrawIconArguments LastDrawArguments { get; private set; }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public SafeIconHandle CopyIcon(SafeIconHandle iconHandle) =>
             CopyIconCore();
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public SafeIconHandle CopyIcon(IntPtr iconHandle) =>
             CopyIconRawCore();
 

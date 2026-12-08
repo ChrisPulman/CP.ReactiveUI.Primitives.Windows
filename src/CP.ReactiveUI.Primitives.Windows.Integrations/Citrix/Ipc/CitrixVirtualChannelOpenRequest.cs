@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
 
 /// <summary>Describes a DriverOpen request.</summary>
+[System.Diagnostics.DebuggerDisplay("Open {ChannelName,nq}")]
 public sealed class CitrixVirtualChannelOpenRequest
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixVirtualChannelOpenRequest"/> class.</summary>

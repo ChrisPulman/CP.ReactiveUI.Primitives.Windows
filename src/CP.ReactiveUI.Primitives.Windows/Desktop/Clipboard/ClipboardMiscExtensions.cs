@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard;
 #else
@@ -23,10 +25,12 @@ public static class ClipboardMiscExtensions
 
         /// <summary>This places delayed rendered content on the clipboard.</summary>
         /// <param name="format">StandardClipboardFormats with the clipboard format.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetDelayedRenderedContent(StandardClipboardFormats format) => clipboardAccessToken.SetDelayedRenderedContent((uint)format);
 
         /// <summary>This places delayed rendered content on the clipboard, don't forget to subscribe to ClipboardNative.ClipboardRenderFormatRequests.</summary>
         /// <param name="format">string with the clipboard format.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetDelayedRenderedContent(string format) => clipboardAccessToken.SetDelayedRenderedContent(ClipboardFormatExtensions.MapFormatToId(format));
 
         /// <summary>This places delayed rendered content on the clipboard.</summary>

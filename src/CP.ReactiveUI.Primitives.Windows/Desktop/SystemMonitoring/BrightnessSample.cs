@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>A display's reported brightness and support state.</summary>
+[System.Diagnostics.DebuggerDisplay("BrightnessSample: {Id}")]
 public sealed class BrightnessSample
 {
     /// <summary>Gets the provider's display identifier.</summary>

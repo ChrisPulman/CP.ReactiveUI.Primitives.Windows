@@ -6,18 +6,18 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums;
 
 /// <summary>See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/aa366574(v=vs.85).aspx">GlobalAlloc function</a>.</summary>
 [Flags]
-public enum GlobalMemorySettings : uint
+public enum GlobalMemorySettings
 {
     /// <summary>Allocates fixed memory. The return value is a pointer.</summary>
-    None = 0U,
+    None = 0,
 
     /// <summary>
     /// Allocates movable memory. Memory blocks are never moved in physical memory, but they can be moved within the default heap.
     /// The return value is a handle to the memory object. To translate the handle into a pointer, use the GlobalLock function.
     /// This value cannot be combined with Fixed.
     /// </summary>
-    Movable = 2U,
+    Movable = 1 << 1,
 
     /// <summary>Initializes memory contents to zero.</summary>
-    ZeroInit = 0x40U,
+    ZeroInit = 1 << 6,
 }

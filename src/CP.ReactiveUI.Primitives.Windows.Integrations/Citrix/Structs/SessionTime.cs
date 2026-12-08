@@ -2,10 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs;
 
 /// <summary>This structure is returned when WFQuerySessionInformation is called with WFInfoClasses.SessionTime.</summary>
 [StructLayout(LayoutKind.Sequential)]
+[System.Diagnostics.DebuggerDisplay("Logon: {LogonTime}, last input: {LastInputTime}")]
 public readonly struct SessionTime : IEquatable<SessionTime>
 {
     /// <summary>The connect time.</summary>
@@ -57,6 +60,7 @@ public readonly struct SessionTime : IEquatable<SessionTime>
     /// <param name="left">The first value to compare.</param>
     /// <param name="right">The second value to compare.</param>
     /// <returns><see langword="true"/> if the values are equal; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(SessionTime left, SessionTime right) => left.Equals(right);
 
     /// <summary>Determines whether two values are not equal.</summary>

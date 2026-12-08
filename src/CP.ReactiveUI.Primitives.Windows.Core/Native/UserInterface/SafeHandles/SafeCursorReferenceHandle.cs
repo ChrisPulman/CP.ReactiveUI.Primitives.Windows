@@ -26,7 +26,7 @@ public sealed class SafeCursorReferenceHandle : SafeHandleZeroOrMinusOneIsInvali
     public T UseNativeHandle<T>(Func<IntPtr, T> handleAction)
     {
         Throw.IfNull(handleAction);
-        bool handleAcquired = false;
+        var handleAcquired = false;
         try
         {
             DangerousAddRef(ref handleAcquired);

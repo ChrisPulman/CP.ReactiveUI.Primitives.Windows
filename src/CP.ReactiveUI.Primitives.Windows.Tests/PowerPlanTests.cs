@@ -99,10 +99,7 @@ public sealed class PowerPlanTests
     {
         const uint pluggedInValue = 25;
         const uint batteryValue = 50;
-        var target = new PowerPlan(Guid.NewGuid(), new PowerPlanOperations
-        {
-            Read = static (_, _, _, dc) => new(0, dc ? batteryValue : pluggedInValue),
-        });
+        var target = new PowerPlan(Guid.NewGuid(), new PowerPlanOperations { Read = static (_, _, _, dc) => new(0, dc ? batteryValue : pluggedInValue) });
         await Assert.That(target.ReadAcValue(Guid.Empty, Guid.Empty)).IsEqualTo(pluggedInValue);
         await Assert.That(target.ReadDcValue(Guid.Empty, Guid.Empty)).IsEqualTo(batteryValue);
     }

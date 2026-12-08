@@ -33,6 +33,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs;
 /// ImportImage(path);
 /// </code>
 /// </example>
+[DebuggerDisplay("Title = {_title,nq}, Filters = {_filters.Count}, Multiple = {_allowMultiSelect}")]
 public sealed class FileOpenDialogBuilder
 {
     /// <summary>The configured file type filters.</summary>
@@ -118,12 +119,14 @@ public sealed class FileOpenDialogBuilder
     /// <summary>Adds a custom location to the bottom of the dialog's navigation sidebar.</summary>
     /// <param name="path">Full path to the directory to add.</param>
     /// <returns>The current builder.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public FileOpenDialogBuilder AddPlace(string path) => AddPlace(path, atTop: false);
 
     /// <summary>Shows the dialog and returns the result.</summary>
     /// <returns>A <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileDialogResult" /> describing the outcome.</returns>
     /// <exception cref="T:System.Runtime.InteropServices.COMException">An unexpected COM error occurred.</exception>
     /// <exception cref="T:System.PlatformNotSupportedException">Called on a non-Windows platform.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public FileDialogResult ShowDialog() => ShowDialog((IntPtr)0);
 
     /// <summary>Shows the dialog and returns the result.</summary>
@@ -136,12 +139,14 @@ public sealed class FileOpenDialogBuilder
     /// </returns>
     /// <exception cref="T:System.Runtime.InteropServices.COMException">An unexpected COM error occurred.</exception>
     /// <exception cref="T:System.PlatformNotSupportedException">Called on a non-Windows platform.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public FileDialogResult ShowDialog(IntPtr ownerHandle) => ShowDialog(ownerHandle, FileDialog.DialogExecutor);
 
     /// <summary>Shows the dialog through the supplied executor.</summary>
     /// <param name="ownerHandle">The owner window handle.</param>
     /// <param name="executor">The dialog executor.</param>
     /// <returns>A <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileDialogResult" /> describing the outcome.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal FileDialogResult ShowDialog(IntPtr ownerHandle, IFileDialogExecutor executor) =>
         executor.ShowOpen(new(
             ownerHandle.ToInt64(),

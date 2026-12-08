@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Detached hardware bios properties; null means the provider did not report a value.</summary>
+[System.Diagnostics.DebuggerDisplay("HardwareBios: {Manufacturer}")]
 public sealed class HardwareBios
 {
     /// <summary>Initializes a new instance of the <see cref="HardwareBios"/> class.</summary>

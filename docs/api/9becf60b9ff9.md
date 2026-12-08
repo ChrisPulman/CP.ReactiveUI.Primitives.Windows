@@ -23,7 +23,7 @@ Initializes a new instance of the CP.ReactiveUI.Primitives.Windows.Integrations.
 public CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMonitorTelemetrySnapshot.CitrixMonitorTelemetrySnapshot(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMonitorTelemetryRequest request, string json, System.DateTimeOffset observedAt)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Telemetry/CitrixMonitorTelemetrySnapshot.cs:14`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Telemetry/CitrixMonitorTelemetrySnapshot.cs:15`.
 
 - `request` (`CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMonitorTelemetryRequest`): The request that produced the snapshot.
 - `json` (`string`): The raw JSON response payload.
@@ -49,7 +49,7 @@ Gets the Citrix Monitor Service OData entity used for the request.
 public string CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMonitorTelemetrySnapshot.Entity { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Telemetry/CitrixMonitorTelemetrySnapshot.cs:28`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Telemetry/CitrixMonitorTelemetrySnapshot.cs:29`.
 
 ```csharp
 internal static class ApiExample
@@ -71,7 +71,7 @@ Gets the raw JSON response payload.
 public string CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMonitorTelemetrySnapshot.Json { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Telemetry/CitrixMonitorTelemetrySnapshot.cs:34`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Telemetry/CitrixMonitorTelemetrySnapshot.cs:35`.
 
 ```csharp
 internal static class ApiExample
@@ -93,7 +93,7 @@ Gets the public telemetry stream name.
 public string CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMonitorTelemetrySnapshot.Name { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Telemetry/CitrixMonitorTelemetrySnapshot.cs:25`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Telemetry/CitrixMonitorTelemetrySnapshot.cs:26`.
 
 ```csharp
 internal static class ApiExample
@@ -115,7 +115,7 @@ Gets the UTC time at which the payload was observed.
 public System.DateTimeOffset CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMonitorTelemetrySnapshot.ObservedAt { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Telemetry/CitrixMonitorTelemetrySnapshot.cs:37`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Telemetry/CitrixMonitorTelemetrySnapshot.cs:38`.
 
 ```csharp
 internal static class ApiExample
@@ -137,7 +137,7 @@ Gets the OData query string used for the request.
 public string CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMonitorTelemetrySnapshot.Query { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Telemetry/CitrixMonitorTelemetrySnapshot.cs:31`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Telemetry/CitrixMonitorTelemetrySnapshot.cs:32`.
 
 ```csharp
 internal static class ApiExample

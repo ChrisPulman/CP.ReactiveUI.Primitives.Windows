@@ -33,6 +33,7 @@ internal static class SystemPolling
 
     /// <summary>Validates an interval accepted by a Windows timer.</summary>
     /// <param name="interval">The requested delay.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>interval.TotalMilliseconds &lt; 1D || interval.TotalMilliseconds &gt; MaximumIntervalMilliseconds</c>.</exception>
     internal static void ValidateInterval(TimeSpan interval)
     {
         if (interval.TotalMilliseconds < 1D || interval.TotalMilliseconds > MaximumIntervalMilliseconds)

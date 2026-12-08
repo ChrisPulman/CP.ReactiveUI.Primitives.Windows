@@ -21,11 +21,13 @@ public class InteropWindowTests
         IInteropWindow systray = null;
         foreach (var window in InteropWindowQueryExtensions.GetTopWindows())
         {
-            if (window.GetClassname() == "Shell_TrayWnd")
+            if (window.GetClassname() != "Shell_TrayWnd")
             {
-                systray = window;
-                break;
+                continue;
             }
+
+            systray = window;
+            break;
         }
 
         await Assert.That(systray).IsNotNull();
@@ -36,18 +38,22 @@ public class InteropWindowTests
         IInteropWindow clock = null;
         foreach (var child in systray.GetChildren())
         {
-            if (child.GetClassname() == "TrayClockWClass")
+            if (child.GetClassname() != "TrayClockWClass")
             {
-                clock = child;
-                break;
+                continue;
             }
+
+            clock = child;
+            break;
         }
 
-        if (clock is not null)
+        if (clock is null)
         {
-            var info = clock.GetInfo();
-            await Assert.That(info.ClientBounds.Width * info.ClientBounds.Height > 0).IsTrue();
+            return;
         }
+
+        var info = clock.GetInfo();
+        await Assert.That(info.ClientBounds.Width * info.ClientBounds.Height > 0).IsTrue();
     }
 
     /// <summary>Tests Get Info With Parent Crop.</summary>

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices;
 #else
@@ -22,6 +24,7 @@ public static class DeviceNotification
 
     /// <summary>Creates a device-notification observable.</summary>
     /// <returns>An observable sequence of device-notification events.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<DeviceNotificationEvent> ObserveDeviceNotifications() => ObserveDeviceNotifications(DeviceInterfaceClass.Unknown);
 
     /// <summary>Creates a device-notification observable.</summary>
@@ -38,11 +41,13 @@ public static class DeviceNotification
 
     /// <summary>Filters device-arrival notifications.</summary>
     /// <returns>An observable sequence of device-interface arrival details.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<DeviceInterfaceChangeInfo> ObserveDeviceArrivals() => ObserveDeviceArrivals(DeviceNotificationEvents);
 
     /// <summary>Filters device-arrival notifications.</summary>
     /// <param name="observable">The source observable.</param>
     /// <returns>An observable sequence of device-interface arrival details.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<DeviceInterfaceChangeInfo> ObserveDeviceArrivals(IObservable<DeviceNotificationEvent> observable) =>
         (observable ?? DeviceNotificationEvents)
         .Where(
@@ -57,11 +62,13 @@ public static class DeviceNotification
 
     /// <summary>Filters device-remove-complete notifications.</summary>
     /// <returns>An observable sequence of device-interface removal details.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<DeviceInterfaceChangeInfo> ObserveDeviceRemovals() => ObserveDeviceRemovals(DeviceNotificationEvents);
 
     /// <summary>Filters device-remove-complete notifications.</summary>
     /// <param name="observable">The source observable.</param>
     /// <returns>An observable sequence of device-interface removal details.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<DeviceInterfaceChangeInfo> ObserveDeviceRemovals(IObservable<DeviceNotificationEvent> observable) =>
         (observable ?? DeviceNotificationEvents)
         .Where(
@@ -76,11 +83,13 @@ public static class DeviceNotification
 
     /// <summary>Filters volume-change notifications.</summary>
     /// <returns>An observable sequence of volume-change details.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<VolumeInfo> ObserveVolumeChanges() => ObserveVolumeChanges(DeviceNotificationEvents);
 
     /// <summary>Filters volume-change notifications.</summary>
     /// <param name="observable">The source observable.</param>
     /// <returns>An observable sequence of volume-change details.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<VolumeInfo> ObserveVolumeChanges(IObservable<DeviceNotificationEvent> observable) =>
         (observable ?? DeviceNotificationEvents)
         .Where(static deviceNotificationEvent => deviceNotificationEvent.Is(DeviceBroadcastDeviceType.Volume))
@@ -92,6 +101,7 @@ public static class DeviceNotification
 
     /// <summary>Filters volume-added notifications.</summary>
     /// <returns>An observable sequence of added volumes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<VolumeInfo> ObserveVolumeAdditions() => ObserveVolumeAdditions(DeviceNotificationEvents);
 
     /// <summary>Filters volume-added notifications.</summary>
@@ -103,6 +113,7 @@ public static class DeviceNotification
 
     /// <summary>Filters volume-removed notifications.</summary>
     /// <returns>An observable sequence of removed volumes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<VolumeInfo> ObserveVolumeRemovals() => ObserveVolumeRemovals(DeviceNotificationEvents);
 
     /// <summary>Filters volume-removed notifications.</summary>
@@ -118,6 +129,7 @@ public static class DeviceNotification
     /// <param name="register">Registers device notifications for a window handle.</param>
     /// <param name="unregister">Unregisters a device-notification handle.</param>
     /// <returns>An observable sequence of device-notification events.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<DeviceNotificationEvent> ObserveDeviceNotifications(
         DeviceInterfaceClass deviceInterfaceClass,
         Func<Action<long>, Action<long>, IObservable<WindowMessage>> listen,
@@ -125,7 +137,7 @@ public static class DeviceNotification
         Func<IntPtr, bool> unregister) =>
         ReactiveSignal.Create((IObserver<DeviceNotificationEvent> observer) =>
         {
-            DevBroadcastDeviceInterface devBroadcastDeviceInterface = DevBroadcastDeviceInterface.Create();
+            var devBroadcastDeviceInterface = DevBroadcastDeviceInterface.Create();
             var deviceNotifyFlags = DeviceNotifyFlags.None;
             if (deviceInterfaceClass != DeviceInterfaceClass.Unknown)
             {
@@ -191,6 +203,7 @@ public static class DeviceNotification
     /// <param name="notificationFilter">The notification filter.</param>
     /// <param name="flags">The notification flags.</param>
     /// <returns>The device-notification handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IntPtr RegisterDeviceNotification(
         IntPtr recipientHandle,
         DevBroadcastDeviceInterface notificationFilter,

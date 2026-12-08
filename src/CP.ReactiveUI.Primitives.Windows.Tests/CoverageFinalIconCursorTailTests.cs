@@ -15,7 +15,7 @@ public sealed class CoverageFinalIconCursorTailTests
     public async Task IconExtensions_ToBitmapSource_ConvertsOwnedSystemIconAsync()
     {
         using var icon = (Icon)SystemIcons.Application.Clone();
-        BitmapSource source = icon.ToBitmapSource();
+        var source = icon.ToBitmapSource();
 
         await Assert.That(source).IsNotNull();
         await Assert.That(source.PixelWidth).IsGreaterThan(Zero);

@@ -5,71 +5,70 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.Enums;
 
 /// <summary>The HRESULT represents Windows error codes.</summary>
-public enum HResult : uint
+public enum HResult
 {
-    /// <summary>The operation completed successfully.</summary>
-    Ok = 0U,
-
-    /// <summary>The operation completed successfully and returned false.</summary>
-    False = 1U,
-
     /// <summary>The operation is pending.</summary>
-    Pending = 2_147_483_658U,
+    Pending = unchecked((int)0x8000000A),
 
     /// <summary>The method is not implemented.</summary>
-    NotImplemented = 2_147_500_033U,
+    NotImplemented = unchecked((int)0x80004001),
 
     /// <summary>No such interface is supported.</summary>
-    NoInterface = 2_147_500_034U,
+    NoInterface = unchecked((int)0x80004002),
 
     /// <summary>A pointer is invalid.</summary>
-    Pointer = 2_147_500_035U,
+    Pointer = unchecked((int)0x80004003),
 
     /// <summary>The operation was aborted.</summary>
-    Abort = 2_147_500_036U,
+    Abort = unchecked((int)0x80004004),
 
     /// <summary>Unspecified failure.</summary>
-    Fail = 2_147_500_037U,
+    Fail = unchecked((int)0x80004005),
 
     /// <summary>An unexpected failure occurred.</summary>
-    Unexpected = 2_147_549_183U,
+    Unexpected = unchecked((int)0x8000FFFF),
 
     /// <summary>The requested type element was not found.</summary>
-    TypeElementNotFound = 2_147_647_531U,
+    TypeElementNotFound = unchecked((int)0x8002802B),
 
     /// <summary>The file was not found.</summary>
-    FileNotFound = 2_147_942_402U,
+    FileNotFound = unchecked((int)0x80070002),
 
     /// <summary>The path was not found.</summary>
-    PathNotFound = 2_147_942_403U,
+    PathNotFound = unchecked((int)0x80070003),
 
     /// <summary>General access denied error.</summary>
-    AccessDenied = 2_147_942_405U,
+    AccessDenied = unchecked((int)0x80070005),
 
     /// <summary>An invalid handle was used.</summary>
-    Handle = 2_147_942_406U,
+    Handle = unchecked((int)0x80070006),
 
     /// <summary>The data is invalid.</summary>
-    InvalidData = 2_147_942_413U,
+    InvalidData = unchecked((int)0x8007000D),
 
     /// <summary>There is not enough memory to complete the operation.</summary>
-    OutOfMemory = 2_147_942_414U,
+    OutOfMemory = unchecked((int)0x8007000E),
 
     /// <summary>The request is not supported.</summary>
-    NotSupported = 2_147_942_450U,
+    NotSupported = unchecked((int)0x80070032),
 
     /// <summary>Too many commands were issued.</summary>
-    TooManyCommands = 2_147_942_456U,
+    TooManyCommands = unchecked((int)0x80070038),
 
     /// <summary>One or more arguments are invalid.</summary>
-    InvalidArgument = 2_147_942_487U,
+    InvalidArgument = unchecked((int)0x80070057),
 
     /// <summary>The supplied buffer is too small.</summary>
-    InsufficientBuffer = 2_147_942_522U,
+    InsufficientBuffer = unchecked((int)0x8007007A),
 
     /// <summary>The connection was aborted.</summary>
-    ConnectionAborted = 2_147_952_453U,
+    ConnectionAborted = unchecked((int)0x80072745),
 
     /// <summary>The connection was reset.</summary>
-    ConnectionReset = 2_147_952_454U,
+    ConnectionReset = unchecked((int)0x80072746),
+    /// <summary>The operation completed successfully.</summary>
+    Ok = 0,
+
+    /// <summary>The operation completed successfully and returned false.</summary>
+    False = 1,
 }

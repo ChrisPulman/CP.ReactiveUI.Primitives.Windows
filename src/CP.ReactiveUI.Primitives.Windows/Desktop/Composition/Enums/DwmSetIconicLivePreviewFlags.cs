@@ -14,5 +14,5 @@ public enum DwmSetIconicLivePreviewFlags
     /// <summary>No iconic live preview flags are set.</summary>
     None = 0,
     /// <summary>Displays a frame around the provided bitmap.</summary>
-    DisplayFrame = 1,
+    DisplayFrame = 1 << 0,
 }

@@ -36,7 +36,7 @@ Defers persisting a power plan AC setting value.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.AcValueOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan target, System.Guid subgroup, System.Guid setting, uint value)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:63`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:63`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan`): The power plan target.
 - `subgroup` (`System.Guid`): The setting subgroup identifier.
@@ -64,7 +64,7 @@ Defers activating a power plan and applying its persisted settings.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.ActivateOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan target)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:82`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:82`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan`): The power plan target.
 
@@ -89,7 +89,7 @@ Defers setting the selected process affinity mask.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.AffinityOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget target, System.IntPtr affinity)
 ```
 
-Availability: net462, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:125`.
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:125`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget`): The process target.
 - `affinity` (`System.IntPtr`): The processor mask.
@@ -115,7 +115,7 @@ Defers setting the selected process affinity mask.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.AffinityOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget target, nint affinity)
 ```
 
-Availability: net10.0-windows, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:125`.
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:125`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget`): The process target.
 - `affinity` (`nint`): The processor mask.
@@ -141,7 +141,7 @@ Defers capturing physical monitor brightness and capability.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessSample> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.CaptureOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay target)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:33`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:33`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay`): The monitor session, which must remain open through execution.
 
@@ -166,7 +166,7 @@ Defers capturing one snapshot using the selected monitoring configuration.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.SystemSnapshot> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.CaptureOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.SystemMonitorBuilder builder)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:200`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:200`.
 
 - `builder` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.SystemMonitorBuilder`): The immutable monitor configuration.
 
@@ -191,7 +191,7 @@ Defers requesting graceful closure of the selected process main window.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<bool> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.CloseMainWindowOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget target)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:133`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:133`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget`): The process target.
 
@@ -216,7 +216,7 @@ Defers persisting a power plan DC setting value.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.DcValueOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan target, System.Guid subgroup, System.Guid setting, uint value)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:74`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:74`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan`): The power plan target.
 - `subgroup` (`System.Guid`): The setting subgroup identifier.
@@ -244,7 +244,7 @@ Defers submitting a service pause request.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceControlResult> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.PauseOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceTarget target)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:170`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:170`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceTarget`): The service target.
 
@@ -269,7 +269,7 @@ Defers setting the selected process priority.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.PriorityOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget target, System.Diagnostics.ProcessPriorityClass priority)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:116`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:116`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget`): The process target.
 - `priority` (`System.Diagnostics.ProcessPriorityClass`): The requested priority class.
@@ -295,7 +295,7 @@ Defers reading a power plan AC setting value.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<uint> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.ReadAcValueOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan target, System.Guid subgroup, System.Guid setting)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:92`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:92`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan`): The power plan target.
 - `subgroup` (`System.Guid`): The setting subgroup identifier.
@@ -322,7 +322,7 @@ Defers reading a power plan DC setting value.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<uint> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.ReadDcValueOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan target, System.Guid subgroup, System.Guid setting)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:102`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:102`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan`): The power plan target.
 - `subgroup` (`System.Guid`): The setting subgroup identifier.
@@ -349,7 +349,7 @@ Defers submitting a service resume request.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceControlResult> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.ResumeOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceTarget target)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:178`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:178`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceTarget`): The service target.
 
@@ -374,7 +374,7 @@ Defers setting physical monitor brightness within its reported range.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.SetBrightnessOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay target, uint value)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:25`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:25`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay`): The monitor session, which must remain open through execution.
 - `value` (`uint`): The brightness in native monitor units.
@@ -400,7 +400,7 @@ Defers requesting internal panel brightness.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessPanel> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.SetBrightnessOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessPanel target, byte percentage)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:47`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:47`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessPanel`): The panel target.
 - `percentage` (`byte`): The brightness percentage from 0 through 100.
@@ -426,7 +426,7 @@ Defers submitting a service startup configuration change.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceControlResult> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.StartModeOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceTarget target, CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceStartMode mode)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:187`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:187`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceTarget`): The service target.
 - `mode` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceStartMode`): The provider startup mode.
@@ -452,7 +452,7 @@ Defers submitting a service startup request.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceControlResult> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.StartOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceTarget target)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:154`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:154`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceTarget`): The service target.
 
@@ -477,7 +477,7 @@ Defers submitting a service shutdown request.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceControlResult> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.StopOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceTarget target)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:162`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:162`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceTarget`): The service target.
 
@@ -502,7 +502,7 @@ Defers terminating the selected process without terminating descendants.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<ReactiveUI.Primitives.RxVoid> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions.TerminateOperation(CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget target)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:141`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/MonitoringOperationExtensions.cs:141`.
 
 - `target` (`CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget`): The process target.
 

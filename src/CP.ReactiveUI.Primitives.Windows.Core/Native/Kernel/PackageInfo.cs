@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Native.Kernel;
 
 /// <summary>Kernel 32 functionality for app packages.</summary>
@@ -48,7 +50,7 @@ public static partial class PackageInfo
     {
         Throw.IfNull(isWindowsVersionAtLeast);
         Throw.IfNull(getCurrentPackageFullName);
-        PackageInfoOperations operations = _operations;
+        var operations = _operations;
         _operations = new(isWindowsVersionAtLeast, getCurrentPackageFullName);
         return Scope.Create(
             operations,
@@ -59,7 +61,7 @@ public static partial class PackageInfo
     /// <returns>The current package full name.</returns>
     internal static unsafe string GetCurrentPackageFullNameCore()
     {
-        int length = 0;
+        var length = 0;
         if ((long)GetCurrentPackageFullName(ref length, null) == AppModelErrorNoPackage)
         {
             return null;
@@ -69,8 +71,7 @@ public static partial class PackageInfo
             (length > MaxStackPackageFullNameLength)
                 ? ((Span<char>)new char[length])
                 : stackalloc char[length]);
-        Span<char> packageName = span;
-        fixed (char* packageNamePointer = packageName)
+        fixed (char* packageNamePointer = span)
         {
             return (long)GetCurrentPackageFullName(ref length, packageNamePointer) != AppModelErrorNoPackage
                 ? new(packageNamePointer, 0, length)
@@ -82,6 +83,7 @@ public static partial class PackageInfo
     /// <param name="packageFullNameLength">The package full name buffer length.</param>
     /// <param name="packageFullName">The package full name buffer.</param>
     /// <returns>Win32 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static unsafe int GetCurrentPackageFullName(
         ref int packageFullNameLength,
         char* packageFullName) => _operations.GetCurrentPackageFullName(ref packageFullNameLength, packageFullName);
@@ -97,7 +99,7 @@ public static partial class PackageInfo
         /// <param name="packageFullNameLength">Package name buffer length.</param>
         /// <param name="packageFullName">Package name buffer.</param>
         /// <returns>Win32 result code.</returns>
-#if NET462 || NET472 || NET48 || NET481
+#if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern unsafe int GetCurrentPackageFullName(
@@ -123,6 +125,7 @@ public static partial class PackageInfo
         /// <param name="major">The major version.</param>
         /// <param name="minor">The minor version.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsWindowsVersionAtLeast(int major, int minor) =>
             isWindowsVersionAtLeast(major, minor, 0, 0);
 
@@ -130,6 +133,7 @@ public static partial class PackageInfo
         /// <param name="packageFullNameLength">The package-name buffer length.</param>
         /// <param name="packageFullName">The package-name buffer.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public unsafe int GetCurrentPackageFullName(
             ref int packageFullNameLength,
             char* packageFullName) => getCurrentPackageFullName(ref packageFullNameLength, packageFullName);

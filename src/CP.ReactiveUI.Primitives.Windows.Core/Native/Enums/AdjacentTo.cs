@@ -8,17 +8,17 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Enums;
 public enum AdjacentTo
 {
     /// <summary>The rectangles are not adjacent.</summary>
-    None,
+    None = 0,
 
     /// <summary>The rectangle is adjacent on the left side.</summary>
-    Left,
+    Left = 1,
 
     /// <summary>The rectangle is adjacent on the right side.</summary>
-    Right,
+    Right = 2,
 
     /// <summary>The rectangle is adjacent on the top side.</summary>
-    Top,
+    Top = 3,
 
     /// <summary>The rectangle is adjacent on the bottom side.</summary>
-    Bottom,
+    Bottom = 4,
 }

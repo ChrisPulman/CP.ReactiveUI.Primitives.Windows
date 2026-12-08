@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Interop.Com;
 using CP.ReactiveUI.Primitives.Windows.Native.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel;
@@ -255,6 +256,7 @@ public sealed class CoverageFinalKernelTests
 
     /// <summary>Creates package operations for a process without package identity.</summary>
     /// <returns>A scope that restores the previous operations.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static unsafe IDisposable OverridePackageInfoForNoPackage() =>
         PackageInfo.OverrideOperationsForTesting(
             static (_, _, _, _) => false,
@@ -267,6 +269,7 @@ public sealed class CoverageFinalKernelTests
     /// <summary>Creates successful package identity operations.</summary>
     /// <param name="onPackageNameCall">Called for each package-name operation.</param>
     /// <returns>A scope that restores the previous operations.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static unsafe IDisposable OverridePackageInfoForSuccess(Action onPackageNameCall) =>
         PackageInfo.OverrideOperationsForTesting(
             static (_, _, _, _) => true,
@@ -285,6 +288,7 @@ public sealed class CoverageFinalKernelTests
 
     /// <summary>Creates package operations whose second package-name call reports no identity.</summary>
     /// <returns>A scope that restores the previous operations.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static unsafe IDisposable OverridePackageInfoForFetchFailure() =>
         PackageInfo.OverrideOperationsForTesting(
             static (_, _, _, _) => true,

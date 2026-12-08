@@ -14,6 +14,8 @@ public class WinEventHookTests
 
     /// <summary>Verifies that a native title change reaches the hook's owning message loop.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">The owner has not initialized.</exception>
+    /// <exception cref="Win32Exception">The title update fails.</exception>
     [Test]
     public async Task TestWinEventHookAsync()
     {
@@ -22,11 +24,7 @@ public class WinEventHookTests
         var notification = new TaskCompletionSource<IInteropWindow>(TaskCreationOptions.RunContinuationsAsynchronously);
         var stopped = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         System.Windows.Threading.Dispatcher? dispatcher = null;
-        var thread = new Thread(() => RunMessageLoop(value => dispatcher = value, ready, notification, stopped))
-        {
-            IsBackground = true,
-            Name = "WinEventHook test message loop",
-        };
+        var thread = new Thread(() => RunMessageLoop(value => dispatcher = value, ready, notification, stopped)) { IsBackground = true, Name = "WinEventHook test message loop" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
 
@@ -114,6 +112,7 @@ public class WinEventHookTests
     /// <typeparam name="T">The task result type.</typeparam>
     /// <param name="task">The task to await.</param>
     /// <returns>The completed task result.</returns>
+    /// <exception cref="TimeoutException">The native operation exceeds the deadline.</exception>
     private static async Task<T> AwaitWithTimeoutAsync<T>(Task<T> task)
     {
         using var timeoutCancellation = new CancellationTokenSource();

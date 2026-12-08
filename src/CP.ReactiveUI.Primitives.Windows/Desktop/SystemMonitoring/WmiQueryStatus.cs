@@ -13,13 +13,13 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 public enum WmiQueryStatus
 {
     /// <summary>The provider returned a complete result, possibly empty.</summary>
-    Available,
+    Available = 0,
     /// <summary>The namespace, class, or provider is unavailable.</summary>
-    Unavailable,
+    Unavailable = 1,
     /// <summary>The current identity cannot read the provider.</summary>
-    AccessDenied,
+    AccessDenied = 2,
     /// <summary>The query exceeded its requested duration.</summary>
-    TimedOut,
+    TimedOut = 3,
     /// <summary>The provider failed to complete the query.</summary>
-    Failed,
+    Failed = 4,
 }

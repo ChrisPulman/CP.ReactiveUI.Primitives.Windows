@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Brightness inventory including provider failures.</summary>
+[System.Diagnostics.DebuggerDisplay("BrightnessSnapshot: {Timestamp}")]
 public sealed class BrightnessSnapshot
 {
     /// <summary>Gets the capture time.</summary>

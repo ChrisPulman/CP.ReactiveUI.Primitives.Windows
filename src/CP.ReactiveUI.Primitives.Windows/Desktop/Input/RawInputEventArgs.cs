@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input;
 #endif
 /// <summary>Raw Input information.</summary>
+[System.Diagnostics.DebuggerDisplay("RawInputEventArgs: {IsForeground}")]
 public class RawInputEventArgs : EventArgs
 {
     /// <summary>Gets or sets if true the application was in the foreground.</summary>

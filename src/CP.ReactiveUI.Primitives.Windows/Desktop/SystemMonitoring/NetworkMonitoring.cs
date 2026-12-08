@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Net.NetworkInformation;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
@@ -50,14 +51,17 @@ public static class NetworkMonitoring
     /// <summary>Observes interface snapshots immediately and at the requested interval.</summary>
     /// <param name="interval">A positive sampling interval.</param>
     /// <returns>A stream with independent delta state for each subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<NetworkSnapshot> Observe(TimeSpan interval) => SystemPolling.Observe(static () => new NetworkSampler(), interval);
 
     /// <summary>Observes address changes through a shared BCL event subscription.</summary>
     /// <returns>Fresh interface snapshots after address changes, with no initial emission or rate baseline.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<NetworkSnapshot> ObserveAddressChanges() => AddressChanges;
 
     /// <summary>Observes network availability changes through a shared BCL event subscription.</summary>
     /// <returns>Availability notifications without an initial emission.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<bool> ObserveAvailabilityChanges() => AvailabilityChanges;
 
     /// <summary>Reads TCP connections, listening endpoints, and protocol statistics on demand.</summary>
@@ -70,12 +74,7 @@ public static class NetworkMonitoring
         for (var index = 0; index < connections.Length; index++)
         {
             var connection = connections[index];
-            tcp[index] = new NetworkTcpConnection
-            {
-                LocalEndpoint = connection.LocalEndPoint.ToString(),
-                RemoteEndpoint = connection.RemoteEndPoint.ToString(),
-                State = connection.State,
-            };
+            tcp[index] = new NetworkTcpConnection { LocalEndpoint = connection.LocalEndPoint.ToString(), RemoteEndpoint = connection.RemoteEndPoint.ToString(), State = connection.State, };
         }
 
         var tcpListeners = new List<string>();

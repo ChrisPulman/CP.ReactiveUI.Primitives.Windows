@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 #endif
 /// <summary>This can be used to handle WinProc messages, for instance when there is no running WinProc.</summary>
+[System.Diagnostics.DebuggerDisplay("Hooks = {_hooks.Count}")]
 public class WinProcHandler
 {
     /// <summary>The WM_NCDESTROY message.</summary>
@@ -38,6 +39,7 @@ public class WinProcHandler
 
     /// <summary>Creates a HwndSource to catch windows message.</summary>
     /// <returns>HwndSource.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static HwndSource CreateMessageWindow() => CreateMessageWindow(0L, "CP.ReactiveUI.Primitives.Windows.MessageHandlerWindow");
 
     /// <summary>Creates a HwndSource to catch Windows messages.</summary>
@@ -91,6 +93,7 @@ public class WinProcHandler
     /// <summary>Creates the internal message-window adapter for deterministic contract tests.</summary>
     /// <param name="source">The HWND source to adapt.</param>
     /// <returns>The message-window adapter.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static IMessageHandlerWindow CreateMessageHandlerWindowForTesting(HwndSource source) => new HwndSourceMessageHandlerWindow(source);
 
     /// <summary>Overrides the message-window factory for deterministic tests.</summary>
@@ -142,13 +145,15 @@ public class WinProcHandler
     private void Unsubscribe(WinProcHandlerHook winProcHandlerHook)
     {
         GetMessageHandlerWindow(this).RemoveHook(winProcHandlerHook.Hook);
-        if (_hooks is not null)
+        if (_hooks is null)
         {
-            List<WinProcHandlerHook> newHooks = new(_hooks);
-            _ = newHooks.Remove(winProcHandlerHook);
-            _hooks = newHooks;
-            winProcHandlerHook.Disposable?.Dispose();
+            return;
         }
+
+        List<WinProcHandlerHook> newHooks = new(_hooks);
+        _ = newHooks.Remove(winProcHandlerHook);
+        _hooks = newHooks;
+        winProcHandlerHook.Disposable?.Dispose();
     }
 
     /// <summary>Adapts a WPF source to the internal message-handler window contract.</summary>
@@ -178,9 +183,11 @@ public class WinProcHandler
         public HwndSource Source => source;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void AddHook(HwndSourceHook hook) => source.AddHook(hook);
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void RemoveHook(HwndSourceHook hook) => source.RemoveHook(hook);
     }
 }

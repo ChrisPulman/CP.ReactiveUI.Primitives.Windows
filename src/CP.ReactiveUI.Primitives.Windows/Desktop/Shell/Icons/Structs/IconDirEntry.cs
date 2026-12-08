@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs;
 #endif
 /// <summary>Represents the ICONDIRENTRY structure in an ICO file.</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
+[DebuggerDisplay("{Width} x {Height}, Bytes = {BytesInRes}")]
 public readonly record struct IconDirEntry
 {
     /// <summary>Defines the maximum encoded icon dimension.</summary>
@@ -51,6 +52,7 @@ public readonly record struct IconDirEntry
     /// <param name="imageSize">Size of the image data in bytes.</param>
     /// <param name="imageOffset">Offset to the image data.</param>
     /// <returns>The initialized ICONDIRENTRY structure.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IconDirEntry CreateForIcon(int width, int height, ushort bitCount, uint imageSize, uint imageOffset) => new IconDirEntry
     {
         Width = EncodeDimension(width),
@@ -71,6 +73,7 @@ public readonly record struct IconDirEntry
     /// <remarks>
     /// For cursors, the Planes and BitCount fields store the horizontal and vertical hotspot coordinates.
     /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IconDirEntry CreateForCursor(int width, int height, ushort hotspotX, ushort hotspotY, uint imageSize, uint imageOffset) => new IconDirEntry
     {
         Width = EncodeDimension(width),

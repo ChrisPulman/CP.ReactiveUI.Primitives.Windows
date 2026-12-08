@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs;
 #else
@@ -11,6 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 ///     Contains information about the state of the keyboard.
 ///     See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms645575.aspx">RAWKEYBOARD structure</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("RawKeyboard: {VirtualKey}")]
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct RawKeyboard
 {
@@ -54,5 +57,6 @@ public readonly record struct RawKeyboard
     /// <summary>Returns the native scan code without changing its width.</summary>
     /// <param name="scanCode">The native scan code.</param>
     /// <returns>The scan code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ushort GetScanCode(ushort scanCode) => scanCode;
 }

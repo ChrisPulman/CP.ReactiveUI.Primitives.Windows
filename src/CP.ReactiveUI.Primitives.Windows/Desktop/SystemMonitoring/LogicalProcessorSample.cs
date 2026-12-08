@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Measurements for one processor group and logical processor.</summary>
+[System.Diagnostics.DebuggerDisplay("LogicalProcessorSample: {InstanceName}")]
 public sealed class LogicalProcessorSample
 {
     /// <summary>Gets windows performance counter instance identity.</summary>

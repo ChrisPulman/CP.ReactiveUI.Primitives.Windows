@@ -9,32 +9,32 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums;
 ///     See <a href="https://docs.microsoft.com/en-us/windows/win32/api/restartmanager/ne-restartmanager-rm_app_status">RM_APP_STATUS enumeration</a>
 /// </summary>
 [Flags]
-public enum RmAppStatus : uint
+public enum RmAppStatus
 {
     /// <summary>The application is in a state that is not described by any other enumerated state.</summary>
-    None = 0U,
+    None = 0,
 
     /// <summary>The application is currently running.</summary>
-    RmStatusRunning = 1U,
+    RmStatusRunning = 1 << 0,
 
     /// <summary>The Restart Manager has stopped the application.</summary>
-    RmStatusStopped = 2U,
+    RmStatusStopped = 1 << 1,
 
     /// <summary>An action outside the Restart Manager has stopped the application.</summary>
-    RmStatusStoppedOther = 4U,
+    RmStatusStoppedOther = 1 << 2,
 
     /// <summary>The Restart Manager has restarted the application.</summary>
-    RmStatusRestarted = 8U,
+    RmStatusRestarted = 1 << 3,
 
     /// <summary>The Restart Manager encountered an error when stopping the application.</summary>
-    RmStatusErrorOnStop = 0x10U,
+    RmStatusErrorOnStop = 1 << 4,
 
     /// <summary>The Restart Manager encountered an error when restarting the application.</summary>
-    RmStatusErrorOnRestart = 0x20U,
+    RmStatusErrorOnRestart = 1 << 5,
 
     /// <summary>Shutdown is masked by a filter.</summary>
-    RmStatusShutdownMasked = 0x40U,
+    RmStatusShutdownMasked = 1 << 6,
 
     /// <summary>Restart is masked by a filter.</summary>
-    RmStatusRestartMasked = 0x80U,
+    RmStatusRestartMasked = 1 << 7,
 }

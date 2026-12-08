@@ -18,9 +18,9 @@ public enum DpiHostingBehavior
     /// <summary>
     ///     Default DPI hosting behavior. The associated window behaves as normal, and cannot create or re-parent child windows with a different DPI_AWARENESS_CONTEXT.
     /// </summary>
-    Default,
+    Default = 0,
     /// <summary>
     ///     Mixed DPI hosting behavior. This enables the creation and re-parenting of child windows with different DPI_AWARENESS_CONTEXT. These child windows will be independently scaled by the OS.
     /// </summary>
-    Mixed,
+    Mixed = 1,
 }

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Covers Citrix native method composition without requiring Citrix WFAPI.</summary>
@@ -134,6 +136,7 @@ public sealed class CoverageFinalIntegrationNativeTests
 
         /// <summary>Captures fake WFFreeMemory calls.</summary>
         /// <param name="memory">The pointer passed to WFFreeMemory.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void CaptureFreeMemory(IntPtr memory) => GC.KeepAlive(memory);
     }
 }

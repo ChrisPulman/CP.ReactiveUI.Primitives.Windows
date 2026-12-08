@@ -14,12 +14,12 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
 ///     the event was injected from a process running at lower integrity level.
 /// </summary>
 [Flags]
-public enum ExtendedMouseFlags : uint
+public enum ExtendedMouseFlags
 {
     /// <summary>Test the event-injected (from any process) flag.</summary>
-    None = 0U,
+    None = 0,
     /// <summary>Test the event-injected (from any process) flag.</summary>
-    Injected = 1U,
+    Injected = 1 << 0,
     /// <summary>Test the event-injected (from a process running at lower integrity level) flag.</summary>
-    LowerIntegretyInjected = 2U,
+    LowerIntegretyInjected = 1 << 1,
 }

@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Structs.PixelFormats;
 /// <param name="r">The red component.</param>
 /// <param name="g">The green component.</param>
 /// <param name="b">The blue component.</param>
+[System.Diagnostics.DebuggerDisplay("Bgr24: {B}")]
 public readonly struct Bgr24(byte r, byte g, byte b) : IEquatable<Bgr24>
 {
     /// <summary>The maximum channel value for an opaque pixel component.</summary>
@@ -29,19 +30,14 @@ public readonly struct Bgr24(byte r, byte g, byte b) : IEquatable<Bgr24>
     /// <param name="left">The left pixel.</param>
     /// <param name="right">The right pixel.</param>
     /// <returns>true when the pixels have equal channels.</returns>
-    public static bool operator ==(Bgr24 left, Bgr24 right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(Bgr24 left, Bgr24 right) => left.Equals(right);
 
     /// <summary>Compares two <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Structs.PixelFormats.Bgr24" /> objects for inequality.</summary>
     /// <param name="left">The left pixel.</param>
     /// <param name="right">The right pixel.</param>
     /// <returns>true when the pixels have any different channel.</returns>
-    public static bool operator !=(Bgr24 left, Bgr24 right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(Bgr24 left, Bgr24 right) => !left.Equals(right);
 
     /// <summary>
     /// Alpha blends a source pixel with alpha channel onto this target pixel.
@@ -61,15 +57,15 @@ public readonly struct Bgr24(byte r, byte g, byte b) : IEquatable<Bgr24>
                     return;
                 }
 
-                byte alpha = source.A;
-                int inverseAlpha = MaxChannelValue - alpha;
-                byte blue = (byte)
+                var alpha = source.A;
+                var inverseAlpha = MaxChannelValue - alpha;
+                var blue = (byte)
                     unchecked(
                         checked((source.B * alpha) + (target.B * inverseAlpha)) / MaxChannelValue);
-                byte green = (byte)
+                var green = (byte)
                     unchecked(
                         checked((source.G * alpha) + (target.G * inverseAlpha)) / MaxChannelValue);
-                byte red = (byte)
+                var red = (byte)
                     unchecked(
                         checked((source.R * alpha) + (target.R * inverseAlpha)) / MaxChannelValue);
                 target = new(red, green, blue);

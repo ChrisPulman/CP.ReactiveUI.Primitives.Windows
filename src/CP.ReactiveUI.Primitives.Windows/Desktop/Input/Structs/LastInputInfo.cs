@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs;
 #else
@@ -12,6 +14,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 ///     and mouse clicks.
 ///     See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms646272(v=vs.85).aspx">LASTINPUTINFO structure</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("LastInputInfo: {TickCountLastInput}")]
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct LastInputInfo
 {
@@ -48,5 +51,6 @@ public readonly record struct LastInputInfo
     /// <summary>Gets the time for the last input using the supplied time provider.</summary>
     /// <param name="timeProvider">The time provider.</param>
     /// <returns>The local time of the last input.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public DateTimeOffset GetLastInputDateTime(TimeProvider timeProvider) => timeProvider.GetLocalNow().Subtract(LastInputTimeSpan);
 }

@@ -2,10 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs;
 
 /// <summary>This structure is returned when WFQuerySessionInformation is called with WFInfoClasses.AppInfo.</summary>
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+[System.Diagnostics.DebuggerDisplay("{ApplicationName,nq}")]
 public readonly struct AppInfo : IEquatable<AppInfo>
 {
     /// <summary>The initial program.</summary>
@@ -44,6 +47,7 @@ public readonly struct AppInfo : IEquatable<AppInfo>
     /// <param name="left">The first value to compare.</param>
     /// <param name="right">The second value to compare.</param>
     /// <returns><see langword="true"/> if the values are equal; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(AppInfo left, AppInfo right) => left.Equals(right);
 
     /// <summary>Determines whether two values are not equal.</summary>

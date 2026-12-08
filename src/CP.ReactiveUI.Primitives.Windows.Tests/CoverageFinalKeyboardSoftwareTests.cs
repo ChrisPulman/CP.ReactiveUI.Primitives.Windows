@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Final deterministic coverage for keyboard hook helpers and software registry mapping.</summary>
@@ -259,6 +261,7 @@ public sealed class CoverageFinalKeyboardSoftwareTests
         internal FakeInstalledSoftwareRegistryKey Root { get; set; }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IInstalledSoftwareRegistryKey OpenLocalMachineSubKey(string subkeyName) => Root;
     }
 
@@ -279,6 +282,7 @@ public sealed class CoverageFinalKeyboardSoftwareTests
         public void Dispose() => DisposeCount++;
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string[] GetSubKeyNames() => subKeyNames;
 
         /// <inheritdoc />
@@ -286,9 +290,11 @@ public sealed class CoverageFinalKeyboardSoftwareTests
             SubKeys.TryGetValue(subkeyName, out var subKey) ? subKey : null;
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public object GetValue(string valueName) => _values[valueName].Value;
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public RegistryValueKind GetValueKind(string valueName) => _values[valueName].Kind;
 
         /// <inheritdoc />

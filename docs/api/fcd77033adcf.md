@@ -19,7 +19,7 @@ Reads a property with its exact managed type.
 public bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WmiRow.TryGet<T>(string propertyName, out T? value)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WmiRow.cs:33`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WmiRow.cs:34`.
 
 - `propertyName` (`string`): The case insensitive provider property name.
 - `value` (`T?`): The detached value, or the default when missing or of another type.
@@ -44,7 +44,7 @@ Gets provider property values. Arrays are detached copies; CIM objects become ne
 public System.Collections.Generic.IReadOnlyDictionary<string, object?> CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WmiRow.Properties { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WmiRow.cs:26`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WmiRow.cs:27`.
 
 ```csharp
 internal static class ApiExample

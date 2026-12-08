@@ -22,7 +22,7 @@ Creates the default NativeRectTypeConverter value.
 public CP.ReactiveUI.Primitives.Windows.Native.TypeConverters.NativeRectTypeConverter.NativeRectTypeConverter()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/TypeConverters/NativeRectTypeConverter.cs:8`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/TypeConverters/NativeRectTypeConverter.cs:8`.
 
 ```csharp
 internal static class ApiExample
@@ -44,7 +44,7 @@ Returns whether this converter can convert an object of the given type to the ty
 public override bool CP.ReactiveUI.Primitives.Windows.Native.TypeConverters.NativeRectTypeConverter.CanConvertFrom(System.ComponentModel.ITypeDescriptorContext context, System.Type sourceType)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/TypeConverters/NativeRectTypeConverter.cs:11`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/TypeConverters/NativeRectTypeConverter.cs:11`.
 
 - `context` (`System.ComponentModel.ITypeDescriptorContext`): An System.ComponentModel.ITypeDescriptorContext that provides a format context.
 - `sourceType` (`System.Type`): A System.Type that represents the type you want to convert from.
@@ -69,7 +69,7 @@ Returns whether this converter can convert the object to the specified type, usi
 public override bool CP.ReactiveUI.Primitives.Windows.Native.TypeConverters.NativeRectTypeConverter.CanConvertTo(System.ComponentModel.ITypeDescriptorContext context, System.Type destinationType)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/TypeConverters/NativeRectTypeConverter.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/TypeConverters/NativeRectTypeConverter.cs:15`.
 
 - `context` (`System.ComponentModel.ITypeDescriptorContext`): An System.ComponentModel.ITypeDescriptorContext that provides a format context.
 - `destinationType` (`System.Type`): A System.Type that represents the type you want to convert to.
@@ -94,7 +94,7 @@ Converts the given object to the type of this converter, using the specified con
 public override object CP.ReactiveUI.Primitives.Windows.Native.TypeConverters.NativeRectTypeConverter.ConvertFrom(System.ComponentModel.ITypeDescriptorContext context, System.Globalization.CultureInfo culture, object value)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/TypeConverters/NativeRectTypeConverter.cs:19`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/TypeConverters/NativeRectTypeConverter.cs:19`.
 
 - `context` (`System.ComponentModel.ITypeDescriptorContext`): An System.ComponentModel.ITypeDescriptorContext that provides a format context.
 - `culture` (`System.Globalization.CultureInfo`): The System.Globalization.CultureInfo to use as the current culture.
@@ -120,7 +120,7 @@ Converts the given value object to the specified type, using the specified conte
 public override object CP.ReactiveUI.Primitives.Windows.Native.TypeConverters.NativeRectTypeConverter.ConvertTo(System.ComponentModel.ITypeDescriptorContext context, System.Globalization.CultureInfo culture, object value, System.Type destinationType)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/TypeConverters/NativeRectTypeConverter.cs:58`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/TypeConverters/NativeRectTypeConverter.cs:58`.
 
 - `context` (`System.ComponentModel.ITypeDescriptorContext`): An System.ComponentModel.ITypeDescriptorContext that provides a format context.
 - `culture` (`System.Globalization.CultureInfo`): A System.Globalization.CultureInfo. If null is passed, the current culture is assumed.

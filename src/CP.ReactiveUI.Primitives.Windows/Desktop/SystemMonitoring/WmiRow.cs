@@ -13,6 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>A detached WMI object whose property values require no native lifetime.</summary>
+[System.Diagnostics.DebuggerDisplay("WmiRow: {Properties}")]
 public sealed class WmiRow
 {
     /// <summary>Initializes or reads properties state.</summary>
@@ -43,23 +44,25 @@ public sealed class WmiRow
     }
 
     /// <summary>Reads or manages WmiRow state.</summary>
-    /// <returns>The captured or projected value.</returns>
     /// <param name="name">The property name.</param>
+    /// <returns>The captured or projected value.</returns>
     internal string? String(string name) => TryGet<string>(name, out var value) ? value : null;
 
     /// <summary>Reads or manages WmiRow state.</summary>
-    /// <returns>The captured or projected value.</returns>
     /// <param name="name">The property name.</param>
+    /// <returns>The captured or projected value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal uint? UInt32(string name) => Number<uint>(name);
 
     /// <summary>Reads or manages WmiRow state.</summary>
-    /// <returns>The captured or projected value.</returns>
     /// <param name="name">The property name.</param>
+    /// <returns>The captured or projected value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal ulong? UInt64(string name) => Number<ulong>(name);
 
     /// <summary>Reads or manages WmiRow state.</summary>
-    /// <returns>The captured or projected value.</returns>
     /// <param name="name">The property name.</param>
+    /// <returns>The captured or projected value.</returns>
     internal bool? Boolean(string name) => _properties.TryGetValue(name, out var value) && value is bool typed ? typed : null;
 
     /// <summary>Reads or manages WmiRow state.</summary>

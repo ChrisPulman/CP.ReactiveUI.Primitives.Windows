@@ -29,7 +29,7 @@ public sealed class CoverageWave3DpiDisplayTests
         {
             var clientRect = new NativeRect(Ten, Twenty, Hundred, TwoHundred);
             const SystemMetric metric = SystemMetric.SM_CXSCREEN;
-            const WindowStyleFlags style = WindowStyleFlags.WS_OVERLAPPEDWINDOW;
+            var style = WindowStyleFlags.WS_OVERLAPPEDWINDOW;
             const ExtendedWindowStyleFlags extendedStyle = ExtendedWindowStyleFlags.WS_EX_TOOLWINDOW;
             var windowHandle = new IntPtr(FourThousandThreeHundredTwentyOne);
 
@@ -173,9 +173,11 @@ public sealed class CoverageWave3DpiDisplayTests
         public uint LastSystemParametersDpi { get; private set; }
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IDisposable DefaultScopedThreadDpiAwarenessContext() => NoopDisposable.Instance;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public HResult EnableNonClientDpiScaling(IntPtr windowHandle) => HResult.Ok;
 
         /// <inheritdoc />
@@ -187,6 +189,7 @@ public sealed class CoverageWave3DpiDisplayTests
         }
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public int GetDpi(NativePoint location) => OneHundredTwenty;
 
         /// <inheritdoc />

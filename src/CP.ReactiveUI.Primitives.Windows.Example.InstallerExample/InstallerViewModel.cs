@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Security;
 using System.Security.Principal;
 using System.Text;
@@ -21,12 +22,14 @@ using CP.ReactiveUI.Primitives.Windows.Integrations.Browser;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel;
 using CP.ReactiveUI.Primitives.Windows.Native.Security;
 using ReactiveUI;
+using ReactiveUI.Binding;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 
 namespace CPDeploymentStudio.Example;
 
 /// <summary>Coordinates the non-destructive Deployment Studio simulation.</summary>
+[DebuggerDisplay("{Headline,nq} ({Progress}%)")]
 public sealed class InstallerViewModel : ReactiveObject, IDisposable
 {
     private readonly Signal<DeploymentEvent> _events = new();
@@ -49,7 +52,7 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
     private string _lastError = string.Empty;
     private EnvironmentSnapshot _environment;
     private DeploymentStageViewModel _currentStage;
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="InstallerViewModel"/> class.</summary>
     public InstallerViewModel()
@@ -76,9 +79,9 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         Diagnostics = new ObservableCollection<DiagnosticEntry>();
 
         var validation = this.WhenAnyValue(
-                x => x.PackagePath,
-                x => x.InstallRoot,
-                x => x.AcceptSimulation,
+                static x => x.PackagePath,
+                static x => x.InstallRoot,
+                static x => x.AcceptSimulation,
                 ValidatePlan)
             .ShareLatest();
 
@@ -89,10 +92,10 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         InspectEnvironment = ReactiveCommand.CreateFromTask(InspectEnvironmentAsync);
         BrowsePackage = ReactiveCommand.Create(BrowseForPackage);
         RefreshPlan = ReactiveCommand.Create(BuildPlan);
-        RunWorkflow = ReactiveCommand.CreateFromTask(RunWorkflowAsync, this.WhenAnyValue(x => x.PlanIsValid));
+        RunWorkflow = ReactiveCommand.CreateFromTask(RunWorkflowAsync, this.WhenAnyValue(static x => x.PlanIsValid));
         CancelWorkflow = ReactiveCommand.Create(CancelCurrentWorkflow, RunWorkflow.IsExecuting);
         RunReadOnlyProbe = ReactiveCommand.CreateFromTask(RunReadOnlyProbeAsync, RunWorkflow.IsExecuting.Map(static running => !running));
-        RevealPackage = ReactiveCommand.Create(RevealPackageInExplorer, this.WhenAnyValue(x => x.PackagePath).Map(File.Exists));
+        RevealPackage = ReactiveCommand.Create(RevealPackageInExplorer, this.WhenAnyValue(static x => x.PackagePath).Map(File.Exists));
         ClearDiagnostics = ReactiveCommand.Create(ClearDiagnosticLog);
 
         _isBusy = Signal.Merge(InspectEnvironment.IsExecuting, RunWorkflow.IsExecuting, RunReadOnlyProbe.IsExecuting)
@@ -270,18 +273,18 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
 
     /// <summary>Adds an environment-change notification from the Windows message stream.</summary>
     /// <param name="area">The changed settings area.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void RecordEnvironmentChange(string area) =>
         AddDiagnostic(DiagnosticSeverity.Information, "Environment stream", string.IsNullOrWhiteSpace(area) ? "Windows settings changed." : $"Windows settings changed: {area}");
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         _workflowCancellation?.Cancel();
         _workflowCancellation?.Dispose();
         _errorSubscription.Dispose();
@@ -454,12 +457,14 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
     private void BrowseForPackage()
     {
         var selectedPath = FileDialog.PickFileToOpen();
-        if (!string.IsNullOrWhiteSpace(selectedPath))
+        if (string.IsNullOrWhiteSpace(selectedPath))
         {
-            PackagePath = selectedPath;
-            BuildPlan();
-            AddDiagnostic(DiagnosticSeverity.Information, "Shell", "Package selected through CP file-dialog integration.");
+            return;
         }
+
+        PackagePath = selectedPath;
+        BuildPlan();
+        AddDiagnostic(DiagnosticSeverity.Information, "Shell", "Package selected through CP file-dialog integration.");
     }
 
     private void BuildPlan()
@@ -627,6 +632,7 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         AddDiagnostic(DiagnosticSeverity.Success, "Process", string.IsNullOrWhiteSpace(output) ? "`cmd /c ver` completed." : output);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private Task DelaySimulationAsync(int milliseconds) => Task.Delay(milliseconds, _workflowCancellation?.Token ?? CancellationToken.None);
 
     private void CancelCurrentWorkflow()
@@ -715,6 +721,7 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
 }
 
 /// <summary>Represents a simulated deployment stage.</summary>
+[DebuggerDisplay("{Name,nq}: {State}")]
 public sealed class DeploymentStageViewModel : ReactiveObject
 {
     private DeploymentStageState _state;
@@ -755,19 +762,20 @@ public sealed class DeploymentStageViewModel : ReactiveObject
 public enum DeploymentStageState
 {
     /// <summary>The stage has not started.</summary>
-    Pending,
+    Pending = 0,
 
     /// <summary>The stage is active.</summary>
-    Running,
+    Running = 1,
 
     /// <summary>The stage completed.</summary>
-    Complete,
+    Complete = 2,
 
     /// <summary>The stage was cancelled.</summary>
-    Cancelled,
+    Cancelled = 3,
 }
 
 /// <summary>Stores a key/value environment fact.</summary>
+[DebuggerDisplay("{Name,nq}: {Value,nq}")]
 public sealed class FactRow
 {
     /// <summary>Initializes a new instance of the <see cref="FactRow"/> class.</summary>
@@ -781,6 +789,7 @@ public sealed class FactRow
 }
 
 /// <summary>Describes a proposed, never-applied deployment operation.</summary>
+[DebuggerDisplay("{Category,nq}: {Description,nq} ({Disposition,nq})")]
 public sealed class PlanOperation
 {
     /// <summary>Initializes a new instance of the <see cref="PlanOperation"/> class.</summary>
@@ -798,6 +807,7 @@ public sealed class PlanOperation
 }
 
 /// <summary>Represents one item in the structured diagnostic log.</summary>
+[DebuggerDisplay("{Severity}: {Message,nq}")]
 public sealed class DiagnosticEntry
 {
     /// <summary>Initializes a new instance of the <see cref="DiagnosticEntry"/> class.</summary>
@@ -821,19 +831,20 @@ public sealed class DiagnosticEntry
 public enum DiagnosticSeverity
 {
     /// <summary>Informational event.</summary>
-    Information,
+    Information = 0,
 
     /// <summary>Successful result.</summary>
-    Success,
+    Success = 1,
 
     /// <summary>Recoverable warning.</summary>
-    Warning,
+    Warning = 2,
 
     /// <summary>Surfaced command failure.</summary>
-    Error,
+    Error = 3,
 }
 
 /// <summary>Represents a typed item on the deployment event stream.</summary>
+[DebuggerDisplay("{Stage,nq}: {Message,nq} ({Progress}%)")]
 public sealed class DeploymentEvent
 {
     /// <summary>Initializes a new instance of the <see cref="DeploymentEvent"/> class.</summary>
@@ -854,6 +865,7 @@ public sealed class DeploymentEvent
 }
 
 /// <summary>Contains a point-in-time, read-only Windows inventory.</summary>
+[DebuggerDisplay("{UserName,nq} on {OperatingSystem,nq}")]
 public sealed class EnvironmentSnapshot
 {
     /// <summary>Initializes a new instance of the <see cref="EnvironmentSnapshot"/> class.</summary>

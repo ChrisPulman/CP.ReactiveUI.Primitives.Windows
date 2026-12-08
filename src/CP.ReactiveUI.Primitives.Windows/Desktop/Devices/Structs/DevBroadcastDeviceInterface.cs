@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
@@ -16,6 +17,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs;
 /// See <a href="https://www.pinvoke.net/default.aspx/Structures.DEV_BROADCAST_DEVICEINTERFACE">DEV_BROADCAST_DEVICEINTERFACE</a>
 /// And <a href="https://docs.microsoft.com/en-us/windows/win32/api/dbt/ns-dbt-dev_broadcast_deviceinterface_w">DEV_BROADCAST_DEVICEINTERFACE_W structure</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("DevBroadcastDeviceInterface: {DeviceClassGuid}")]
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
 public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterface>
 {
@@ -163,7 +165,7 @@ public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterfa
     }
 
     /// <summary>Gets try to generate a Uri which might include more information about the device.</summary>
-    public readonly Uri UsbDeviceInfoUri => new($"https://www.the-sz.com/products/usbid/index.php?v=0x{VendorId}&p={ProductId}");
+    public readonly Uri UsbDeviceInfoUri => CreateUsbDeviceInfoUri();
 
     /// <summary>Gets or sets use an enum for handling the device class, instead of guid.</summary>
     public DeviceInterfaceClass DeviceClass
@@ -181,6 +183,7 @@ public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterfa
 
     /// <summary>Factory for an empty, but initialized, DevBroadcastDeviceInterface.</summary>
     /// <returns>A DevBroadcastDeviceInterface value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static DevBroadcastDeviceInterface Create() => new DevBroadcastDeviceInterface
     {
         _deviceType = DeviceBroadcastDeviceType.DeviceInterface,
@@ -190,6 +193,7 @@ public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterfa
     /// <summary>Used for testing.</summary>
     /// <param name="deviceName">string</param>
     /// <returns>DevBroadcastDeviceInterface.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static DevBroadcastDeviceInterface Test(string deviceName) => Test(deviceName, DeviceInterfaceClass.Unknown);
 
     /// <summary>Used for testing.</summary>
@@ -212,19 +216,18 @@ public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterfa
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns><see langword="true" /> when both values are equal.</returns>
-    public static bool operator ==(DevBroadcastDeviceInterface left, DevBroadcastDeviceInterface right)
-    {
-        return left.Equals(right);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(DevBroadcastDeviceInterface left, DevBroadcastDeviceInterface right) => left.Equals(right);
 
     /// <summary>Determines whether two values are not equal.</summary>
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns><see langword="true" /> when both values are not equal.</returns>
-    public static bool operator !=(DevBroadcastDeviceInterface left, DevBroadcastDeviceInterface right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(DevBroadcastDeviceInterface left, DevBroadcastDeviceInterface right) => !left.Equals(right);
+
+    /// <summary>Creates a URI that may provide more information about the device.</summary>
+    /// <returns>A new URI based on the current vendor and product identifiers.</returns>
+    public readonly Uri CreateUsbDeviceInfoUri() => new($"https://www.the-sz.com/products/usbid/index.php?v=0x{VendorId}&p={ProductId}");
 
     /// <inheritdoc />
     public override readonly bool Equals(object obj) => obj is DevBroadcastDeviceInterface other && Equals(other);

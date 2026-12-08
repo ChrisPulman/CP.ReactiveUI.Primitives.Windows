@@ -25,7 +25,7 @@ Creates clipboard update information.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardUpdateInformation CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardUpdateInformation.Create(System.IntPtr windowHandle)
 ```
 
-Availability: net462, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:60`.
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:64`.
 
 - `windowHandle` (`System.IntPtr`): The window handle for the clipboard lock.
 
@@ -49,7 +49,7 @@ Creates clipboard update information.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardUpdateInformation CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardUpdateInformation.Create(nint windowHandle)
 ```
 
-Availability: net10.0-windows, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:60`.
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:64`.
 
 - `windowHandle` (`nint`): The window handle for the clipboard lock.
 
@@ -73,7 +73,7 @@ Creates clipboard update information.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardUpdateInformation CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardUpdateInformation.Create()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:55`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:59`.
 
 ```csharp
 internal static class ApiExample
@@ -95,7 +95,7 @@ Gets the formats in this clipboard content as identifiers.
 public System.Collections.Generic.IEnumerable<uint> CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardUpdateInformation.FormatIds { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:51`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:54`.
 
 ```csharp
 internal static class ApiExample
@@ -117,7 +117,7 @@ Gets the formats in this clipboard content as strings.
 public System.Collections.Generic.IEnumerable<string> CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardUpdateInformation.Formats { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:35`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:38`.
 
 ```csharp
 internal static class ApiExample
@@ -139,7 +139,7 @@ Gets whether a window owns the clipboard content.
 public bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardUpdateInformation.HasOwner { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:32`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:35`.
 
 ```csharp
 internal static class ApiExample
@@ -161,7 +161,7 @@ Gets the clipboard sequence number, which starts at 0 when the Windows session s
 public uint CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardUpdateInformation.Id { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:26`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:29`.
 
 ```csharp
 internal static class ApiExample
@@ -183,7 +183,7 @@ Gets the timestamp of the clipboard update event.
 public System.DateTimeOffset CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardUpdateInformation.Timestamp { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:29`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardUpdateInformation.cs:32`.
 
 ```csharp
 internal static class ApiExample

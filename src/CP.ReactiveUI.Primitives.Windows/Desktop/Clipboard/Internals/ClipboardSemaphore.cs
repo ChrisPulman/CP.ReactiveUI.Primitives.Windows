@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.Internals;
 #else
@@ -42,6 +44,7 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     private readonly SemaphoreSlim _semaphoreSlim = new(1, 1);
 
     /// <summary>Implementation of the IDisposable.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => _semaphoreSlim.Dispose();
 
     /// <summary>Overrides clipboard semaphore operations for deterministic tests.</summary>
@@ -92,6 +95,7 @@ internal sealed partial class ClipboardSemaphore : IDisposable
 
     /// <summary>Gets the deferred default message-window lifetime through its deterministic test seam.</summary>
     /// <returns>The initialized message-window lifetime subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IDisposable GetMessageWindowLifetimeForTesting() => _messageWindowLifetime.Value;
 
     /// <summary>Uses the default native clipboard operation composition for deterministic construction coverage.</summary>
@@ -116,15 +120,18 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// <param name="retries">The number of handle lookup retries.</param>
     /// <param name="retryInterval">The delay between handle lookups.</param>
     /// <returns>The acquired window handle, or <see langword="null" />.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IntPtr? TryAcquireSharedMessageWindowForTesting(int retries, TimeSpan retryInterval) => TryAcquireSharedMessageWindow(retries, retryInterval);
 
     /// <summary>Get a lock to the clipboard.</summary>
     /// <returns>IClipboardLock.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal IClipboardAccessToken Lock() => Lock((IntPtr)0, DefaultRetries, DefaultRetryInterval, DefaultTimeout);
 
     /// <summary>Get a lock to the clipboard.</summary>
     /// <param name="windowHandle">IntPtr with a window handle for the potential new owner.</param>
     /// <returns>IClipboardLock.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal IClipboardAccessToken Lock(IntPtr windowHandle) =>
         Lock(windowHandle, DefaultRetries, DefaultRetryInterval, DefaultTimeout);
 
@@ -132,6 +139,7 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// <param name="windowHandle">IntPtr with a window handle for the potential new owner.</param>
     /// <param name="retries">int with number of retries.</param>
     /// <returns>IClipboardLock.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal IClipboardAccessToken Lock(IntPtr windowHandle, int retries) => Lock(windowHandle, retries, DefaultRetryInterval, DefaultTimeout);
 
     /// <summary>Get a lock to the clipboard.</summary>
@@ -139,6 +147,7 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// <param name="retries">int with number of retries.</param>
     /// <param name="retryInterval">TimeSpan for the time between retries.</param>
     /// <returns>IClipboardLock.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal IClipboardAccessToken Lock(IntPtr windowHandle, int retries, TimeSpan retryInterval) => Lock(windowHandle, retries, retryInterval, DefaultTimeout);
 
     /// <summary>Get a lock to the clipboard.</summary>
@@ -187,18 +196,21 @@ internal sealed partial class ClipboardSemaphore : IDisposable
 
     /// <summary>Lock the clipboard, return a disposable which can free this again.</summary>
     /// <returns>Task with IClipboardLock.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal ValueTask<IClipboardAccessToken> LockAsync() =>
         LockAsync((IntPtr)0, DefaultRetries, DefaultRetryInterval, DefaultTimeout, CancellationToken.None);
 
     /// <summary>Lock the clipboard, return a disposable which can free this again.</summary>
     /// <param name="cancellationToken">CancellationToken.</param>
     /// <returns>Task with IClipboardLock.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal ValueTask<IClipboardAccessToken> LockAsync(CancellationToken cancellationToken) =>
         LockAsync((IntPtr)0, DefaultRetries, DefaultRetryInterval, DefaultTimeout, cancellationToken);
 
     /// <summary>Lock the clipboard, return a disposable which can free this again.</summary>
     /// <param name="windowHandle">IntPtr with the window handle of the potential new owner.</param>
     /// <returns>Task with IClipboardLock.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal ValueTask<IClipboardAccessToken> LockAsync(IntPtr windowHandle) =>
         LockAsync(windowHandle, DefaultRetries, DefaultRetryInterval, DefaultTimeout, CancellationToken.None);
 
@@ -206,6 +218,7 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// <param name="windowHandle">IntPtr with the window handle of the potential new owner.</param>
     /// <param name="retries">int with the number of retries.</param>
     /// <returns>Task with IClipboardLock.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal ValueTask<IClipboardAccessToken> LockAsync(IntPtr windowHandle, int retries) => LockAsync(windowHandle, retries, DefaultRetryInterval, DefaultTimeout, CancellationToken.None);
 
     /// <summary>Lock the clipboard, return a disposable which can free this again.</summary>
@@ -213,6 +226,7 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// <param name="retries">int with the number of retries.</param>
     /// <param name="retryInterval">TimeSpan for the time between retries.</param>
     /// <returns>Task with IClipboardLock.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal ValueTask<IClipboardAccessToken> LockAsync(
         IntPtr windowHandle,
         int retries,
@@ -225,6 +239,7 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// <param name="retryInterval">TimeSpan for the time between retries.</param>
     /// <param name="timeout">TimeSpan for the timeout.</param>
     /// <returns>Task with IClipboardLock.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal ValueTask<IClipboardAccessToken> LockAsync(
         IntPtr windowHandle,
         int retries,
@@ -273,6 +288,7 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// the open clipboard is associated with the current task.
     /// </param>
     /// <returns>true if the clipboard is opened.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool OpenClipboard(IntPtr newOwnerWindowHandle) => _operations.OpenClipboard(newOwnerWindowHandle);
 
     /// <summary>
@@ -280,6 +296,7 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms649048(v=vs.85).aspx">CloseClipboard</a>.
     /// </summary>
     /// <returns>true if the clipboard is closed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool CloseClipboard() => _operations.CloseClipboard();
 
     /// <summary>Acquires a lease that keeps the default clipboard-owner window alive.</summary>
@@ -287,6 +304,7 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// <param name="retryInterval">The delay between handle lookups.</param>
     /// <param name="windowHandle">The acquired window handle.</param>
     /// <returns><see langword="true" /> when a window handle was acquired.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool TryAcquireMessageWindow(int retries, TimeSpan retryInterval, out IntPtr windowHandle) =>
         _operations.TryAcquireMessageWindow(retries, retryInterval, out windowHandle);
 
@@ -372,11 +390,13 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     {
         /// <summary>Closes the clipboard.</summary>
         /// <returns><see langword="true" /> when the clipboard closed.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool CloseClipboard() => closeClipboard();
 
         /// <summary>Opens the clipboard.</summary>
         /// <param name="newOwnerWindowHandle">The new owner window handle.</param>
         /// <returns><see langword="true" /> when the clipboard opened.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool OpenClipboard(IntPtr newOwnerWindowHandle) => openClipboard(newOwnerWindowHandle);
 
         /// <summary>Acquires a message-window handle.</summary>
@@ -399,10 +419,12 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     {
         /// <summary>Gets the native message-window handle.</summary>
         /// <returns>The native message-window handle.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IntPtr GetNativeHandle() => getNativeHandle();
 
         /// <summary>Keeps the shared message window alive.</summary>
         /// <returns>The message-window lifetime subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable KeepAlive() => keepAlive();
     }
 }

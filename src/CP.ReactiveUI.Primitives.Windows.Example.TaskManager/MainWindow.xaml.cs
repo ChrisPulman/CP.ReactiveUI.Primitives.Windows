@@ -6,6 +6,7 @@
 using System.Runtime.InteropServices;
 #endif
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Text;
 using System.Windows;
 using System.Windows.Data;
@@ -17,6 +18,7 @@ using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 namespace CP.ReactiveUI.Primitives.Windows.Example.TaskManager;
 
 /// <summary>Shows live native measurements without changing system settings during monitoring.</summary>
+[DebuggerDisplay("{Title,nq}")]
 public partial class MainWindow : Window
 {
     /// <summary>The maximum samples kept for each graph.</summary>
@@ -59,10 +61,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _renderTimer = new(DispatcherPriority.Background, Dispatcher)
-        {
-            Interval = TimeSpan.FromMilliseconds(RenderIntervalMilliseconds),
-        };
+        _renderTimer = new(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromMilliseconds(RenderIntervalMilliseconds) };
         _renderTimer.Tick += RenderLatest;
         Loaded += LoadPowerPlans;
         Closed += CloseMonitor;
@@ -73,8 +72,8 @@ public partial class MainWindow : Window
     /// <param name="sample">The latest available percentage.</param>
     /// <param name="line">The graph stroke.</param>
     /// <param name="width">The graph width.</param>
-    private static void DrawHistory(Queue<double> history, double sample, Polyline line, double width)
-        => line.Points = UpdateHistory(history, sample, width);
+    private static void DrawHistory(Queue<double> history, double sample, Polyline line, double width) =>
+        line.Points = UpdateHistory(history, sample, width);
 
     /// <summary>Appends a percentage and returns graph points for the bounded history.</summary>
     /// <param name="history">The samples to update.</param>
@@ -89,7 +88,7 @@ public partial class MainWindow : Window
             _ = history.Dequeue();
         }
 
-        PointCollection points = new(history.Count);
+        var points = new PointCollection(history.Count);
         var index = HistoryCapacity - history.Count;
         foreach (var value in history)
         {
@@ -169,7 +168,7 @@ public partial class MainWindow : Window
     /// <param name="snapshot">The latest monitoring results.</param>
     private void UpdateProviderStatus(SystemSnapshot snapshot)
     {
-        StringBuilder status = new();
+        var status = new StringBuilder();
         AppendStatus(status, "CPU", snapshot.Cpu);
         AppendStatus(status, "Memory", snapshot.Memory);
         AppendStatus(status, "Processes", snapshot.Processes);
@@ -226,7 +225,7 @@ public partial class MainWindow : Window
     /// <param name="sample">The latest CPU sample.</param>
     private void UpdateCores(CpuSample? sample)
     {
-        List<CoreTile> tiles = new();
+        var tiles = new List<CoreTile>();
         if (sample is not null)
         {
             foreach (var processor in sample.LogicalProcessors)

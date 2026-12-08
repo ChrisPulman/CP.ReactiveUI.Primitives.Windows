@@ -53,7 +53,7 @@ public sealed class WindowsMoveTests
         });
         var handled = false;
 
-        IntPtr blockedResult = movementGuard.ProcessWindowMessageForTesting(
+        var blockedResult = movementGuard.ProcessWindowMessageForTesting(
             SystemCommandMessage,
             (nint)MoveSystemCommand,
             ref handled);
@@ -63,7 +63,7 @@ public sealed class WindowsMoveTests
 
         allowMove = true;
         handled = false;
-        IntPtr allowedResult = movementGuard.ProcessWindowMessageForTesting(
+        var allowedResult = movementGuard.ProcessWindowMessageForTesting(
             SystemCommandMessage,
             (nint)MoveSystemCommand,
             ref handled);
@@ -168,7 +168,7 @@ public sealed class WindowsMoveTests
         var hookSource = new DeterministicHookSource();
         var observer = new RecordingObserver<TestRxVoid>();
 
-        IDisposable subscription = movementGuard.Subscribe(observer, hookSource);
+        var subscription = movementGuard.Subscribe(observer, hookSource);
         (IntPtr blockedResult, bool blockedHandled) = hookSource.Publish(SystemCommandMessage, MoveSystemCommand);
         allowOperation = true;
         (IntPtr allowedResult, bool allowedHandled) = hookSource.Publish(SystemCommandMessage, ResizeSystemCommand);
@@ -191,7 +191,7 @@ public sealed class WindowsMoveTests
         var movementGuard = new WindowsMove(static () => false);
         var observer = new RecordingObserver<TestRxVoid>();
 
-        using IDisposable subscription = movementGuard.Subscribe(observer, new DrawingVisual());
+        using var subscription = movementGuard.Subscribe(observer, new DrawingVisual());
 
         await Assert.That(observer.Error).IsTypeOf<InvalidOperationException>();
     }
@@ -260,7 +260,7 @@ public sealed class WindowsMoveTests
     {
         var window = new Window { ShowInTaskbar = false, WindowStyle = WindowStyle.ToolWindow };
         var observer = new RecordingObserver<TestRxVoid>();
-        IDisposable subscription = window.BlockMove().Subscribe(observer);
+        var subscription = window.BlockMove().Subscribe(observer);
 
         subscription.Dispose();
         subscription.Dispose();
@@ -326,7 +326,7 @@ public sealed class WindowsMoveTests
         using var form = new RecreatingForm();
         var evaluationCount = 0;
         var observer = new RecordingObserver<TestRxVoid>();
-        using IDisposable subscription = form.BlockMove(() =>
+        using var subscription = form.BlockMove(() =>
         {
             evaluationCount++;
             return false;
@@ -359,7 +359,7 @@ public sealed class WindowsMoveTests
         var evaluationCount = 0;
         var observer = new RecordingObserver<TestRxVoid>();
         _ = form.Handle;
-        using IDisposable subscription = form.BlockMoveAndResize(() =>
+        using var subscription = form.BlockMoveAndResize(() =>
         {
             evaluationCount++;
             return false;
@@ -384,8 +384,8 @@ public sealed class WindowsMoveTests
         using var resizeForm = new Form();
         var moveObserver = new RecordingObserver<TestRxVoid>();
         var resizeObserver = new RecordingObserver<TestRxVoid>();
-        IDisposable moveSubscription = moveForm.BlockMove().Subscribe(moveObserver);
-        IDisposable resizeSubscription = resizeForm.BlockMoveAndResize().Subscribe(resizeObserver);
+        var moveSubscription = moveForm.BlockMove().Subscribe(moveObserver);
+        var resizeSubscription = resizeForm.BlockMoveAndResize().Subscribe(resizeObserver);
 
         moveSubscription.Dispose();
         moveSubscription.Dispose();
@@ -407,7 +407,7 @@ public sealed class WindowsMoveTests
         var movementGuard = new WindowsMove(static () => false);
         var observer = new RecordingObserver<TestRxVoid>();
 
-        using IDisposable subscription = movementGuard.Subscribe(observer, form);
+        using var subscription = movementGuard.Subscribe(observer, form);
 
         await Assert.That(observer.Error).IsTypeOf<ObjectDisposedException>();
     }
@@ -487,18 +487,20 @@ public sealed class WindowsMoveTests
         {
             GC.KeepAlive(Disposed);
             var handled = false;
-            IntPtr result = _hook(IntPtr.Zero, message, (nint)wordParameter, IntPtr.Zero, ref handled);
+            var result = _hook(IntPtr.Zero, message, (nint)wordParameter, IntPtr.Zero, ref handled);
             return (result, handled);
         }
 
         /// <inheritdoc />
         public void RemoveHook(HwndSourceHook hook)
         {
-            if (_hook == hook)
+            if (_hook != hook)
             {
-                RemovedHooks++;
-                _hook = null;
+                return;
             }
+
+            RemovedHooks++;
+            _hook = null;
         }
     }
 
@@ -506,6 +508,7 @@ public sealed class WindowsMoveTests
     private sealed class RecreatingForm : Form
     {
         /// <summary>Destroys and recreates the native form handle.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal void RecreateHandleForTesting() => RecreateHandle();
     }
 
@@ -525,6 +528,7 @@ public sealed class WindowsMoveTests
         public void OnError(Exception error) => Error = error;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => GC.KeepAlive(value);
     }
 }

@@ -1,10 +1,6 @@
 <Project>
   <PropertyGroup>
-    <WindowsLegacyTargetFrameworks>net462;net472;net48;net481</WindowsLegacyTargetFrameworks>
-    <WindowsModernTargetFrameworks>net8.0-windows;net9.0-windows;net10.0-windows</WindowsModernTargetFrameworks>
-    <WindowsPreviewTargetFrameworks>net11.0-windows</WindowsPreviewTargetFrameworks>
-    <WindowsPackageTargetFrameworks>$(WindowsLegacyTargetFrameworks);$(WindowsModernTargetFrameworks)</WindowsPackageTargetFrameworks>
-    <WindowsPackageTargetFrameworks Condition="'$(EnableDotNet11PreviewTargetFrameworks)' == 'true'">$(WindowsPackageTargetFrameworks);$(WindowsPreviewTargetFrameworks)</WindowsPackageTargetFrameworks>
+    <WindowsPackageTargetFrameworks>net47;net471;net472;net48;net481;net10.0-windows;net11.0-windows</WindowsPackageTargetFrameworks>
 
     <Authors>Chris Pulman</Authors>
     <Copyright>Copyright © Chris Pulman 2026</Copyright>
@@ -38,7 +34,7 @@
     <TUnitAssertionsImplicitUsings>true</TUnitAssertionsImplicitUsings>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(TargetFramework)' == 'net462' Or '$(TargetFramework)' == 'net472' Or '$(TargetFramework)' == 'net48' Or '$(TargetFramework)' == 'net481'">
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net47' Or '$(TargetFramework)' == 'net471' Or '$(TargetFramework)' == 'net472' Or '$(TargetFramework)' == 'net48' Or '$(TargetFramework)' == 'net481'">
     <DefineConstants>$(DefineConstants);NETFRAMEWORK</DefineConstants>
   </PropertyGroup>
 

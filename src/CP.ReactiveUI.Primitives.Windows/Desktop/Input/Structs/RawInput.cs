@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 ///     Contains the raw input from a device.
 ///     See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms645562.aspx">RAWINPUT structure</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("RawInput: {Header}")]
 public readonly record struct RawInput
 {
     /// <summary>Gets or sets the RawInput header.</summary>

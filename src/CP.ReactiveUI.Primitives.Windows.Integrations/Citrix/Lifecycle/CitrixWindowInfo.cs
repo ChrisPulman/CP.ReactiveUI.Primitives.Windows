@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 
 /// <summary>Describes a Citrix client window.</summary>
+[System.Diagnostics.DebuggerDisplay("Window {WindowHandle}, {ClassName,nq}")]
 public sealed class CitrixWindowInfo
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixWindowInfo" /> class.</summary>

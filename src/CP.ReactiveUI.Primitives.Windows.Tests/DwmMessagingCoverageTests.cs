@@ -479,6 +479,7 @@ public sealed class DwmMessagingCoverageTests
     /// <typeparam name="T">The task result type.</typeparam>
     /// <param name="task">The task to wait for.</param>
     /// <returns>The completed task result.</returns>
+    /// <exception cref="TimeoutException">The expected message was not observed before the timeout.</exception>
     private static async Task<T> WaitForTaskAsync<T>(Task<T> task)
     {
         var completedTask = await Task.WhenAny(task, Task.Delay(WaitTimeout));
@@ -493,6 +494,7 @@ public sealed class DwmMessagingCoverageTests
     /// <summary>Waits until a condition becomes true.</summary>
     /// <param name="condition">The condition to wait for.</param>
     /// <returns>A task representing the asynchronous wait.</returns>
+    /// <exception cref="TimeoutException">The condition did not become true before the timeout.</exception>
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         var clock = TimeProvider.System;
@@ -520,6 +522,7 @@ public sealed class DwmMessagingCoverageTests
     private sealed class CallbackDisposable(Action callback) : IDisposable
     {
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => callback();
     }
 }

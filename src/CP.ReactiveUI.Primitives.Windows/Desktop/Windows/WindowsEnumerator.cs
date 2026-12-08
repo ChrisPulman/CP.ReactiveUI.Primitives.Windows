@@ -16,12 +16,14 @@ public static class WindowsEnumerator
     /// <summary>Enumerate the windows / child windows (this is NOT lazy, unless you add functions).</summary>
     /// <param name="parent">IInteropWindow with the windowHandle of the parent, or null for all.</param>
     /// <returns>IEnumerable with IntPtr.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IEnumerable<IntPtr> EnumerateWindowHandles(IInteropWindow parent) => EnumerateWindowHandles(parent, null, null);
 
     /// <summary>Enumerate the windows / child windows (this is NOT lazy, unless you add functions).</summary>
     /// <param name="parent">IInteropWindow with the windowHandle of the parent, or null for all.</param>
     /// <param name="wherePredicate">Func for the where.</param>
     /// <returns>IEnumerable with IntPtr.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IEnumerable<IntPtr> EnumerateWindowHandles(IInteropWindow parent, Func<IntPtr, bool> wherePredicate) => EnumerateWindowHandles(parent, wherePredicate, null);
 
     /// <summary>Enumerate the windows / child windows (this is NOT lazy, unless you add functions).</summary>
@@ -47,11 +49,13 @@ public static class WindowsEnumerator
 
     /// <summary>Enumerate the windows and child handles (IntPtr) via an Observable.</summary>
     /// <returns>IObservable with IntPtr.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<IntPtr> ObserveWindowHandles() => ObserveWindowHandles(null);
 
     /// <summary>Enumerate the windows and child handles (IntPtr) via an Observable.</summary>
     /// <param name="parentWindowHandle">IntPtr with the windowHandle of the parent, or null for all.</param>
     /// <returns>IObservable with IntPtr.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<IntPtr> ObserveWindowHandles(IntPtr? parentWindowHandle) => ReactiveSignal.CreateSafe((IObserver<IntPtr> observer) =>
         {
             CancellationTokenSource cancellationTokenSource = new();
@@ -78,12 +82,14 @@ public static class WindowsEnumerator
     /// <summary>Enumerate the windows / child windows (this is NOT lazy).</summary>
     /// <param name="parent">IInteropWindow with the windowHandle of the parent, or null for all.</param>
     /// <returns>IEnumerable with InteropWindow.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IEnumerable<IInteropWindow> EnumerateWindows(IInteropWindow parent) => EnumerateWindows(parent, null, null);
 
     /// <summary>Enumerate the windows / child windows (this is NOT lazy).</summary>
     /// <param name="parent">IInteropWindow with the windowHandle of the parent, or null for all.</param>
     /// <param name="wherePredicate">Func for the where.</param>
     /// <returns>IEnumerable with InteropWindow.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IEnumerable<IInteropWindow> EnumerateWindows(IInteropWindow parent, Func<IInteropWindow, bool> wherePredicate) => EnumerateWindows(parent, wherePredicate, null);
 
     /// <summary>Enumerate the windows / child windows (this is NOT lazy).</summary>
@@ -110,11 +116,13 @@ public static class WindowsEnumerator
 
     /// <summary>Enumerate the windows / child windows via an Observable.</summary>
     /// <returns>IObservable with IInteropWindow.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<IInteropWindow> ObserveWindows() => ObserveWindows(null);
 
     /// <summary>Enumerate the windows / child windows via an Observable.</summary>
     /// <param name="parentWindowHandle">IntPtr with the windowHandle of the parent, or null for all.</param>
     /// <returns>IObservable with IInteropWindow.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<IInteropWindow> ObserveWindows(IntPtr? parentWindowHandle) => ReactiveSignal.CreateSafe((IObserver<IInteropWindow> observer) =>
         {
             CancellationTokenSource cancellationTokenSource = new();

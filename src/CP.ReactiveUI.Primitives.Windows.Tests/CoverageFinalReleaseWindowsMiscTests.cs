@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Final deterministic coverage for the remaining Windows device, input, and power paths.</summary>
@@ -33,7 +35,7 @@ public sealed class CoverageFinalReleaseWindowsMiscTests
     public async Task KeyHelper_UsesShiftAliasAndEmptyLocalizedNameFallbackAsync()
     {
         var displayApi = new EmptyKeyboardDisplayApi();
-        INativeKeyboardDisplayApi previousApi = KeyHelper.SetDisplayApiForTesting(displayApi);
+        var previousApi = KeyHelper.SetDisplayApiForTesting(displayApi);
 
         try
         {
@@ -58,9 +60,9 @@ public sealed class CoverageFinalReleaseWindowsMiscTests
         using (WaitableTimer.OverrideWaitForSingleObjectForTesting(static (_, _) => throw new InvalidOperationException("expected")))
         using (System.ObservableExtensions.Subscribe(timer.ObserveSignals(), static _ => { }, exception => _ = error.TrySetResult(exception)))
         {
-            Task completed = await Task.WhenAny(error.Task, Task.Delay(TimeSpan.FromSeconds(One)));
+            var completed = await Task.WhenAny(error.Task, Task.Delay(TimeSpan.FromSeconds(One)));
             await Assert.That(completed).IsSameReferenceAs(error.Task);
-            Exception observedError = await error.Task;
+            var observedError = await error.Task;
             await Assert.That(observedError).IsTypeOf<InvalidOperationException>();
         }
     }
@@ -69,12 +71,15 @@ public sealed class CoverageFinalReleaseWindowsMiscTests
     private sealed class EmptyKeyboardDisplayApi : INativeKeyboardDisplayApi
     {
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IntPtr GetKeyboardLayout(uint threadId) => IntPtr.Zero;
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetKeyNameText(uint longParameter, Span<char> text) => 0;
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public uint MapVirtualKeyEx(uint code, uint mapType, IntPtr keyboardLayout) => 1U;
     }
 }

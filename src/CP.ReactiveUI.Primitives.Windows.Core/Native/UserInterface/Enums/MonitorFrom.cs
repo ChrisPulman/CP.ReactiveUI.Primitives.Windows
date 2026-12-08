@@ -10,14 +10,14 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 ///     or see <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/dd145064(v=vs.85).aspx">MonitorFromWindow function</a>
 /// </summary>
 [Flags]
-public enum MonitorFrom : uint
+public enum MonitorFrom
 {
     /// <summary>Returns a handle to the display monitor that is nearest to the rectangle.</summary>
-    None = 0U,
+    None = 0,
 
     /// <summary>Returns NULL. (why??).</summary>
-    DefaultToNull = 1U,
+    DefaultToNull = 1 << 0,
 
     /// <summary>Returns a handle to the primary display monitor.</summary>
-    DefaultToPrimary = 2U,
+    DefaultToPrimary = 1 << 1,
 }

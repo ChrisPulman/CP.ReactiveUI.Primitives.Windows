@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard;
 #else
@@ -17,6 +19,7 @@ public static class KeyboardHookExtensions
         /// <summary>Filter the KeyboardHookEventArgs with a IKeyboardHookEventHandler.</summary>
         /// <param name="keyboardHookEventHandler">IKeyboardHookEventHandler.</param>
         /// <returns>IObservable with the KeyboardHookEventArgs which was handled.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<KeyboardHookEventArgs> Where(IKeyboardHookEventHandler keyboardHookEventHandler) => keyboardEvents.Where(keyboardHookEventHandler.Handle);
     }
 }

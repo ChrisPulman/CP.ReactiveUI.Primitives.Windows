@@ -13,6 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 /// Remarks:
 /// For the keyboard, the Usage Page is 1 and the Usage is 6.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("RawInputDeviceInfoHID: {VendorId}")]
 public readonly record struct RawInputDeviceInfoHID
 {
     /// <summary>Gets the vendor identifier for the HID.</summary>

@@ -46,7 +46,7 @@ public sealed class SystemMonitorBuilderTests
     public async Task ProviderCacheUsesIndependentStateAndDisposesOnceAsync()
     {
         var sampler = new CountingSampler();
-        using var slot = new ProviderSlot<int>(true, () => sampler, TimeSpan.FromSeconds(1));
+        var slot = new ProviderSlot<int>(true, () => sampler, TimeSpan.FromSeconds(1));
         var now = TimeProvider.System.GetUtcNow();
         var first = slot.Capture(now);
         var cached = slot.Capture(now);
@@ -83,7 +83,7 @@ public sealed class SystemMonitorBuilderTests
     {
         var firstObserver = new CoreInteropCoverageTests.RecordingObserver<int>();
         var secondObserver = new CoreInteropCoverageTests.RecordingObserver<int>();
-        using var first = new PollingSubscription<int>(static () => new CountingSampler(), firstObserver, TimeSpan.FromSeconds(1));
+        var first = new PollingSubscription<int>(static () => new CountingSampler(), firstObserver, TimeSpan.FromSeconds(1));
         using var second = new PollingSubscription<int>(static () => new CountingSampler(), secondObserver, TimeSpan.FromSeconds(1));
         first.Tick();
         first.Tick();
@@ -118,8 +118,8 @@ public sealed class SystemMonitorBuilderTests
     {
         var firstProvider = new DisposableSensorProvider();
         var secondProvider = new DisposableSensorProvider();
-        using var first = new ThermalProviderSampler(() => firstProvider);
-        using var second = new ThermalProviderSampler(() => secondProvider);
+        var first = new ThermalProviderSampler(() => firstProvider);
+        var second = new ThermalProviderSampler(() => secondProvider);
         first.Dispose();
         first.Dispose();
 

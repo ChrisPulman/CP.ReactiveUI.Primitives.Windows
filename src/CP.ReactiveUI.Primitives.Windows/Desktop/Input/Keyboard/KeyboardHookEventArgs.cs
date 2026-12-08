@@ -2,12 +2,15 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard;
 #else
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 #endif
 /// <summary>Information on keyboard changes.</summary>
+[System.Diagnostics.DebuggerDisplay("KeyboardHookEventArgs: {Handled}")]
 public class KeyboardHookEventArgs : EventArgs
 {
     /// <summary>Gets or sets set this to true if the event is handled, other event-handlers in the chain will not be called.</summary>
@@ -88,11 +91,13 @@ public class KeyboardHookEventArgs : EventArgs
     /// <summary>Generate KeyboardHookEventArgs for a key down.</summary>
     /// <param name="virtualKeyCode">VirtualKeyCode.</param>
     /// <returns>KeyboardHookEventArgs.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static KeyboardHookEventArgs KeyDown(VirtualKeyCode virtualKeyCode) => new KeyboardHookEventArgs { Key = virtualKeyCode, IsKeyDown = true, IsModifier = virtualKeyCode.IsModifier() };
 
     /// <summary>Generate KeyboardHookEventArgs for a key up.</summary>
     /// <param name="virtualKeyCode">VirtualKeyCode.</param>
     /// <returns>KeyboardHookEventArgs.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static KeyboardHookEventArgs KeyUp(VirtualKeyCode virtualKeyCode) => new KeyboardHookEventArgs { Key = virtualKeyCode, IsKeyDown = false, IsModifier = virtualKeyCode.IsModifier() };
 
     /// <summary>Gets the event time using the supplied time provider.</summary>
@@ -101,7 +106,7 @@ public class KeyboardHookEventArgs : EventArgs
     public DateTimeOffset GetEventTime(TimeProvider timeProvider)
     {
         Throw.IfNull(timeProvider);
-        TimeSpan runningTimeSpan = TimeSpan.FromMilliseconds(checked(Environment.TickCount - TimeStamp));
+        var runningTimeSpan = TimeSpan.FromMilliseconds(checked(Environment.TickCount - TimeStamp));
         return timeProvider.GetLocalNow().Subtract(runningTimeSpan);
     }
 
@@ -128,12 +133,14 @@ public class KeyboardHookEventArgs : EventArgs
     /// <param name="label">The modifier label to append.</param>
     private static void AppendSideAwareModifier(StringBuilder dump, bool isPressed, bool isLeft, bool isRight, string label)
     {
-        if (isPressed)
+        if (!isPressed)
         {
-            AppendSimpleModifier(dump, isLeft, "left ");
-            AppendSimpleModifier(dump, isRight, "right ");
-            _ = dump.Append(label);
+            return;
         }
+
+        AppendSimpleModifier(dump, isLeft, "left ");
+        AppendSimpleModifier(dump, isRight, "right ");
+        _ = dump.Append(label);
     }
 
     /// <summary>Appends text when the supplied condition is true.</summary>

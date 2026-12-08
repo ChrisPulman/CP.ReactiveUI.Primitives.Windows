@@ -2,10 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
 
 /// <summary>Contains members that specify the nature of a Gaussian blur.</summary>
 /// <remarks>Cannot be pinned with GCHandle due to bool value.</remarks>
+[System.Diagnostics.DebuggerDisplay("BlurParams: {_radius}")]
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 public struct BlurParams : IEquatable<BlurParams>
 {
@@ -27,6 +30,7 @@ public struct BlurParams : IEquatable<BlurParams>
     ///     If FALSE, the bitmap remains the same size and the soft edges are clipped.
     /// </param>
     /// <returns>The blur parameters.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static BlurParams Create(float radius, bool expandEdges) =>
         new BlurParams { _radius = radius, _expandEdges = expandEdges };
 
@@ -34,19 +38,14 @@ public struct BlurParams : IEquatable<BlurParams>
     /// <param name="left">The first blur parameters.</param>
     /// <param name="right">The second blur parameters.</param>
     /// <returns><see langword="true" /> when the parameters are equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator ==(BlurParams left, BlurParams right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(BlurParams left, BlurParams right) => left.Equals(right);
 
     /// <summary>Determines whether two blur parameters are not equal.</summary>
     /// <param name="left">The first blur parameters.</param>
     /// <param name="right">The second blur parameters.</param>
     /// <returns><see langword="true" /> when the parameters are not equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator !=(BlurParams left, BlurParams right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(BlurParams left, BlurParams right) => !left.Equals(right);
 
     /// <inheritdoc />
     public readonly bool Equals(BlurParams other) =>

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Browser;
 
 /// <summary>Helper class for the Internet Explorer version.</summary>
@@ -22,28 +24,34 @@ public static class InternetExplorerVersion
 
     /// <summary>Gets the highest possible version for the embedded browser.</summary>
     /// <returns>The IE feature version.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetEmbVersion() => GetEmbVersion(true);
 
     /// <summary>Gets the highest possible version for the embedded browser.</summary>
     /// <param name="ignoreDoctype"><see langword="true" /> to ignore the doctype when loading a page.</param>
     /// <returns>The IE feature version.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetEmbVersion(bool ignoreDoctype) => GetEmbVersion(ignoreDoctype, Version);
 
     /// <summary>Changes the browser version to the highest possible version.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void ChangeEmbeddedVersion() => ChangeEmbeddedVersion(true);
 
     /// <summary>Changes the browser version to the highest possible version.</summary>
     /// <param name="ignoreDoctype"><see langword="true" /> to ignore the doctype when loading a page.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void ChangeEmbeddedVersion(bool ignoreDoctype) =>
         ChangeEmbeddedVersion(Path.GetFileNameWithoutExtension(Assembly.GetEntryAssembly().Location), ignoreDoctype);
 
     /// <summary>Changes the browser version for the specified application.</summary>
     /// <param name="applicationName">The process name.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void ChangeEmbeddedVersion(string applicationName) => ChangeEmbeddedVersion(applicationName, true);
 
     /// <summary>Changes the browser version for the specified application.</summary>
     /// <param name="applicationName">The process name.</param>
     /// <param name="ignoreDoctype"><see langword="true" /> to ignore the doctype when loading a page.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void ChangeEmbeddedVersion(string applicationName, bool ignoreDoctype) =>
         ChangeEmbeddedVersion(applicationName, GetEmbVersion(ignoreDoctype));
 
@@ -53,6 +61,7 @@ public static class InternetExplorerVersion
     /// Version, see
     /// <a href="https://msdn.microsoft.com/en-us/library/ee330730(v=vs.85).aspx#browser_emulation">Browser Emulation</a>
     /// </param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void ChangeEmbeddedVersion(string applicationName, int browserVersion) =>
         ChangeEmbeddedVersion(applicationName, browserVersion, _registryAccessor);
 
@@ -180,9 +189,11 @@ public static class InternetExplorerVersion
         }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public object GetValue(string keyName, string valueName) => _getValue(keyName, valueName);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetValue(string keyName, string valueName, object value) => _setValue(keyName, valueName, value);
 
         /// <summary>Reads an Internet Explorer registry value from an opened registry key.</summary>

@@ -20,7 +20,7 @@ Gets the provider failure description, when present.
 public string? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiQueryResult.Error { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WmiQueryResult.cs:33`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WmiQueryResult.cs:34`.
 
 ```csharp
 internal static class ApiExample
@@ -42,7 +42,7 @@ Gets detached rows, including any rows returned before a failure.
 public System.Collections.Generic.IReadOnlyList<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiRow> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiQueryResult.Rows { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WmiQueryResult.cs:30`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WmiQueryResult.cs:31`.
 
 ```csharp
 internal static class ApiExample
@@ -64,7 +64,7 @@ Gets the provider availability.
 public CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiQueryStatus CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiQueryResult.Status { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WmiQueryResult.cs:27`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WmiQueryResult.cs:28`.
 
 ```csharp
 internal static class ApiExample

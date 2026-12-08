@@ -27,6 +27,7 @@ internal sealed class DeviceBroadcastMemory : IDisposable
     internal IntPtr Pointer { get; }
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Dispose() => Marshal.FreeHGlobal(Pointer);
 
     /// <summary>Creates unmanaged memory for a volume broadcast structure.</summary>

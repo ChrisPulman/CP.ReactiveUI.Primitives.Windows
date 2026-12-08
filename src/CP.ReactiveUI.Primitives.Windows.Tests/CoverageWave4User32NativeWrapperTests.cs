@@ -239,6 +239,7 @@ public sealed class CoverageWave4User32NativeWrapperTests
 
         /// <summary>Opens the configured desktop handle.</summary>
         /// <returns>The configured desktop handle.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal IntPtr Open() => DesktopHandle;
 
         /// <summary>Sets the thread desktop.</summary>

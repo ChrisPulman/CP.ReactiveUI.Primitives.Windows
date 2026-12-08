@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs;
 #else
@@ -11,6 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 /// Contains information about a raw input device.
 /// See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms645568.aspx">RAWINPUTDEVICELIST structure</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("RawInputDeviceList: {RawInputDeviceType}")]
 [StructLayout(LayoutKind.Sequential)]
 public readonly record struct RawInputDeviceList
 {
@@ -37,5 +40,6 @@ public readonly record struct RawInputDeviceList
 
     /// <summary>Returns the raw input device handle.</summary>
     /// <returns>The raw input device handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IntPtr ToIntPtr() => _handle;
 }

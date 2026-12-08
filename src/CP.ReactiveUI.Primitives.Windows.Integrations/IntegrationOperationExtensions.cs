@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Threading;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Browser;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
@@ -20,6 +21,7 @@ public static class IntegrationOperationExtensions
     {
         /// <summary>Defers explicitly closing an existing session through its idempotent close method.</summary>
         /// <returns>The deferred operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowsOperation<CitrixVirtualChannelCloseResult> CloseOperation() =>
             session.CloseOperation(CancellationToken.None);
 
@@ -95,6 +97,7 @@ public static class IntegrationOperationExtensions
         /// <summary>Defers opening a virtual channel. The resulting session must be disposed by its caller.</summary>
         /// <param name="request">The operation input.</param>
         /// <returns>The deferred operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowsOperation<CitrixVirtualChannelSession> DriverOpenOperation(CitrixVirtualChannelOpenRequest request) =>
             adapter.DriverOpenOperation(request, CancellationToken.None);
 
@@ -112,6 +115,7 @@ public static class IntegrationOperationExtensions
         /// <summary>Defers closing a virtual channel.</summary>
         /// <param name="channel">The operation input.</param>
         /// <returns>The deferred operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowsOperation<CitrixVirtualChannelCloseResult> DriverCloseOperation(CitrixVirtualChannelHandle channel) =>
             adapter.DriverCloseOperation(channel, CancellationToken.None);
 
@@ -128,6 +132,7 @@ public static class IntegrationOperationExtensions
         /// <summary>Defers writing to a virtual channel.</summary>
         /// <param name="request">The operation input.</param>
         /// <returns>The deferred operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowsOperation<CitrixVirtualChannelWriteResult> DriverWriteOperation(CitrixVirtualChannelWriteRequest request) =>
             adapter.DriverWriteOperation(request, CancellationToken.None);
 
@@ -145,6 +150,7 @@ public static class IntegrationOperationExtensions
         /// <summary>Defers registering a virtual-channel feature.</summary>
         /// <param name="feature">The operation input.</param>
         /// <returns>The deferred operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowsOperation<CitrixVirtualChannelFeatureRegistration> RegisterFeatureOperation(CitrixVirtualChannelFeature feature) =>
             adapter.RegisterFeatureOperation(feature, CancellationToken.None);
 

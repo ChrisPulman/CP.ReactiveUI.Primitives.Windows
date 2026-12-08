@@ -14,7 +14,7 @@ public enum DialogScalingBehaviors
     /// <summary>No dialog scaling behavior override is applied.</summary>
     None = 0,
     /// <summary>Prevents the dialog manager from sending an updated font to the child window via WM_SETFONT in response to a DPI change.</summary>
-    DisableFontUpdate = 1,
+    DisableFontUpdate = 1 << 0,
     /// <summary>Prevents the dialog manager from resizing and repositioning the child window in response to a DPI change.</summary>
-    DisableRelayout = 2,
+    DisableRelayout = 1 << 1,
 }

@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 ///     Contains information about a low-level keyboard input event.
 /// See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms644967(v=vs.85).aspx">KBDLLHOOKSTRUCT structure</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("KeyboardLowLevelHookStruct: {VirtualKeyCode}")]
 public readonly record struct KeyboardLowLevelHookStruct
 {
     /// <summary>Stores the raw virtual-key code.</summary>

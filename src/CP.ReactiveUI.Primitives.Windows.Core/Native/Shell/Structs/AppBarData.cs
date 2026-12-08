@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums;
 
 namespace CP.ReactiveUI.Primitives.Windows.Native.Shell.Structs;
@@ -10,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Shell.Structs;
 /// Contains information about a system appbar message.
 /// This is used by the <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/bb762108.aspx">SHAppBarMessage function</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("AppBarData: {CallbackMessageIdentifier}")]
 public struct AppBarData : IEquatable<AppBarData>
 {
     /// <summary>The appbar window handle.</summary>
@@ -43,25 +45,21 @@ public struct AppBarData : IEquatable<AppBarData>
 
     /// <summary>Gets the default (empty) value.</summary>
     /// <returns>An initialized appbar data value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static AppBarData Create() => default;
 
     /// <summary>Compares two values for equality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><see langword="true" /> when the values are equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator ==(AppBarData left, AppBarData right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(AppBarData left, AppBarData right) => left.Equals(right);
 
     /// <summary>Compares two values for inequality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><see langword="true" /> when the values are not equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator !=(AppBarData left, AppBarData right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(AppBarData left, AppBarData right) => !left.Equals(right);
 
     /// <summary>Sets the handle to the appbar window.  Not all messages use this member. See the individual message page to see if you need to provide an hWindow value.</summary>
     /// <param name="windowHandle">The appbar window handle.</param>

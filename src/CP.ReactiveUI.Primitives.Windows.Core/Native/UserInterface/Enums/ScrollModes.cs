@@ -8,14 +8,14 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 public enum ScrollModes
 {
     /// <summary>Send message to the window with an absolute position.</summary>
-    AbsoluteWindowMessage,
+    AbsoluteWindowMessage = 0,
 
     /// <summary>Send message to the window for page up or down.</summary>
-    WindowsMessage,
+    WindowsMessage = 1,
 
     /// <summary>Send a mousewheel event.</summary>
-    MouseWheel,
+    MouseWheel = 2,
 
     /// <summary>Send page up or down as key press.</summary>
-    KeyboardPageUpDown,
+    KeyboardPageUpDown = 3,
 }

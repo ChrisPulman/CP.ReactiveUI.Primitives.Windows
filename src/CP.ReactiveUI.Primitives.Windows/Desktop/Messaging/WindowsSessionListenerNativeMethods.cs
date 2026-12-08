@@ -24,11 +24,13 @@ internal static partial class WindowsSessionListenerNativeMethods
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="flags">The session notification flags.</param>
     /// <returns><c>true</c> when registration succeeds; otherwise <c>false</c>.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static bool WtsRegisterSessionNotification(IntPtr windowHandle, int flags) => _registerOperation(windowHandle, flags);
 
     /// <summary>Unregisters the specified window from session change notifications.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns><c>true</c> when unregistration succeeds; otherwise <c>false</c>.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static bool WtsUnRegisterSessionNotification(IntPtr windowHandle) => _unregisterOperation(windowHandle);
 
     /// <summary>Overrides native session operations for deterministic tests.</summary>

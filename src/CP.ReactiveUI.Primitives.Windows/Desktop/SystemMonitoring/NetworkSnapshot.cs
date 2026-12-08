@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Interface configuration and traffic counters captured together.</summary>
+[System.Diagnostics.DebuggerDisplay("NetworkSnapshot: {Timestamp}")]
 public sealed class NetworkSnapshot
 {
     /// <summary>Gets the UTC capture time.</summary>

@@ -2,11 +2,10 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using CP.ReactiveUI.Primitives.Windows.Native.Kernel;
-
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
 
 /// <summary>Production Citrix CCM host-session adapter loaded from the installed Workspace SDK.</summary>
+[System.Diagnostics.DebuggerDisplay("Module closed: {_module.IsClosed}")]
 public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, IDisposable
 {
     /// <summary>Loads dependencies from the target DLL directory and the default safe locations.</summary>
@@ -34,10 +33,7 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
     private readonly CcmFreeIcaSessionDelegate _freeIcaSession;
 
     /// <summary>The loaded CCM module.</summary>
-    private IntPtr _module;
-
-    /// <summary>Tracks whether CCM initialization completed.</summary>
-    private bool _initialized;
+    private readonly SafeCitrixModuleHandle _module;
 
     /// <summary>Initializes a new instance of the <see cref="NativeCitrixCcmHostSessionApi"/> class from the registered Citrix Workspace installation.</summary>
     public NativeCitrixCcmHostSessionApi()
@@ -48,6 +44,9 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
     /// <summary>Initializes a new instance of the <see cref="NativeCitrixCcmHostSessionApi"/> class from a specific SDK module.</summary>
     /// <param name="sdkPath">The absolute path to CCMSDK.dll or CCMSDK64.dll.</param>
     /// <param name="connectionName">The application connection name supplied to CCMInitialize.</param>
+    /// <exception cref="FileNotFoundException">The SDK module is missing.</exception>
+    /// <exception cref="NativeWin32Exception">Windows could not load the SDK module.</exception>
+    /// <exception cref="InvalidOperationException">CCM initialization failed.</exception>
     public NativeCitrixCcmHostSessionApi(string sdkPath, string connectionName)
     {
         Throw.IfNull(sdkPath);
@@ -59,9 +58,11 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
         }
 
         _module = NativeMethods.LoadLibraryEx(fullPath, IntPtr.Zero, LoadLibrarySearchFlags);
-        if (_module == IntPtr.Zero)
+        if (_module.IsInvalid)
         {
-            throw new NativeWin32Exception(Marshal.GetLastWin32Error(), "The Citrix CCM SDK module could not be loaded.");
+            var error = Marshal.GetLastWin32Error();
+            _module.Dispose();
+            throw new NativeWin32Exception(error, "The Citrix CCM SDK module could not be loaded.");
         }
 
         try
@@ -78,12 +79,10 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
             {
                 throw new InvalidOperationException($"CCMInitialize failed with result code {result}.");
             }
-
-            _initialized = true;
         }
         catch
         {
-            ReleaseModule();
+            _module.Dispose();
             throw;
         }
     }
@@ -121,6 +120,7 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
 
     /// <summary>Resolves the installed architecture-matched Citrix CCM SDK path.</summary>
     /// <returns>The absolute SDK module path.</returns>
+    /// <exception cref="FileNotFoundException">The SDK module could not be found in the registered installation.</exception>
     public static string ResolveDefaultSdkPath()
     {
         var moduleName = Environment.Is64BitProcess ? "CCMSDK64.dll" : "CCMSDK.dll";
@@ -134,13 +134,15 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
             {
                 using var baseKey = RegistryKey.OpenBaseKey(hive, view);
                 using var installKey = baseKey.OpenSubKey(CitrixInstallKey, writable: false);
-                if (installKey?.GetValue("InstallFolder") is string installFolder && !string.IsNullOrWhiteSpace(installFolder))
+                if (installKey?.GetValue("InstallFolder") is not string installFolder || string.IsNullOrWhiteSpace(installFolder))
                 {
-                    var candidate = Path.GetFullPath(Path.Combine(installFolder, moduleName));
-                    if (File.Exists(candidate))
-                    {
-                        return candidate;
-                    }
+                    continue;
+                }
+
+                var candidate = Path.GetFullPath(Path.Combine(installFolder, moduleName));
+                if (File.Exists(candidate))
+                {
+                    return candidate;
                 }
             }
         }
@@ -154,15 +156,11 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
         lock (_gate)
         {
             ThrowIfDisposed();
-            var result = _getSessionInfo(sessionId, out var sessionPointer);
-            if (sessionPointer == IntPtr.Zero)
-            {
-                return new(sessionId, result, default, HasSessionInformation: false);
-            }
-
+            var sessionPointer = IntPtr.Zero;
             try
             {
-                if (result != CcmHostResultCodes.Success)
+                var result = _getSessionInfo(sessionId, out sessionPointer);
+                if (sessionPointer == IntPtr.Zero || result != CcmHostResultCodes.Success)
                 {
                     return new(sessionId, result, default, HasSessionInformation: false);
                 }
@@ -172,7 +170,12 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
             }
             finally
             {
-                _ = _freeIcaSession(1U, sessionPointer);
+                if (sessionPointer != IntPtr.Zero)
+                {
+                    _ = _freeIcaSession(1U, sessionPointer);
+                }
+
+                GC.KeepAlive(_module);
             }
         }
     }
@@ -183,7 +186,9 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
         lock (_gate)
         {
             ThrowIfDisposed();
-            return new(sessionId, _disconnectSession(sessionId));
+            var result = _disconnectSession(sessionId);
+            GC.KeepAlive(_module);
+            return new(sessionId, result);
         }
     }
 
@@ -193,7 +198,9 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
         lock (_gate)
         {
             ThrowIfDisposed();
-            return new(sessionId, _logoffSession(sessionId));
+            var result = _logoffSession(sessionId);
+            GC.KeepAlive(_module);
+            return new(sessionId, result);
         }
     }
 
@@ -202,18 +209,19 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
     {
         lock (_gate)
         {
-            if (_module == IntPtr.Zero)
+            if (_module.IsClosed)
             {
                 return;
             }
 
-            if (_initialized)
+            try
             {
                 _ = _uninitialize();
-                _initialized = false;
             }
-
-            ReleaseModule();
+            finally
+            {
+                _module.Dispose();
+            }
         }
     }
 
@@ -221,6 +229,7 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
     /// <typeparam name="TDelegate">The unmanaged delegate type.</typeparam>
     /// <param name="name">The export name.</param>
     /// <returns>The resolved delegate.</returns>
+    /// <exception cref="EntryPointNotFoundException">The loaded module does not expose the requested procedure.</exception>
     private TDelegate Resolve<TDelegate>(string name)
         where TDelegate : Delegate
     {
@@ -230,23 +239,14 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
             : Marshal.GetDelegateForFunctionPointer<TDelegate>(address);
     }
 
-    /// <summary>Releases the loaded module.</summary>
-    private void ReleaseModule()
-    {
-        if (_module != IntPtr.Zero)
-        {
-            _ = Kernel32Api.FreeLibrary(_module);
-            _module = IntPtr.Zero;
-        }
-    }
-
     /// <summary>Throws when the adapter has been disposed.</summary>
+    /// <exception cref="ObjectDisposedException">The adapter is closed.</exception>
     private void ThrowIfDisposed()
     {
 #if NET8_0_OR_GREATER
-        ObjectDisposedException.ThrowIf(_module == IntPtr.Zero, this);
+        ObjectDisposedException.ThrowIf(_module.IsClosed, this);
 #else
-        if (_module == IntPtr.Zero)
+        if (_module.IsClosed)
         {
             throw new ObjectDisposedException(nameof(NativeCitrixCcmHostSessionApi));
         }

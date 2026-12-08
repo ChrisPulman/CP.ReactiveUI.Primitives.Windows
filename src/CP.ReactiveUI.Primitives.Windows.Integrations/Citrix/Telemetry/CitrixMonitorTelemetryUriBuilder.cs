@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry;
 
 /// <summary>Builds Citrix Monitor Service OData URIs for telemetry requests.</summary>
+[System.Diagnostics.DebuggerDisplay("{_baseUri}")]
 public sealed class CitrixMonitorTelemetryUriBuilder
 {
     /// <summary>The Monitor Service base URI.</summary>

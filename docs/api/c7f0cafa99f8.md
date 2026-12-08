@@ -21,7 +21,7 @@ Creates the default MouseHookEventArgs value.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse.MouseHookEventArgs.MouseHookEventArgs()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Mouse/MouseHookEventArgs.cs:11`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Mouse/MouseHookEventArgs.cs:12`.
 
 ```csharp
 internal static class ApiExample
@@ -43,7 +43,7 @@ Gets or sets set this to true if the event is handled, other event-handlers in t
 public bool CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse.MouseHookEventArgs.Handled { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Mouse/MouseHookEventArgs.cs:14`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Mouse/MouseHookEventArgs.cs:15`.
 
 ```csharp
 internal static class ApiExample
@@ -66,7 +66,7 @@ Gets or sets the x- and y-coordinates of the cursor, in per-monitor-aware screen
 public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse.MouseHookEventArgs.Point { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Mouse/MouseHookEventArgs.cs:17`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Mouse/MouseHookEventArgs.cs:18`.
 
 ```csharp
 internal static class ApiExample
@@ -89,7 +89,7 @@ Gets or sets the mouse message.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse.MouseHookEventArgs.WindowsMessage { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Mouse/MouseHookEventArgs.cs:20`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Mouse/MouseHookEventArgs.cs:21`.
 
 ```csharp
 internal static class ApiExample

@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>An explicit power scheme target. Writes persist immediately; Activate applies an active scheme's changed settings.</summary>
+[System.Diagnostics.DebuggerDisplay("PowerPlan: {Id}")]
 public sealed class PowerPlan
 {
     /// <summary>The buffer resizing status code.</summary>
@@ -51,6 +52,7 @@ public sealed class PowerPlan
     /// <summary>Creates a target for an installed scheme identifier.</summary>
     /// <param name="id">The scheme identifier.</param>
     /// <returns>The target.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>id == Guid.Empty</c>.</exception>
     public static PowerPlan ForId(Guid id)
     {
         if (id == Guid.Empty)

@@ -2,13 +2,14 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Shell.Structs;
 
 namespace CP.ReactiveUI.Primitives.Windows.Native.Shell;
 
 /// <summary>An API for Shell32 functionality.</summary>
-#if NET462 || NET472 || NET48 || NET481
+#if NETFRAMEWORK
 public static class Shell32Api
 #else
 public static partial class Shell32Api
@@ -34,7 +35,7 @@ public static partial class Shell32Api
     {
         get
         {
-            AppBarData appBarData = AppBarData.Create();
+            var appBarData = AppBarData.Create();
             _ = AppBarMessage(AppBarMessages.GetTaskbarPosition, ref appBarData);
             return appBarData;
         }
@@ -47,6 +48,7 @@ public static partial class Shell32Api
     /// <param name="smallIconHandle">Small icon handle.</param>
     /// <param name="amountIcons">Number of icons to extract.</param>
     /// <returns>The number of extracted icons.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int ExtractIconEx(
         string filePath,
         int iconIndex,
@@ -67,6 +69,7 @@ public static partial class Shell32Api
     /// <param name="fileInfoSize">Requested native shell file information buffer size, or zero to use the native structure size.</param>
     /// <param name="flags">Shell file information flags.</param>
     /// <returns>Native shell result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr SHGetFileInfo(
         string path,
         ShellFileAttributeFlags fileAttributes,
@@ -79,12 +82,14 @@ public static partial class Shell32Api
     /// <param name="requestedSize">The caller-requested buffer size.</param>
     /// <param name="nativeSize">The minimum native structure size.</param>
     /// <returns>The larger of the requested and native structure sizes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static uint GetShellFileInfoBufferSize(uint requestedSize, uint nativeSize) =>
         Math.Max(requestedSize, nativeSize);
 
     /// <summary>Overrides the pinned shell-file-information operation for deterministic tests.</summary>
     /// <param name="operation">The replacement operation.</param>
     /// <returns>A scope that restores the previous operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IDisposable OverrideShellFileInfoOperationForTesting(ShellFileInfoOperation operation) =>
         NativeMethods.OverrideShellFileInfoOperationForTesting(operation);
 
@@ -94,22 +99,19 @@ public static partial class Shell32Api
     /// <returns>Native appbar result.</returns>
     private static IntPtr AppBarMessage(AppBarMessages message, ref AppBarData data)
     {
-        AppBarData.NativeAppBarData nativeData = data.ToNative();
-        IntPtr result = NativeMethods.AppBarMessage(message, ref nativeData);
+        var nativeData = data.ToNative();
+        var result = NativeMethods.AppBarMessage(message, ref nativeData);
         data.Apply(in nativeData);
         return result;
     }
 
     /// <summary>Native shell32 entry points.</summary>
-#if NET462 || NET472 || NET48 || NET481
+#if NETFRAMEWORK
     private static class NativeMethods
 #else
     private static partial class NativeMethods
 #endif
     {
-        /// <summary>The Shell32 DLL library name.</summary>
-        private const string Shell32Dll = "shell32.dll";
-
         /// <summary>The number of bytes in a 32-bit native field.</summary>
         private const int UInt32Size = sizeof(uint);
 
@@ -121,9 +123,6 @@ public static partial class Shell32Api
 
         /// <summary>The number of bytes in a UTF-16 character.</summary>
         private const int Utf16CharacterSize = sizeof(char);
-
-        /// <summary>The shell file information icon handle offset.</summary>
-        private const int IconHandleOffset = 0;
 
         /// <summary>The shell file information display name byte length.</summary>
         private const int DisplayNameByteLength = DisplayNameCharLength * Utf16CharacterSize;
@@ -170,7 +169,7 @@ public static partial class Shell32Api
         /// <param name="smallIconHandle">Small icon handle.</param>
         /// <param name="amountIcons">Number of icons to extract.</param>
         /// <returns>Number of extracted icons.</returns>
-#if NET462 || NET472 || NET48 || NET481
+#if NETFRAMEWORK
         [DllImport("shell32.dll", EntryPoint = "ExtractIconExW", CharSet = CharSet.Unicode)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern int ExtractIconEx(
@@ -226,16 +225,16 @@ public static partial class Shell32Api
             uint fileInfoSize,
             ShellGetFileInfoFlags flags)
         {
-            uint bufferSize = GetShellFileInfoBufferSize(
+            var bufferSize = GetShellFileInfoBufferSize(
                 fileInfoSize,
                 checked((uint)NativeShellFileInfoSize));
-            byte[] nativeInfo = new byte[checked((int)bufferSize)];
+            var nativeInfo = new byte[checked((int)bufferSize)];
             ref byte nativeInfoReference = ref MemoryMarshal.GetReference(nativeInfo.AsSpan());
             fixed (char* pathPointer = path)
             {
                 fixed (byte* nativeInfoPointer = &nativeInfoReference)
                 {
-                    IntPtr result = Volatile.Read(ref _shellFileInfoOperation)(
+                    var result = Volatile.Read(ref _shellFileInfoOperation)(
                         (IntPtr)pathPointer,
                         fileAttributes,
                         (IntPtr)nativeInfoPointer,
@@ -253,7 +252,7 @@ public static partial class Shell32Api
         internal static IDisposable OverrideShellFileInfoOperationForTesting(ShellFileInfoOperation operation)
         {
             Throw.IfNull(operation);
-            ShellFileInfoOperation previous = Interlocked.Exchange(ref _shellFileInfoOperation, operation);
+            var previous = Interlocked.Exchange(ref _shellFileInfoOperation, operation);
             return Scope.Create(
                 previous,
                 static value => Volatile.Write(ref _shellFileInfoOperation, value));
@@ -266,6 +265,7 @@ public static partial class Shell32Api
         /// <param name="fileInfoSize">The native information buffer size.</param>
         /// <param name="flags">The shell information flags.</param>
         /// <returns>The native shell result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static unsafe IntPtr InvokeShellFileInfo(
             IntPtr path,
             ShellFileAttributeFlags fileAttributes,
@@ -291,12 +291,12 @@ public static partial class Shell32Api
         /// <returns>The public shell file information value.</returns>
         private static ShellFileInfo ToShellFileInfo(ReadOnlySpan<byte> nativeInfo)
         {
-            IntPtr iconHandle = MemoryMarshal.Read<IntPtr>(nativeInfo.Slice(0));
-            int iconIndex = MemoryMarshal.Read<int>(nativeInfo.Slice(IconIndexOffset));
-            uint attributes = MemoryMarshal.Read<uint>(nativeInfo.Slice(AttributesOffset));
-            string displayName = ReadNullTerminatedUtf16(
+            var iconHandle = MemoryMarshal.Read<IntPtr>(nativeInfo.Slice(0));
+            var iconIndex = MemoryMarshal.Read<int>(nativeInfo.Slice(IconIndexOffset));
+            var attributes = MemoryMarshal.Read<uint>(nativeInfo.Slice(AttributesOffset));
+            var displayName = ReadNullTerminatedUtf16(
                 nativeInfo.Slice(DisplayNameOffset, DisplayNameByteLength));
-            string typeName = ReadNullTerminatedUtf16(
+            var typeName = ReadNullTerminatedUtf16(
                 nativeInfo.Slice(TypeNameOffset, TypeNameByteLength));
             return new(iconHandle, iconIndex, attributes, displayName, typeName);
         }
@@ -304,6 +304,7 @@ public static partial class Shell32Api
         /// <summary>Reads a null-terminated UTF-16 string from bytes.</summary>
         /// <param name="bytes">The UTF-16 byte span.</param>
         /// <returns>The string up to the first null character.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static string ReadNullTerminatedUtf16(ReadOnlySpan<byte> bytes) =>
             NativeUtf16String.ReadNullTerminated(bytes);
     }

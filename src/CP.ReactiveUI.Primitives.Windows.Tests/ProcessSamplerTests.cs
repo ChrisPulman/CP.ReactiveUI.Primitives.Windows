@@ -50,23 +50,9 @@ public class ProcessSamplerTests
     public async Task ApplyRates_SameLifetime_NormalizesCpuAndIo()
     {
         var start = new DateTimeOffset(SampleYear, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        var previous = new ProcessInfo
-        {
-            ProcessId = 1,
-            StartTimeUtc = start,
-            TotalProcessorTime = TimeSpan.FromSeconds(SampleSeconds),
-            ReadBytes = InitialReadBytes,
-            WriteBytes = InitialWriteBytes,
-        };
+        var previous = new ProcessInfo { ProcessId = 1, StartTimeUtc = start, TotalProcessorTime = TimeSpan.FromSeconds(SampleSeconds), ReadBytes = InitialReadBytes, WriteBytes = InitialWriteBytes };
 
-        var current = new ProcessInfo
-        {
-            ProcessId = 1,
-            StartTimeUtc = start,
-            TotalProcessorTime = TimeSpan.FromSeconds(ProcessorCount),
-            ReadBytes = CurrentReadBytes,
-            WriteBytes = CurrentWriteBytes,
-        };
+        var current = new ProcessInfo { ProcessId = 1, StartTimeUtc = start, TotalProcessorTime = TimeSpan.FromSeconds(ProcessorCount), ReadBytes = CurrentReadBytes, WriteBytes = CurrentWriteBytes };
 
         ProcessSampler.ApplyRates(current, previous, SampleSeconds, ProcessorCount);
         await Assert.That(current.CpuUsagePercent).IsEqualTo(ExpectedCpuPercent);
@@ -79,13 +65,7 @@ public class ProcessSamplerTests
     [Test]
     public async Task ApplyRates_RecycledIdentifier_HasNoRates()
     {
-        var previous = new ProcessInfo
-        {
-            ProcessId = 1,
-            StartTimeUtc = new DateTimeOffset(SampleYear, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            TotalProcessorTime = TimeSpan.Zero,
-            ReadBytes = 1,
-        };
+        var previous = new ProcessInfo { ProcessId = 1, StartTimeUtc = new DateTimeOffset(SampleYear, 1, 1, 0, 0, 0, TimeSpan.Zero), TotalProcessorTime = TimeSpan.Zero, ReadBytes = 1 };
 
         var current = new ProcessInfo
         {
@@ -105,19 +85,9 @@ public class ProcessSamplerTests
     [Test]
     public async Task ApplyRates_ResetCounters_DoesNotUnderflow()
     {
-        var previous = new ProcessInfo
-        {
-            ProcessId = 1,
-            StartTimeUtc = new DateTimeOffset(SampleYear, 1, 1, 0, 0, 0, TimeSpan.Zero),
-            ReadBytes = InitialReadBytes,
-        };
+        var previous = new ProcessInfo { ProcessId = 1, StartTimeUtc = new DateTimeOffset(SampleYear, 1, 1, 0, 0, 0, TimeSpan.Zero), ReadBytes = InitialReadBytes };
 
-        var current = new ProcessInfo
-        {
-            ProcessId = 1,
-            StartTimeUtc = previous.StartTimeUtc,
-            ReadBytes = 1,
-        };
+        var current = new ProcessInfo { ProcessId = 1, StartTimeUtc = previous.StartTimeUtc, ReadBytes = 1 };
 
         ProcessSampler.ApplyRates(current, previous, 1, 1);
         await Assert.That(current.ReadBytesPerSecond).IsNull();

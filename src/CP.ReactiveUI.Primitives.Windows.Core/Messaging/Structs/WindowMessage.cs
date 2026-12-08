@@ -5,12 +5,13 @@
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Structs;
 
 /// <summary>Represents a Windows message, including its window handle, message identifier, and associated parameters.</summary>
-/// <remarks>This struct is commonly used when processing Windows messages in low-level window procedures or
-/// interop scenarios. The meaning of the parameters depends on the specific message identified by Msg.</remarks>
 /// <param name="hwnd">The window handle.</param>
 /// <param name="msg">The message identifier.</param>
 /// <param name="wordParameter">The message word parameter.</param>
 /// <param name="longParameter">The message long parameter.</param>
+/// <remarks>This struct is commonly used when processing Windows messages in low-level window procedures or
+/// interop scenarios. The meaning of the parameters depends on the specific message identified by Msg.</remarks>
+[System.Diagnostics.DebuggerDisplay("WindowMessage: {Hwnd}")]
 public sealed class WindowMessage(
     nint hwnd,
     WindowsMessages msg,

@@ -6,6 +6,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 
 /// <summary>Identifies the display element whose system color is requested.</summary>
 /// <param name="Value">The native system-color index.</param>
+[System.Diagnostics.DebuggerDisplay("SystemColorIndex: {ToString(),nq}")]
 public readonly record struct SystemColorIndex(int Value)
 {
     /// <summary>Gets the scroll bar gray-area index.</summary>

@@ -9,23 +9,23 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums;
 ///     See <a href="https://docs.microsoft.com/en-us/windows/win32/api/restartmanager/ne-restartmanager-rm_reboot_reason">RM_REBOOT_REASON enumeration</a>
 /// </summary>
 [Flags]
-public enum RmRebootReason : uint
+public enum RmRebootReason
 {
     /// <summary>A system restart is not required.</summary>
-    None = 0U,
+    None = 0,
 
     /// <summary>The current user does not have sufficient privileges to shut down one or more processes.</summary>
-    RmRebootReasonPermissionDenied = 1U,
+    RmRebootReasonPermissionDenied = 1 << 0,
 
     /// <summary>One or more processes are running in another Terminal Services session.</summary>
-    RmRebootReasonSessionMismatch = 2U,
+    RmRebootReasonSessionMismatch = 1 << 1,
 
     /// <summary>A system restart is needed because one or more processes to be shut down are critical processes.</summary>
-    RmRebootReasonCriticalProcess = 4U,
+    RmRebootReasonCriticalProcess = 1 << 2,
 
     /// <summary>A system restart is needed because one or more services to be shut down are critical services.</summary>
-    RmRebootReasonCriticalService = 8U,
+    RmRebootReasonCriticalService = 1 << 3,
 
     /// <summary>A system restart is needed because the current process must be shut down.</summary>
-    RmRebootReasonDetectedSelf = 0x10U,
+    RmRebootReasonDetectedSelf = 1 << 4,
 }

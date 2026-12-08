@@ -30,6 +30,7 @@ internal sealed class NativeFileDialogExecutor : IFileDialogExecutor
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.NativeFileDialogExecutor" /> class.</summary>
     /// <param name="createOpenDialog">The open-dialog factory.</param>
     /// <param name="createSaveDialog">The save-dialog factory.</param>
+    /// <exception cref="ArgumentNullException">Thrown when <c>createOpenDialog</c> is <see langword="null"/>.</exception>
     internal NativeFileDialogExecutor(Func<IFileOpenDialog> createOpenDialog, Func<IFileSaveDialog> createSaveDialog)
     {
         _createOpenDialog = createOpenDialog ?? throw new ArgumentNullException(nameof(createOpenDialog));

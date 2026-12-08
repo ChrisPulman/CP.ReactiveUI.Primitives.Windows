@@ -10,13 +10,14 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Forms;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Forms;
 #endif
 /// <summary>Composes DPI-unaware behavior onto an existing form.</summary>
+[System.Diagnostics.DebuggerDisplay("Disposed = {_disposed}")]
 public sealed class DpiUnawareFormBehavior : IDisposable
 {
     /// <summary>Creates the form handle inside the requested DPI awareness context.</summary>
     private readonly FormDpiAwarenessHandleScope _handleScope;
 
     /// <summary>Tracks whether the behavior has been disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Forms.DpiUnawareFormBehavior" /> class.</summary>
     /// <param name="form">The form to attach DPI-unaware behavior to.</param>
@@ -29,11 +30,12 @@ public sealed class DpiUnawareFormBehavior : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        if (!_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
-            _disposed = true;
-            _handleScope.Dispose();
+            return;
         }
+
+        _handleScope.Dispose();
     }
 
     /// <summary>Creates the form handle inside the configured DPI awareness context when needed.</summary>
@@ -44,5 +46,6 @@ public sealed class DpiUnawareFormBehavior : IDisposable
     }
 
     /// <summary>Throws when this behavior has been disposed.</summary>
-    private void ThrowIfDisposed() => Throw.IfDisposed(_disposed, this);
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private void ThrowIfDisposed() => Throw.IfDisposed(Volatile.Read(ref _disposed) != 0, this);
 }

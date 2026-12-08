@@ -14,44 +14,44 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
 /// The clipboard formats defined by the system are called standard clipboard formats.
 /// These clipboard formats are described in the following table.
 /// </summary>
-public enum StandardClipboardFormats : uint
+public enum StandardClipboardFormats
 {
     /// <summary>No clipboard format.</summary>
-    None = 0U,
+    None = 0,
     /// <summary>
     /// Text format. Each line ends with a carriage return/linefeed (CR-LF) combination.A null character signals the end of
     /// the data.Use this format for ANSI text.
     /// </summary>
     [Display(Name = "CF_TEXT")]
-    Text = 1U,
+    Text = 1,
     /// <summary>A handle to a bitmap (HBITMAP).</summary>
     [Display(Name = "CF_BITMAP")]
-    Bitmap = 2U,
+    Bitmap = 2,
     /// <summary>
     /// Handle to a metafile picture format as defined by the METAFILEPICT structure.When passing a CF_METAFILEPICT handle
     /// by means of DDE, the application responsible for deleting memoryHandle should also free the metafile referred to by the
     /// CF_METAFILEPICT handle.
     /// </summary>
     [Display(Name = "CF_METAFILEPICT")]
-    MetafilePicture = 3U,
+    MetafilePicture = 3,
     /// <summary>Microsoft Symbolic Link (SYLK) format.</summary>
     [Display(Name = "CF_SYLK")]
-    SymbolicLink = 4U,
+    SymbolicLink = 4,
     /// <summary>Software Arts' Data Interchange Format.</summary>
     [Display(Name = "CF_DIF")]
-    DataInterchangeFormat = 5U,
+    DataInterchangeFormat = 5,
     /// <summary>Tagged-image file format.</summary>
     [Display(Name = "CF_TIFF")]
-    Tiff = 6U,
+    Tiff = 6,
     /// <summary>
     /// Text format containing characters in the OEM character set. Each line ends with a carriage return/linefeed (CR-LF)
     /// combination. A null character signals the end of the data.
     /// </summary>
     [Display(Name = "CF_OEMTEXT")]
-    OemText = 7U,
+    OemText = 7,
     /// <summary>A memory object containing a BITMAPINFO structure followed by the bitmap bits.</summary>
     [Display(Name = "CF_DIB")]
-    DeviceIndependentBitmap = 8U,
+    DeviceIndependentBitmap = 8,
     /// <summary>
     /// Handle to a color palette. Whenever an application places data in the clipboard that depends on or assumes a color
     /// palette, it should place the palette on the clipboard as well.
@@ -62,31 +62,31 @@ public enum StandardClipboardFormats : uint
     /// is in the CF_PALETTE format.
     /// </summary>
     [Display(Name = "CF_PALETTE")]
-    Palette = 9U,
+    Palette = 9,
     /// <summary>Data for the pen extensions to the Microsoft Windows for Pen Computing.</summary>
     [Display(Name = "CF_PENDATA")]
-    PenData = 10U,
+    PenData = 10,
     /// <summary>Represents audio data more complex than can be represented in a CF_WAVE standard wave format.</summary>
     [Display(Name = "CF_RIFF")]
-    Riff = 11U,
+    Riff = 11,
     /// <summary>Represents audio data in one of the standard wave formats, such as 11 kHz or 22 kHz PCM.</summary>
     [Display(Name = "CF_WAVE")]
-    Wave = 12U,
+    Wave = 12,
     /// <summary>
     /// Unicode text format.Each line ends with a carriage return/linefeed (CR-LF) combination. A null character signals
     /// the end of the data.
     /// </summary>
     [Display(Name = "CF_UNICODETEXT")]
-    UnicodeText = 13U,
+    UnicodeText = 13,
     /// <summary>A handle to an enhanced metafile (HENHMETAFILE).</summary>
     [Display(Name = "CF_ENHMETAFILE")]
-    EnhancedMetafile = 14U,
+    EnhancedMetafile = 14,
     /// <summary>
     /// A handle to type HDROP that identifies a list of files. An application can retrieve information about the files by
     /// passing the handle to the DragQueryFile function.
     /// </summary>
     [Display(Name = "CF_HDROP")]
-    Drop = 15U,
+    Drop = 15,
     /// <summary>
     /// The data is a handle to the locale identifier associated with text in the clipboard. When you close the clipboard,
     /// if it contains CF_TEXT data but no CF_LOCALE data, the system automatically sets the CF_LOCALE format to the
@@ -99,56 +99,56 @@ public enum StandardClipboardFormats : uint
     /// Therefore, the correct code page table is used for the conversion.
     /// </summary>
     [Display(Name = "CF_LOCALE")]
-    Locale = 16U,
+    Locale = 16,
     /// <summary>
     /// A memory object containing a BITMAPV5HEADER structure followed by the bitmap color space information and the bitmap
     /// bits.
     /// </summary>
     [Display(Name = "CF_DIBV5")]
-    DeviceIndependentBitmapV5 = 17U,
+    DeviceIndependentBitmapV5 = 17,
     /// <summary>
     /// Owner-display format. The clipboard owner must display and update the clipboard viewer window, and receive the
     /// WM_ASKCBFORMATNAME, WM_HSCROLLCLIPBOARD, WM_PAINTCLIPBOARD, WM_SIZECLIPBOARD, and WM_VSCROLLCLIPBOARD messages. The
     /// memoryHandle parameter must be NULL.
     /// </summary>
     [Display(Name = "CF_OWNERDISPLAY")]
-    OwnerDisplay = 128U,
+    OwnerDisplay = 128,
     /// <summary>
     /// Text display format associated with a private format.
     /// The memoryHandle parameter must be a handle to data that can be displayed in text format in lieu of the privately formatted
     /// data.
     /// </summary>
     [Display(Name = "CF_DSPTEXT")]
-    DisplayText = 129U,
+    DisplayText = 129,
     /// <summary>
     /// Bitmap display format associated with a private format.
     /// The memoryHandle parameter must be a handle to data that can be displayed in bitmap format in lieu of the privately
     /// formatted data.
     /// </summary>
     [Display(Name = "CF_DSPBITMAP")]
-    DisplayBitmap = 130U,
+    DisplayBitmap = 130,
     /// <summary>
     /// Metafile-picture display format associated with a private format.
     /// The memoryHandle parameter must be a handle to data that can be displayed in metafile-picture format in lieu of the
     /// privately formatted data.
     /// </summary>
     [Display(Name = "CF_DSPMETAFILEPICT")]
-    DisplayMetafilePicture = 131U,
+    DisplayMetafilePicture = 131,
     /// <summary>
     /// Enhanced metafile display format associated with a private format.
     /// The memoryHandle parameter must be a handle to data that can be displayed in enhanced metafile format in lieu of the
     /// privately formatted data.
     /// </summary>
     [Display(Name = "CF_DSPENHMETAFILE")]
-    DisplayEnhancedMetafile = 142U,
+    DisplayEnhancedMetafile = 142,
     /// <summary>
     /// Start of a range of integer values for private clipboard formats.The range ends with CF_PRIVATELAST. Handles
     /// associated with private clipboard formats are not freed automatically; the clipboard owner must free such handles,
     /// typically in response to the WM_DESTROYCLIPBOARD message.
     /// </summary>
-    StartOfPrivateRange = 512U,
+    StartOfPrivateRange = 512,
     /// <summary>See CF_PRIVATEFIRST.</summary>
-    EndOfPrivateRange = 767U,
+    EndOfPrivateRange = 767,
     /// <summary>
     /// Start of a range of integer values for application-defined GDI object clipboard formats.The end of the range is
     /// CF_GDIOBJLAST.
@@ -157,7 +157,7 @@ public enum StandardClipboardFormats : uint
     /// Also, when using values in this range, the memoryHandle parameter is not a handle to a GDI object, but is a handle
     /// allocated by the GlobalAlloc function with the GMEM_MOVEABLE flag.
     /// </summary>
-    StartOfApplicationDefinedGdiObjectRange = 768U,
+    StartOfApplicationDefinedGdiObjectRange = 768,
     /// <summary>See CF_GDIOBJFIRST.</summary>
-    EndOfApplicationDefinedGdiObjectRange = 1023U,
+    EndOfApplicationDefinedGdiObjectRange = 1023,
 }

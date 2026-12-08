@@ -22,8 +22,9 @@ public static class IconExtensions
         /// <typeparam name="TIcon">The return type for the icon, such as Icon, Bitmap, or BitmapSource.</typeparam>
         /// <param name="iconType">The icon type marker.</param>
         /// <returns>The icon for the window, or the default value if no icon is found.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TIcon GetIcon<TIcon>(TIcon iconType)
-            where TIcon : class => window.GetIcon(iconType, useLargeIcons: false);
+                where TIcon : class => window.GetIcon(iconType, useLargeIcons: false);
 
         /// <summary>Gets the icon for a window.</summary>
         /// <typeparam name="TIcon">The return type for the icon, such as Icon, Bitmap, or BitmapSource.</typeparam>
@@ -59,16 +60,18 @@ public static class IconExtensions
         /// <typeparam name="TIcon">The return type for the icon, such as Icon, Bitmap, or BitmapSource.</typeparam>
         /// <param name="iconType">The icon type marker.</param>
         /// <returns>The icon for the window, or the default value if no icon is found.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TIcon GetIconFromWindow<TIcon>(TIcon iconType)
-            where TIcon : class => window.GetIconFromWindow(iconType, useLargeIcons: false);
+                where TIcon : class => window.GetIconFromWindow(iconType, useLargeIcons: false);
 
         /// <summary>Gets the icon for an interop window.</summary>
         /// <typeparam name="TIcon">The return type for the icon, such as Icon, Bitmap, or BitmapSource.</typeparam>
         /// <param name="iconType">The icon type marker.</param>
         /// <param name="useLargeIcons">A value indicating whether large icons should be preferred.</param>
         /// <returns>The icon for the window, or the default value if no icon is found.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TIcon GetIconFromWindow<TIcon>(TIcon iconType, bool useLargeIcons)
-            where TIcon : class => GetIconForWindowHandle(window.Handle, iconType, useLargeIcons);
+                where TIcon : class => GetIconForWindowHandle(window.Handle, iconType, useLargeIcons);
     }
 
     /// <summary>Provides extension members for the target instance.</summary>
@@ -79,12 +82,27 @@ public static class IconExtensions
         /// <returns>The converted bitmap source.</returns>
         public BitmapSource ToBitmapSource()
         {
-            using Bitmap bitmap = icon.ToBitmap();
+            using var bitmap = icon.ToBitmap();
             var nativeBitmapHandle = bitmap.GetHbitmap();
             using (new SafeHBitmapHandle(nativeBitmapHandle))
             {
                 return Imaging.CreateBitmapSourceFromHBitmap(nativeBitmapHandle, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
             }
+        }
+    }
+
+    /// <summary>Extension members for <c>IconWindowOperations</c>.</summary>
+    /// <param name="operations">The replacement window operations.</param>
+    extension(IconWindowOperations operations)
+    {
+        /// <summary>Replaces the window operations for deterministic tests.</summary>
+        /// <returns>The previous operations.</returns>
+        internal IconWindowOperations SetOperationsForTesting()
+        {
+            Throw.IfNull(operations);
+            var previousOperations = _operations;
+            _operations = operations;
+            return previousOperations;
         }
     }
 
@@ -105,6 +123,7 @@ public static class IconExtensions
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="iconType">The icon type marker.</param>
     /// <returns>The icon for the window handle, or the default value if no icon is found.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TIcon GetIconForWindowHandle<TIcon>(IntPtr windowHandle, TIcon iconType)
         where TIcon : class => GetIconForWindowHandle(windowHandle, iconType, useLargeIcons: false);
 
@@ -114,19 +133,9 @@ public static class IconExtensions
     /// <param name="iconType">The icon type marker.</param>
     /// <param name="useLargeIcons">A value indicating whether large icons should be preferred.</param>
     /// <returns>The icon for the window handle, or the default value if no icon is found.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TIcon GetIconForWindowHandle<TIcon>(IntPtr windowHandle, TIcon iconType, bool useLargeIcons)
         where TIcon : class => IconHelper.IconHandleTo(GetIconHandle(windowHandle, useLargeIcons), iconType);
-
-    /// <summary>Replaces the window operations for deterministic tests.</summary>
-    /// <param name="operations">The replacement operations.</param>
-    /// <returns>The previous operations.</returns>
-    internal static IconWindowOperations SetOperationsForTesting(IconWindowOperations operations)
-    {
-        Throw.IfNull(operations);
-        var operations2 = _operations;
-        _operations = operations;
-        return operations2;
-    }
 
     /// <summary>Gets an icon from a sibling process window.</summary>
     /// <typeparam name="TIcon">The return icon type.</typeparam>
@@ -138,8 +147,7 @@ public static class IconExtensions
         where TIcon : class
     {
         using var process = _operations.GetProcessById(processId);
-        var processName = process.ProcessName;
-        var array = _operations.GetProcessesByName(processName);
+        var array = _operations.GetProcessesByName(process.ProcessName);
         foreach (var possibleParentProcess in array)
         {
             using (possibleParentProcess)
@@ -167,13 +175,15 @@ public static class IconExtensions
     {
         foreach (var otherWindow in _operations.GetTopWindows())
         {
-            if (otherWindow.Handle != window.Handle && _operations.GetProcessId(otherWindow) == processId)
+            if (otherWindow.Handle == window.Handle || _operations.GetProcessId(otherWindow) != processId)
             {
-                var icon = otherWindow.GetIconFromWindow(iconType, useLargeIcons);
-                if (icon is not null)
-                {
-                    return icon;
-                }
+                continue;
+            }
+
+            var icon = otherWindow.GetIconFromWindow(iconType, useLargeIcons);
+            if (icon is not null)
+            {
+                return icon;
             }
         }
 

@@ -13,7 +13,7 @@ internal static class Program
     [STAThread]
     private static void Main()
     {
-        Application application = new();
+        var application = new Application();
         _ = application.Run(new MainWindow());
     }
 }

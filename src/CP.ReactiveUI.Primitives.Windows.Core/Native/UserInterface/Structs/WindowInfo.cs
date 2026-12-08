@@ -2,12 +2,15 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs;
 
 /// <summary>
 ///     The structure for the WINDOWINFO
 ///     See <a href="http://msdn.microsoft.com/en-us/library/windows/desktop/ms632610.aspx">WINDOWINFO struct</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("WindowInfo: {IsActive}")]
 [Serializable]
 [StructLayout(LayoutKind.Explicit, Size = 60)]
 public struct WindowInfo : IEquatable<WindowInfo>
@@ -87,6 +90,7 @@ public struct WindowInfo : IEquatable<WindowInfo>
 
     /// <summary>Factory method for a default WindowInfo.</summary>
     /// <returns>The initialized window information.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static WindowInfo Create() =>
         new WindowInfo { _nativeSize = checked((uint)Marshal.SizeOf<WindowInfo>()) };
 
@@ -94,19 +98,14 @@ public struct WindowInfo : IEquatable<WindowInfo>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>True when both values are equal.</returns>
-    public static bool operator ==(WindowInfo left, WindowInfo right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(WindowInfo left, WindowInfo right) => left.Equals(right);
 
     /// <summary>Compares two WindowInfo values for inequality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>True when the values are not equal.</returns>
-    public static bool operator !=(WindowInfo left, WindowInfo right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(WindowInfo left, WindowInfo right) => !left.Equals(right);
 
     /// <inheritdoc />
     public override readonly string ToString() =>

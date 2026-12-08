@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input;
 #endif
 /// <summary>Information on RawInput device changes.</summary>
+[System.Diagnostics.DebuggerDisplay("RawInputDeviceChangeEventArgs: {Added}")]
 public class RawInputDeviceChangeEventArgs : EventArgs
 {
     /// <summary>Gets or sets if true it was added, if false it was removed.</summary>

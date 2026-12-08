@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi;
 #endif
 /// <summary>Stores information about a DPI change.</summary>
+[System.Diagnostics.DebuggerDisplay("{PreviousDpi} -> {NewDpi}")]
 public class DpiChangeInfo
 {
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiChangeInfo" /> class.</summary>

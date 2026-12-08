@@ -33,11 +33,13 @@ public class AppWindowTests
         var allHandlesAreValid = true;
         foreach (var window in InteropWindowQueryExtensions.GetTopLevelWindows())
         {
-            if (window.Handle == IntPtr.Zero)
+            if (window.Handle != IntPtr.Zero)
             {
-                allHandlesAreValid = false;
-                break;
+                continue;
             }
+
+            allHandlesAreValid = false;
+            break;
         }
 
         await Assert.That(allHandlesAreValid).IsTrue();

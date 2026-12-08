@@ -22,6 +22,7 @@ internal static class DiagnosticsService
     /// <summary>Captures a dashboard snapshot without blocking the command-loop thread.</summary>
     /// <param name="cancellationToken">Cancels the capture.</param>
     /// <returns>The captured snapshot.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static Task<DiagnosticSnapshot> CaptureSnapshotAsync(CancellationToken cancellationToken) =>
         Task.Run(() => CaptureSnapshot(cancellationToken), cancellationToken);
 
@@ -29,6 +30,7 @@ internal static class DiagnosticsService
     /// <param name="count">The maximum number of rows.</param>
     /// <param name="cancellationToken">Cancels collection.</param>
     /// <returns>The process diagnostics.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static Task<ProcessDiagnostic[]> GetProcessesAsync(int count, CancellationToken cancellationToken) =>
         Task.Run(() => GetProcesses(count, cancellationToken), cancellationToken);
 
@@ -36,6 +38,7 @@ internal static class DiagnosticsService
     /// <param name="count">The maximum number of rows.</param>
     /// <param name="cancellationToken">Cancels collection.</param>
     /// <returns>Formatted window rows.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static Task<List<string>> GetWindowsAsync(int count, CancellationToken cancellationToken) =>
         Task.Run(() => GetWindows(count, cancellationToken), cancellationToken);
 
@@ -45,7 +48,7 @@ internal static class DiagnosticsService
     /// <returns>Formatted native handles.</returns>
     public static async Task<IReadOnlyList<string>> GetLeanSignalHandlesAsync(int count, CancellationToken cancellationToken)
     {
-        IList<string> handles = await WindowsEnumerator.ObserveWindowHandles()
+        var handles = await WindowsEnumerator.ObserveWindowHandles()
             .Take(Math.Max(1, count))
             .Map(static handle => $"0x{handle.ToInt64():X}")
             .ToList()
@@ -103,7 +106,7 @@ internal static class DiagnosticsService
     private static DiagnosticSnapshot CaptureSnapshot(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        Process[] processes = Process.GetProcesses();
+        var processes = Process.GetProcesses();
         try
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -141,8 +144,8 @@ internal static class DiagnosticsService
 
     private static ProcessDiagnostic[] GetProcesses(int count, CancellationToken cancellationToken)
     {
-        List<ProcessDiagnostic> rows = new();
-        Process[] processes = Process.GetProcesses();
+        var rows = new List<ProcessDiagnostic>();
+        var processes = Process.GetProcesses();
         try
         {
             foreach (var process in processes)
@@ -179,7 +182,7 @@ internal static class DiagnosticsService
 
     private static List<string> GetWindows(int count, CancellationToken cancellationToken)
     {
-        List<string> rows = new();
+        var rows = new List<string>();
         foreach (var window in WindowsEnumerator.EnumerateWindows((IInteropWindow)null))
         {
             cancellationToken.ThrowIfCancellationRequested();

@@ -7,7 +7,7 @@ using System.Drawing;
 namespace CP.ReactiveUI.Primitives.Windows.Native.Shell.SafeHandles;
 
 /// <summary>Owns a Windows icon handle returned by Shell APIs.</summary>
-#if NET462 || NET472 || NET48 || NET481
+#if NETFRAMEWORK
 public sealed class SafeIconHandle : SafeHandleZeroOrMinusOneIsInvalid
 #else
 public sealed partial class SafeIconHandle : SafeHandleZeroOrMinusOneIsInvalid
@@ -40,7 +40,7 @@ public sealed partial class SafeIconHandle : SafeHandleZeroOrMinusOneIsInvalid
     public T UseNativeHandle<T>(Func<IntPtr, T> handleAction)
     {
         Throw.IfNull(handleAction);
-        bool handleAcquired = false;
+        var handleAcquired = false;
         try
         {
             DangerousAddRef(ref handleAcquired);
@@ -59,7 +59,7 @@ public sealed partial class SafeIconHandle : SafeHandleZeroOrMinusOneIsInvalid
     protected override bool ReleaseHandle() => NativeMethods.DestroyIcon(handle);
 
     /// <summary>Native icon lifetime entry points.</summary>
-#if NET462 || NET472 || NET48 || NET481
+#if NETFRAMEWORK
     private static class NativeMethods
 #else
     private static partial class NativeMethods
@@ -68,7 +68,7 @@ public sealed partial class SafeIconHandle : SafeHandleZeroOrMinusOneIsInvalid
         /// <summary>Destroys an icon handle.</summary>
         /// <param name="iconHandle">The icon handle.</param>
         /// <returns><see langword="true" /> when the icon handle is destroyed.</returns>
-#if NET462 || NET472 || NET48 || NET481
+#if NETFRAMEWORK
         [DllImport("user32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         [return: MarshalAs(UnmanagedType.Bool)]

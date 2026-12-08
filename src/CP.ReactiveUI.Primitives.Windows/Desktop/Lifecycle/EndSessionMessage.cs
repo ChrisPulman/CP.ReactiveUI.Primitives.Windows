@@ -8,10 +8,11 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 #endif
 /// <summary>Represents a message indicating that a Windows session is ending.</summary>
-/// <remarks>Use this type to encapsulate information about session end events received from the Windows message
-/// loop. The message can be handled to prevent further processing by the default window procedure.</remarks>
 /// <param name="Msg">The Windows message type associated with the session end event.</param>
 /// <param name="EndSessionReason">The reason for the session termination, specifying why the session is ending.</param>
+/// <remarks>Use this type to encapsulate information about session end events received from the Windows message
+/// loop. The message can be handled to prevent further processing by the default window procedure.</remarks>
+[System.Diagnostics.DebuggerDisplay("EndSessionMessage: {Handled}")]
 public readonly record struct EndSessionMessage(WindowsMessages Msg, EndSessionReasons EndSessionReason)
 {
     /// <summary>Gets or sets a value indicating whether the message has been handled.</summary>

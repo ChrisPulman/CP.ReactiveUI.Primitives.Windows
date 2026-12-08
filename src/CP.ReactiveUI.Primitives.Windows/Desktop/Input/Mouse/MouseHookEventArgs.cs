@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Mouse;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse;
 #endif
 /// <summary>Information on mouse changes TODO: Make the information a lot clearer, than processing WindowsMessages.</summary>
+[System.Diagnostics.DebuggerDisplay("MouseHookEventArgs: {Handled}")]
 public class MouseHookEventArgs : EventArgs
 {
     /// <summary>Gets or sets set this to true if the event is handled, other event-handlers in the chain will not be called.</summary>

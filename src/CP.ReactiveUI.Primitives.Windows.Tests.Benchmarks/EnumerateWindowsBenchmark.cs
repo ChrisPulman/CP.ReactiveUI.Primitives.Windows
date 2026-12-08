@@ -17,6 +17,7 @@ public class EnumerateWindowsBenchmark
     private const int WindowCountLimit = 10;
 
     /// <summary>Measures enumeration of every available window.</summary>
+    /// <exception cref="InvalidOperationException">Enumeration returned a null window.</exception>
     [Benchmark]
     [STAThread]
     public void EnumerateAll()
@@ -32,6 +33,7 @@ public class EnumerateWindowsBenchmark
 
     /// <summary>Measures reactive enumeration of every available window.</summary>
     /// <returns>A task that represents the asynchronous benchmark operation.</returns>
+    /// <exception cref="InvalidOperationException">Enumeration returned a null window.</exception>
     [Benchmark]
     [STAThread]
     public async Task EnumerateAll_Async()
@@ -96,6 +98,7 @@ public class EnumerateWindowsBenchmark
 
     /// <summary>Measures reactive handle enumeration with window creation.</summary>
     /// <returns>A task that represents the asynchronous benchmark operation.</returns>
+    /// <exception cref="InvalidOperationException">A handle could not be resolved to a window.</exception>
     [Benchmark]
     [STAThread]
     public async Task EnumerateHandlesAll_Select_Async()
@@ -109,6 +112,7 @@ public class EnumerateWindowsBenchmark
 
     /// <summary>Measures reactive handle-only enumeration.</summary>
     /// <returns>A task that represents the asynchronous benchmark operation.</returns>
+    /// <exception cref="InvalidOperationException">Enumeration returned a zero handle.</exception>
     [Benchmark]
     [STAThread]
     public async Task EnumerateHandles_HandlesOnly_Async()
@@ -122,6 +126,7 @@ public class EnumerateWindowsBenchmark
 
     /// <summary>Validates that a bounded enumeration produced the required number of windows.</summary>
     /// <param name="count">The number of enumerated windows.</param>
+    /// <exception cref="InvalidOperationException">The number of windows differed from the expected count.</exception>
     private static void ValidateWindowCount(int count)
     {
         if (count != WindowCountLimit)

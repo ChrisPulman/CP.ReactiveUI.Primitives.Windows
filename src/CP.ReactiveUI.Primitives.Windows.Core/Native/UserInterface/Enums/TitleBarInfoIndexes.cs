@@ -8,20 +8,20 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 public enum TitleBarInfoIndexes
 {
     /// <summary>Index for the titlebar.</summary>
-    TitleBar,
+    TitleBar = 0,
 
     /// <summary>Not used.</summary>
-    Reserved,
+    Reserved = 1,
 
     /// <summary>Index for the minimize button.</summary>
-    MinimizeButton,
+    MinimizeButton = 2,
 
     /// <summary>Index for the maximize button.</summary>
-    MaximizeButton,
+    MaximizeButton = 3,
 
     /// <summary>Index for the help button.</summary>
-    HelpButton,
+    HelpButton = 4,
 
     /// <summary>Index for the close button.</summary>
-    CloseButton,
+    CloseButton = 5,
 }

@@ -2,9 +2,12 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
 
 /// <summary>CIE XYZ 1931 color space.</summary>
+[System.Diagnostics.DebuggerDisplay("CieXyz: {X}")]
 public struct CieXyz : IEquatable<CieXyz>
 {
     /// <summary>The X component.</summary>
@@ -40,6 +43,7 @@ public struct CieXyz : IEquatable<CieXyz>
     /// <summary>Creates a CIE XYZ value from an FXPT2DOT30 fixed-point value.</summary>
     /// <param name="fixedPoint2Dot30">The fixed-point value with a 2-bit integer part and a 30-bit fractional part.</param>
     /// <returns>The CIE XYZ value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static CieXyz Create(uint fixedPoint2Dot30) =>
         new CieXyz { _x = fixedPoint2Dot30, _y = fixedPoint2Dot30, _z = fixedPoint2Dot30 };
 
@@ -47,19 +51,14 @@ public struct CieXyz : IEquatable<CieXyz>
     /// <param name="left">The first CIE XYZ value.</param>
     /// <param name="right">The second CIE XYZ value.</param>
     /// <returns><see langword="true" /> when the values are equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator ==(CieXyz left, CieXyz right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(CieXyz left, CieXyz right) => left.Equals(right);
 
     /// <summary>Determines whether two CIE XYZ values are not equal.</summary>
     /// <param name="left">The first CIE XYZ value.</param>
     /// <param name="right">The second CIE XYZ value.</param>
     /// <returns><see langword="true" /> when the values are not equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator !=(CieXyz left, CieXyz right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(CieXyz left, CieXyz right) => !left.Equals(right);
 
     /// <inheritdoc />
     public readonly bool Equals(CieXyz other) => _x == other._x && _y == other._y && _z == other._z;

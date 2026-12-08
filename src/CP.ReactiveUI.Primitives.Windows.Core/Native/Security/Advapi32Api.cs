@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Security.Principal;
 using CP.ReactiveUI.Primitives.Windows.Native.Security.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Security.Structs;
@@ -31,7 +32,7 @@ public static partial class Advapi32Api
     {
         get
         {
-            using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+            using var identity = WindowsIdentity.GetCurrent();
             return GetCurrentSessionId(identity.Token);
         }
     }
@@ -43,6 +44,7 @@ public static partial class Advapi32Api
     /// <param name="sid">Security identifier pointer.</param>
     /// <param name="sidString">Allocated string pointer.</param>
     /// <returns>True if the SID was converted; otherwise, false.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool ConvertSidToStringSid(IntPtr sid, out IntPtr sidString) =>
         _operations.ConvertSidToStringSid(sid, out sidString);
 
@@ -53,6 +55,7 @@ public static partial class Advapi32Api
     /// <param name="eventHandle">Event handle to signal.</param>
     /// <param name="asynchronous">True to return immediately and report changes by signaling the specified event.</param>
     /// <returns>Win32 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int RegNotifyChangeKeyValue(
         SafeRegistryHandle key,
         bool watchSubtree,
@@ -73,6 +76,7 @@ public static partial class Advapi32Api
     /// <param name="desiredAccess">Requested registry key access rights.</param>
     /// <param name="openedKey">The opened registry key.</param>
     /// <returns>Win32 result code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int RegOpenKeyEx(
         IntPtr key,
         string subKey,
@@ -96,7 +100,7 @@ public static partial class Advapi32Api
         Throw.IfNull(regNotifyChangeKeyValue);
         Throw.IfNull(regOpenKey);
         Throw.IfNull(getTokenInformation);
-        Advapi32Operations operations = _operations;
+        var operations = _operations;
         _operations = new(
             convertSidToStringSid,
             regNotifyChangeKeyValue,
@@ -110,14 +114,14 @@ public static partial class Advapi32Api
     /// <returns>SessionId as SID.</returns>
     internal static string GetCurrentSessionId(IntPtr token)
     {
-        int tokenInfLength = 0;
+        var tokenInfLength = 0;
         _ = GetTokenInformation(
             token,
             TokenInformationClasses.TokenGroups,
             IntPtr.Zero,
             tokenInfLength,
             out tokenInfLength);
-        IntPtr tokenInformation = Marshal.AllocHGlobal(tokenInfLength);
+        var tokenInformation = Marshal.AllocHGlobal(tokenInfLength);
         checked
         {
             try
@@ -133,18 +137,20 @@ public static partial class Advapi32Api
                     return string.Empty;
                 }
 
-                string retVal = string.Empty;
-                int groupCount = Marshal.ReadInt32(tokenInformation);
-                int sidAndAttrSize = Marshal.SizeOf<SidAndAttributes>();
+                var retVal = string.Empty;
+                var groupCount = Marshal.ReadInt32(tokenInformation);
+                var sidAndAttrSize = Marshal.SizeOf<SidAndAttributes>();
                 for (int i = 0; i < groupCount; i++)
                 {
-                    SidAndAttributes sidAndAttributes = Marshal.PtrToStructure<SidAndAttributes>(
+                    var sidAndAttributes = Marshal.PtrToStructure<SidAndAttributes>(
                         IntPtr.Add(tokenInformation, IntPtr.Size + (i * sidAndAttrSize)));
-                    if (sidAndAttributes.HasAttributes(SeGroupLogonId))
+                    if (!sidAndAttributes.HasAttributes(SeGroupLogonId))
                     {
-                        retVal = sidAndAttributes.ToSidString();
-                        break;
+                        continue;
                     }
+
+                    retVal = sidAndAttributes.ToSidString();
+                    break;
                 }
 
                 return retVal;
@@ -163,6 +169,7 @@ public static partial class Advapi32Api
     /// <param name="tokenInformationLength">The size, in bytes, of the token information buffer.</param>
     /// <param name="returnLength">The number of bytes needed for the token information buffer.</param>
     /// <returns>If the function succeeds, the return value is nonzero.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool GetTokenInformation(
         IntPtr tokenHandle,
         TokenInformationClasses tokenInformationClasses,
@@ -309,6 +316,7 @@ public static partial class Advapi32Api
         /// <param name="sid">The SID pointer.</param>
         /// <param name="sidString">The allocated SID string pointer.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool ConvertSidToStringSid(IntPtr sid, out IntPtr sidString) =>
             convertSidToStringSid(sid, out sidString);
 
@@ -319,6 +327,7 @@ public static partial class Advapi32Api
         /// <param name="eventHandle">The event handle.</param>
         /// <param name="asynchronous">Whether notification is asynchronous.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int RegNotifyChangeKeyValue(
             SafeRegistryHandle key,
             bool watchSubtree,
@@ -333,6 +342,7 @@ public static partial class Advapi32Api
         /// <param name="desiredAccess">The requested access rights.</param>
         /// <param name="openedKey">The opened registry key handle.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int RegOpenKeyEx(
             IntPtr key,
             string subKey,
@@ -347,6 +357,7 @@ public static partial class Advapi32Api
         /// <param name="tokenInformationLength">The output token information buffer length.</param>
         /// <param name="returnLength">The required or written buffer length.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool GetTokenInformation(
             IntPtr tokenHandle,
             TokenInformationClasses tokenInformationClasses,

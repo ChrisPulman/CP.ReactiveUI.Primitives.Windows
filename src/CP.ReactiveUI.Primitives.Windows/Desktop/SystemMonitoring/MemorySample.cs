@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>System memory and object counts from Windows performance information.</summary>
+[System.Diagnostics.DebuggerDisplay("MemorySample: {Timestamp}")]
 public sealed class MemorySample
 {
     /// <summary>The percentage scale.</summary>

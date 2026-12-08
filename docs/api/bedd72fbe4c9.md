@@ -27,7 +27,7 @@ Initializes a new instance of the BitmapAccessor class.
 public CP.ReactiveUI.Primitives.Windows.Native.BitmapAccessor<TPixel>.BitmapAccessor(System.Drawing.Bitmap bitmap)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:39`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:40`.
 
 - `bitmap` (`System.Drawing.Bitmap`): The bitmap to access.
 
@@ -52,7 +52,7 @@ Initializes a new instance of the BitmapAccessor class.
 public CP.ReactiveUI.Primitives.Windows.Native.BitmapAccessor<TPixel>.BitmapAccessor(System.Drawing.Bitmap bitmap, bool readOnly)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:47`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:48`.
 
 - `bitmap` (`System.Drawing.Bitmap`): The bitmap to access.
 - `readOnly` (`bool`): If true, the bitmap is locked for read-only access; otherwise, it's locked for read-write access.
@@ -78,7 +78,7 @@ Releases the bitmap lock and frees resources. For indexed formats, applies palet
 public void CP.ReactiveUI.Primitives.Windows.Native.BitmapAccessor<TPixel>.Dispose()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:123`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:124`.
 
 ```csharp
 internal static class ApiExample
@@ -101,7 +101,7 @@ Gets a span representing a single row of typed pixel data.
 public System.Span<TPixel> CP.ReactiveUI.Primitives.Windows.Native.BitmapAccessor<TPixel>.GetRowSpan(int y)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:92`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:93`.
 
 - `y` (`int`): The zero-based row index.
 
@@ -126,7 +126,7 @@ Processes all rows of the bitmap using the provided action.
 public void CP.ReactiveUI.Primitives.Windows.Native.BitmapAccessor<TPixel>.ProcessRows(CP.ReactiveUI.Primitives.Windows.Native.BitmapAccessor<TPixel>.ProcessRowDelegate<TPixel> processRow)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:112`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:113`.
 
 - `processRow` (`CP.ReactiveUI.Primitives.Windows.Native.BitmapAccessor<TPixel>.ProcessRowDelegate<TPixel>`): An action that processes each row. The action receives the row index and a span of typed pixels.
 
@@ -151,7 +151,7 @@ Gets the height of the bitmap in pixels.
 public int CP.ReactiveUI.Primitives.Windows.Native.BitmapAccessor<TPixel>.Height { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:72`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:73`.
 
 ```csharp
 internal static class ApiExample
@@ -174,7 +174,7 @@ Gets the indexed palette as a mutable span of BGRA colors.
 public System.Span<CP.ReactiveUI.Primitives.Windows.Native.Structs.PixelFormats.Bgra32> CP.ReactiveUI.Primitives.Windows.Native.BitmapAccessor<TPixel>.PaletteSpan { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:82`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:83`.
 
 ```csharp
 internal static class ApiExample
@@ -197,7 +197,7 @@ Gets the pixel format of the bitmap.
 public System.Drawing.Imaging.PixelFormat CP.ReactiveUI.Primitives.Windows.Native.BitmapAccessor<TPixel>.PixelFormat { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:78`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:79`.
 
 ```csharp
 internal static class ApiExample
@@ -220,7 +220,7 @@ Gets the stride (bytes per row) of the bitmap data.
 public int CP.ReactiveUI.Primitives.Windows.Native.BitmapAccessor<TPixel>.Stride { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:75`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:76`.
 
 ```csharp
 internal static class ApiExample
@@ -243,7 +243,7 @@ Gets the width of the bitmap in pixels.
 public int CP.ReactiveUI.Primitives.Windows.Native.BitmapAccessor<TPixel>.Width { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:69`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/BitmapAccessor.cs:70`.
 
 ```csharp
 internal static class ApiExample

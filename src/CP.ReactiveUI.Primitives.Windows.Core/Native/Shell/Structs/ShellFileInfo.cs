@@ -7,6 +7,7 @@ using CP.ReactiveUI.Primitives.Windows.Native.Shell.SafeHandles;
 namespace CP.ReactiveUI.Primitives.Windows.Native.Shell.Structs;
 
 /// <summary>A structure which describes shell32 info on a file.</summary>
+[System.Diagnostics.DebuggerDisplay("ShellFileInfo: {IconHandle}")]
 public readonly struct ShellFileInfo : IEquatable<ShellFileInfo>
 {
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Shell.Structs.ShellFileInfo" /> struct.</summary>
@@ -48,19 +49,14 @@ public readonly struct ShellFileInfo : IEquatable<ShellFileInfo>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><see langword="true" /> when the values are equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator ==(ShellFileInfo left, ShellFileInfo right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(ShellFileInfo left, ShellFileInfo right) => left.Equals(right);
 
     /// <summary>Compares two values for inequality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><see langword="true" /> when the values are not equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator !=(ShellFileInfo left, ShellFileInfo right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(ShellFileInfo left, ShellFileInfo right) => !left.Equals(right);
 
     /// <inheritdoc />
     public override bool Equals(object obj) => obj is ShellFileInfo other && Equals(other);
@@ -68,7 +64,7 @@ public readonly struct ShellFileInfo : IEquatable<ShellFileInfo>
     /// <inheritdoc />
     public bool Equals(ShellFileInfo other)
     {
-        SafeIconHandle otherIconHandle = other.IconHandle;
+        var otherIconHandle = other.IconHandle;
         return IconHandle.UseNativeHandle(
                 (leftHandle) =>
                     otherIconHandle.UseNativeHandle((rightHandle) => leftHandle == rightHandle))
@@ -81,10 +77,10 @@ public readonly struct ShellFileInfo : IEquatable<ShellFileInfo>
     /// <inheritdoc />
     public override int GetHashCode()
     {
-        int iconIndex = IconIndex;
-        uint attributes = Attributes;
-        string displayName = DisplayName;
-        string typeName = TypeName;
+        var iconIndex = IconIndex;
+        var attributes = Attributes;
+        var displayName = DisplayName;
+        var typeName = TypeName;
         return IconHandle.UseNativeHandle(
             (iconHandle) =>
                 HashCode.Combine(iconHandle, iconIndex, attributes, displayName, typeName));

@@ -23,7 +23,7 @@ public static class KeyboardInputGenerator
             return 0U;
         }
 
-        KeyboardInput[] keyboardInputs = new KeyboardInput[keycodes.Length];
+        var keyboardInputs = new KeyboardInput[keycodes.Length];
         var index = 0;
         foreach (var virtualKeyCode in keycodes)
         {
@@ -46,7 +46,7 @@ public static class KeyboardInputGenerator
 
         checked
         {
-            KeyboardInput[] keyboardInputs = new KeyboardInput[keycodes.Length * KeyTransitionInputCount];
+            var keyboardInputs = new KeyboardInput[keycodes.Length * KeyTransitionInputCount];
             var index = 0;
             var array = keycodes;
             foreach (var virtualKeyCode in array)
@@ -78,7 +78,7 @@ public static class KeyboardInputGenerator
 
         checked
         {
-            KeyboardInput[] keyboardInputs = new KeyboardInput[keycodes.Length * KeyTransitionInputCount];
+            var keyboardInputs = new KeyboardInput[keycodes.Length * KeyTransitionInputCount];
             var index = 0;
             foreach (var virtualKeyCode in keycodes)
             {
@@ -102,7 +102,7 @@ public static class KeyboardInputGenerator
             return 0U;
         }
 
-        KeyboardInput[] keyboardInputs = new KeyboardInput[keycodes.Length];
+        var keyboardInputs = new KeyboardInput[keycodes.Length];
         var index = 0;
         foreach (var virtualKeyCode in keycodes)
         {

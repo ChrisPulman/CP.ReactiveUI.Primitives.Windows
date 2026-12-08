@@ -8,10 +8,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 #endif
 /// <summary>Query for native windows.</summary>
-public static class InteropWindowQueryExtensions
+public static partial class InteropWindowQueryExtensions
 {
     /// <summary>Provides query predicates for a native window.</summary>
-    /// <param name="interopWindow">The native window to inspect.</param>
+    /// <param name="interopWindow">The receiver used by these extension members.</param>
     extension(IInteropWindow interopWindow)
     {
         /// <summary>Check the Classname of the IInteropWindow against a list of know classes which can be ignored.</summary>
@@ -32,6 +32,7 @@ public static class InteropWindowQueryExtensions
 
         /// <summary>Is the specified window a visible popup.</summary>
         /// <returns>true if the IInteropWindow is a popup.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsPopup() => interopWindow.IsPopup(ignoreKnowClasses: true);
 
         /// <summary>Is the specified window a visible popup.</summary>
@@ -56,7 +57,7 @@ public static class InteropWindowQueryExtensions
 
             var windowInfo = interopWindow.GetInfo();
             var windowStyle = windowInfo.Style;
-            if ((windowStyle & WindowStyleFlags.WS_POPUP) == 0)
+            if ((windowStyle & WindowStyleFlags.WS_POPUP) == WindowStyleFlags.None)
             {
                 return false;
             }
@@ -71,6 +72,7 @@ public static class InteropWindowQueryExtensions
 
         /// <summary>Check if the window is a top level window.</summary>
         /// <returns>bool.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsTopLevel() => interopWindow.IsTopLevel(ignoreKnowClasses: true);
 
         /// <summary>Check if the window is a top level window.</summary>
@@ -94,8 +96,46 @@ public static class InteropWindowQueryExtensions
                 return false;
             }
 
-            var extendedWindowStyle = info.ExtendedStyle;
-            return HasTopLevelStyle(interopWindow, info, extendedWindowStyle);
+            return HasTopLevelStyle(interopWindow, info, info.ExtendedStyle);
+        }
+    }
+
+    /// <summary>Extension members for <c>bool</c>.</summary>
+    /// <param name="ignoreKnownClasses">The receiver used by these extension members.</param>
+    extension(bool ignoreKnownClasses)
+    {
+        /// <summary>Iterate the Top level windows, from top to bottom.</summary>
+        /// <returns>IEnumerable with all the top level windows.</returns>
+        public IEnumerable<IInteropWindow> GetTopLevelWindows()
+        {
+            foreach (var possibleTopLevel in GetTopWindows())
+            {
+                if (possibleTopLevel.IsTopLevel(ignoreKnownClasses))
+                {
+                    yield return possibleTopLevel;
+                }
+            }
+        }
+    }
+
+    /// <summary>Extension members for <c>int</c>.</summary>
+    /// <param name="processId">The receiver used by these extension members.</param>
+    extension(int processId)
+    {
+        /// <summary>Find windows belonging to the same process (thread) as the process ID.</summary>
+        /// <returns>IEnumerable with IInteropWindow.</returns>
+        public IEnumerable<IInteropWindow> GetWindowsForProcess()
+        {
+            using var process = Process.GetProcessById(processId);
+            foreach (ProcessThread thread in process.Threads)
+            {
+                var handles = User32Api.EnumThreadWindows(thread.Id);
+                thread.Dispose();
+                foreach (var handle in handles)
+                {
+                    yield return InteropWindowFactory.CreateFor(handle);
+                }
+            }
         }
     }
 
@@ -107,65 +147,23 @@ public static class InteropWindowQueryExtensions
 
     /// <summary>Get the window with which the user is currently working.</summary>
     /// <returns>IInteropWindow.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IInteropWindow GetForegroundWindow() => InteropWindowFactory.CreateFor(User32Api.GetForegroundWindow());
 
     /// <summary>Gets the Desktop window.</summary>
     /// <returns>IInteropWindow for the desktop window.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IInteropWindow GetDesktopWindow() => InteropWindowFactory.CreateFor(User32Api.GetDesktopWindow());
 
-    /// <summary>Find windows belonging to the same process (thread) as the process ID.</summary>
-    /// <param name="processId">int with process Id.</param>
-    /// <returns>IEnumerable with IInteropWindow.</returns>
-    public static IEnumerable<IInteropWindow> GetWindowsForProcess(int processId)
-    {
-        using Process process = Process.GetProcessById(processId);
-        foreach (ProcessThread thread in process.Threads)
-        {
-            var handles = User32Api.EnumThreadWindows(thread.Id);
-            thread.Dispose();
-            foreach (var handle in handles)
-            {
-                yield return InteropWindowFactory.CreateFor(handle);
-            }
-        }
-    }
-
     /// <summary>Iterate the Top level windows, from top to bottom.</summary>
     /// <returns>IEnumerable with all the top level windows.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IEnumerable<IInteropWindow> GetTopLevelWindows() => GetTopLevelWindows(ignoreKnownClasses: true);
 
-    /// <summary>Iterate the Top level windows, from top to bottom.</summary>
-    /// <param name="ignoreKnownClasses">true to ignore windows with certain known classes.</param>
-    /// <returns>IEnumerable with all the top level windows.</returns>
-    public static IEnumerable<IInteropWindow> GetTopLevelWindows(bool ignoreKnownClasses)
-    {
-        foreach (var possibleTopLevel in GetTopWindows())
-        {
-            if (possibleTopLevel.IsTopLevel(ignoreKnownClasses))
-            {
-                yield return possibleTopLevel;
-            }
-        }
-    }
-
     /// <summary>Iterate the windows, from top to bottom.</summary>
     /// <returns>IEnumerable with all the top level windows.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IEnumerable<IInteropWindow> GetTopWindows() => GetTopWindows(null);
-
-    /// <summary>Iterate the windows, from top to bottom.</summary>
-    /// <param name="parent">InteropWindow as the parent, to iterate over the children, or null for all.</param>
-    /// <returns>IEnumerable with all the top level windows.</returns>
-    public static IEnumerable<IInteropWindow> GetTopWindows(IInteropWindow parent)
-    {
-        var windowPtr = parent is null
-            ? User32Api.GetTopWindow(IntPtr.Zero)
-            : User32Api.GetWindow(parent.Handle, GetWindowCommands.GW_CHILD);
-        while (windowPtr != IntPtr.Zero)
-        {
-            yield return InteropWindowFactory.CreateFor(windowPtr);
-            windowPtr = User32Api.GetWindow(windowPtr, GetWindowCommands.GW_HWNDNEXT);
-        }
-    }
 
     /// <summary>Checks style flags that determine whether a window is top-level.</summary>
     /// <param name="interopWindow">Window to inspect.</param>

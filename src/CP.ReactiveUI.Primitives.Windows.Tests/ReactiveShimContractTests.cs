@@ -155,6 +155,7 @@ public class ReactiveShimContractTests
     /// <summary>Normalizes the namespace difference introduced by <c>REACTIVE_SHIM</c>.</summary>
     /// <param name="value">The signature to normalize.</param>
     /// <returns>The normalized signature.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static string Normalize(string value) =>
         value
             .Replace(ReactiveNamespacePrefix, LeanNamespacePrefix)

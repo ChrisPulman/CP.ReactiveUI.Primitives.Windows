@@ -7,11 +7,17 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 /// <summary>Identifies values returned by the GetClassLong function.</summary>
 public enum ClassLongIndex
 {
-    /// <summary>No class-long index.</summary>
-    None = 0,
+    /// <summary>GCL_HICONSM a handle to the small icon associated with the class.</summary>
+    SmallIconHandle = -34,
 
     /// <summary>Retrieves an ATOM value that uniquely identifies the window class. This is the same atom that the RegisterClassEx function returns.</summary>
     Atom = -32,
+
+    /// <summary>The window-class style bits.</summary>
+    Style = -26,
+
+    /// <summary>The address of the window procedure, or a handle representing the address of the window procedure. You must use the CallWindowProc function to call the window procedure.</summary>
+    WindowProc = -24,
 
     /// <summary>The size, in bytes, of the extra memory associated with the class. Setting this value does not change the number of extra bytes already allocated.</summary>
     ClassExtraBytes = -20,
@@ -22,27 +28,21 @@ public enum ClassLongIndex
     /// </summary>
     WindowExtraBytes = -18,
 
-    /// <summary>A handle to the background brush associated with the class.</summary>
-    BackgroundBrushHandle = -10,
-
-    /// <summary>A handle to the cursor associated with the class.</summary>
-    CursorHandle = -12,
+    /// <summary>A handle to the module that registered the class.</summary>
+    ModuleHandle = -16,
 
     /// <summary>GCL_HICON a handle to the icon associated with the class.</summary>
     IconHandle = -14,
 
-    /// <summary>GCL_HICONSM a handle to the small icon associated with the class.</summary>
-    SmallIconHandle = -34,
+    /// <summary>A handle to the cursor associated with the class.</summary>
+    CursorHandle = -12,
 
-    /// <summary>A handle to the module that registered the class.</summary>
-    ModuleHandle = -16,
+    /// <summary>A handle to the background brush associated with the class.</summary>
+    BackgroundBrushHandle = -10,
 
     /// <summary>The address of the menu name string. The string identifies the menu resource associated with the class.</summary>
     MenuName = -8,
 
-    /// <summary>The window-class style bits.</summary>
-    Style = -26,
-
-    /// <summary>The address of the window procedure, or a handle representing the address of the window procedure. You must use the CallWindowProc function to call the window procedure.</summary>
-    WindowProc = -24,
+    /// <summary>No class-long index.</summary>
+    None = 0,
 }

@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Interop;
 
@@ -235,7 +236,7 @@ public sealed class CoverageFinalMessagesTests
         await Assert.That(() => hwndSource.ObserveWindowMessages()).Throws<NotSupportedException>();
         await Assert.That(() => window.ObserveWindowMessages()).Throws<NotSupportedException>();
 
-        IDisposable subscription = hiddenWindow.ObserveWindowMessages().Subscribe(static _ => { });
+        var subscription = hiddenWindow.ObserveWindowMessages().Subscribe(static _ => { });
         subscription.Dispose();
         hiddenWindow.Close();
 
@@ -248,7 +249,7 @@ public sealed class CoverageFinalMessagesTests
 
         var initializedWindow = new Window();
         initializedWindow.Show();
-        IDisposable initializedSubscription = initializedWindow.ObserveWindowMessages().Subscribe(static _ => { });
+        var initializedSubscription = initializedWindow.ObserveWindowMessages().Subscribe(static _ => { });
         initializedSubscription.Dispose();
         initializedWindow.Close();
     }
@@ -259,7 +260,7 @@ public sealed class CoverageFinalMessagesTests
     public async Task WinProcHandlerHwndAdapterRemovesDisposedHandlersAsync()
     {
         using var source = WinProcHandler.CreateMessageWindow(0L, $"CP.Reactive.Tests.{Guid.NewGuid():N}");
-        IMessageHandlerWindow adapter = WinProcHandler.CreateMessageHandlerWindowForTesting(source);
+        var adapter = WinProcHandler.CreateMessageHandlerWindowForTesting(source);
         EventHandler handler = static (_, _) => { };
 
         adapter.Disposed += handler;
@@ -380,9 +381,11 @@ public sealed class CoverageFinalMessagesTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => GC.KeepAlive(error);
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => onNext(value);
     }
 
@@ -399,6 +402,7 @@ public sealed class CoverageFinalMessagesTests
         /// <param name="onSetup">The setup callback.</param>
         /// <param name="onTeardown">The teardown callback.</param>
         /// <returns>The fake stream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<WindowMessage> Listen(Action<long> onSetup, Action<long> onTeardown) =>
             new SessionObservable(this, onSetup, onTeardown);
 
@@ -560,6 +564,7 @@ public sealed class CoverageFinalMessagesTests
     private sealed class CallbackDisposable(Action callback) : IDisposable
     {
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Dispose() => callback();
     }
 }

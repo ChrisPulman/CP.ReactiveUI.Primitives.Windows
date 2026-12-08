@@ -105,7 +105,6 @@ internal sealed class WmiQueryOperation : IDisposable
     /// <param name="args">The args value.</param>
     private void OnObjectReady(object sender, ObjectReadyEventArgs args)
     {
-        using var item = args.NewObject;
         lock (_gate)
         {
             if (!_accepting)
@@ -115,7 +114,7 @@ internal sealed class WmiQueryOperation : IDisposable
 
             try
             {
-                _rows.Add(WindowsManagement.Detach(item));
+                _rows.Add(WindowsManagement.Detach(args.NewObject));
             }
             catch (Exception exception) when (exception is ManagementException or InvalidOperationException or COMException)
             {

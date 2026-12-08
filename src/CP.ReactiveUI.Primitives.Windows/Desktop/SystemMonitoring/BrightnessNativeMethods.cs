@@ -26,6 +26,7 @@ internal static partial class BrightnessNativeMethods
 
     /// <summary>Provides Check operations.</summary>
     /// <param name="result">The result value.</param>
+    /// <exception cref="NativeWin32Exception">Thrown when <c>result == 0</c>.</exception>
     internal static void Check(int result)
     {
         if (result == 0)
@@ -49,7 +50,7 @@ internal static partial class BrightnessNativeMethods
                     for (var index = 0; index < displays.Length; index++)
                     {
                         var sample = displays[index].Capture();
-                        sample.Id = FormattableString.Invariant($"{monitor.ToInt64()}:{index}");
+                        sample.Id = $"{monitor.ToInt64().ToString(System.Globalization.CultureInfo.InvariantCulture)}:{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
                         samples.Add(sample);
                     }
                 }

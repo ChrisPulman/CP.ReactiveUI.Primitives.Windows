@@ -6,7 +6,7 @@ using System.Drawing;
 
 namespace CP.ReactiveUI.Primitives.Windows.Native;
 
-/// <summary>Provides extension methods for <see cref="T:System.Drawing.Bitmap" /> to enable typed span-based pixel access.</summary>
+/// <summary>Provides extension methods for <see cref="System.Drawing.Bitmap" /> to enable typed span-based pixel access.</summary>
 public static class BitmapAccessorExtensions
 {
     /// <summary>Provides extension members for the target value.</summary>
@@ -17,8 +17,8 @@ public static class BitmapAccessorExtensions
         /// <typeparam name="TPixel">The pixel type.</typeparam>
         /// <param name="sourceBitmap">The source bitmap to read from.</param>
         /// <param name="processRows">An action that processes each pair of rows.</param>
-        /// <exception cref="T:System.ArgumentNullException">Thrown when any parameter is null.</exception>
-        /// <exception cref="T:System.ArgumentException">Thrown when bitmaps have different dimensions.</exception>
+        /// <exception cref="System.ArgumentNullException">Thrown when any parameter is null.</exception>
+        /// <exception cref="System.ArgumentException">Thrown when bitmaps have different dimensions.</exception>
         public void ProcessPixelRows<TPixel>(
             Bitmap sourceBitmap,
             Action<BitmapAccessor<TPixel>, BitmapAccessor<TPixel>> processRows)
@@ -43,7 +43,7 @@ public static class BitmapAccessorExtensions
         /// <summary>Processes pixel rows of a single targetBitmap with typed pixel access.</summary>
         /// <typeparam name="TPixel">The pixel type.</typeparam>
         /// <param name="processRows">An action that processes the targetBitmap rows.</param>
-        /// <exception cref="T:System.ArgumentNullException">Thrown when any parameter is null.</exception>
+        /// <exception cref="System.ArgumentNullException">Thrown when any parameter is null.</exception>
         public void ProcessPixelRows<TPixel>(Action<BitmapAccessor<TPixel>> processRows)
             where TPixel : struct
         {

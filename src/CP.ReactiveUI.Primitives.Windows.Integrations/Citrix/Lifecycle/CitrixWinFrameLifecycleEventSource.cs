@@ -2,11 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Threading;
 
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 
 /// <summary>Observes Citrix WFAPI session lifecycle events through <see cref="WinFrame" />.</summary>
+[System.Diagnostics.DebuggerDisplay("Event source: {_waitSystemEvent.Method.Name,nq}")]
 public sealed class CitrixWinFrameLifecycleEventSource : ICitrixLifecycleEventSource
 {
     /// <summary>The shared production source.</summary>
@@ -58,6 +60,7 @@ public sealed class CitrixWinFrameLifecycleEventSource : ICitrixLifecycleEventSo
     public static CitrixWinFrameLifecycleEventSource Instance => Singleton.Value;
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<CitrixLifecycleEvent> ObserveLifecycleEvents() => new WinFrameLifecycleObservable(_waitSystemEvent, _querySessionConnectState, _timeProvider);
 
     /// <summary>Converts blocking WFAPI waits into an observable sequence.</summary>
@@ -91,7 +94,7 @@ public sealed class CitrixWinFrameLifecycleEventSource : ICitrixLifecycleEventSo
         IObserver<CitrixLifecycleEvent> observer) : IDisposable
     {
         /// <summary>WF_EVENT_FLUSH, used to release blocking WFWaitSystemEvent calls.</summary>
-        private const EventMask FlushEvent = (EventMask)0x80000000;
+        private const EventMask FlushEvent = unchecked((EventMask)0x80000000);
 
         /// <summary>The current Citrix session identifier used by <see cref="WinFrame" />.</summary>
         private const int CurrentSession = -1;
@@ -169,8 +172,8 @@ public sealed class CitrixWinFrameLifecycleEventSource : ICitrixLifecycleEventSo
         /// <param name="timestamp">The event timestamp.</param>
         private void PublishEvents(EventMask eventMask, DateTimeOffset timestamp)
         {
-            ConnectStates? previousState = _lastConnectState;
-            ConnectStates? currentState = TryQuerySessionConnectState();
+            var previousState = _lastConnectState;
+            var currentState = TryQuerySessionConnectState();
             _lastConnectState = currentState;
             CitrixSessionInfo session = new(CurrentSession, currentState, null, null, null, null);
 

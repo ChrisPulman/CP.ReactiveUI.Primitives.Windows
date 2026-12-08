@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input;
 #else
@@ -11,10 +13,12 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input;
 internal sealed class WindowsRawInputNativeApi : IRawInputNativeApi
 {
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public uint GetRawInputDeviceList(RawInputDeviceList[] rawInputDeviceList, ref uint numDevices, uint size) =>
         RawInputNativeMethods.GetRawInputDeviceList(rawInputDeviceList, ref numDevices, size);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public uint GetRawInputDeviceInfo(
         IntPtr deviceHandle,
         RawInputDeviceInfoCommands command,

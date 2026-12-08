@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 
 /// <summary>Provides source-specific Citrix lifecycle observable filters.</summary>
@@ -13,34 +15,42 @@ public static class CitrixLifecycleExtensions
     {
         /// <summary>Observes Citrix client connect events.</summary>
         /// <returns>The connect event stream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<CitrixConnectEvent> OnConnect() => Filter<CitrixConnectEvent>(source);
 
         /// <summary>Observes Citrix client disconnect events.</summary>
         /// <returns>The disconnect event stream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<CitrixDisconnectEvent> OnDisconnect() => Filter<CitrixDisconnectEvent>(source);
 
         /// <summary>Observes Citrix client login events.</summary>
         /// <returns>The login event stream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<CitrixLoginEvent> OnLogin() => Filter<CitrixLoginEvent>(source);
 
         /// <summary>Observes Citrix client window creation events.</summary>
         /// <returns>The window creation event stream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<CitrixWindowCreatedEvent> OnWindowCreated() => Filter<CitrixWindowCreatedEvent>(source);
 
         /// <summary>Observes Citrix client window destruction events.</summary>
         /// <returns>The window destruction event stream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<CitrixWindowDestroyedEvent> OnWindowDestroyed() => Filter<CitrixWindowDestroyedEvent>(source);
 
         /// <summary>Compatibility alias for OnWindowDestroyed.</summary>
         /// <returns>The window destruction event stream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<CitrixWindowDestroyedEvent> OnWindowDistroyed() => Filter<CitrixWindowDestroyedEvent>(source);
 
         /// <summary>Observes Citrix ICA file parse events.</summary>
         /// <returns>The ICA file parse event stream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<CitrixICAFileParseEvent> OnICAFileParse() => Filter<CitrixICAFileParseEvent>(source);
 
         /// <summary>Observes Citrix session state change events.</summary>
         /// <returns>The session state change event stream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<CitrixSessionStateChangeEvent> OnSessionStateChange() => Filter<CitrixSessionStateChangeEvent>(source);
     }
 
@@ -78,9 +88,11 @@ public static class CitrixLifecycleExtensions
         where TEvent : CitrixLifecycleEvent
     {
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => observer.OnCompleted();
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => observer.OnError(error);
 
         /// <inheritdoc />

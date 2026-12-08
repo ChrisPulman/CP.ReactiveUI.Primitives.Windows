@@ -10,6 +10,7 @@ internal static class Throw
     /// <summary>Throws when a value is null.</summary>
     /// <param name="value">The value to test.</param>
     /// <param name="parameterName">The parameter name.</param>
+    /// <exception cref="ArgumentNullException">The value is null.</exception>
 #if NETFRAMEWORK
     internal static void IfNull(object value, string parameterName = null)
 #else
@@ -25,6 +26,7 @@ internal static class Throw
     /// <summary>Throws when a string is null or empty.</summary>
     /// <param name="value">The string to test.</param>
     /// <param name="parameterName">The parameter name.</param>
+    /// <exception cref="ArgumentException">The value is invalid.</exception>
 #if NETFRAMEWORK
     internal static void IfNullOrEmpty(string value, string parameterName = null)
 #else
@@ -44,6 +46,7 @@ internal static class Throw
     /// <summary>Throws when a string is null, empty, or consists only of white-space characters.</summary>
     /// <param name="value">The string to test.</param>
     /// <param name="parameterName">The parameter name.</param>
+    /// <exception cref="ArgumentException">The value is invalid.</exception>
 #if NETFRAMEWORK
     internal static void IfNullOrWhiteSpace(string value, string parameterName = null)
 #else
@@ -63,6 +66,7 @@ internal static class Throw
     /// <summary>Throws when an object has been disposed.</summary>
     /// <param name="condition">A value indicating whether the object is disposed.</param>
     /// <param name="instance">The disposed instance.</param>
+    /// <exception cref="ObjectDisposedException">The instance has been disposed.</exception>
     internal static void IfDisposed(bool condition, object instance)
     {
 #if NETFRAMEWORK

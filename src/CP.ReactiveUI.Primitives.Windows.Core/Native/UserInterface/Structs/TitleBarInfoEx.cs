@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs;
 ///     See
 ///     <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/aa969233(v=vs.85).aspx">TITLEBARINFOEX struct</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("TitleBarInfoEx: {Bounds}")]
 [Serializable]
 public readonly struct TitleBarInfoEx : IEquatable<TitleBarInfoEx>
 {
@@ -54,7 +55,7 @@ public readonly struct TitleBarInfoEx : IEquatable<TitleBarInfoEx>
     /// <summary>Native sixth rectangle field.</summary>
     private readonly NativeRect _nativeRectangle5;
 
-    /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.TitleBarInfoEx" /> struct.</summary>
+    /// <summary>Initializes a new instance of the <see cref="Structs.TitleBarInfoEx" /> struct.</summary>
     /// <param name="nativeSize">The native structure size.</param>
     private TitleBarInfoEx(uint nativeSize)
     {
@@ -85,23 +86,19 @@ public readonly struct TitleBarInfoEx : IEquatable<TitleBarInfoEx>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>True when both values are equal.</returns>
-    public static bool operator ==(TitleBarInfoEx left, TitleBarInfoEx right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(TitleBarInfoEx left, TitleBarInfoEx right) => left.Equals(right);
 
     /// <summary>Compares two TitleBarInfoEx values for inequality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>True when the values are not equal.</returns>
-    public static bool operator !=(TitleBarInfoEx left, TitleBarInfoEx right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(TitleBarInfoEx left, TitleBarInfoEx right) => !left.Equals(right);
 
     /// <summary>Returns the ObjectState of the specified element.</summary>
     /// <param name="titleBarInfoIndex">TitleBarInfoIndexes used to specify the element.</param>
     /// <returns>ObjectStates.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The index does not identify a title bar element.</exception>
     public ObjectStates ElementState(TitleBarInfoIndexes titleBarInfoIndex) =>
         titleBarInfoIndex switch
         {
@@ -120,6 +117,7 @@ public readonly struct TitleBarInfoEx : IEquatable<TitleBarInfoEx>
     /// <summary>Returns the Bounds of the specified element.</summary>
     /// <param name="titleBarInfoIndex">TitleBarInfoIndexes used to specify the element.</param>
     /// <returns>RECT.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The index does not identify a title bar element.</exception>
     public NativeRect ElementBounds(TitleBarInfoIndexes titleBarInfoIndex) =>
         titleBarInfoIndex switch
         {

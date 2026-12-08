@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Detached graphics adapter properties; null means the provider did not report a value.</summary>
+[System.Diagnostics.DebuggerDisplay("GraphicsAdapter: {DeviceId}")]
 public sealed class GraphicsAdapter
 {
     /// <summary>Initializes a new instance of the <see cref="GraphicsAdapter"/> class.</summary>

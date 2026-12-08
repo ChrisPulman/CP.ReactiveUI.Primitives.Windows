@@ -8,16 +8,16 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Enums;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Enums;
 #endif
 /// <summary>See <a href="https://docs.microsoft.com/en-us/windows/win32/api/dbt/ns-dbt-_dev_broadcast_hdr">DEV_BROADCAST_HDR structure</a>.</summary>
-public enum DeviceBroadcastDeviceType : uint
+public enum DeviceBroadcastDeviceType
 {
     /// <summary>DBT_DEVTYP_OEM: OEM- or IHV-defined device type. This structure is a DEV_BROADCAST_OEM structure.</summary>
-    Oem = 0U,
+    Oem = 0,
     /// <summary>DBT_DEVTYP_VOLUME: Logical volume. This structure is a DEV_BROADCAST_VOLUME structure.</summary>
-    Volume = 2U,
+    Volume = 2,
     /// <summary>DBT_DEVTYP_PORT: Port device (serial or parallel). This structure is a DEV_BROADCAST_PORT structure.</summary>
-    Port = 3U,
+    Port = 3,
     /// <summary>DBT_DEVTYP_DEVICEINTERFACE: Class of devices. This structure is a DEV_BROADCAST_DEVICEINTERFACE structure.</summary>
-    DeviceInterface = 5U,
+    DeviceInterface = 5,
     /// <summary>DBT_DEVTYP_HANDLE: File system handle. This structure is a DEV_BROADCAST_HANDLE structure.</summary>
-    Handle = 6U,
+    Handle = 6,
 }

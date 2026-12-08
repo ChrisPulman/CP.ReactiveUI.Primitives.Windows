@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Kernel.Structs;
 /// </summary>
 /// <param name="processId">The process identifier.</param>
 /// <param name="processStartTime">The process start time.</param>
+[System.Diagnostics.DebuggerDisplay("RmUniqueProcess: {ProcessId}")]
 public readonly struct RmUniqueProcess(
     int processId,
     System.Runtime.InteropServices.ComTypes.FILETIME processStartTime) : IEquatable<RmUniqueProcess>
@@ -26,19 +27,14 @@ public readonly struct RmUniqueProcess(
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns>True if the values are equal; otherwise, false.</returns>
-    public static bool operator ==(RmUniqueProcess left, RmUniqueProcess right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(RmUniqueProcess left, RmUniqueProcess right) => left.Equals(right);
 
     /// <summary>Checks whether two values are different.</summary>
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns>True if the values are different; otherwise, false.</returns>
-    public static bool operator !=(RmUniqueProcess left, RmUniqueProcess right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(RmUniqueProcess left, RmUniqueProcess right) => !left.Equals(right);
 
     /// <inheritdoc />
     public bool Equals(RmUniqueProcess other) =>

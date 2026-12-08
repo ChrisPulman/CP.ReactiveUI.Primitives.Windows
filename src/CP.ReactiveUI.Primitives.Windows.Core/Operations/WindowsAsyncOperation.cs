@@ -2,10 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Operations;
 
 /// <summary>Represents a deferred cancellable asynchronous operation.</summary>
 /// <typeparam name="T">The result type.</typeparam>
+[System.Diagnostics.DebuggerDisplay("WindowsAsyncOperation: {_operation}")]
 public sealed class WindowsAsyncOperation<T>
 {
     /// <summary>The deferred asynchronous operation factory.</summary>
@@ -17,15 +20,18 @@ public sealed class WindowsAsyncOperation<T>
 
     /// <summary>Runs the operation once without cancellation.</summary>
     /// <returns>A task containing the operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<T> ExecuteAsync() => ExecuteAsync(CancellationToken.None);
 
     /// <summary>Runs the operation once with the supplied cancellation token.</summary>
     /// <param name="token">The cancellation token for this execution.</param>
     /// <returns>A task containing the operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<T> ExecuteAsync(CancellationToken token) => _operation(token);
 
     /// <summary>Creates a cold observable that cancels its execution when its subscription is disposed.</summary>
     /// <returns>An observable that emits the operation result or reports its failure.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<T> Observe() => Signal.FromAsync(_operation);
 
     /// <summary>Creates a deferred asynchronous operation that transforms the result.</summary>

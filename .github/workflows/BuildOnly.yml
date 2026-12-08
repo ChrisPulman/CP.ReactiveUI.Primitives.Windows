@@ -36,10 +36,9 @@ jobs:
         uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: |
-            8.0.x
-            9.0.x
             10.0.x
             11.0.x
+          dotnet-quality: ga
           cache: true
           cache-dependency-path: |
             **/Directory.Packages.props
@@ -49,8 +48,6 @@ jobs:
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v3
-        with:
-          vs-prerelease: true
 
       - name: 'Cache: .nuke/temp, ~/.nuget/packages'
         uses: actions/cache@v6
@@ -69,8 +66,7 @@ jobs:
           dotnet build .\src\CP.ReactiveUI.Primitives.Windows.Tests\CP.ReactiveUI.Primitives.Windows.Tests.csproj `
             --configuration Release `
             --framework net10.0-windows `
-            -p:ReactiveTestShim=true `
-            -p:EnableDotNet11PreviewTargetFrameworks=true
+            -p:ReactiveTestShim=true
 
       - name: Tests + Coverage (.NET 10, MTP)
         shell: pwsh
@@ -94,7 +90,7 @@ jobs:
             --coverage-output CP.ReactiveUI.Primitives.Windows.Reactive.Tests.cobertura.xml `
             --coverage-output-format cobertura
 
-      - name: Tests (.NET 11 Preview, MTP)
+      - name: Tests (.NET 11, MTP)
         shell: pwsh
         run: |
           dotnet .\src\CP.ReactiveUI.Primitives.Windows.Tests\bin\Release\net11.0-windows\CP.ReactiveUI.Primitives.Windows.Tests.dll `

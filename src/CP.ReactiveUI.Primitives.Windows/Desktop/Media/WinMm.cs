@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media;
 #else
@@ -19,16 +21,19 @@ public static partial class WinMm
 
     /// <summary>Play a system sound.</summary>
     /// <param name="systemSound">Value from the SystemSounds enum.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void PlaySystemSound(SystemSounds systemSound) =>
         _operations.Play(systemSound.ToString(), UIntPtr.Zero, SoundSettings.AliasId | SoundSettings.Async);
 
     /// <summary>Play a resource.</summary>
     /// <param name="resource">Resource to play.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Play(string resource) => _operations.Play(resource, UIntPtr.Zero, SoundSettings.Resource | SoundSettings.Async);
 
     /// <summary>Play a wav from memory.</summary>
     /// <param name="memoryPtr">Pointer to the wav file to play.</param>
     /// <param name="settings">Sound settings.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Play(IntPtr memoryPtr, SoundSettings settings) => _operations.Play(memoryPtr, UIntPtr.Zero, settings);
 
     /// <summary>
@@ -37,10 +42,12 @@ public static partial class WinMm
     /// See <a href="https://blogs.msdn.microsoft.com/larryosterman/2009/02/19/playsoundxxx-snd_memory-snd_async-is-almost-always-a-bad-idea/">PlaySound(xxx, SND_MEMORY | SND_ASYNC)</a>.
     /// </summary>
     /// <param name="soundBytes">Wave data to play.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Play(byte[] soundBytes) =>
         _operations.Play(soundBytes, UIntPtr.Zero, SoundSettings.Async | SoundSettings.Memory);
 
     /// <summary>Stop playing.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void StopPlaying() => _operations.Play((string)null, UIntPtr.Zero, SoundSettings.None);
 
     /// <summary>Overrides multimedia operations for deterministic tests.</summary>
@@ -147,6 +154,7 @@ public static partial class WinMm
         /// <param name="moduleHandle">The module handle.</param>
         /// <param name="settings">The playback settings.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Play(byte[] soundBytes, UIntPtr moduleHandle, SoundSettings settings) =>
             _playBytes(soundBytes, moduleHandle, settings);
 
@@ -155,6 +163,7 @@ public static partial class WinMm
         /// <param name="moduleHandle">The module handle.</param>
         /// <param name="settings">The playback settings.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Play(string soundName, UIntPtr moduleHandle, SoundSettings settings) =>
             _playName(soundName, moduleHandle, settings);
 
@@ -163,6 +172,7 @@ public static partial class WinMm
         /// <param name="moduleHandle">The module handle.</param>
         /// <param name="settings">The playback settings.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Play(IntPtr memoryPointer, UIntPtr moduleHandle, SoundSettings settings) =>
             _playPointer(memoryPointer, moduleHandle, settings);
     }

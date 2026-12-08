@@ -19,6 +19,7 @@ public static class WinProcWindowsExtensions
     {
         /// <summary>Create an observable for the specified HwndSource.</summary>
         /// <returns>An observable sequence of window messages.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<WindowMessageInfo> ObserveWindowMessages() => ObserveWindowMessages<object>(null, hwndSource, null, null);
     }
 
@@ -28,7 +29,18 @@ public static class WinProcWindowsExtensions
     {
         /// <summary>Create an observable for the specified window.</summary>
         /// <returns>An observable sequence of window messages.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<WindowMessageInfo> ObserveWindowMessages() => ObserveWindowMessages<object>(window, null, null, null);
+    }
+
+    /// <summary>Selects the setup handle for an HWND source.</summary>
+    /// <param name="initialHandle">The handle captured when the subscription was created.</param>
+    extension(long initialHandle)
+    {
+        /// <summary>Selects the setup handle for an HWND source.</summary>
+        /// <param name="activeHandle">The current HWND source handle.</param>
+        /// <returns>The initial non-zero handle, or the active handle when initialization was deferred.</returns>
+        internal long SelectSourceHandle(long activeHandle) => initialHandle != 0L ? initialHandle : activeHandle;
     }
 
     /// <summary>Create an observable for the specified window or HwndSource.</summary>
@@ -38,6 +50,7 @@ public static class WinProcWindowsExtensions
     /// <param name="before">The callback that runs as soon as the observable is created.</param>
     /// <param name="disposeAction">The callback that disposes the setup state.</param>
     /// <returns>IObservable.</returns>
+    /// <exception cref="NotSupportedException">Neither a window nor an HWND source was supplied.</exception>
     internal static IObservable<WindowMessageInfo> ObserveWindowMessages<TState>(
         Window window,
         HwndSource hwndSource,
@@ -73,19 +86,13 @@ public static class WinProcWindowsExtensions
         return CreateHookSourceMessages(hookSource, before, disposeAction).ShareLatest();
     }
 
-    /// <summary>Selects the setup handle for an HWND source.</summary>
-    /// <param name="initialHandle">The handle captured when the subscription was created.</param>
-    /// <param name="activeHandle">The current HWND source handle.</param>
-    /// <returns>The initial non-zero handle, or the active handle when initialization was deferred.</returns>
-    internal static long SelectSourceHandle(long initialHandle, long activeHandle) =>
-        initialHandle != 0L ? initialHandle : activeHandle;
-
     /// <summary>Create an observable for an abstract hook source.</summary>
     /// <typeparam name="TState">The type of the state returned by the setup callback.</typeparam>
     /// <param name="hookSource">The hook source to observe.</param>
     /// <param name="before">The setup callback.</param>
     /// <param name="disposeAction">The disposal callback.</param>
     /// <returns>An observable sequence of window messages.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IObservable<WindowMessageInfo> CreateHookSourceMessages<TState>(
         IWindowMessageHookSource hookSource,
         Func<long, TState> before,
@@ -215,11 +222,13 @@ public static class WinProcWindowsExtensions
                 _sourceInitializedRegistered = false;
             }
 
-            if (ActiveHwndSource is not null)
+            if (ActiveHwndSource is null)
             {
-                ActiveHwndSource.Disposed -= _hwndSourceDisposedHandler;
-                ActiveHwndSource.RemoveHook(_windowMessageHandler);
+                return;
             }
+
+            ActiveHwndSource.Disposed -= _hwndSourceDisposedHandler;
+            ActiveHwndSource.RemoveHook(_windowMessageHandler);
         }
 
         /// <summary>Handles deferred source initialization.</summary>
@@ -255,11 +264,13 @@ public static class WinProcWindowsExtensions
         {
             ActiveHwndSource.Disposed += _hwndSourceDisposedHandler;
             ActiveHwndSource.AddHook(_windowMessageHandler);
-            if (_before is not null)
+            if (_before is null)
             {
-                var sourceHandle = SelectSourceHandle(_initialHwndSourceHandle, ActiveHwndSource.Handle.ToInt64());
-                _state = _before(sourceHandle);
+                return;
             }
+
+            var sourceHandle = SelectSourceHandle(_initialHwndSourceHandle, ActiveHwndSource.Handle.ToInt64());
+            _state = _before(sourceHandle);
         }
 
         /// <summary>Handles a native window message.</summary>

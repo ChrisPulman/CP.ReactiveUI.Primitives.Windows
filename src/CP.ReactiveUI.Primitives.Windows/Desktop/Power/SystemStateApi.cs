@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power;
 #else
@@ -28,14 +30,16 @@ public static partial class SystemStateApi
     /// </summary>
     /// <param name="executionStateFlags">The thread's execution requirements.</param>
     /// <returns>The previous thread execution state, or <c>0</c> on failure.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ThreadExecutionStateFlags SetThreadExecutionState(ThreadExecutionStateFlags executionStateFlags) =>
-        NativeMethods.SetThreadExecutionState(executionStateFlags);
+        ThreadExecutionStateFlags.FromInt32(NativeMethods.SetThreadExecutionState(executionStateFlags.Value));
 
     /// <summary>Creates or opens a waitable timer object.</summary>
     /// <param name="timerAttributes">A pointer to the security attributes, or zero.</param>
     /// <param name="manualReset">Whether the timer uses manual reset.</param>
     /// <param name="timerName">The timer name, or null for an unnamed timer.</param>
     /// <returns>A safe handle to the timer object.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static SafeWaitHandle CreateWaitableTimer(
         IntPtr timerAttributes,
         [MarshalAs(UnmanagedType.Bool)] bool manualReset,
@@ -47,6 +51,7 @@ public static partial class SystemStateApi
     /// <param name="inheritHandle">Whether child processes inherit the handle.</param>
     /// <param name="timerName">The timer name.</param>
     /// <returns>A safe handle to the timer object.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static SafeWaitHandle OpenWaitableTimer(
         uint desiredAccess,
         [MarshalAs(UnmanagedType.Bool)] bool inheritHandle,
@@ -61,6 +66,7 @@ public static partial class SystemStateApi
     /// <param name="completionRoutineArgument">The optional completion routine argument.</param>
     /// <param name="resume">Whether the timer resumes the system.</param>
     /// <returns><see langword="true"/> when the timer is set.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool SetWaitableTimer(
         SafeWaitHandle timerHandle,
         ref long dueTime,
@@ -79,11 +85,13 @@ public static partial class SystemStateApi
     /// <summary>Cancels a waitable timer.</summary>
     /// <param name="timerHandle">The timer safe handle.</param>
     /// <returns><see langword="true"/> when the timer is cancelled.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool CancelWaitableTimer(SafeWaitHandle timerHandle) =>
         NativeMethods.CancelWaitableTimer(timerHandle);
 
     /// <summary>Keeps the system awake and prevents the screen from turning off.</summary>
     /// <returns>The previous execution state, or <c>0</c> on failure.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ThreadExecutionStateFlags PreventSleep() => SetThreadExecutionState(
         ThreadExecutionStateFlags.ES_CONTINUOUS
         | ThreadExecutionStateFlags.ES_DISPLAY_REQUIRED
@@ -91,12 +99,14 @@ public static partial class SystemStateApi
 
     /// <summary>Keeps the system awake without keeping the screen on.</summary>
     /// <returns>The previous execution state, or <c>0</c> on failure.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ThreadExecutionStateFlags PreventSystemSleep() => SetThreadExecutionState(
         ThreadExecutionStateFlags.ES_CONTINUOUS
         | ThreadExecutionStateFlags.ES_SYSTEM_REQUIRED);
 
     /// <summary>Allows the system to sleep and the screen to turn off when idle.</summary>
     /// <returns>The previous execution state, or <c>0</c> on failure.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ThreadExecutionStateFlags AllowSleep() =>
         SetThreadExecutionState(ThreadExecutionStateFlags.ES_CONTINUOUS);
 
@@ -106,6 +116,7 @@ public static partial class SystemStateApi
     /// <param name="period">The timer period in milliseconds.</param>
     /// <param name="resume">Whether the timer resumes the system.</param>
     /// <returns><see langword="true"/> when the timer is set.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool SetWaitableTimer(
         SafeWaitHandle timerHandle,
         ref long dueTime,
@@ -117,6 +128,7 @@ public static partial class SystemStateApi
     /// <param name="timerHandle">The timer safe handle.</param>
     /// <param name="milliseconds">The timeout in milliseconds.</param>
     /// <returns>The native wait result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static uint WaitForSingleObject(SafeWaitHandle timerHandle, uint milliseconds) =>
         NativeMethods.WaitForSingleObject(timerHandle, milliseconds);
 
@@ -170,11 +182,11 @@ public static partial class SystemStateApi
 #if NETFRAMEWORK
         [DllImport(Kernel32Dll, SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern ThreadExecutionStateFlags SetThreadExecutionState(ThreadExecutionStateFlags flags);
+        internal static extern int SetThreadExecutionState(int flags);
 #else
         [LibraryImport(Kernel32Dll, SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial ThreadExecutionStateFlags SetThreadExecutionState(ThreadExecutionStateFlags flags);
+        internal static partial int SetThreadExecutionState(int flags);
 #endif
 
         /// <summary>Creates a waitable timer.</summary>

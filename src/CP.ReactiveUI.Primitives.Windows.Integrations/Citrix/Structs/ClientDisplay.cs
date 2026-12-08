@@ -2,10 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs;
 
 /// <summary>This structure is returned when WFQuerySessionInformation is called with WFInfoClasses.ClientDisplay.</summary>
 [StructLayout(LayoutKind.Sequential)]
+[System.Diagnostics.DebuggerDisplay("{_horizontalResolution} x {_verticalResolution}, {_colorDepth} bit")]
 public readonly struct ClientDisplay : IEquatable<ClientDisplay>
 {
     /// <summary>The four-bit color-depth code.</summary>
@@ -79,6 +82,7 @@ public readonly struct ClientDisplay : IEquatable<ClientDisplay>
     /// <param name="left">The first value to compare.</param>
     /// <param name="right">The second value to compare.</param>
     /// <returns><see langword="true"/> if the values are equal; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(ClientDisplay left, ClientDisplay right) => left.Equals(right);
 
     /// <summary>Determines whether two values are not equal.</summary>

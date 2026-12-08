@@ -281,6 +281,7 @@ public sealed class CoverageFinalReleaseUser32Tests
     /// <summary>Throws a deterministic missing-entry-point exception.</summary>
     /// <param name="point">The unused output point.</param>
     /// <returns>Never returns.</returns>
+    /// <exception cref="EntryPointNotFoundException">Always thrown to simulate a missing native entry point.</exception>
     private static bool ThrowMissingPhysicalCursorPosition(out NativePoint point)
     {
         point = default;

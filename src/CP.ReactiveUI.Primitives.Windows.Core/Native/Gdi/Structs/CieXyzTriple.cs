@@ -2,9 +2,12 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
 
 /// <summary>Color representation using CIEXYZ color components.</summary>
+[System.Diagnostics.DebuggerDisplay("CieXyzTriple: {Red}")]
 public struct CieXyzTriple : IEquatable<CieXyzTriple>
 {
     /// <summary>The red color component.</summary>
@@ -42,6 +45,7 @@ public struct CieXyzTriple : IEquatable<CieXyzTriple>
     /// <param name="green">The green CIE XYZ component.</param>
     /// <param name="blue">The blue CIE XYZ component.</param>
     /// <returns>The CIE XYZ triplet.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static CieXyzTriple Create(CieXyz red, CieXyz green, CieXyz blue) =>
         new CieXyzTriple { _cieXyzRed = red, _cieXyzGreen = green, _cieXyzBlue = blue };
 
@@ -49,19 +53,14 @@ public struct CieXyzTriple : IEquatable<CieXyzTriple>
     /// <param name="left">The first CIE XYZ triplet.</param>
     /// <param name="right">The second CIE XYZ triplet.</param>
     /// <returns><see langword="true" /> when the triplets are equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator ==(CieXyzTriple left, CieXyzTriple right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(CieXyzTriple left, CieXyzTriple right) => left.Equals(right);
 
     /// <summary>Determines whether two CIE XYZ triplets are not equal.</summary>
     /// <param name="left">The first CIE XYZ triplet.</param>
     /// <param name="right">The second CIE XYZ triplet.</param>
     /// <returns><see langword="true" /> when the triplets are not equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator !=(CieXyzTriple left, CieXyzTriple right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(CieXyzTriple left, CieXyzTriple right) => !left.Equals(right);
 
     /// <inheritdoc />
     public readonly bool Equals(CieXyzTriple other) =>

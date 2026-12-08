@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Detached hardware pnp device properties; null means the provider did not report a value.</summary>
+[System.Diagnostics.DebuggerDisplay("HardwarePnpDevice: {DeviceId}")]
 public sealed class HardwarePnpDevice
 {
     /// <summary>Initializes a new instance of the <see cref="HardwarePnpDevice"/> class.</summary>

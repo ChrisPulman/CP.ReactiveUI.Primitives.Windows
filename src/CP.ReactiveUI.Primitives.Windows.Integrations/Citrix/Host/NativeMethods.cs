@@ -15,7 +15,7 @@ internal static partial class NativeMethods
     /// <param name="fileName">The absolute library path.</param>
     /// <param name="fileHandle">Reserved; must be zero.</param>
     /// <param name="flags">The library search flags.</param>
-    /// <returns>The module handle, or zero on failure.</returns>
+    /// <returns>The module handle, which is invalid on failure.</returns>
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 #if NETFRAMEWORK
     [DllImport("kernel32", EntryPoint = "LoadLibraryExW", ExactSpelling = true, SetLastError = true)]
@@ -23,12 +23,12 @@ internal static partial class NativeMethods
     [LibraryImport("kernel32", EntryPoint = "LoadLibraryExW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
 #endif
 #if NETFRAMEWORK
-    internal static extern IntPtr LoadLibraryEx(
+    internal static extern SafeCitrixModuleHandle LoadLibraryEx(
         [MarshalAs(UnmanagedType.LPWStr)] string fileName,
         IntPtr fileHandle,
         uint flags);
 #else
-    internal static partial IntPtr LoadLibraryEx(
+    internal static partial SafeCitrixModuleHandle LoadLibraryEx(
         string fileName,
         IntPtr fileHandle,
         uint flags);
@@ -39,7 +39,7 @@ internal static partial class NativeMethods
     /// <param name="module">The native module.</param>
     /// <param name="procedureName">The exported procedure name.</param>
     /// <returns>The procedure address, or zero when it is unavailable.</returns>
-    internal static IntPtr GetProcAddress(IntPtr module, string procedureName) =>
+    internal static IntPtr GetProcAddress(SafeCitrixModuleHandle module, string procedureName) =>
         GetProcAddressNative(module, System.Text.Encoding.ASCII.GetBytes(procedureName + '\0'));
 #else
     /// <summary>Resolves an exported procedure.</summary>
@@ -49,7 +49,7 @@ internal static partial class NativeMethods
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [LibraryImport("kernel32", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
     internal static partial IntPtr GetProcAddress(
-        IntPtr module,
+        SafeCitrixModuleHandle module,
         string procedureName);
 #endif
 
@@ -101,7 +101,7 @@ internal static partial class NativeMethods
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [DllImport("kernel32", EntryPoint = "GetProcAddress", ExactSpelling = true, SetLastError = true)]
     private static extern IntPtr GetProcAddressNative(
-        IntPtr module,
+        SafeCitrixModuleHandle module,
         byte[] procedureName);
 #endif
 }

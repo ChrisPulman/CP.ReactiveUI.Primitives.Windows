@@ -36,6 +36,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
 /// <param name="PdaEnabled">A value indicating whether PDA redirection is enabled.</param>
 /// <param name="TwnEnabled">A value indicating whether TWAIN redirection is enabled.</param>
 /// <param name="PnpEnabled">A value indicating whether Plug and Play redirection is enabled.</param>
+[System.Diagnostics.DebuggerDisplay("Session {SessionId}, connection {ConnectionId}")]
 public readonly record struct CcmHostSessionInformation(
     int SessionId,
     int ConnectionId,

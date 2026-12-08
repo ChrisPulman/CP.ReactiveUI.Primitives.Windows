@@ -2,12 +2,15 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Structs;
 #else
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs;
 #endif
 /// <summary>Specifies Desktop Window Manager (DWM) thumbnail properties used by the DwmUpdateThumbnailProperties function.</summary>
+[System.Diagnostics.DebuggerDisplay("DwmThumbnailProperties: {Destination}")]
 public struct DwmThumbnailProperties : IEquatable<DwmThumbnailProperties>
 {
     /// <summary>A bitwise combination of DWM thumbnail values indicating which members are set.</summary>
@@ -87,6 +90,7 @@ public struct DwmThumbnailProperties : IEquatable<DwmThumbnailProperties>
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns><see langword="true" /> when both values are equal.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(DwmThumbnailProperties left, DwmThumbnailProperties right) => left.Equals(right);
 
     /// <summary>Determines whether two values are not equal.</summary>

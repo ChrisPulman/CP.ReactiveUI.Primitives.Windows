@@ -2,9 +2,12 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
 
 /// <summary>Delegate-backed Citrix CCM host-session adapter.</summary>
+[System.Diagnostics.DebuggerDisplay("Session query: {_getSessionInfo.Method.Name,nq}")]
 public sealed class DelegatingCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi
 {
     /// <summary>The CCMGetSessionInfo delegate.</summary>
@@ -34,16 +37,19 @@ public sealed class DelegatingCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi
     }
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CcmHostSessionInformationResult GetSessionInfo(
         int sessionId) =>
         _getSessionInfo(sessionId);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CcmHostOperationResult DisconnectSession(
         int sessionId) =>
         _disconnectSession(sessionId);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CcmHostOperationResult LogoffSession(
         int sessionId) =>
         _logoffSession(sessionId);

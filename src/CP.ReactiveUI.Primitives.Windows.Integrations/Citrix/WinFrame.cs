@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
 
 /// <summary>Helper class for the WinFrame API, which is used by Citrix XenApp and XenDesktop.</summary>
@@ -40,10 +42,12 @@ public static class WinFrame
 
     /// <summary>Retrieves the IP address of the client PC.</summary>
     /// <returns>The IP address.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string GetClientIpAddress() => QuerySessionStructure<ClientAddress>(InfoClasses.ClientAddress).IpAddress;
 
     /// <summary>Retrieves the name of the client PC.</summary>
     /// <returns>The host name of the client.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string GetClientName() => QuerySessionInformation(InfoClasses.ClientName);
 
     /// <summary>Retrieves the connection state from WFQuerySessionInformation.</summary>
@@ -88,6 +92,7 @@ public static class WinFrame
     /// <summary>Waits for a Citrix session event before returning.</summary>
     /// <param name="eventMask">The event mask to wait for.</param>
     /// <returns>The events that happened.</returns>
+    /// <exception cref="Win32Exception">The native wait operation failed.</exception>
     public static EventMask WaitSystemEvent(EventMask eventMask)
     {
         if (_api.WaitSystemEvent(CurrentServer, eventMask, out var result))
@@ -167,6 +172,7 @@ public static class WinFrame
         }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool QuerySessionInformation(
             IntPtr serverHandle,
             int sessionId,
@@ -176,10 +182,12 @@ public static class WinFrame
             _querySessionInformation(serverHandle, sessionId, infoType, out buffer, out bytesReturned);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool WaitSystemEvent(IntPtr serverHandle, EventMask eventMask, out EventMask eventFlags) =>
             _waitSystemEvent(serverHandle, eventMask, out eventFlags);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void FreeMemory(IntPtr memory) => _freeMemory(memory);
     }
 }

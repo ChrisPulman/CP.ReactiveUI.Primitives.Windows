@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry;
 
 /// <summary>Contains one raw JSON snapshot returned by the Citrix Monitor Service.</summary>
+[System.Diagnostics.DebuggerDisplay("{Name,nq}: {Entity,nq} at {ObservedAt}")]
 public sealed class CitrixMonitorTelemetrySnapshot
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixMonitorTelemetrySnapshot"/> class.</summary>

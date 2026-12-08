@@ -24,7 +24,7 @@ Creates the default BlurParams value.
 public CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams.BlurParams()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:10`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:13`.
 
 ```csharp
 internal static class ApiExample
@@ -46,7 +46,7 @@ Creates blur parameters.
 public static CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams.Create(float radius, bool expandEdges)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:30`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:34`.
 
 - `radius` (`float`): Real number that specifies the blur radius (the radius of the Gaussian convolution kernel) in pixels. The radius must be in the range 0 through 255. As the radius increases, the resulting bitmap becomes more blurry.
 - `expandEdges` (`bool`): Boolean value that specifies whether the bitmap expands by an amount equal to the blur radius. If TRUE, the bitmap expands by an amount equal to the radius so that it can have soft edges. If FALSE, the bitmap remains the same size and the soft edges are clipped.
@@ -71,7 +71,7 @@ Indicates whether the current object is equal to another object of the same type
 public readonly bool CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams.Equals(CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams other)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:52`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:51`.
 
 - `other` (`CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams`): An object to compare with this object.
 
@@ -95,7 +95,7 @@ Indicates whether this instance and a specified object are equal.
 public override readonly bool CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams.Equals(object obj)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:57`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:56`.
 
 - `obj` (`object`): The object to compare with the current instance.
 
@@ -119,7 +119,7 @@ Returns the hash code for this instance.
 public override readonly int CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams.GetHashCode()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:60`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:59`.
 
 ```csharp
 internal static class ApiExample
@@ -141,7 +141,7 @@ Determines whether two blur parameters are equal.
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams.operator ==(CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams left, CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:37`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:42`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams`): The first blur parameters.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams`): The second blur parameters.
@@ -166,7 +166,7 @@ Determines whether two blur parameters are not equal.
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams.operator !=(CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams left, CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:46`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BlurParams.cs:48`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams`): The first blur parameters.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BlurParams`): The second blur parameters.

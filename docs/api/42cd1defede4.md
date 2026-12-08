@@ -33,7 +33,7 @@ Gets architecture code (Architecture) as reported by WMI.
 public uint? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.Architecture { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:68`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:69`.
 
 ```csharp
 internal static class ApiExample
@@ -55,7 +55,7 @@ Gets core count (NumberOfCores) as reported by WMI.
 public uint? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.CoreCount { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:53`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:54`.
 
 ```csharp
 internal static class ApiExample
@@ -77,7 +77,7 @@ Gets current clock megahertz (CurrentClockSpeed) as reported by WMI.
 public uint? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.CurrentClockMegahertz { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:65`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:66`.
 
 ```csharp
 internal static class ApiExample
@@ -99,7 +99,7 @@ Gets device id (DeviceID) as reported by WMI.
 public string? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.DeviceId { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:38`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:39`.
 
 ```csharp
 internal static class ApiExample
@@ -121,7 +121,7 @@ Gets enabled core count (NumberOfEnabledCore) as reported by WMI.
 public uint? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.EnabledCoreCount { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:56`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:57`.
 
 ```csharp
 internal static class ApiExample
@@ -143,7 +143,7 @@ Gets l2 cache kilobytes (L2CacheSize) as reported by WMI.
 public uint? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.L2CacheKilobytes { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:71`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:72`.
 
 ```csharp
 internal static class ApiExample
@@ -165,7 +165,7 @@ Gets l3 cache kilobytes (L3CacheSize) as reported by WMI.
 public uint? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.L3CacheKilobytes { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:74`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:75`.
 
 ```csharp
 internal static class ApiExample
@@ -187,7 +187,7 @@ Gets logical processor count (NumberOfLogicalProcessors) as reported by WMI.
 public uint? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.LogicalProcessorCount { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:59`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:60`.
 
 ```csharp
 internal static class ApiExample
@@ -209,7 +209,7 @@ Gets manufacturer (Manufacturer) as reported by WMI.
 public string? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.Manufacturer { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:44`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:45`.
 
 ```csharp
 internal static class ApiExample
@@ -231,7 +231,7 @@ Gets maximum clock megahertz (MaxClockSpeed) as reported by WMI.
 public uint? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.MaximumClockMegahertz { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:62`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:63`.
 
 ```csharp
 internal static class ApiExample
@@ -253,7 +253,7 @@ Gets name (Name) as reported by WMI.
 public string? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.Name { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:41`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:42`.
 
 ```csharp
 internal static class ApiExample
@@ -275,7 +275,7 @@ Gets processor id (ProcessorId) as reported by WMI.
 public string? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.ProcessorId { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:47`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:48`.
 
 ```csharp
 internal static class ApiExample
@@ -297,7 +297,7 @@ Gets second level address translation (SecondLevelAddressTranslationExtensions) 
 public bool? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.SecondLevelAddressTranslation { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:83`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:84`.
 
 ```csharp
 internal static class ApiExample
@@ -319,7 +319,7 @@ Gets socket (SocketDesignation) as reported by WMI.
 public string? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.Socket { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:50`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:51`.
 
 ```csharp
 internal static class ApiExample
@@ -341,7 +341,7 @@ Gets virtualization firmware enabled (VirtualizationFirmwareEnabled) as reported
 public bool? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.VirtualizationFirmwareEnabled { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:77`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:78`.
 
 ```csharp
 internal static class ApiExample
@@ -363,7 +363,7 @@ Gets vm monitor mode extensions (VMMonitorModeExtensions) as reported by WMI.
 public bool? CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor.VmMonitorModeExtensions { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:80`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareProcessor.cs:81`.
 
 ```csharp
 internal static class ApiExample

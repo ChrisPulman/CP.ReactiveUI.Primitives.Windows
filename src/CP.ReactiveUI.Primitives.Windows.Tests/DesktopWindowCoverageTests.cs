@@ -380,6 +380,7 @@ public class DesktopWindowCoverageTests
     /// <param name="windows">The windows to inspect.</param>
     /// <param name="handle">The handle to find.</param>
     /// <returns>True when the handle exists.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static bool ContainsHandle(IInteropWindow[] windows, IntPtr handle) =>
         Array.Exists(windows, window => window.Handle == handle);
 

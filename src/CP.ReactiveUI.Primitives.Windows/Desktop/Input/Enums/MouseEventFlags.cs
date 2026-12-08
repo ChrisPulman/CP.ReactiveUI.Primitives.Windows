@@ -20,43 +20,43 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
 ///     See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms646273(v=vs.85).aspx"></a>
 /// </summary>
 [Flags]
-public enum MouseEventFlags : uint
+public enum MouseEventFlags
 {
     /// <summary>Default value.</summary>
-    None = 0U,
+    None = 0,
     /// <summary>Movement occurred.</summary>
-    Move = 1U,
+    Move = 1 << 0,
     /// <summary>The left button was pressed.</summary>
-    LeftDown = 2U,
+    LeftDown = 1 << 1,
     /// <summary>The left button was released.</summary>
-    LeftUp = 4U,
+    LeftUp = 1 << 2,
     /// <summary>The right button was pressed.</summary>
-    RightDown = 8U,
+    RightDown = 1 << 3,
     /// <summary>The right button was released.</summary>
-    RightUp = 0x10U,
+    RightUp = 1 << 4,
     /// <summary>The middle button was pressed.</summary>
-    MiddleDown = 0x20U,
+    MiddleDown = 1 << 5,
     /// <summary>The middle button was released.</summary>
-    MiddleUp = 0x40U,
+    MiddleUp = 1 << 6,
     /// <summary>An X button was pressed.</summary>
-    XDown = 0x80U,
+    XDown = 1 << 7,
     /// <summary>An X button was released.</summary>
-    XUp = 0x100U,
+    XUp = 1 << 8,
     /// <summary>The wheel was moved, if the mouse has a wheel. The amount of movement is specified in mouseData.</summary>
-    Wheel = 0x800U,
+    Wheel = 1 << 11,
     /// <summary>
     ///     The wheel was moved horizontally, if the mouse has a wheel.
     ///     The amount of movement is specified in mouseData.
     ///     Windows XP/2000:  This value is not supported.
     /// </summary>
-    HorizontalWheel = 0x1000U,
+    HorizontalWheel = 1 << 12,
     /// <summary>
     ///     The WM_MOUSEMOVE messages will not be coalesced. The default behavior is to coalesce WM_MOUSEMOVE messages.
     ///     Windows XP/2000:  This value is not supported.
     /// </summary>
-    MoveNocoalesce = 0x2000U,
+    MoveNocoalesce = 1 << 13,
     /// <summary>Maps coordinates to the entire desktop. Must be used with MOUSEEVENTF_ABSOLUTE.</summary>
-    Virtualdesk = 0x4000U,
+    Virtualdesk = 1 << 14,
     /// <summary>
     ///     The dx and dy members contain normalized absolute coordinates.
     ///     If the flag is not set, dxand dy contain relative data (the change in position since the last reported position).
@@ -64,5 +64,5 @@ public enum MouseEventFlags : uint
     ///     to the system.
     ///     For further information about relative mouse motion, see the following Remarks section.
     /// </summary>
-    Absolute = 0x8000U,
+    Absolute = 1 << 15,
 }

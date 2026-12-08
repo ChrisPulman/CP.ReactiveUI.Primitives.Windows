@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 #endif
 /// <summary>Container for the windows messages.</summary>
+[System.Diagnostics.DebuggerDisplay("{Message}, Handle = {Handle}")]
 public sealed class WindowMessageInfo
 {
     /// <summary>Gets the handle of the window.</summary>
@@ -28,10 +29,11 @@ public sealed class WindowMessageInfo
     /// <param name="wordParameter">The word parameter value.</param>
     /// <param name="longParameter">The long parameter value.</param>
     /// <returns>WindowMessageInfo.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static WindowMessageInfo Create(long windowHandle, int msg, long wordParameter, long longParameter) => new WindowMessageInfo
     {
         Handle = windowHandle,
-        Message = (WindowsMessages)checked((uint)msg),
+        Message = (WindowsMessages)msg,
         WordParam = wordParameter,
         LongParam = longParameter,
     };

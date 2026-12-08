@@ -8,19 +8,19 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums;
 public enum AppBarMessages
 {
     /// <summary>ABM_NEW - Registers a new appbar and specifies the message identifier that the system should use to send notification messages to the appbar.</summary>
-    New,
+    New = 0,
 
     /// <summary>ABM_REMOVE - Unregisters an appbar, removing the bar from the system's internal list.</summary>
-    Remove,
+    Remove = 1,
 
     /// <summary>ABM_QUERYPOS - Requests a size and screen position for an appbar.</summary>
-    QueryPosition,
+    QueryPosition = 2,
 
     /// <summary>ABM_SETPOS - Sets the size and screen position of an appbar.</summary>
-    SetPosition,
+    SetPosition = 3,
 
     /// <summary>ABM_GETSTATE - Retrieves the autohide and always-on-top states of the Windows taskbar.</summary>
-    GetState,
+    GetState = 4,
 
     /// <summary>
     /// ABM_GETTASKBARPOS - Retrieves the bounding rectangle of the Windows taskbar. Note that this applies only to the
@@ -29,28 +29,28 @@ public enum AppBarMessages
     /// to the user. To retrieve the area of the screen not covered by both the taskbar and other app bars—the
     /// working area available to your application—, use the GetMonitorInfo function.
     /// </summary>
-    GetTaskbarPosition,
+    GetTaskbarPosition = 5,
 
     /// <summary>
     /// ABM_ACTIVATE - Notifies the system to activate or deactivate an appbar. The longParameter member of the APPBARDATA pointed to by pData is set to TRUE to activate or FALSE to deactivate.
     /// </summary>
-    Activate,
+    Activate = 6,
 
     /// <summary>ABM_GETAUTOHIDEBAR - Retrieves the handle to the autohide appbar associated with a particular edge of the screen.</summary>
-    GetAutoHideAppBar,
+    GetAutoHideAppBar = 7,
 
     /// <summary>ABM_SETAUTOHIDEBAR - Registers or unregisters an autohide appbar for an edge of the screen.</summary>
-    SetAutohideAppBar,
+    SetAutohideAppBar = 8,
 
     /// <summary>ABM_WINDOWPOSCHANGED - Notifies the system when an appbar's position has changed.</summary>
-    WindowPositionChanged,
+    WindowPositionChanged = 9,
 
     /// <summary>ABM_SETSTATE - Windows XP and later: Sets the state of the appbar's autohide and always-on-top attributes.</summary>
-    SetState,
+    SetState = 10,
 
     /// <summary>ABM_GETAUTOHIDEBAREX - Windows XP and later: Retrieves the handle to the autohide appbar associated with a particular edge of a particular monitor.</summary>
-    GetAutoHideAppBarExtended,
+    GetAutoHideAppBarExtended = 11,
 
     /// <summary>ABM_SETAUTOHIDEBAREX - Windows XP and later: Registers or unregisters an autohide appbar for an edge of a particular monitor.</summary>
-    SetAutoHideAppBarExtended,
+    SetAutoHideAppBarExtended = 12,
 }

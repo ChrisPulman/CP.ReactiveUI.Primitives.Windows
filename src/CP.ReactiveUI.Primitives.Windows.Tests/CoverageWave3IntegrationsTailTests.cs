@@ -178,6 +178,7 @@ public sealed class CoverageWave3IntegrationsTailTests
         }
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void SetValue(string keyName, string valueName, object value) => Writes.Add((keyName, valueName, value));
     }
 }

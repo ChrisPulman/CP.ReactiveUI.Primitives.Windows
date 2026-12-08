@@ -14,19 +14,19 @@ public enum HidUsagePages
     /// <summary>No HID usage page.</summary>
     None = 0,
     /// <summary>Generic desktop controls.</summary>
-    Generic = 1,
+    Generic = 1 << 0,
     /// <summary>Simulation controls.</summary>
-    Simulation = 2,
+    Simulation = 1 << 1,
     /// <summary>Virtual reality controls.</summary>
     VR = Generic | Simulation,
     /// <summary>Sports controls.</summary>
-    Sport = 4,
+    Sport = 1 << 2,
     /// <summary>Games controls.</summary>
     Game = Generic | Sport,
     /// <summary>Keyboard controls.</summary>
     Keyboard = VR | Sport,
     /// <summary>LED controls.</summary>
-    LED = 8,
+    LED = 1 << 3,
     /// <summary>Button controls.</summary>
     Button = Generic | LED,
     /// <summary>Ordinal controls.</summary>
@@ -40,13 +40,13 @@ public enum HidUsagePages
     /// <summary>Physical interface device controls.</summary>
     PID = Keyboard | LED,
     /// <summary>Unicode usage page.</summary>
-    Unicode = 0x10,
+    Unicode = 1 << 4,
     /// <summary>Alphanumeric display.</summary>
     AlphaNumeric = Sport | Unicode,
     /// <summary>Medical instruments.</summary>
-    Medical = 0x40,
+    Medical = 1 << 6,
     /// <summary>Monitor page 0.</summary>
-    MonitorPage0 = 0x80,
+    MonitorPage0 = 1 << 7,
     /// <summary>Monitor page 1.</summary>
     MonitorPage1 = Generic | MonitorPage0,
     /// <summary>Monitor page 2.</summary>

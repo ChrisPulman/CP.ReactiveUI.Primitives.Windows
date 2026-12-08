@@ -37,6 +37,7 @@ public static class IconHelper
     /// <param name="interopWindow">The interop window.</param>
     /// <param name="bitmapType">The bitmap type marker.</param>
     /// <returns>The bitmap instance, or null when no logo is found.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TBitmap GetAppLogo<TBitmap>(IInteropWindow interopWindow, TBitmap bitmapType)
         where TBitmap : class => GetAppLogo(interopWindow, bitmapType, DefaultLogoScale);
 
@@ -46,12 +47,14 @@ public static class IconHelper
     /// <param name="bitmapType">The bitmap type marker.</param>
     /// <param name="scale">The requested logo scale, where 100 is the default.</param>
     /// <returns>The bitmap instance, or null when no logo is found.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TBitmap GetAppLogo<TBitmap>(IInteropWindow interopWindow, TBitmap bitmapType, int scale)
         where TBitmap : class => GetAppLogoFromProcessPath(GetAppProcessPath(interopWindow), bitmapType, scale);
 
     /// <summary>Writes the images to the stream as an icon.</summary>
     /// <param name="stream">The stream to write to.</param>
     /// <param name="images">The images to write.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void WriteIcon(Stream stream, IEnumerable<Image> images) => IconFileWriter.WriteIconFile(stream, images);
 
     /// <summary>Extracts an associated icon from an executable or DLL file.</summary>
@@ -59,6 +62,7 @@ public static class IconHelper
     /// <param name="filePath">The file path.</param>
     /// <param name="iconType">The icon type marker.</param>
     /// <returns>The icon, or null when no icon is available.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TIcon ExtractAssociatedIcon<TIcon>(string filePath, TIcon iconType)
         where TIcon : class => ExtractAssociatedIcon(filePath, iconType, 0, useLargeIcon: true);
 
@@ -103,6 +107,7 @@ public static class IconHelper
     /// <summary>Gets the number of icons in the file.</summary>
     /// <param name="location">The executable or DLL location.</param>
     /// <returns>The number of icons in the file.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int CountAssociatedIcons(string location) =>
         Shell32Api.ExtractIconEx(location, -1, out _, out _, DefaultAssociatedIconIndex);
 
@@ -119,13 +124,13 @@ public static class IconHelper
             return null;
         }
 
-        using Icon icon = Icon.FromHandle(iconHandle);
+        using var icon = Icon.FromHandle(iconHandle);
         if (typeof(TIcon) == typeof(Icon))
         {
             return icon.Clone() as TIcon;
         }
 
-        using Bitmap bitmap = icon.ToBitmap();
+        using var bitmap = icon.ToBitmap();
         if (typeof(TIcon) == typeof(Bitmap))
         {
             return bitmap.Clone() as TIcon;
@@ -168,8 +173,7 @@ public static class IconHelper
 
         flags = (ShellGetFileInfoFlags)((int)flags | ((IconSize.Small == size) ? 1 : 0));
         _ = Shell32Api.SHGetFileInfo(Path.GetFileName(filename), ShellFileAttributeFlags.Normal, ref shellFileInfo, checked((uint)Marshal.SizeOf<ShellFileInfo>()), flags);
-        using var iconHandle = shellFileInfo.IconHandle;
-        return IconHandleTo(iconHandle, iconType);
+        return IconHandleTo(shellFileInfo.IconHandle, iconType);
     }
 
     /// <summary>Gets a system folder icon.</summary>
@@ -190,37 +194,43 @@ public static class IconHelper
         flags = (ShellGetFileInfoFlags)((int)flags | ((IconSize.Small == size) ? 1 : 0));
         ShellFileInfo shellFileInfo = default;
         _ = Shell32Api.SHGetFileInfo(null, ShellFileAttributeFlags.Directory, ref shellFileInfo, checked((uint)Marshal.SizeOf<ShellFileInfo>()), flags);
-        using var iconHandle = shellFileInfo.IconHandle;
-        return IconHandleTo(iconHandle, iconType);
+        return IconHandleTo(shellFileInfo.IconHandle, iconType);
     }
 
     /// <summary>Gets the system-preferred width for small icons.</summary>
     /// <returns>The recommended width of a small icon, in pixels.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetSmallIconWidth() => User32Api.GetSystemMetrics(SystemMetric.SM_CXSMICON);
 
     /// <summary>Gets the system-preferred height for small icons.</summary>
     /// <returns>The recommended height of a small icon, in pixels.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetSmallIconHeight() => User32Api.GetSystemMetrics(SystemMetric.SM_CYSMICON);
 
     /// <summary>Gets the system-preferred width for large or standard icons.</summary>
     /// <returns>The default width of an icon, in pixels.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetStandardIconWidth() => User32Api.GetSystemMetrics(SystemMetric.SM_CXICON);
 
     /// <summary>Gets the system-preferred height for large or standard icons.</summary>
     /// <returns>The default height of an icon, in pixels.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetStandardIconHeight() => User32Api.GetSystemMetrics(SystemMetric.SM_CYICON);
 
     /// <summary>Gets the system-preferred width for icon grid spacing.</summary>
     /// <returns>The width of a grid cell for items in large icon view, in pixels.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetIconSpacingWidth() => User32Api.GetSystemMetrics(SystemMetric.SM_CXICONSPACING);
 
     /// <summary>Gets the system-preferred height for icon grid spacing.</summary>
     /// <returns>The height of a grid cell for items in large icon view, in pixels.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetIconSpacingHeight() => User32Api.GetSystemMetrics(SystemMetric.SM_CYICONSPACING);
 
     /// <summary>Gets the system-preferred size for icons based on the metric size.</summary>
     /// <param name="metricSize">The metric size.</param>
     /// <returns>A size structure containing the width and height in pixels.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The metric size is not a supported icon size.</exception>
     public static Size GetSystemIconSize(IconMetricSize metricSize) => metricSize switch
     {
         IconMetricSize.SmallIcon => new Size(GetSmallIconWidth(), GetSmallIconHeight()),
@@ -235,6 +245,7 @@ public static class IconHelper
     /// <param name="iconName">The icon resource identifier.</param>
     /// <param name="metricSize">The metric size to use.</param>
     /// <returns>The loaded icon, or null if loading failed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TIcon LoadIconWithSystemMetrics<TIcon>(TIcon iconType, IntPtr instanceHandle, IntPtr iconName, IconMetricSize metricSize)
         where TIcon : class => LoadIconWithSystemMetrics(iconType, instanceHandle, new IconResourceName(iconName), metricSize);
 
@@ -245,6 +256,7 @@ public static class IconHelper
     /// <param name="iconName">The icon resource name.</param>
     /// <param name="metricSize">The metric size to use.</param>
     /// <returns>The loaded icon, or null if loading failed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TIcon LoadIconWithSystemMetrics<TIcon>(TIcon iconType, IntPtr instanceHandle, string iconName, IconMetricSize metricSize)
         where TIcon : class => LoadIconWithSystemMetrics(iconType, instanceHandle, new IconResourceName(iconName), metricSize);
 
@@ -256,6 +268,7 @@ public static class IconHelper
     /// <param name="width">The desired width of the icon in pixels.</param>
     /// <param name="height">The desired height of the icon in pixels.</param>
     /// <returns>The loaded icon, or null if loading failed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TIcon LoadIconWithScaleDown<TIcon>(TIcon iconType, IntPtr instanceHandle, IntPtr iconName, int width, int height)
         where TIcon : class => LoadIconWithScaleDown(iconType, instanceHandle, new IconResourceName(iconName), width, height);
 
@@ -267,6 +280,7 @@ public static class IconHelper
     /// <param name="width">The desired width of the icon in pixels.</param>
     /// <param name="height">The desired height of the icon in pixels.</param>
     /// <returns>The loaded icon, or null if loading failed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TIcon LoadIconWithScaleDown<TIcon>(TIcon iconType, IntPtr instanceHandle, string iconName, int width, int height)
         where TIcon : class => LoadIconWithScaleDown(iconType, instanceHandle, new IconResourceName(iconName), width, height);
 
@@ -325,7 +339,7 @@ public static class IconHelper
             return null;
         }
 
-        using Image bitmap = Image.FromStream(fileStream);
+        using var bitmap = Image.FromStream(fileStream);
         return bitmap.Clone() as TBitmap;
     }
 
@@ -346,8 +360,8 @@ public static class IconHelper
     internal static string ReadLogoPath(XDocument manifestDocument)
     {
         Throw.IfNull(manifestDocument);
-        XName propertiesNamespace = XName.Get("Properties", "http://schemas.microsoft.com/appx/manifest/foundation/windows10");
-        XName logoNamespace = XName.Get("Logo", "http://schemas.microsoft.com/appx/manifest/foundation/windows10");
+        var propertiesNamespace = XName.Get("Properties", "http://schemas.microsoft.com/appx/manifest/foundation/windows10");
+        var logoNamespace = XName.Get("Logo", "http://schemas.microsoft.com/appx/manifest/foundation/windows10");
         return manifestDocument.Root?.Element(propertiesNamespace)?.Element(logoNamespace)?.Value;
     }
 
@@ -466,7 +480,7 @@ public static class IconHelper
     private static string ReadLogoPath(string manifestPath)
     {
         using var fileStream = File.OpenRead(manifestPath);
-        XDocument manifestDocument = XDocument.Load((Stream)fileStream);
+        var manifestDocument = XDocument.Load((Stream)fileStream);
         return ReadLogoPath(manifestDocument);
     }
 

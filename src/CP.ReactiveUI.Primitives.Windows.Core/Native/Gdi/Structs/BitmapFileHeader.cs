@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
 
 /// <summary>Contains information about the type, size, and layout of a DIB file.</summary>
+[System.Diagnostics.DebuggerDisplay("BitmapFileHeader: {FileType}")]
 [StructLayout(LayoutKind.Explicit, Pack = 2)]
 public struct BitmapFileHeader : IEquatable<BitmapFileHeader>
 {
@@ -41,7 +42,7 @@ public struct BitmapFileHeader : IEquatable<BitmapFileHeader>
     {
         checked
         {
-            uint bitmapFileHeaderSize = (uint)Marshal.SizeOf<BitmapFileHeader>();
+            var bitmapFileHeaderSize = (uint)Marshal.SizeOf<BitmapFileHeader>();
             return new BitmapFileHeader
             {
                 FileType = BitmapSignature,
@@ -63,7 +64,7 @@ public struct BitmapFileHeader : IEquatable<BitmapFileHeader>
     {
         checked
         {
-            uint bitmapFileHeaderSize = (uint)Marshal.SizeOf<BitmapFileHeader>();
+            var bitmapFileHeaderSize = (uint)Marshal.SizeOf<BitmapFileHeader>();
             return new BitmapFileHeader
             {
                 FileType = BitmapSignature,
@@ -83,19 +84,14 @@ public struct BitmapFileHeader : IEquatable<BitmapFileHeader>
     /// <param name="left">The left header.</param>
     /// <param name="right">The right header.</param>
     /// <returns><see langword="true" /> when both headers are equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator ==(BitmapFileHeader left, BitmapFileHeader right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(BitmapFileHeader left, BitmapFileHeader right) => left.Equals(right);
 
     /// <summary>Determines whether two bitmap file headers are not equal.</summary>
     /// <param name="left">The left header.</param>
     /// <param name="right">The second header.</param>
     /// <returns><see langword="true" /> when the headers are not equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator !=(BitmapFileHeader left, BitmapFileHeader right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(BitmapFileHeader left, BitmapFileHeader right) => !left.Equals(right);
 
     /// <inheritdoc />
     public readonly bool Equals(BitmapFileHeader other) =>

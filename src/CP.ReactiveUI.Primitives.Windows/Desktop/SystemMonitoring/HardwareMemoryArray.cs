@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Detached hardware memory array properties; null means the provider did not report a value.</summary>
+[System.Diagnostics.DebuggerDisplay("HardwareMemoryArray: {Tag}")]
 public sealed class HardwareMemoryArray
 {
     /// <summary>Initializes a new instance of the <see cref="HardwareMemoryArray"/> class.</summary>

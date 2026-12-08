@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs;
 #endif
 /// <summary>Represents the GRPICONDIRENTRY structure used in resource files.</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
+[DebuggerDisplay("{Width} x {Height}, Bytes = {BytesInRes}")]
 public readonly record struct GrpIconDirEntry
 {
     /// <summary>Defines the maximum encoded icon dimension.</summary>
@@ -51,6 +52,7 @@ public readonly record struct GrpIconDirEntry
     /// <param name="imageSize">Size of the image data in bytes.</param>
     /// <param name="resourceId">Resource identifier of the icon image.</param>
     /// <returns>The initialized GRPICONDIRENTRY structure.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static GrpIconDirEntry CreateForIcon(int width, int height, ushort bitCount, uint imageSize, ushort resourceId) => new GrpIconDirEntry
     {
         Width = EncodeDimension(width),
@@ -71,6 +73,7 @@ public readonly record struct GrpIconDirEntry
     /// <remarks>
     /// For cursors, the Planes and BitCount fields store the horizontal and vertical hotspot coordinates.
     /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static GrpIconDirEntry CreateForCursor(int width, int height, ushort hotspotX, ushort hotspotY, uint imageSize, ushort resourceId) => new GrpIconDirEntry
     {
         Width = EncodeDimension(width),

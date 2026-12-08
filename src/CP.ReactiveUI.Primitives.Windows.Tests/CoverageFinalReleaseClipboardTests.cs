@@ -88,7 +88,7 @@ public sealed class CoverageFinalReleaseClipboardTests
             static () => true,
             static (_, _) => new(OwnerWindowHandle));
         using var semaphore = new ClipboardSemaphore();
-        using var token = semaphore.Lock(new(OwnerWindowHandle), 0, TimeSpan.Zero, TimeSpan.FromMilliseconds(1));
+        using var token = CoverageFinalClipboardSyncOperations.Acquire(semaphore, new(OwnerWindowHandle), 0, TimeSpan.Zero, TimeSpan.FromMilliseconds(1));
 
         await Assert.That(token.CanAccess).IsFalse();
         await Assert.That(token.IsOpenTimeout).IsTrue();
@@ -137,7 +137,7 @@ public sealed class CoverageFinalReleaseClipboardTests
     private static List<uint> Materialize(IEnumerable<uint> values)
     {
         var result = new List<uint>();
-        foreach (uint value in values)
+        foreach (var value in values)
         {
             result.Add(value);
         }

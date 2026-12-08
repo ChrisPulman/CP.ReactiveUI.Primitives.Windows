@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
 
 /// <summary>Describes a VdRegisterFeature result.</summary>
+[System.Diagnostics.DebuggerDisplay("{FeatureName,nq}: {Status}")]
 public sealed class CitrixVirtualChannelFeatureRegistration
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixVirtualChannelFeatureRegistration"/> class.</summary>

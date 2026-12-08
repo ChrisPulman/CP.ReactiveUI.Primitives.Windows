@@ -12,6 +12,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>A GPU counter instance with raw identity preserved independently of WMI adapter order.</summary>
+[System.Diagnostics.DebuggerDisplay("GraphicsEngineSample: {Counter}")]
 public sealed class GraphicsEngineSample
 {
     /// <summary>The number of adapter LUID components.</summary>
@@ -25,21 +26,24 @@ public sealed class GraphicsEngineSample
         var tokens = sample.InstanceName.Split('_');
         for (var index = 0; index + LuidComponentCount < tokens.Length; index++)
         {
-            if (string.Equals(tokens[index], "luid", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(tokens[index], "luid", StringComparison.OrdinalIgnoreCase))
             {
-                AdapterLuid = $"{tokens[index + 1]}_{tokens[index + LuidComponentCount]}";
-                break;
+                continue;
             }
+
+            AdapterLuid = $"{tokens[index + 1]}_{tokens[index + LuidComponentCount]}";
+            break;
         }
 
         for (var index = 0; index + 1 < tokens.Length; index++)
         {
-            if (string.Equals(tokens[index], "pid", StringComparison.OrdinalIgnoreCase) &&
-                uint.TryParse(tokens[index + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var pid))
+            if (!string.Equals(tokens[index], "pid", StringComparison.OrdinalIgnoreCase) || !uint.TryParse(tokens[index + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var pid))
             {
-                ProcessId = pid;
-                break;
+                continue;
             }
+
+            ProcessId = pid;
+            break;
         }
     }
 

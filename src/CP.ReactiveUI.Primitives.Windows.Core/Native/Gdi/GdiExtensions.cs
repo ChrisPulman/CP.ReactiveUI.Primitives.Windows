@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles;
 
@@ -16,7 +17,11 @@ public static class GdiExtensions
     extension(Bitmap bitmap)
     {
         /// <summary>Gets a SafeHBitmapHandle so callers can use automatic HBITMAP cleanup.</summary>
-        public SafeHBitmapHandle SafeHBitmapHandle => new(bitmap);
+        public SafeHBitmapHandle SafeHBitmapHandle => bitmap.CreateSafeHBitmapHandle();
+
+        /// <summary>Creates an owning bitmap handle that the caller must dispose.</summary>
+        /// <returns>The newly allocated bitmap handle.</returns>
+        public SafeHBitmapHandle CreateSafeHBitmapHandle() => new(bitmap);
     }
 
     /// <summary>Provides graphics-specific GDI drawing helpers.</summary>
@@ -25,6 +30,7 @@ public static class GdiExtensions
     {
         /// <summary>Gets a SafeHandle for GetHdc so callers can use automatic device context cleanup.</summary>
         /// <returns>SafeGraphicsDcHandle.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public SafeGraphicsDcHandle GetSafeDeviceContext() =>
             SafeGraphicsDcHandle.FromGraphics(graphics);
 
@@ -39,8 +45,8 @@ public static class GdiExtensions
             NativePoint destination,
             RasterOperations rasterOperations)
         {
-            using SafeGraphicsDcHandle targetDeviceContext = graphics.GetSafeDeviceContext();
-            using SafeCompatibleDcHandle compatibleDeviceContext = Gdi32Api.CreateCompatibleDC(
+            using var targetDeviceContext = graphics.GetSafeDeviceContext();
+            using var compatibleDeviceContext = Gdi32Api.CreateCompatibleDC(
                 targetDeviceContext);
             using SafeHBitmapHandle bitmapHandle = new(sourceBitmap.GetHbitmap());
             using (compatibleDeviceContext.SelectObject(bitmapHandle))
@@ -65,8 +71,8 @@ public static class GdiExtensions
             Rectangle destination,
             RasterOperations rasterOperation)
         {
-            using SafeGraphicsDcHandle targetDeviceContext = graphics.GetSafeDeviceContext();
-            using SafeCompatibleDcHandle compatibleDeviceContext = Gdi32Api.CreateCompatibleDC(
+            using var targetDeviceContext = graphics.GetSafeDeviceContext();
+            using var compatibleDeviceContext = Gdi32Api.CreateCompatibleDC(
                 targetDeviceContext);
             using SafeHBitmapHandle bitmapHandle = new(sourceBitmap);
             using (compatibleDeviceContext.SelectObject(bitmapHandle))
@@ -101,10 +107,10 @@ public static class GdiExtensions
                 Point bottomRight = new(
                     rectangle.X + rectangle.Width,
                     rectangle.Y + rectangle.Height);
-                bool num = region.IsVisible(topLeft);
-                bool topRightVisible = region.IsVisible(topRight);
-                bool bottomLeftVisible = region.IsVisible(bottomLeft);
-                bool bottomRightVisible = region.IsVisible(bottomRight);
+                var num = region.IsVisible(topLeft);
+                var topRightVisible = region.IsVisible(topRight);
+                var bottomLeftVisible = region.IsVisible(bottomLeft);
+                var bottomRightVisible = region.IsVisible(bottomRight);
                 return num && topRightVisible && bottomLeftVisible && bottomRightVisible;
             }
         }

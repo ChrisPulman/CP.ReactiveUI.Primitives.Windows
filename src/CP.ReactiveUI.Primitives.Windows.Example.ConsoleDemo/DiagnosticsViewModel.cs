@@ -9,6 +9,7 @@ using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 using CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
 using ReactiveUI;
+using ReactiveUI.Binding;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.Primitives.Signals;
@@ -28,7 +29,7 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
     private int _displayCount;
     private int _nativeEventCount;
     private string _cursor = "unknown";
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="DiagnosticsViewModel"/> class.</summary>
     /// <param name="log">The event log.</param>
@@ -129,12 +130,11 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         if (IsKeepingAwake)
         {
             _ = SystemStateApi.AllowSleep();
@@ -199,7 +199,7 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
             change => RecordNativeEvent($"Environment changed: {change.Area ?? "unspecified"} ({change.SystemParametersInfoAction})."),
             "environment"));
 
-        WindowsSessionListener sessionListener = new();
+        var sessionListener = new WindowsSessionListener();
         register(sessionListener);
         register(ObserveSafely(
             sessionListener.ObserveSessionChanges,
@@ -207,6 +207,7 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
             "session"));
     }
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void ObserveCursor(Action<IDisposable> register) =>
         register(Signal.Every(TimeSpan.FromMilliseconds(500))
             .Map(static _ => User32Api.GetCursorLocation())
@@ -215,6 +216,7 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
                 point => Cursor = $"X={point.X}, Y={point.Y}",
                 exception => _log.Warning($"Cursor sampling stopped: {exception.Message}")));
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void ObserveAutomaticRefresh(Action<IDisposable> register) =>
         register(Signal.Every(TimeSpan.FromSeconds(3))
             .Keep(_ => IsWatching && !IsBusy)

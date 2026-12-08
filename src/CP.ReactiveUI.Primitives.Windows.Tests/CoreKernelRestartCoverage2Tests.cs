@@ -290,6 +290,7 @@ public sealed class CoreKernelRestartCoverage2Tests
     /// <summary>Writes a null-terminated UTF-16 string into a native byte span.</summary>
     /// <param name="destination">The destination bytes.</param>
     /// <param name="value">The string value.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static void WriteUtf16(Span<byte> destination, string value) =>
         Encoding.Unicode.GetBytes(value).AsSpan().CopyTo(destination);
 
@@ -364,6 +365,7 @@ public sealed class CoreKernelRestartCoverage2Tests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public int EndSession(int sessionHandle) => Success;
 
         /// <inheritdoc/>

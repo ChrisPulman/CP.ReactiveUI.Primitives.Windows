@@ -25,6 +25,7 @@ public static partial class NativeCursorMethods
     /// <param name="cy">The requested height.</param>
     /// <param name="loadFlags">The load flags.</param>
     /// <returns>The loaded image handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IntPtr LoadImage(
         IntPtr instanceHandle,
         IntPtr name,
@@ -42,6 +43,7 @@ public static partial class NativeCursorMethods
     /// <param name="cy">The requested height.</param>
     /// <param name="loadFlags">The load flags.</param>
     /// <returns>The loaded image handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IntPtr LoadImage(
         IntPtr instanceHandle,
         string name,
@@ -58,6 +60,7 @@ public static partial class NativeCursorMethods
     /// <param name="cy">The requested height.</param>
     /// <param name="flags">The copy flags.</param>
     /// <returns>The copied image handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IntPtr CopyImage(IntPtr imageHandle, ImageType type, int cx, int cy, CopyImageFlags flags) =>
         _api.CopyImage(imageHandle, type, cx, cy, flags);
 

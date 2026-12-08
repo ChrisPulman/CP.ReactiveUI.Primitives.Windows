@@ -66,6 +66,7 @@ internal sealed class WindowsLabService : IWindowsLabService
 
     internal WindowsLabService(Window owner) => _owner = owner ?? throw new ArgumentNullException(nameof(owner));
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LabEvent> ObserveLocalWindowEvents() =>
         _owner.ObserveWindowMessages()
             .Where(static message =>
@@ -77,6 +78,7 @@ internal sealed class WindowsLabService : IWindowsLabService
                 || message.Message == WindowsMessages.WM_DPICHANGED)
             .Select(static message => new LabEvent("Window message", $"{message.Message} · HWND 0x{message.Handle:X}"));
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LabEvent> ObserveDpiChanges() => Signal.CreateSafe<LabEvent>(observer =>
     {
         var handler = _owner.AttachDpiHandler();
@@ -87,6 +89,7 @@ internal sealed class WindowsLabService : IWindowsLabService
         return new MultipleDisposable(subscription, handler);
     });
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LabEvent> ObserveDisplayChanges() =>
         DisplayTopology.ObserveChanges()
             .Skip(1)
@@ -94,16 +97,19 @@ internal sealed class WindowsLabService : IWindowsLabService
                 "Display topology",
                 $"{displays.Count} display(s) · virtual desktop {FormatRect(DisplayTopology.ScreenBounds)}"));
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LabEvent> ObserveWindowEvents() =>
         WinEventHook.ObserveWindowLifecycleEvents()
             .Merge(WinEventHook.ObserveWindowTitleChanges())
             .Select(info => new LabEvent("WinEvent", DescribeWinEvent(info)));
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LabEvent> ObserveKeyboardEvents() =>
         KeyboardHook.KeyboardHookEvents
             .Where(static args => args.IsKeyDown)
             .Select(static args => new LabEvent("Keyboard", args.ToString()));
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LabEvent> ObserveMouseEvents() =>
         MouseHook.MouseHookEvents
             .Sample(TimeSpan.FromMilliseconds(140))
@@ -246,6 +252,7 @@ internal sealed class WindowsLabService : IWindowsLabService
         await InteropWindowFactory.CreateFor(window.Handle).ToForegroundAsync();
     }
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private IntPtr GetOwnerHandle() => new WindowInteropHelper(_owner).Handle;
 
     private WindowSnapshot CreateSnapshot(IInteropWindow window)

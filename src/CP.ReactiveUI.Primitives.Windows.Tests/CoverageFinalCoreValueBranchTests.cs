@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Provides deterministic managed coverage for final Core value-object branches.</summary>
@@ -152,6 +154,7 @@ public sealed class CoverageFinalCoreValueBranchTests
     /// <param name="cursorX">The cursor X coordinate.</param>
     /// <param name="cursorY">The cursor Y coordinate.</param>
     /// <returns>The populated message value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Msg CreateMessage(
         int handle,
         WindowsMessages message,
@@ -182,6 +185,7 @@ public sealed class CoverageFinalCoreValueBranchTests
     /// <summary>Creates a managed native scrollbar value with an optional altered state slot.</summary>
     /// <param name="changedStateIndex">The state slot to alter, or a negative value for no alteration.</param>
     /// <returns>The populated scrollbar value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ScrollBarInfo CreateScrollBarInfo(int changedStateIndex = -1) =>
         ReadStructure<ScrollBarInfo>(
             buffer =>
@@ -204,6 +208,7 @@ public sealed class CoverageFinalCoreValueBranchTests
     /// <summary>Creates a managed native title-bar value with an optional altered rectangle slot.</summary>
     /// <param name="changedRectangleIndex">The rectangle slot to alter, or a negative value for no alteration.</param>
     /// <returns>The populated title-bar value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static TitleBarInfoEx CreateTitleBarInfoEx(int changedRectangleIndex = -1) =>
         ReadStructure<TitleBarInfoEx>(
             buffer =>

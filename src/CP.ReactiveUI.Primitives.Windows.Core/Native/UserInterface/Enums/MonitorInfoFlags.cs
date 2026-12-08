@@ -12,5 +12,5 @@ public enum MonitorInfoFlags
     None = 0,
 
     /// <summary>This is the primary display monitor.</summary>
-    Primary = 1,
+    Primary = 1 << 0,
 }

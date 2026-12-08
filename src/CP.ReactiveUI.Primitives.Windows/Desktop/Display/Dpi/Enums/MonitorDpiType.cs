@@ -15,13 +15,13 @@ public enum MonitorDpiType
     ///     This value should be used when determining the correct scale factor for scaling UI elements.
     ///     This incorporates the scale factor set by the user for this specific display.
     /// </summary>
-    None,
+    None = 0,
     /// <summary>
     ///     The angular DPI.
     ///     This DPI ensures rendering at a compliant angular resolution on the screen.
     ///     This does not include the scale factor set by the user for this specific display.
     /// </summary>
-    AngularDpi,
+    AngularDpi = 1,
     /// <summary>
     ///     The raw DPI.
     ///     This value is the linear DPI of the screen as measured on the screen itself.
@@ -29,5 +29,5 @@ public enum MonitorDpiType
     ///     This does not include the scale factor set by the user for this specific display and is not guaranteed to be a
     ///     supported DPI value.
     /// </summary>
-    RawDpi,
+    RawDpi = 2,
 }

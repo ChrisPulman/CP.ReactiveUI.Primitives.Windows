@@ -60,6 +60,7 @@ public static class FormsDpiExtensions
 
         /// <summary>Attach DPI-unaware behavior to the specified Form.</summary>
         /// <returns>DPI-unaware form behavior.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public DpiUnawareFormBehavior AttachDpiUnawareBehavior() => CreateDpiUnawareBehavior(form);
     }
 

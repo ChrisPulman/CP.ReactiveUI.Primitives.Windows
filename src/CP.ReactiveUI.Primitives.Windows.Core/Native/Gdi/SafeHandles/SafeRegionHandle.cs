@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles;
 
 /// <summary>Provides a safe handle for a GDI region.</summary>
@@ -25,6 +27,7 @@ public class SafeRegionHandle : SafeObjectHandle
     /// <param name="right">The x-coordinate of the right edge.</param>
     /// <param name="bottom">The y-coordinate of the bottom edge.</param>
     /// <returns>A safe handle for the created region.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static SafeRegionHandle CreateRectRgn(int left, int top, int right, int bottom) =>
         Gdi32Api.CreateRectRgn(left, top, right, bottom);
 }

@@ -196,15 +196,15 @@ public sealed class CoverageReleaseWindowsSystemTests
     [Test]
     public async Task ClipboardStringStandardFormatReadOverloadReadsUnicodeGlobalMemoryAsync()
     {
-        byte[] unicodeBytes = Encoding.Unicode.GetBytes($"{ClipboardText}\0");
-        IntPtr globalHandle = Kernel32Api.GlobalAlloc(
+        var unicodeBytes = Encoding.Unicode.GetBytes($"{ClipboardText}\0");
+        var globalHandle = Kernel32Api.GlobalAlloc(
             GlobalMemorySettings.Movable | GlobalMemorySettings.ZeroInit,
             new((uint)unicodeBytes.Length));
 
         try
         {
             await Assert.That(globalHandle).IsNotEqualTo(IntPtr.Zero);
-            IntPtr memoryPointer = Kernel32Api.GlobalLock(globalHandle);
+            var memoryPointer = Kernel32Api.GlobalLock(globalHandle);
             try
             {
                 await Assert.That(memoryPointer).IsNotEqualTo(IntPtr.Zero);

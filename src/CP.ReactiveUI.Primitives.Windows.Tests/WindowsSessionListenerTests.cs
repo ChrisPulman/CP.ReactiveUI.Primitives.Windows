@@ -168,6 +168,7 @@ public class WindowsSessionListenerTests
         /// <param name="onSetup">The setup callback.</param>
         /// <param name="onTeardown">The teardown callback.</param>
         /// <returns>The deterministic message stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<WindowMessage> Listen(Action<long> onSetup, Action<long> onTeardown) =>
             new SessionMessageObservable(this, onSetup, onTeardown);
 
@@ -202,7 +203,7 @@ public class WindowsSessionListenerTests
                 WindowsMessages.WM_WTSSESSION_CHANGE,
                 (nint)eventType,
                 (nint)SessionId);
-            foreach (IObserver<WindowMessage> observer in _observers.ToArray())
+            foreach (var observer in _observers.ToArray())
             {
                 observer.OnNext(message);
             }
@@ -236,17 +237,18 @@ public class WindowsSessionListenerTests
             Action<long> onTeardown) : IDisposable
         {
             /// <summary>Tracks whether this subscription has been disposed.</summary>
-            private bool _isDisposed;
+            private int _isDisposed;
 
             /// <inheritdoc/>
             public void Dispose()
             {
-                if (!_isDisposed)
+                if (Interlocked.Exchange(ref _isDisposed, 1) != 0)
                 {
-                    _isDisposed = true;
-                    _ = source._observers.Remove(observer);
-                    onTeardown(WindowHandle);
+                    return;
                 }
+
+                _ = source._observers.Remove(observer);
+                onTeardown(WindowHandle);
             }
         }
     }

@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 ///     Describes the format of the raw input from a Human Interface Device (HID).
 ///     See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms645549.aspx">RAWHID structure</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("RawHID: {_inputSize}")]
 public readonly record struct RawHID
 {
     /// <summary>The size, in bytes, of each HID input in the raw data buffer.</summary>

@@ -42,6 +42,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs;
 /// string path = result.SelectedPath; // guaranteed non-null here
 /// </code>
 /// </remarks>
+[DebuggerDisplay("Cancelled = {WasCancelled}, Path = {SelectedPath,nq}")]
 public sealed class FileDialogResult
 {
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileDialogResult" /> class.</summary>

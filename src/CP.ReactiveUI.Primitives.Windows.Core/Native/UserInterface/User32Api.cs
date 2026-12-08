@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
 
@@ -51,9 +52,6 @@ public static partial class User32Api
     /// <summary>Stores the major Windows version where physical cursor position is available.</summary>
     private const int WindowsVistaMajorVersion = 6;
 
-    /// <summary>Stores the pointer size for 64-bit Windows.</summary>
-    private const int WindowsX64PointerSize = 8;
-
     /// <summary>Keeps the legacy monitor-enumeration callback alive.</summary>
     private static readonly unsafe AddDisplayMonitorCallback AddDisplayMonitorDelegate =
         AddDisplayMonitor;
@@ -93,7 +91,7 @@ public static partial class User32Api
     internal static IDisposable OverrideOperationsForTesting(User32Operations operations)
     {
         Throw.IfNull(operations);
-        User32Operations previous = Interlocked.Exchange(ref _operations, operations);
+        var previous = Interlocked.Exchange(ref _operations, operations);
         return Scope.Create(previous, static value => Volatile.Write(ref _operations, value));
     }
 
@@ -104,7 +102,7 @@ public static partial class User32Api
     internal static unsafe int AddDisplayMonitorForTesting(IntPtr monitorHandle, object stateTarget)
     {
         Throw.IfNull(stateTarget);
-        GCHandle state = GCHandle.Alloc(stateTarget);
+        var state = GCHandle.Alloc(stateTarget);
         try
         {
             return AddDisplayMonitor(
@@ -131,9 +129,6 @@ public static partial class User32Api
     internal static partial class NativeMethods
 #endif
     {
-        /// <summary>Specifies the User32 library name.</summary>
-        private const string User32 = "user32";
-
         /// <summary>Invokes the native <c>IsWindowVisible</c> entry point.</summary>
         /// <param name="windowHandle">The native <paramref name="windowHandle" /> value.</param>
         /// <returns>The native result.</returns>
@@ -1419,14 +1414,14 @@ public static partial class User32Api
                 return false;
             }
 
-            NativeRect monitor = MemoryMarshal.Read<NativeRect>(
+            var monitor = MemoryMarshal.Read<NativeRect>(
                 buffer.Slice(MonitorInfoExMonitorOffset, NativeRectSize));
-            NativeRect workArea = MemoryMarshal.Read<NativeRect>(
+            var workArea = MemoryMarshal.Read<NativeRect>(
                 buffer.Slice(MonitorInfoExWorkAreaOffset, NativeRectSize));
-            MonitorInfoFlags flags = (MonitorInfoFlags)
+            var flags = (MonitorInfoFlags)
                 checked((int)BinaryPrimitives.ReadUInt32LittleEndian(
                     buffer.Slice(MonitorInfoExFlagsOffset, sizeof(uint))));
-            string deviceName = NativeUtf16String.ReadNullTerminated(
+            var deviceName = NativeUtf16String.ReadNullTerminated(
                 buffer.Slice(MonitorInfoExDeviceNameOffset, MonitorInfoExDeviceNameSize));
             monitorInfo = new(MonitorInfoExSize, monitor, workArea, flags, deviceName);
             return true;
@@ -1458,29 +1453,34 @@ public static partial class User32Api
     /// <summary>Creates a Win32 exception annotated with the method name.</summary>
     /// <param name="method">The method name.</param>
     /// <returns>The exception.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Exception CreateWin32Exception(string method) =>
         new Win32Exception { Data = { { (object)"Method", (object)method } } };
 
     /// <summary>Gets a window device-context handle.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The device-context handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr GetWindowDC(IntPtr windowHandle) =>
         NativeMethods.GetWindowDC(windowHandle);
 
     /// <summary>Gets a device-context handle.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The device-context handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr GetDC(IntPtr windowHandle) => NativeMethods.GetDC(windowHandle);
 
     /// <summary>Releases a device-context handle.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="deviceContextHandle">The device-context handle.</param>
     /// <returns>True when the device context was released.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool ReleaseDC(IntPtr windowHandle, IntPtr deviceContextHandle) =>
         NativeMethods.ReleaseDC(windowHandle, deviceContextHandle);
 
     /// <summary>Gets the desktop window handle.</summary>
     /// <returns>The desktop window handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr GetDesktopWindow() => NativeMethods.GetDesktopWindow();
 
     /// <summary>Opens the current input desktop.</summary>
@@ -1488,6 +1488,7 @@ public static partial class User32Api
     /// <param name="inherit">True when the handle is inheritable.</param>
     /// <param name="desiredAccess">The desired desktop access rights.</param>
     /// <returns>The opened desktop handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr OpenInputDesktop(
         uint flags,
         bool inherit,
@@ -1497,12 +1498,14 @@ public static partial class User32Api
     /// <summary>Assigns the current thread to a desktop.</summary>
     /// <param name="desktopHandle">The desktop handle.</param>
     /// <returns>True when the current thread was assigned to the desktop.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool SetThreadDesktop(IntPtr desktopHandle) =>
         Volatile.Read(ref _operations).SetThreadDesktop(desktopHandle);
 
     /// <summary>Closes an input desktop handle.</summary>
     /// <param name="desktopHandle">The desktop handle.</param>
     /// <returns>True when the desktop handle was closed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool CloseDesktop(IntPtr desktopHandle) =>
         Volatile.Read(ref _operations).CloseDesktop(desktopHandle);
 
@@ -1535,7 +1538,7 @@ public static partial class User32Api
     /// <returns>The display information, or <see langword="null" /> when the monitor cannot be queried.</returns>
     public static DisplayInfo GetDisplayInfo(IntPtr monitorHandle, int index)
     {
-        MonitorInfoEx monitorInfo = MonitorInfoEx.Create();
+        var monitorInfo = MonitorInfoEx.Create();
         return !Volatile.Read(ref _operations).GetMonitorInfo(monitorHandle, ref monitorInfo)
             ? null
             : new DisplayInfo
@@ -1557,7 +1560,7 @@ public static partial class User32Api
     public static IReadOnlyList<DisplayInfo> EnumDisplays()
     {
         List<DisplayInfo> displays = new();
-        GCHandle state = GCHandle.Alloc(displays);
+        var state = GCHandle.Alloc(displays);
         try
         {
             _ = NativeMethods.EnumDisplayMonitorsNative(
@@ -1605,7 +1608,7 @@ public static partial class User32Api
     public static unsafe string GetClassname(IntPtr windowHandle)
     {
         char* className = stackalloc char[StandardWindowTextCapacity];
-        int characterCount = NativeMethods.GetClassName(
+        var characterCount = NativeMethods.GetClassName(
             windowHandle,
             className,
             StandardWindowTextCapacity);
@@ -1616,7 +1619,7 @@ public static partial class User32Api
     /// <returns>The GDI object count.</returns>
     public static uint GetGuiResourcesGdiCount()
     {
-        using Process process = Process.GetCurrentProcess();
+        using var process = Process.GetCurrentProcess();
         return NativeMethods.GetGuiResources(process.Handle, (uint)GdiObjectCountFlag);
     }
 
@@ -1624,7 +1627,7 @@ public static partial class User32Api
     /// <returns>The USER object count.</returns>
     public static uint GetGuiResourcesUserCount()
     {
-        using Process process = Process.GetCurrentProcess();
+        using var process = Process.GetCurrentProcess();
         return NativeMethods.GetGuiResources(process.Handle, (uint)UserObjectCountFlag);
     }
 
@@ -1634,7 +1637,7 @@ public static partial class User32Api
     public static unsafe string GetText(IntPtr windowHandle)
     {
         char* text = stackalloc char[StandardWindowTextCapacity];
-        int characterCount = NativeMethods.GetWindowText(
+        var characterCount = NativeMethods.GetWindowText(
             windowHandle,
             text,
             StandardWindowTextCapacity);
@@ -1646,7 +1649,7 @@ public static partial class User32Api
     /// <returns>The control text, or <see langword="null" /> when the control has no text.</returns>
     public static unsafe string GetTextFromWindow(IntPtr windowHandle)
     {
-        int textLength = NativeMethods
+        var textLength = NativeMethods
             .SendMessage(windowHandle, WindowsMessages.WM_GETTEXTLENGTH, 0, 0)
             .ToInt32();
         if (textLength <= 0)
@@ -1654,7 +1657,7 @@ public static partial class User32Api
             return null;
         }
 
-        int capacity = checked(textLength + 1);
+        var capacity = checked(textLength + 1);
         if (capacity <= StackTextBufferLimit)
         {
             char* text = stackalloc char[capacity];
@@ -1662,7 +1665,7 @@ public static partial class User32Api
             return new(text, 0, textLength);
         }
 
-        char[] array = new char[capacity];
+        var array = new char[capacity];
         fixed (char* text2 = &MemoryMarshal.GetReference(array.AsSpan()))
         {
             _ = NativeMethods.SendMessage(
@@ -1680,7 +1683,7 @@ public static partial class User32Api
     /// <returns>The title-bar information.</returns>
     public static TitleBarInfoEx GetTitleBarInfoEx(IntPtr windowHandle)
     {
-        TitleBarInfoEx result = TitleBarInfoEx.Create();
+        var result = TitleBarInfoEx.Create();
         _ = NativeMethods.SendMessage(
             windowHandle,
             WindowsMessages.WM_GETTITLEBARINFOEX,
@@ -1715,6 +1718,7 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="styleFlags">The replacement style flags.</param>
     /// <returns>The previous window-style value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr SetExtendedWindowStyle(
         IntPtr windowHandle,
         ExtendedWindowStyleFlags styleFlags) =>
@@ -1727,8 +1731,9 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="styleFlags">The replacement style flags.</param>
     /// <returns>The previous window-style value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr SetWindowStyle(IntPtr windowHandle, WindowStyleFlags styleFlags) =>
-        SetWindowLongWrapper(windowHandle, WindowLongIndex.GWL_STYLE, new((long)styleFlags));
+        SetWindowLongWrapper(windowHandle, WindowLongIndex.GWL_STYLE, new(styleFlags.Value));
 
     /// <summary>Tries to send a message without waiting indefinitely for the target window.</summary>
     /// <param name="windowHandle">The target window handle.</param>
@@ -1736,6 +1741,7 @@ public static partial class User32Api
     /// <param name="wordParameter">The message word parameter.</param>
     /// <param name="result">The message result.</param>
     /// <returns>True when the message was delivered.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TrySendMessage(
         IntPtr windowHandle,
         WindowsMessages message,
@@ -1764,9 +1770,9 @@ public static partial class User32Api
         uint timeout,
         out IntPtr result)
     {
-        bool num = NativeMethods.SendMessageTimeout(
+        var num = NativeMethods.SendMessageTimeout(
             windowHandle,
-            (uint)message,
+            unchecked((uint)message),
             wordParameter,
             longParameter,
             SendMessageTimeoutFlags.AbortIfHung | SendMessageTimeoutFlags.ErrorOnExit,
@@ -1783,18 +1789,21 @@ public static partial class User32Api
     /// <summary>Determines whether a window is visible.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>True when the window is visible.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsWindowVisible(IntPtr windowHandle) =>
         NativeMethods.IsWindowVisible(windowHandle);
 
     /// <summary>Determines whether a handle identifies an existing window.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>True when the window exists.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsWindow(IntPtr windowHandle) => NativeMethods.IsWindow(windowHandle);
 
     /// <summary>Gets the creating thread and process identifiers for a window.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="processId">The receiving process identifier.</param>
     /// <returns>The creating thread identifier.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetWindowThreadProcessId(IntPtr windowHandle, out int processId) =>
         NativeMethods.GetWindowThreadProcessId(windowHandle, out processId);
 
@@ -1802,6 +1811,7 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="processId">A null process-identifier pointer.</param>
     /// <returns>The creating thread identifier.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetWindowThreadProcessId(IntPtr windowHandle, IntPtr processId) =>
         NativeMethods.GetWindowThreadProcessId(windowHandle, processId);
 
@@ -1810,18 +1820,21 @@ public static partial class User32Api
     /// <param name="attachToThreadId">The target thread identifier.</param>
     /// <param name="attach">A nonzero value attaches the queues.</param>
     /// <returns>The native result value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr AttachThreadInput(int attachThreadId, int attachToThreadId, int attach) =>
         NativeMethods.AttachThreadInput(attachThreadId, attachToThreadId, attach);
 
     /// <summary>Gets the parent window handle.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The parent window handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr GetParent(IntPtr windowHandle) => NativeMethods.GetParent(windowHandle);
 
     /// <summary>Changes a window parent.</summary>
     /// <param name="childWindowHandle">The child window handle.</param>
     /// <param name="newParentWindowHandle">The replacement parent handle.</param>
     /// <returns>The previous parent window handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr SetParent(IntPtr childWindowHandle, IntPtr newParentWindowHandle) =>
         NativeMethods.SetParent(childWindowHandle, newParentWindowHandle);
 
@@ -1829,6 +1842,7 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="command">The relationship to retrieve.</param>
     /// <returns>The related window handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr GetWindow(IntPtr windowHandle, GetWindowCommands command) =>
         NativeMethods.GetWindow(windowHandle, command);
 
@@ -1836,6 +1850,7 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="command">The show-state command.</param>
     /// <returns>True when the window was previously visible.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool ShowWindow(IntPtr windowHandle, ShowWindowCommands command) =>
         NativeMethods.ShowWindow(windowHandle, command);
 
@@ -1843,46 +1858,54 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="caption">The caption text.</param>
     /// <returns>The native result value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int SetWindowText(IntPtr windowHandle, string caption) =>
         NativeMethods.SetWindowText(windowHandle, caption);
 
     /// <summary>Gets the length of a window caption.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The caption length in UTF-16 characters.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetWindowTextLength(IntPtr windowHandle) =>
         NativeMethods.GetWindowTextLength(windowHandle);
 
     /// <summary>Gets a system color.</summary>
     /// <param name="index">The system-color index.</param>
     /// <returns>The color value in BGR byte order.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static uint GetSysColor(SystemColorIndex index) =>
         NativeMethods.GetSysColor(index.Value);
 
     /// <summary>Brings a window to the top of the Z order.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>True when the window was brought to the top.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool BringWindowToTop(IntPtr windowHandle) =>
         NativeMethods.BringWindowToTop(windowHandle);
 
     /// <summary>Gets the foreground window handle.</summary>
     /// <returns>The foreground window handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr GetForegroundWindow() => NativeMethods.GetForegroundWindow();
 
     /// <summary>Sets the foreground window.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>True when the window became foreground.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool SetForegroundWindow(IntPtr windowHandle) =>
         NativeMethods.SetForegroundWindow(windowHandle);
 
     /// <summary>Sets keyboard focus to a window.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The previous focus window handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr SetFocus(IntPtr windowHandle) => Volatile.Read(ref _operations).SetFocus(windowHandle);
 
     /// <summary>Gets window-placement information.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="placement">The placement information.</param>
     /// <returns>True when the information was retrieved.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool GetWindowPlacement(IntPtr windowHandle, ref WindowPlacement placement) =>
         NativeMethods.GetWindowPlacement(windowHandle, ref placement);
 
@@ -1890,17 +1913,20 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="placement">The placement information.</param>
     /// <returns>True when the information was set.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool SetWindowPlacement(IntPtr windowHandle, ref WindowPlacement placement) =>
         NativeMethods.SetWindowPlacement(windowHandle, ref placement);
 
     /// <summary>Determines whether a window is minimized.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>True when the window is minimized.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsIconic(IntPtr windowHandle) => NativeMethods.IsIconic(windowHandle);
 
     /// <summary>Determines whether a window is maximized.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>True when the window is maximized.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsZoomed(IntPtr windowHandle) => NativeMethods.IsZoomed(windowHandle);
 
     /// <summary>Copies a window into a device context.</summary>
@@ -1908,6 +1934,7 @@ public static partial class User32Api
     /// <param name="deviceContextHandle">The target device-context handle.</param>
     /// <param name="flags">The copy flags.</param>
     /// <returns>True when the window was copied.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool PrintWindow(
         IntPtr windowHandle,
         IntPtr deviceContextHandle,
@@ -1919,6 +1946,7 @@ public static partial class User32Api
     /// <param name="command">The system command.</param>
     /// <param name="longParameter">The message long parameter.</param>
     /// <returns>The message result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr SendMessage(
         IntPtr windowHandle,
         WindowsMessages message,
@@ -1931,6 +1959,7 @@ public static partial class User32Api
     /// <param name="command">The scroll-bar command.</param>
     /// <param name="parameter">The message long parameter.</param>
     /// <returns>The message result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int SendMessage(
         IntPtr windowHandle,
         WindowsMessages message,
@@ -1943,6 +1972,7 @@ public static partial class User32Api
     /// <param name="wordParameter">The message word parameter.</param>
     /// <param name="longParameter">The message long parameter.</param>
     /// <returns>The message result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr SendMessage(
         IntPtr windowHandle,
         WindowsMessages message,
@@ -1955,6 +1985,7 @@ public static partial class User32Api
     /// <param name="wordParameter">The message word parameter.</param>
     /// <param name="longParameter">The message long parameter.</param>
     /// <returns>The message result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr SendMessage(
         IntPtr windowHandle,
         WindowsMessages message,
@@ -1967,6 +1998,7 @@ public static partial class User32Api
     /// <param name="wordParameter">The message word parameter.</param>
     /// <param name="text">The message text parameter.</param>
     /// <returns>The message result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr SendMessage(
         IntPtr windowHandle,
         WindowsMessages message,
@@ -1977,6 +2009,7 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="monitorFrom">The fallback behavior.</param>
     /// <returns>The monitor handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr MonitorFromWindow(IntPtr windowHandle, MonitorFrom monitorFrom) =>
         NativeMethods.MonitorFromWindow(windowHandle, monitorFrom);
 
@@ -1984,6 +2017,7 @@ public static partial class User32Api
     /// <param name="rectangle">The source rectangle.</param>
     /// <param name="monitorFrom">The fallback behavior.</param>
     /// <returns>The monitor handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr MonitorFromRect(ref NativeRect rectangle, MonitorFrom monitorFrom) =>
         NativeMethods.MonitorFromRect(ref rectangle, monitorFrom);
 
@@ -1991,6 +2025,7 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="windowInfo">The window information.</param>
     /// <returns>True when the information was retrieved.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool GetWindowInfo(IntPtr windowHandle, ref WindowInfo windowInfo) =>
         NativeMethods.GetWindowInfo(windowHandle, ref windowInfo);
 
@@ -1998,6 +2033,7 @@ public static partial class User32Api
     /// <param name="callback">The enumeration callback.</param>
     /// <param name="parameter">The callback parameter.</param>
     /// <returns>True when enumeration completed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool EnumWindows(EnumWindowsProc callback, IntPtr parameter) =>
         NativeMethods.EnumWindows(callback, parameter);
 
@@ -2006,6 +2042,7 @@ public static partial class User32Api
     /// <param name="callback">The enumeration callback.</param>
     /// <param name="parameter">The callback parameter.</param>
     /// <returns>True when enumeration completed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool EnumChildWindows(
         IntPtr parentWindowHandle,
         EnumWindowsProc callback,
@@ -2016,6 +2053,7 @@ public static partial class User32Api
     /// <param name="scrollBar">The scroll-bar type.</param>
     /// <param name="scrollInfo">The scroll information.</param>
     /// <returns>True when the information was retrieved.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool GetScrollInfo(
         IntPtr windowHandle,
         ScrollBarTypes scrollBar,
@@ -2027,6 +2065,7 @@ public static partial class User32Api
     /// <param name="scrollInfo">The scroll information.</param>
     /// <param name="redraw">True to redraw the scroll bar.</param>
     /// <returns>The new scroll-box position.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int SetScrollInfo(
         IntPtr windowHandle,
         ScrollBarTypes scrollBar,
@@ -2038,6 +2077,7 @@ public static partial class User32Api
     /// <param name="scrollBar">The scroll-bar type.</param>
     /// <param name="show">True to show the scroll bar.</param>
     /// <returns>True when the visibility was changed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool ShowScrollBar(IntPtr windowHandle, ScrollBarTypes scrollBar, bool show) =>
         NativeMethods.ShowScrollBar(windowHandle, scrollBar, show);
 
@@ -2046,6 +2086,7 @@ public static partial class User32Api
     /// <param name="objectId">The accessibility object identifier.</param>
     /// <param name="scrollBarInfo">The scroll-bar information.</param>
     /// <returns>True when the information was retrieved.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool GetScrollBarInfo(
         IntPtr windowHandle,
         ObjectIdentifiers objectId,
@@ -2055,6 +2096,7 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="affinity">The display affinity.</param>
     /// <returns>True when the affinity was set.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool SetWindowDisplayAffinity(
         IntPtr windowHandle,
         WindowDisplayAffinity affinity) => NativeMethods.SetWindowDisplayAffinity(windowHandle, affinity);
@@ -2063,6 +2105,7 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="affinity">The display affinity.</param>
     /// <returns>True when the affinity was retrieved.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool GetWindowDisplayAffinity(
         IntPtr windowHandle,
         out WindowDisplayAffinity affinity) => NativeMethods.GetWindowDisplayAffinity(windowHandle, out affinity);
@@ -2071,6 +2114,7 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="regionHandle">The receiving region handle.</param>
     /// <returns>The region result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static RegionResults GetWindowRgn(IntPtr windowHandle, SafeHandle regionHandle) =>
         NativeMethods.GetWindowRgn(windowHandle, regionHandle);
 
@@ -2083,6 +2127,7 @@ public static partial class User32Api
     /// <param name="height">The new height.</param>
     /// <param name="flags">The positioning flags.</param>
     /// <returns>True when the position was changed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool SetWindowPos(
         IntPtr windowHandle,
         IntPtr insertAfterWindowHandle,
@@ -2103,6 +2148,7 @@ public static partial class User32Api
     /// <summary>Gets the top window in a Z order.</summary>
     /// <param name="windowHandle">The window handle, or zero for the desktop.</param>
     /// <returns>The top window handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr GetTopWindow(IntPtr windowHandle) =>
         NativeMethods.GetTopWindow(windowHandle);
 
@@ -2110,6 +2156,7 @@ public static partial class User32Api
     /// <param name="className">The window class name.</param>
     /// <param name="windowName">The window caption.</param>
     /// <returns>The window handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr FindWindow(string className, string windowName) =>
         NativeMethods.FindWindow(className, windowName);
 
@@ -2119,6 +2166,7 @@ public static partial class User32Api
     /// <param name="className">The window class name.</param>
     /// <param name="windowName">The window caption.</param>
     /// <returns>The child window handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr FindWindowEx(
         IntPtr parentWindowHandle,
         IntPtr childAfterWindowHandle,
@@ -2136,6 +2184,7 @@ public static partial class User32Api
     /// <param name="point">The point to map.</param>
     /// <param name="pointCount">The number of points to map.</param>
     /// <returns>The number of pixels added to the horizontal and vertical coordinates.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int MapWindowPoints(
         IntPtr fromWindowHandle,
         IntPtr toWindowHandle,
@@ -2145,16 +2194,19 @@ public static partial class User32Api
     /// <summary>Gets a system metric.</summary>
     /// <param name="metric">The metric to retrieve.</param>
     /// <returns>The metric value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetSystemMetrics(SystemMetric metric) =>
         NativeMethods.GetSystemMetrics(metric);
 
     /// <summary>Captures mouse input for a window.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The previous capture window handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr SetCapture(IntPtr windowHandle) => Volatile.Read(ref _operations).SetCapture(windowHandle);
 
     /// <summary>Releases mouse input capture.</summary>
     /// <returns>True when the capture was released.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool ReleaseCapture() => Volatile.Read(ref _operations).ReleaseCapture();
 
     /// <summary>Gets or sets a system parameter using a text value.</summary>
@@ -2163,6 +2215,7 @@ public static partial class User32Api
     /// <param name="value">The text value.</param>
     /// <param name="behavior">The profile-update behavior.</param>
     /// <returns>True when the operation succeeded.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool SystemParametersInfo(
         SystemParametersInfoActions action,
         uint parameterValue,
@@ -2182,8 +2235,8 @@ public static partial class User32Api
         SystemParametersInfoBehaviors behavior)
     {
         Throw.IfNull(value);
-        char[] buffer = new char[value.Capacity];
-        int valueLength = Math.Min(value.Length, buffer.Length);
+        var buffer = new char[value.Capacity];
+        var valueLength = Math.Min(value.Length, buffer.Length);
         value.CopyTo(0, buffer, 0, valueLength);
         ref char bufferReference = ref MemoryMarshal.GetReference(buffer.AsSpan());
         fixed (char* valuePointer = &bufferReference)
@@ -2194,7 +2247,7 @@ public static partial class User32Api
             }
         }
 
-        int characterCount = Array.IndexOf(buffer, '\0');
+        var characterCount = Array.IndexOf(buffer, '\0');
         _ = value.Clear();
         _ = value.Append(buffer, 0, (characterCount < 0) ? buffer.Length : characterCount);
         return true;
@@ -2206,6 +2259,7 @@ public static partial class User32Api
     /// <param name="animationInfo">The animation information.</param>
     /// <param name="behavior">The profile-update behavior.</param>
     /// <returns>True when the operation succeeded.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool SystemParametersInfo(
         SystemParametersInfoActions action,
         uint parameterValue,
@@ -2214,17 +2268,20 @@ public static partial class User32Api
 
     /// <summary>Locks the current workstation.</summary>
     /// <returns>True when the workstation was locked.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool LockWorkStation() => Volatile.Read(ref _operations).LockWorkStation();
 
     /// <summary>Gets information about the current cursor.</summary>
     /// <param name="cursorInfo">The cursor information.</param>
     /// <returns>True when the information was retrieved.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool GetCursorInfo(ref CursorInfo cursorInfo) =>
         NativeMethods.GetCursorInfo(ref cursorInfo);
 
     /// <summary>Destroys a cursor.</summary>
     /// <param name="cursorHandle">The cursor handle.</param>
     /// <returns>True when the cursor was destroyed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool DestroyCursor(IntPtr cursorHandle) =>
         NativeMethods.DestroyCursor(cursorHandle);
 
@@ -2233,6 +2290,7 @@ public static partial class User32Api
     /// <param name="rectangle">The rectangle to fill.</param>
     /// <param name="brushHandle">The brush handle.</param>
     /// <returns>The native result value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int FillRect(
         IntPtr deviceContextHandle,
         ref NativeRect rectangle,
@@ -2257,7 +2315,7 @@ public static partial class User32Api
             return 0;
         }
 
-        DisplayInfo displayInfo = GetDisplayInfo(
+        var displayInfo = GetDisplayInfo(
             monitorHandle,
             checked(displays.Count + InitialDisplayIndex));
         if (displayInfo is not null)

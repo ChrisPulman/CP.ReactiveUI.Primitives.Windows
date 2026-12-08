@@ -6,9 +6,11 @@
 namespace System.Runtime.CompilerServices;
 
 /// <summary>Enables init-only members on target frameworks that do not provide this compiler type.</summary>
-internal static class IsExternalInit
+internal sealed class IsExternalInit
 {
-    /// <summary>Prevents the compiler marker type from being empty.</summary>
-    private const byte CompatibilityMarker = 0;
+    /// <summary>Initializes a new instance of the <see cref="IsExternalInit"/> class.</summary>
+    internal IsExternalInit()
+    {
+    }
 }
 #endif

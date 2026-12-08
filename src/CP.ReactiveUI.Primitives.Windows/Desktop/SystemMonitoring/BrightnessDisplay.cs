@@ -1,6 +1,8 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
+using System.Runtime.CompilerServices;
+
 #nullable enable
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
@@ -9,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>A DDC/CI physical monitor session owning its native handle.</summary>
+[System.Diagnostics.DebuggerDisplay("BrightnessDisplay: {Description}")]
 public sealed class BrightnessDisplay : IDisposable
 {
     /// <summary>The native WCHAR description buffer size.</summary>
@@ -38,10 +41,14 @@ public sealed class BrightnessDisplay : IDisposable
     /// <summary>Opens physical monitors for a logical monitor. Dispose every returned session.</summary>
     /// <param name="monitor">The logical monitor handle.</param>
     /// <returns>The owned sessions.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>monitor == IntPtr.Zero</c>.</exception>
     public static BrightnessDisplay[] OpenForMonitor(IntPtr monitor)
     {
         if (monitor == IntPtr.Zero)
+        {
             throw new ArgumentException("A logical monitor handle is required.", nameof(monitor));
+        }
+
         BrightnessNativeMethods.Check(BrightnessNativeMethods.NativeMethods.GetNumberOfPhysicalMonitorsFromHMONITOR(monitor, out var count));
         if (count == 0)
         {
@@ -68,9 +75,15 @@ public sealed class BrightnessDisplay : IDisposable
             catch
             {
                 for (var index = 0; index < created; index++)
+                {
                     sessions[index].Dispose();
+                }
+
                 for (var index = created; index < sessions.Length; index++)
+                {
                     _ = BrightnessNativeMethods.NativeMethods.DestroyPhysicalMonitor(Marshal.ReadIntPtr(IntPtr.Add(buffer, index * stride)));
+                }
+
                 throw;
             }
         }
@@ -89,48 +102,25 @@ public sealed class BrightnessDisplay : IDisposable
             EnsureOpen();
             if (BrightnessNativeMethods.NativeMethods.GetMonitorCapabilities(_handle, out var capabilities, out _) == 0)
             {
-                return new BrightnessSample
-                {
-                    Description = Description,
-                    Transport = BrightnessTransport.DdcCi,
-                    Error = new NativeWin32Exception(Marshal.GetLastWin32Error()).Message,
-                };
+                return new BrightnessSample { Description = Description, Transport = BrightnessTransport.DdcCi, Error = new NativeWin32Exception(Marshal.GetLastWin32Error()).Message, };
             }
 
             var supported = (capabilities & BrightnessCapability) != 0;
             if (!supported)
             {
-                return new BrightnessSample
-                {
-                    Description = Description,
-                    Transport = BrightnessTransport.DdcCi,
-                    Error = "The monitor does not report DDC/CI brightness capability."
-                };
+                return new BrightnessSample { Description = Description, Transport = BrightnessTransport.DdcCi, Error = "The monitor does not report DDC/CI brightness capability." };
             }
 
             return BrightnessNativeMethods.NativeMethods.GetMonitorBrightness(_handle, out var minimum, out var current, out var maximum) == 0
-                ? new BrightnessSample
-            {
-                Description = Description,
-                Transport = BrightnessTransport.DdcCi,
-                IsSupported = true,
-                Error = new NativeWin32Exception(Marshal.GetLastWin32Error()).Message
-            }
-                : new BrightnessSample
-            {
-                Description = Description,
-                Transport = BrightnessTransport.DdcCi,
-                IsSupported = true,
-                Minimum = minimum,
-                Current = current,
-                Maximum = maximum
-            };
+                ? new BrightnessSample { Description = Description, Transport = BrightnessTransport.DdcCi, IsSupported = true, Error = new NativeWin32Exception(Marshal.GetLastWin32Error()).Message }
+                : new BrightnessSample { Description = Description, Transport = BrightnessTransport.DdcCi, IsSupported = true, Minimum = minimum, Current = current, Maximum = maximum };
         }
     }
 
     /// <summary>Immediately sets native brightness within the monitor's reported range.</summary>
     /// <param name="value">The brightness in native monitor units.</param>
     /// <returns>This session.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>value &lt; minimum || value &gt; maximum</c>.</exception>
     public BrightnessDisplay SetBrightness(uint value)
     {
         lock (_gate)
@@ -157,5 +147,6 @@ public sealed class BrightnessDisplay : IDisposable
     }
 
     /// <summary>Provides EnsureOpen operations.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void EnsureOpen() => Throw.IfDisposed(_handle.IsClosed, this);
 }

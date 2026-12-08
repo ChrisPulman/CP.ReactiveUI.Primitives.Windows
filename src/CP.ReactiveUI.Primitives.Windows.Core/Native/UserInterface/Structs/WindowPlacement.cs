@@ -2,11 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.UserInterface.TypeConverters;
 
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs;
 
 /// <summary>Contains information about the placement of a window on the screen.</summary>
+[System.Diagnostics.DebuggerDisplay("WindowPlacement: {Flags}")]
 [Serializable]
 [TypeConverter(typeof(WindowPlacementTypeConverter))]
 public struct WindowPlacement : IEquatable<WindowPlacement>
@@ -71,6 +73,7 @@ public struct WindowPlacement : IEquatable<WindowPlacement>
 
     /// <summary>Gets the default (empty) value.</summary>
     /// <returns>The initialized window placement.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static WindowPlacement Create() =>
         new WindowPlacement { _nativeSize = Marshal.SizeOf<WindowPlacement>() };
 
@@ -78,19 +81,14 @@ public struct WindowPlacement : IEquatable<WindowPlacement>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>True when both values are equal.</returns>
-    public static bool operator ==(WindowPlacement left, WindowPlacement right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(WindowPlacement left, WindowPlacement right) => left.Equals(right);
 
     /// <summary>Compares two WindowPlacement values for inequality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>True when the values are not equal.</returns>
-    public static bool operator !=(WindowPlacement left, WindowPlacement right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(WindowPlacement left, WindowPlacement right) => !left.Equals(right);
 
     /// <inheritdoc />
     public override readonly string ToString() =>

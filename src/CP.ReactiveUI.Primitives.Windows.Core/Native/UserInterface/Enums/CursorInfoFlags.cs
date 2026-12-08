@@ -6,14 +6,14 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 
 /// <summary>Flags for the CURSOR_INFO "flags" field, see: https://msdn.microsoft.com/en-us/library/windows/desktop/ms648381.aspx.</summary>
 [Flags]
-public enum CursorInfoFlags : uint
+public enum CursorInfoFlags
 {
     /// <summary>The cursor is hidden.</summary>
-    None = 0U,
+    None = 0,
 
     /// <summary>Cursor is showing.</summary>
-    Showing = 1U,
+    Showing = 1 << 0,
 
     /// <summary>Cursor is suppressed.</summary>
-    Suppressed = 2U,
+    Suppressed = 1 << 1,
 }

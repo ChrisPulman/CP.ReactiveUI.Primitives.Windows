@@ -14,7 +14,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.Interop;
 internal enum FileDialogAddPlaceFlags : uint
 {
     /// <summary>The place is added to the bottom of the default list.</summary>
-    Bottom,
+    Bottom = 0,
     /// <summary>The place is added to the top of the default list.</summary>
-    Top,
+    Top = 1,
 }

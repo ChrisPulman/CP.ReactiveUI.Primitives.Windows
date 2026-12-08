@@ -30,7 +30,7 @@ Initializes a new instance of the CP.ReactiveUI.Primitives.Windows.Native.UserIn
 public CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx.MonitorInfoEx(int size, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect monitor, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect workArea, CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.MonitorInfoFlags flags, string deviceName)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:43`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:44`.
 
 - `size` (`int`): The size, in bytes, of the native structure.
 - `monitor` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect`): The monitor rectangle in virtual-screen coordinates.
@@ -58,7 +58,7 @@ Creates the default MonitorInfoEx value.
 public CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx.MonitorInfoEx()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:13`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:14`.
 
 ```csharp
 internal static class ApiExample
@@ -80,7 +80,7 @@ Creates an empty monitor-information value.
 public static CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx.Create()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:74`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:75`.
 
 ```csharp
 internal static class ApiExample
@@ -102,7 +102,7 @@ Indicates whether the current object is equal to another object of the same type
 public bool CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx.Equals(CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx other)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:96`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:92`.
 
 - `other` (`CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx`): An object to compare with this object.
 
@@ -126,7 +126,7 @@ Indicates whether this instance and a specified object are equal.
 public override bool CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx.Equals(object obj)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:104`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:100`.
 
 - `obj` (`object`): The object to compare with the current instance.
 
@@ -150,7 +150,7 @@ Returns the hash code for this instance.
 public override int CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx.GetHashCode()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:107`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:103`.
 
 ```csharp
 internal static class ApiExample
@@ -172,7 +172,7 @@ Determines whether two monitor information values are equal.
 public static bool CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx.operator ==(CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx left, CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:81`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:83`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx`): The first value.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx`): The second value.
@@ -197,7 +197,7 @@ Determines whether two monitor information values are not equal.
 public static bool CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx.operator !=(CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx left, CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:90`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:89`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx`): The first value.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx`): The second value.
@@ -222,7 +222,7 @@ Gets the device name.
 public string CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx.DeviceName { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:70`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:71`.
 
 ```csharp
 internal static class ApiExample
@@ -244,7 +244,7 @@ Gets the monitor attributes.
 public CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.MonitorInfoFlags CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx.Flags { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:67`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:68`.
 
 ```csharp
 internal static class ApiExample
@@ -266,7 +266,7 @@ Gets the monitor rectangle in virtual-screen coordinates.
 public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx.Monitor { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:61`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:62`.
 
 ```csharp
 internal static class ApiExample
@@ -288,7 +288,7 @@ Gets the size, in bytes, of the native structure.
 public int CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx.Size { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:58`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:59`.
 
 ```csharp
 internal static class ApiExample
@@ -310,7 +310,7 @@ Gets the monitor work-area rectangle in virtual-screen coordinates.
 public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx.WorkArea { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:64`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/UserInterface/Structs/MonitorInfoEx.cs:65`.
 
 ```csharp
 internal static class ApiExample

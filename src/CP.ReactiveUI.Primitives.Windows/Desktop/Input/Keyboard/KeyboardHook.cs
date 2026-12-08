@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 #endif
 /// <summary>A global keyboard hook using ReactiveUI.Primitives.Reactive.</summary>
+[System.Diagnostics.DebuggerDisplay("KeyboardHook: {_keyObservable}")]
 public sealed class KeyboardHook
 {
     /// <summary>The key down Windows message id.</summary>
@@ -38,10 +39,7 @@ public sealed class KeyboardHook
     private LowLevelHookProc _callback;
 
     /// <summary>Initializes a new instance of the <see cref="KeyboardHook" /> class.</summary>
-    private KeyboardHook()
-    {
-        _keyObservable = ReactiveSignal.CreateSafe<KeyboardHookEventArgs>(CreateSubscription).Publish().RefCount();
-    }
+    private KeyboardHook() => _keyObservable = ReactiveSignal.CreateSafe<KeyboardHookEventArgs>(CreateSubscription).Publish().RefCount();
 
     /// <summary>Gets the global keyboard hook event stream.</summary>
     public static IObservable<KeyboardHookEventArgs> KeyboardHookEvents => Singleton.Value._keyObservable;
@@ -56,7 +54,7 @@ public sealed class KeyboardHook
         var keyboardLowLevelHookStruct = Marshal.PtrToStructure<KeyboardLowLevelHookStruct>(data);
         var key = keyboardLowLevelHookStruct.VirtualKeyCode;
         var keyState = GetKeyboardState(key, isKeyDown);
-        KeyboardHookEventArgs keyEventArgs = new KeyboardHookEventArgs
+        var keyEventArgs = new KeyboardHookEventArgs
         {
             TimeStamp = keyboardLowLevelHookStruct.TimeStamp,
             Key = key,

@@ -8,8 +8,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry;
 public enum CitrixMachineResourceUtilizationTelemetryEntity
 {
     /// <summary>Use the Monitor Service <c>ResourceUtilizationSummary</c> entity.</summary>
-    ResourceUtilizationSummary,
+    ResourceUtilizationSummary = 0,
 
     /// <summary>Use the Monitor Service <c>ResourceUtilization</c> entity.</summary>
-    ResourceUtilization,
+    ResourceUtilization = 1,
 }

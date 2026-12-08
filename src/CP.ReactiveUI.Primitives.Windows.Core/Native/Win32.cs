@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Enums;
 
 namespace CP.ReactiveUI.Primitives.Windows.Native;
@@ -21,9 +22,6 @@ public static class Win32
     /// <summary>The FormatMessage flags used to retrieve system messages.</summary>
     private const uint FormatMessageFlags = 12_800U;
 
-    /// <summary>The default language identifier passed to FormatMessage.</summary>
-    private const uint DefaultLanguageId = 0U;
-
     /// <summary>The stack buffer length for formatted messages.</summary>
     private const int MessageBufferCapacity = 256;
 
@@ -35,7 +33,7 @@ public static class Win32
     /// <returns>The HRESULT representation of the Win32 error.</returns>
     public static long GetHResult(Win32Error errorCode)
     {
-        uint error = (uint)errorCode;
+        var error = unchecked((uint)errorCode);
         return (error & HResultSeverityFailure) != HResultSeverityFailure
             ? HResultFacilityWin32 | (error & HResultCodeMask)
             : unchecked((int)error);
@@ -44,11 +42,12 @@ public static class Win32
     /// <summary>Get the last Win32 error as an exception.</summary>
     /// <returns>The last Win32 error code recorded for the current thread.</returns>
     public static Win32Error GetLastErrorCode() =>
-        (Win32Error)checked((uint)Marshal.GetLastWin32Error());
+        (Win32Error)Marshal.GetLastWin32Error();
 
     /// <summary>Get the message for a Win32 error.</summary>
     /// <param name="errorCode">Win32Error</param>
     /// <returns>string with the message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string GetMessage(Win32Error errorCode) => GetMessage(errorCode, 0U);
 
     /// <summary>Get the message for a Win32 error.</summary>
@@ -61,23 +60,23 @@ public static class Win32
     public static unsafe string GetMessage(Win32Error errorCode, uint languageId)
     {
         char* buffer = stackalloc char[MessageBufferCapacity];
-        int characterCount = NativeMethods.FormatMessage(
+        var characterCount = NativeMethods.FormatMessage(
             FormatMessageFlags,
             IntPtr.Zero,
-            (uint)errorCode,
+            unchecked((uint)errorCode),
             languageId,
             buffer,
             MessageBufferCapacity,
             IntPtr.Zero);
         if (characterCount == 0)
         {
-            return $"Unknown error (0x{checked((int)errorCode):x})";
+            return $"Unknown error (0x{(int)errorCode:x})";
         }
 
         StringBuilder result = new();
         for (int i = 0; i < characterCount; i = checked(i + 1))
         {
-            char currentCharacter = *(char*)(
+            var currentCharacter = *(char*)(
                 (byte*)buffer + checked(unchecked((nint)i) * Utf16CharacterByteOffset));
             if (!ShouldKeepMessageCharacter(currentCharacter))
             {
@@ -120,6 +119,7 @@ public static class Win32
         /// <param name="size">The destination buffer size.</param>
         /// <param name="arguments">Optional format arguments.</param>
         /// <returns>The number of characters written to the buffer.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static unsafe int FormatMessage(
             uint flags,
             IntPtr source,

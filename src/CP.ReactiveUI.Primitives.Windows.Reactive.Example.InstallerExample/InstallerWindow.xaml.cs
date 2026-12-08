@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System;
+using System.Diagnostics;
 using System.Globalization;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 using ReactiveUI.Reactive;
@@ -10,6 +11,7 @@ using ReactiveUI.Reactive;
 namespace CPDeploymentStudio.Reactive.Example;
 
 /// <summary>Hosts the reactive, simulation-only deployment experience.</summary>
+[DebuggerDisplay("Deployment Studio")]
 public partial class InstallerWindow : ReactiveWindow<InstallerViewModel>
 {
     /// <summary>Initializes a new instance of the <see cref="InstallerWindow"/> class.</summary>

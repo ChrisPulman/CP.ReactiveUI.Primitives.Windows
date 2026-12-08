@@ -14,9 +14,9 @@ public enum DialogDpiChangeBehaviors
     /// <summary>No dialog DPI change behavior override is applied.</summary>
     None = 0,
     /// <summary>Prevents the dialog manager from responding to WM_GETDPISCALEDSIZE and WM_DPICHANGED, disabling all default DPI scaling behavior.</summary>
-    DisableAll = 1,
+    DisableAll = 1 << 0,
     /// <summary>Prevents the dialog manager from resizing the dialog in response to a DPI change.</summary>
-    DisableResize = 2,
+    DisableResize = 1 << 1,
     /// <summary>
     /// Prevents the dialog manager from re-layouting all of the dialogue's immediate child windows in response to a DPI
     /// change.

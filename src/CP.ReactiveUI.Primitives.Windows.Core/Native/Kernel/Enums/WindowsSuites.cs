@@ -18,67 +18,67 @@ public enum WindowsSuites
 
     /// <summary>Microsoft Small Business Server was once installed on the system..</summary>
     [Description("Microsoft Small Business Server was once installed on the system.")]
-    SmallBusiness = 1,
+    SmallBusiness = 1 << 0,
 
     /// <summary>Enterprise Edition, or Advanced Server is installed..</summary>
     [Description("Enterprise Edition, or Advanced Server is installed.")]
-    Enterprise = 2,
+    Enterprise = 1 << 1,
 
     /// <summary>Microsoft BackOffice components are installed..</summary>
     [Description("Microsoft BackOffice components are installed.")]
-    BackOffice = 4,
+    BackOffice = 1 << 2,
 
     /// <summary>The CommunicationServer value.</summary>
     [Description("CommunicationServer")]
-    CommunicationServer = 8,
+    CommunicationServer = 1 << 3,
 
     /// <summary>Terminal Services is installed..</summary>
     [Description("Terminal Services is installed.")]
-    TerminalServer = 0x10,
+    TerminalServer = 1 << 4,
 
     /// <summary>Microsoft Small Business Server is installed with the restrictive client license in force..</summary>
     [Description(
         "Microsoft Small Business Server is installed with the restrictive client license in force.")]
-    SmallBusinessRestricted = 0x20,
+    SmallBusinessRestricted = 1 << 5,
 
     /// <summary>Windows XP Embedded is installed..</summary>
     [Description("Windows XP Embedded is installed.")]
-    EmbeddedNT = 0x40,
+    EmbeddedNT = 1 << 6,
 
     /// <summary>Windows Server 2008 Datacenter, Windows Server 2003, Datacenter Edition, or Windows 2000 Datacenter Server is installed..</summary>
     [Description(
         "Windows Server 2008 Datacenter, Windows Server 2003, Datacenter Edition, or Windows 2000 Datacenter Server is installed.")]
-    DataCenter = 0x80,
+    DataCenter = 1 << 7,
 
     /// <summary>Remote Desktop is supported, but only one interactive session is supported..</summary>
     [Description("Remote Desktop is supported, but only one interactive session is supported.")]
-    SingleUserTS = 0x100,
+    SingleUserTS = 1 << 8,
 
     /// <summary>Home Edition is installed.</summary>
     [Description(" Home Edition is installed")]
-    Personal = 0x200,
+    Personal = 1 << 9,
 
     /// <summary>Web Edition is installed..</summary>
     [Description("Web Edition is installed.")]
-    Blade = 0x400,
+    Blade = 1 << 10,
 
     /// <summary>Embedded 'restricted'..</summary>
     [Description("Embedded 'restricted'.")]
-    EmbeddedRestricted = 0x800,
+    EmbeddedRestricted = 1 << 11,
 
     /// <summary>Security appliance.</summary>
     [Description("Security appliance")]
-    SecurityAppliance = 0x1000,
+    SecurityAppliance = 1 << 12,
 
     /// <summary>Storage Server is installed.</summary>
     [Description("Storage Server is installed")]
-    StorageServer = 0x2000,
+    StorageServer = 1 << 13,
 
     /// <summary>Windows Server 2003, Compute Cluster Edition is installed..</summary>
     [Description("Windows Server 2003, Compute Cluster Edition is installed.")]
-    ComputeServer = 0x4000,
+    ComputeServer = 1 << 14,
 
     /// <summary>Windows Home Server is installed..</summary>
     [Description("Windows Home Server is installed.")]
-    WHServer = 0x8000,
+    WHServer = 1 << 15,
 }

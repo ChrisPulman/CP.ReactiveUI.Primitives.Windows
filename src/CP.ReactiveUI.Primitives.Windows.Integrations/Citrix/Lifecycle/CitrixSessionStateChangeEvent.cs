@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 
 /// <summary>Represents a Citrix session state change event.</summary>
+[System.Diagnostics.DebuggerDisplay("Session {Session.SessionId}: {PreviousState} -> {CurrentState}")]
 public sealed class CitrixSessionStateChangeEvent : CitrixSessionLifecycleEvent
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixSessionStateChangeEvent" /> class.</summary>

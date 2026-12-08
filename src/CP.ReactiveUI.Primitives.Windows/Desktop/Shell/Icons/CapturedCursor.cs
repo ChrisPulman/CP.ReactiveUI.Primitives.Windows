@@ -12,6 +12,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons;
 /// system-defined cursors. The class implements IDisposable to ensure that resources held by the color and mask layers
 /// are released properly. The IsSystemCursor property indicates whether the cursor is a system-defined cursor, which
 /// may affect how the cursor is rendered or manipulated.</remarks>
+[DebuggerDisplay("Size = {Size}, HotSpot = {HotSpot}")]
 public class CapturedCursor : IDisposable
 {
     /// <summary>Gets or sets the color layer used for the ink.</summary>
@@ -45,9 +46,10 @@ public class CapturedCursor : IDisposable
     }
 
     /// <summary>Creates a new CapturedCursor instance that is a copy of the current instance.</summary>
+    /// <returns>A new CapturedCursor object with the same property values as the current instance.</returns>
     /// <remarks>The returned CapturedCursor contains copies of the ColorLayer and MaskLayer bitmaps if they
     /// are not null. Changes to the cloned instance do not affect the original instance.</remarks>
-    /// <returns>A new CapturedCursor object with the same property values as the current instance.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CapturedCursor Clone() => new CapturedCursor
     {
         ColorLayer = ((ColorLayer is not null) ? new Bitmap(ColorLayer) : null),
@@ -60,10 +62,12 @@ public class CapturedCursor : IDisposable
     /// <param name="disposing">A value indicating whether managed resources should be disposed.</param>
     protected virtual void Dispose(bool disposing)
     {
-        if (disposing)
+        if (!disposing)
         {
-            ColorLayer?.Dispose();
-            MaskLayer?.Dispose();
+            return;
         }
+
+        ColorLayer?.Dispose();
+        MaskLayer?.Dispose();
     }
 }

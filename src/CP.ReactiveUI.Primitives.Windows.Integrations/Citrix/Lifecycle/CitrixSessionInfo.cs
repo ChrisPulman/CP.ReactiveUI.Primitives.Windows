@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 
 /// <summary>Describes the Citrix session associated with a lifecycle event.</summary>
+[System.Diagnostics.DebuggerDisplay("Session {SessionId}: {ConnectState}")]
 public sealed class CitrixSessionInfo
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixSessionInfo" /> class.</summary>

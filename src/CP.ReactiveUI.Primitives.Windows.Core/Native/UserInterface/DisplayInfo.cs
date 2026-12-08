@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
 
 /// <summary>Describes a display returned by Windows monitor enumeration.</summary>
+[System.Diagnostics.DebuggerDisplay("DisplayInfo: {MonitorHandle}")]
 public class DisplayInfo
 {
     /// <summary>Gets or sets the display monitor handle.</summary>

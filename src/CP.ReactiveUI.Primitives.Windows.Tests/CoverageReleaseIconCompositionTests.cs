@@ -11,16 +11,16 @@ public sealed class CoverageReleaseIconCompositionTests
     private enum AssociatedIconMode
     {
         /// <summary>No icon is returned.</summary>
-        None,
+        None = 0,
 
         /// <summary>Only a large icon is returned for the large-icon preference.</summary>
-        Large,
+        Large = 1,
 
         /// <summary>Only a small icon is returned.</summary>
-        Small,
+        Small = 2,
 
         /// <summary>Only a large icon is returned for the small-icon fallback.</summary>
-        LargeFallback,
+        LargeFallback = 3,
     }
 
     /// <summary>Verifies every associated-icon selection path without shell state.</summary>

@@ -84,9 +84,6 @@ public class IconTests
     /// <summary>Defines the TestValue2 test value.</summary>
     private const int TestValue2 = 2;
 
-    /// <summary>Defines the TestValue6 test value.</summary>
-    private const int TestValue6 = 6;
-
     /// <summary>Defines the TestValue4 test value.</summary>
     private const int TestValue4 = 4;
 
@@ -560,11 +557,13 @@ public class IconTests
 
         // In some environments (CI, headless), cursor may not be available
         // So we just verify the method returns a boolean and doesn't crash
-        if (result)
+        if (!result)
         {
-            await Assert.That(capturedCursor).IsNotNull();
-            capturedCursor.Dispose();
+            return;
         }
+
+        await Assert.That(capturedCursor).IsNotNull();
+        capturedCursor.Dispose();
     }
 
     /// <summary>Test DrawCursorOnBitmap with a modern alpha cursor.</summary>

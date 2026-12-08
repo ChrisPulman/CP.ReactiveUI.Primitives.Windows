@@ -25,12 +25,7 @@ public sealed class ServiceMonitoringTests
     [Test]
     public async Task Snapshot_PartialQuery_PreservesUnavailableFields()
     {
-        var row = new WmiRow(new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["Name"] = ServiceName,
-            ["ProcessId"] = 1U,
-            ["AcceptStop"] = false,
-        });
+        var row = new WmiRow(new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase) { ["Name"] = ServiceName, ["ProcessId"] = 1U, ["AcceptStop"] = false });
         var query = new WmiQueryResult(WmiQueryStatus.AccessDenied, [row], DeniedMessage);
         var snapshot = new ServiceSnapshot(query);
         await Assert.That(snapshot.Query).IsSameReferenceAs(query);
@@ -46,10 +41,8 @@ public sealed class ServiceMonitoringTests
     /// <summary>Verifies embedded CIM syntax cannot alter the instance key.</summary>
     /// <returns>The assertion task.</returns>
     [Test]
-    public async Task ObjectPath_QuotesAndBackslashes_EscapesKey()
-    {
+    public async Task ObjectPath_QuotesAndBackslashes_EscapesKey() =>
         await Assert.That(ServiceTarget.ObjectPath("a\\b\"c")).IsEqualTo("Win32_Service.Name=\"a\\\\b\\\"c\"");
-    }
 
     /// <summary>Verifies typed fields preserve provider configuration and pending states.</summary>
     /// <returns>The assertion task.</returns>
@@ -171,8 +164,6 @@ public sealed class ServiceMonitoringTests
     [Arguments("")]
     [Arguments(" ")]
     [Arguments("a\0b")]
-    public async Task ForName_InvalidName_RejectsInput(string name)
-    {
+    public async Task ForName_InvalidName_RejectsInput(string name) =>
         await Assert.That(() => ServiceTarget.ForName(name)).Throws<ArgumentException>();
-    }
 }

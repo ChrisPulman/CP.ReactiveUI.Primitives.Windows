@@ -108,13 +108,13 @@ public static partial class RestartManagerApi
         StringBuilder strSessionKey)
     {
         Throw.IfNull(strSessionKey);
-        int capacity = Math.Max(strSessionKey.Capacity, MaxStackSessionKeyLength);
+        var capacity = Math.Max(strSessionKey.Capacity, MaxStackSessionKeyLength);
         Span<char> buffer = capacity > MaxStackSessionKeyLength
             ? new char[capacity]
             : stackalloc char[MaxStackSessionKeyLength];
         fixed (char* bufferPointer = buffer)
         {
-            int result = _startSessionOperation(
+            var result = _startSessionOperation(
                 out sessionHandlePointer,
                 sessionFlags,
                 bufferPointer);
@@ -123,7 +123,7 @@ public static partial class RestartManagerApi
                 return result;
             }
 
-            int length = 0;
+            var length = 0;
             while (length < buffer.Length && buffer[length] != 0)
             {
                 length = checked(length + 1);
@@ -144,6 +144,7 @@ public static partial class RestartManagerApi
     /// <returns>
     ///     Returns ERROR_SUCCESS (0) on success, or an error code on failure.
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static int RmEndSession(int sessionHandle) => NativeMethods.RmEndSession(sessionHandle);
 
     /// <summary>
@@ -170,6 +171,7 @@ public static partial class RestartManagerApi
     /// <returns>
     ///     Returns ERROR_SUCCESS (0) on success, or an error code on failure.
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static int RmRegisterResources(
         int sessionHandle,
         uint fileCount,
@@ -211,6 +213,7 @@ public static partial class RestartManagerApi
     ///     Returns ERROR_MORE_DATA if the affectedApplications buffer is too small.
     ///     Returns an error code on other failures.
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static int RmGetList(
         int sessionHandle,
         out uint processInfoNeeded,
@@ -236,6 +239,7 @@ public static partial class RestartManagerApi
     /// <returns>
     ///     Returns ERROR_SUCCESS (0) on success, or an error code on failure.
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static int RmShutdown(
         int sessionHandle,
         RmShutdownType actionFlags,
@@ -260,6 +264,7 @@ public static partial class RestartManagerApi
     /// <returns>
     ///     Returns ERROR_SUCCESS (0) on success, or an error code on failure.
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static int RmRestart(
         int sessionHandle,
         int restartFlags,
@@ -278,7 +283,7 @@ public static partial class RestartManagerApi
         RmStartSessionOperation startSessionOperation)
     {
         Throw.IfNull(startSessionOperation);
-        RmStartSessionOperation previous = _startSessionOperation;
+        var previous = _startSessionOperation;
         _startSessionOperation = startSessionOperation;
         return Scope.Create(previous, static operation => _startSessionOperation = operation);
     }
@@ -293,7 +298,7 @@ public static partial class RestartManagerApi
         {
             if (source is not null && destination is not null)
             {
-                int length = Math.Min((int)count, destination.Length);
+                var length = Math.Min((int)count, destination.Length);
                 for (int i = 0; i < length; i++)
                 {
                     destination[i] = ReadNativeProcessInfo(
@@ -308,7 +313,7 @@ public static partial class RestartManagerApi
     /// <returns>The managed process record.</returns>
     internal static RmProcessInfo ReadNativeProcessInfo(ReadOnlySpan<byte> source)
     {
-        System.Runtime.InteropServices.ComTypes.FILETIME processStartTime =
+        var processStartTime =
             new System.Runtime.InteropServices.ComTypes.FILETIME
             {
                 dwLowDateTime = BinaryPrimitives.ReadInt32LittleEndian(
@@ -392,6 +397,7 @@ public static partial class RestartManagerApi
         /// <summary>Ends a Restart Manager session.</summary>
         /// <param name="sessionHandle">Restart Manager session handle.</param>
         /// <returns>Win32 result code.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal static unsafe int RmEndSession(int sessionHandle) =>
             ((delegate* unmanaged[Stdcall]<int, int>)(void*)RmEndSessionPointer)(sessionHandle);
 
@@ -413,8 +419,8 @@ public static partial class RestartManagerApi
             uint serviceCount,
             string[] rgsServiceNames)
         {
-            IntPtr[] filePointers = CreateStringPointers(rgsFilenames, fileCount);
-            IntPtr[] servicePointers = CreateStringPointers(rgsServiceNames, serviceCount);
+            var filePointers = CreateStringPointers(rgsFilenames, fileCount);
+            var servicePointers = CreateStringPointers(rgsServiceNames, serviceCount);
             try
             {
                 fixed (IntPtr* files = filePointers)
@@ -466,19 +472,13 @@ public static partial class RestartManagerApi
             RmProcessInfo[] affectedApps,
             out RmRebootReason rebootReasons)
         {
-            byte[] nativeAffectedApps = (
+            var nativeAffectedApps = (
                 (affectedApps is null)
                     ? null
                     : new byte[checked(affectedApps.Length * NativeProcessInfoSize)]);
             fixed (byte* affectedAppsPointer = nativeAffectedApps)
             {
-                delegate* unmanaged[Stdcall]<
-                    int,
-                    uint*,
-                    uint*,
-                    void*,
-                    RmRebootReason*,
-                    int> getList = (delegate* unmanaged[Stdcall]<
+                var getList = (delegate* unmanaged[Stdcall]<
                     int,
                     uint*,
                     uint*,
@@ -492,7 +492,7 @@ public static partial class RestartManagerApi
                     {
                         fixed (RmRebootReason* rebootReasonsPointer = &rebootReasons)
                         {
-                            int result = getList(
+                            var result = getList(
                                 sessionHandle,
                                 needed,
                                 count,
@@ -511,6 +511,7 @@ public static partial class RestartManagerApi
         /// <param name="actionFlags">Shutdown flags.</param>
         /// <param name="status">Status callback pointer.</param>
         /// <returns>Win32 result code.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal static unsafe int RmShutdown(
             int sessionHandle,
             RmShutdownType actionFlags,
@@ -524,6 +525,7 @@ public static partial class RestartManagerApi
         /// <param name="restartFlags">Reserved restart flags.</param>
         /// <param name="status">Status callback pointer.</param>
         /// <returns>Win32 result code.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal static unsafe int RmRestart(int sessionHandle, int restartFlags, IntPtr status) =>
             ((delegate* unmanaged[Stdcall]<int, int, IntPtr, int>)(void*)RmRestartPointer)(
                 sessionHandle,
@@ -541,7 +543,7 @@ public static partial class RestartManagerApi
                 return [];
             }
 
-            IntPtr[] pointers = new IntPtr[count];
+            var pointers = new IntPtr[count];
             for (int i = 0; i < pointers.Length; i = checked(i + 1))
             {
                 pointers[i] = Marshal.StringToHGlobalUni(values[i]);

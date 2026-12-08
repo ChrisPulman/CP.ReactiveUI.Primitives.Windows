@@ -16,7 +16,11 @@ public static class BitmapIconExtensions
     /// <param name="bitmap">The extended instance.</param>
     extension(Bitmap bitmap)
     {
-        /// <summary>Gets a safe icon handle for the bitmap.</summary>
-        public SafeIconHandle SafeIconHandle => new(bitmap);
+        /// <summary>Gets a new owning icon handle for the bitmap that the caller must dispose.</summary>
+        public SafeIconHandle SafeIconHandle => bitmap.CreateSafeIconHandle();
+
+        /// <summary>Creates an owning icon handle that the caller must dispose.</summary>
+        /// <returns>A newly created icon handle.</returns>
+        public SafeIconHandle CreateSafeIconHandle() => new(bitmap);
     }
 }

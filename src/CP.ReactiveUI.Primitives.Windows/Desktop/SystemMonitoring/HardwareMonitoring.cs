@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #nullable enable
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
@@ -38,6 +40,7 @@ public static class HardwareMonitoring
     /// <summary>Observes inventory changes. Use intervals of several minutes for these provider queries.</summary>
     /// <param name="interval">The positive polling interval.</param>
     /// <returns>An observable that owns its sampler for each subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<HardwareSnapshot> Observe(TimeSpan interval) =>
         SystemPolling.Observe(static () => new HardwareSampler(), interval);
 
@@ -46,6 +49,7 @@ public static class HardwareMonitoring
     {
         /// <summary>Initializes or reads Capture state.</summary>
         /// <returns>The captured or projected value.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HardwareSnapshot Capture() => HardwareMonitoring.Capture();
 
         /// <summary>Initializes or reads Dispose state.</summary>

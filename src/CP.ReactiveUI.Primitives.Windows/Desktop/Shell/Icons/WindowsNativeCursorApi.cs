@@ -14,10 +14,12 @@ internal sealed class WindowsNativeCursorApi : INativeCursorApi
     internal static readonly WindowsNativeCursorApi Instance = new();
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IntPtr CopyImage(IntPtr imageHandle, ImageType type, int cx, int cy, CopyImageFlags flags) =>
         NativeCursorMethods.NativeMethods.CopyImage(imageHandle, type, cx, cy, flags);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IntPtr LoadImage(
         IntPtr instanceHandle,
         IntPtr name,
@@ -28,6 +30,7 @@ internal sealed class WindowsNativeCursorApi : INativeCursorApi
         NativeCursorMethods.NativeMethods.LoadImage(instanceHandle, name, type, cx, cy, loadFlags);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IntPtr LoadImage(
         IntPtr instanceHandle,
         string name,

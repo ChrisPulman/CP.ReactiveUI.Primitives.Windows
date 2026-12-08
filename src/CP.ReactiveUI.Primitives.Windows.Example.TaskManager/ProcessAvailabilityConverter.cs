@@ -34,6 +34,7 @@ public sealed class ProcessAvailabilityConverter : IValueConverter
     /// <param name="parameter">The binding parameter.</param>
     /// <param name="culture">The binding culture.</param>
     /// <returns>No value because this operation always throws.</returns>
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        => throw new NotSupportedException("Process diagnostics are read-only.");
+    /// <exception cref="NotSupportedException">Diagnostic bindings are read-only.</exception>
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException("Process diagnostics are read-only.");
 }

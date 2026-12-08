@@ -11,7 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
 public enum HidUsagesConsumer
 {
     /// <summary>No HID usage.</summary>
-    None,
+    None = 0,
     /// <summary>Consumer Control.</summary>
-    ConsumerControl,
+    ConsumerControl = 1,
 }

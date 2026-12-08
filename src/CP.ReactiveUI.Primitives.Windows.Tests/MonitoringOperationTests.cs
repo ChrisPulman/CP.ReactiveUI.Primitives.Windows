@@ -174,14 +174,12 @@ public sealed class MonitoringOperationTests
     public async Task PowerReads_Capture_PreservesSourceAndValues()
     {
         var calls = 0;
-        var target = new PowerPlan(Guid.NewGuid(), new PowerPlanOperations
+        var read = PowerSettingRead (Guid _, Guid _, Guid _, bool dc) =>
         {
-            Read = (_, _, _, dc) =>
-            {
-                calls++;
-                return new PowerSettingRead(0U, dc ? DcSettingValue : AcSettingValue);
-            },
-        });
+            calls++;
+            return new(0U, dc ? DcSettingValue : AcSettingValue);
+        };
+        var target = new PowerPlan(Guid.NewGuid(), new PowerPlanOperations { Read = read });
         var ac = target.ReadAcValueOperation(Guid.NewGuid(), Guid.NewGuid());
         var dc = target.ReadDcValueOperation(Guid.NewGuid(), Guid.NewGuid());
 
@@ -233,6 +231,7 @@ public sealed class MonitoringOperationTests
         public int Completions { get; private set; }
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
 
         /// <inheritdoc />

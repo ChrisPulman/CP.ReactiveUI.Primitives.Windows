@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard;
 #else
@@ -35,6 +37,7 @@ public static class VirtualKeyCodeExtensions
     {
         /// <summary>Test if the VirtualKeyCode is a modifier key.</summary>
         /// <returns>bool.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsModifier() => ModifierKeys.Contains(virtualKeyCode);
     }
 }

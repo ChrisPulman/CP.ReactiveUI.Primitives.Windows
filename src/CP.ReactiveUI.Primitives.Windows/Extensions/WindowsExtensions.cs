@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Interop;
 
@@ -22,6 +23,7 @@ public static class WindowsExtensions
 
         /// <summary>Blocks interactive movement of the window.</summary>
         /// <returns>An observable whose subscription controls the movement guard lifetime.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> BlockMove() => window.BlockMove(static () => false);
 
         /// <summary>Blocks interactive movement of the window while a dynamic condition evaluates to <see langword="false" />.</summary>
@@ -30,11 +32,13 @@ public static class WindowsExtensions
         /// returning <see langword="false" /> blocks it.
         /// </param>
         /// <returns>An observable whose subscription controls the movement guard lifetime.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> BlockMove(Func<bool> allowMoveCondition) =>
             CreateMovementGuard(window, allowMoveCondition, WindowsMoveBlockMode.MoveOnly);
 
         /// <summary>Blocks interactive movement and resizing of the window.</summary>
         /// <returns>An observable whose subscription controls the movement and resize guard lifetime.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> BlockMoveAndResize() => window.BlockMoveAndResize(static () => false);
 
         /// <summary>Blocks interactive movement and resizing while a dynamic condition evaluates to <see langword="false" />.</summary>
@@ -43,11 +47,13 @@ public static class WindowsExtensions
         /// returning <see langword="false" /> blocks it.
         /// </param>
         /// <returns>An observable whose subscription controls the movement and resize guard lifetime.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> BlockMoveAndResize(Func<bool> allowMoveCondition) =>
             CreateMovementGuard(window, allowMoveCondition, WindowsMoveBlockMode.MoveAndResize);
 
         /// <summary>Factory method to create a InteropWindow for the supplied Window.</summary>
         /// <returns>InteropWindow.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InteropWindow AsInteropWindow() => InteropWindowFactory.CreateFor(get_Handle(window));
 
         /// <summary>Place the window.</summary>
@@ -62,6 +68,7 @@ public static class WindowsExtensions
 
         /// <summary>Returns the WindowPlacement.</summary>
         /// <returns>WindowPlacement.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowPlacement RetrievePlacement() => window.AsInteropWindow().GetPlacement();
     }
 

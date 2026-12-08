@@ -12,10 +12,7 @@ internal class ComObject : IDisposable
 {
     /// <summary>Initializes a new instance of the <see cref="T:ComObject" /> class.</summary>
     /// <param name="handle">The owned COM interface pointer.</param>
-    protected ComObject(IntPtr handle)
-    {
-        Handle = handle;
-    }
+    protected ComObject(IntPtr handle) => Handle = handle;
 
     /// <summary>Gets the owned COM interface pointer.</summary>
     internal IntPtr Handle { get; private set; }
@@ -41,11 +38,13 @@ internal class ComObject : IDisposable
     /// <param name="disposing">A value indicating whether managed resources should be released.</param>
     protected virtual void Dispose(bool disposing)
     {
-        if (Handle != IntPtr.Zero)
+        if (Handle == IntPtr.Zero)
         {
-            _ = Marshal.Release(Handle);
-            Handle = IntPtr.Zero;
+            return;
         }
+
+        _ = Marshal.Release(Handle);
+        Handle = IntPtr.Zero;
     }
 
     /// <summary>Gets a vtable slot as a native function pointer address.</summary>

@@ -8,20 +8,20 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
 public enum CitrixVirtualChannelStatus
 {
     /// <summary>The operation completed successfully.</summary>
-    Success,
+    Success = 0,
 
     /// <summary>The operation was accepted and will complete asynchronously through adapter events.</summary>
-    Pending,
+    Pending = 1,
 
     /// <summary>The virtual-driver host does not support the operation.</summary>
-    NotSupported,
+    NotSupported = 2,
 
     /// <summary>The operation failed because an input was invalid.</summary>
-    InvalidParameter,
+    InvalidParameter = 3,
 
     /// <summary>The operation failed because the channel is closed.</summary>
-    Closed,
+    Closed = 4,
 
     /// <summary>The operation failed.</summary>
-    Failed,
+    Failed = 5,
 }

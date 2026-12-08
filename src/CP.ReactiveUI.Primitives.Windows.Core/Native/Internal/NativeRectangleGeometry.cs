@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Media;
 using CP.ReactiveUI.Primitives.Windows.Native.Enums;
@@ -91,14 +92,14 @@ internal static class NativeRectangleGeometry<T>
             return true;
         }
 
-        bool horizontalOverlap =
+        var horizontalOverlap =
             IsBetween(first.X, second.Left, second.Right)
             || IsBetween(second.X, first.Left, first.Right);
-        bool verticalOverlap =
+        var verticalOverlap =
             IsBetween(first.Y, second.Y, NativeNumber<T>.Add(second.Y, second.Height))
             || IsBetween(second.Y, first.Y, NativeNumber<T>.Add(first.Y, first.Height));
-        bool firstContainsSecond = Contains(first, second);
-        bool secondContainsFirst = Contains(second, first);
+        var firstContainsSecond = Contains(first, second);
+        var secondContainsFirst = Contains(second, first);
         return horizontalOverlap
             && verticalOverlap
             && !(firstContainsSecond || secondContainsFirst);
@@ -127,10 +128,10 @@ internal static class NativeRectangleGeometry<T>
         NativeRectangleBounds<T> rectangle,
         NativeRectangleBounds<T> other)
     {
-        T x5 = NativeNumber<T>.Max(rectangle.Left, other.Left);
-        T y5 = NativeNumber<T>.Max(rectangle.Top, other.Top);
-        T x6 = NativeNumber<T>.Min(rectangle.Right, other.Right);
-        T y6 = NativeNumber<T>.Min(rectangle.Bottom, other.Bottom);
+        var x5 = NativeNumber<T>.Max(rectangle.Left, other.Left);
+        var y5 = NativeNumber<T>.Max(rectangle.Top, other.Top);
+        var x6 = NativeNumber<T>.Min(rectangle.Right, other.Right);
+        var y6 = NativeNumber<T>.Min(rectangle.Bottom, other.Bottom);
         return !NativeNumber<T>.GreaterThan(x5, x6) && !NativeNumber<T>.GreaterThan(y5, y6)
             ? Normalize(
                 new(x5, y6, NativeNumber<T>.Subtract(x6, x5), NativeNumber<T>.Subtract(y5, y6)))
@@ -147,10 +148,10 @@ internal static class NativeRectangleGeometry<T>
     {
         rectangle = Normalize(rectangle);
         other = Normalize(other);
-        T sharedLeft = NativeNumber<T>.Max(rectangle.Left, other.Left);
-        T sharedRight = NativeNumber<T>.Min(rectangle.Right, other.Right);
-        T sharedBottom = NativeNumber<T>.Max(rectangle.Bottom, other.Bottom);
-        T sharedTop = NativeNumber<T>.Min(rectangle.Top, other.Top);
+        var sharedLeft = NativeNumber<T>.Max(rectangle.Left, other.Left);
+        var sharedRight = NativeNumber<T>.Min(rectangle.Right, other.Right);
+        var sharedBottom = NativeNumber<T>.Max(rectangle.Bottom, other.Bottom);
+        var sharedTop = NativeNumber<T>.Min(rectangle.Top, other.Top);
         return new(
             sharedLeft,
             sharedTop,
@@ -178,10 +179,10 @@ internal static class NativeRectangleGeometry<T>
         NativeRectangleBounds<T> rectangle,
         NativeRectangleBounds<T> other)
     {
-        bool hasVerticalOverlap =
+        var hasVerticalOverlap =
             IsBetween(rectangle.Top, other.Top, other.Bottom)
             || IsBetween(other.Top, rectangle.Top, rectangle.Bottom);
-        bool hasHorizontalOverlap =
+        var hasHorizontalOverlap =
             IsBetween(rectangle.Left, other.Left, other.Right)
             || IsBetween(other.Left, rectangle.Left, rectangle.Right);
         if (IsLeftAdjacent(rectangle, other, hasVerticalOverlap))
@@ -239,8 +240,7 @@ internal static class NativeRectangleGeometry<T>
     /// <returns>The normalized rectangle.</returns>
     internal static NativeRectangleBounds<T> Normalize(NativeRectangleBounds<T> rectangle)
     {
-        NativeRectangleBounds<T> nativeRectangleBounds = rectangle;
-        var (x, y, width, height) = nativeRectangleBounds;
+        var (x, y, width, height) = rectangle;
         if (NativeNumber<T>.LessThan(width, NativeNumber<T>.Zero))
         {
             x = NativeNumber<T>.Add(x, width);
@@ -259,6 +259,7 @@ internal static class NativeRectangleGeometry<T>
     /// <summary>Converts bounds to a drawing rectangle.</summary>
     /// <param name="rectangle">The bounds.</param>
     /// <returns>The drawing rectangle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Rectangle ToRectangle(NativeRectangleBounds<T> rectangle) =>
         Rectangle.Truncate(ToRectangleF(rectangle));
 
@@ -277,7 +278,7 @@ internal static class NativeRectangleGeometry<T>
     /// <returns>The Windows integer rectangle.</returns>
     internal static Int32Rect ToInt32Rect(NativeRectangleBounds<T> rectangle)
     {
-        Rectangle drawingRectangle = ToRectangle(rectangle);
+        var drawingRectangle = ToRectangle(rectangle);
         return new(
             drawingRectangle.X,
             drawingRectangle.Y,
@@ -290,7 +291,7 @@ internal static class NativeRectangleGeometry<T>
     /// <returns>The Windows rectangle.</returns>
     internal static Rect ToRect(NativeRectangleBounds<T> rectangle)
     {
-        RectangleF drawingRectangle = ToRectangleF(rectangle);
+        var drawingRectangle = ToRectangleF(rectangle);
         return new(
             drawingRectangle.X,
             drawingRectangle.Y,
@@ -326,16 +327,16 @@ internal static class NativeRectangleGeometry<T>
         NativeRectangleBounds<T> rectangle,
         NativeRectangleBounds<T> other)
     {
-        T minX = NativeNumber<T>.Min(
+        var minX = NativeNumber<T>.Min(
             NativeNumber<T>.Min(rectangle.Left, rectangle.Right),
             NativeNumber<T>.Min(other.Left, other.Right));
-        T maxX = NativeNumber<T>.Max(
+        var maxX = NativeNumber<T>.Max(
             NativeNumber<T>.Max(rectangle.Left, rectangle.Right),
             NativeNumber<T>.Max(other.Left, other.Right));
-        T minY = NativeNumber<T>.Min(
+        var minY = NativeNumber<T>.Min(
             NativeNumber<T>.Min(rectangle.Top, rectangle.Bottom),
             NativeNumber<T>.Min(other.Top, other.Bottom));
-        T maxY = NativeNumber<T>.Max(
+        var maxY = NativeNumber<T>.Max(
             NativeNumber<T>.Max(rectangle.Top, rectangle.Bottom),
             NativeNumber<T>.Max(other.Top, other.Bottom));
         return new(

@@ -23,7 +23,7 @@ Initializes a new instance of the CP.ReactiveUI.Primitives.Windows.Integrations.
 public CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelFeature.CitrixVirtualChannelFeature(string name, System.Version version)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Ipc/CitrixVirtualChannelFeature.cs:16`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Ipc/CitrixVirtualChannelFeature.cs:19`.
 
 - `name` (`string`): The feature name.
 - `version` (`System.Version`): The feature version.
@@ -48,7 +48,7 @@ Initializes a new instance of the CP.ReactiveUI.Primitives.Windows.Integrations.
 public CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelFeature.CitrixVirtualChannelFeature(string name, System.Version version, byte[] metadata)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Ipc/CitrixVirtualChannelFeature.cs:25`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Ipc/CitrixVirtualChannelFeature.cs:28`.
 
 - `name` (`string`): The feature name.
 - `version` (`System.Version`): The feature version.
@@ -74,7 +74,7 @@ Copies the immutable metadata snapshot.
 public byte[] CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelFeature.CopyMetadata()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Ipc/CitrixVirtualChannelFeature.cs:45`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Ipc/CitrixVirtualChannelFeature.cs:49`.
 
 ```csharp
 internal static class ApiExample
@@ -96,7 +96,7 @@ Gets the metadata byte count.
 public int CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelFeature.MetadataLength { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Ipc/CitrixVirtualChannelFeature.cs:41`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Ipc/CitrixVirtualChannelFeature.cs:44`.
 
 ```csharp
 internal static class ApiExample
@@ -118,7 +118,7 @@ Gets the feature name.
 public string CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelFeature.Name { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Ipc/CitrixVirtualChannelFeature.cs:35`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Ipc/CitrixVirtualChannelFeature.cs:38`.
 
 ```csharp
 internal static class ApiExample
@@ -140,7 +140,7 @@ Gets the feature version.
 public System.Version CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelFeature.Version { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Ipc/CitrixVirtualChannelFeature.cs:38`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Ipc/CitrixVirtualChannelFeature.cs:41`.
 
 ```csharp
 internal static class ApiExample

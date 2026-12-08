@@ -14,9 +14,9 @@ public enum DwmBlurBehindFlags
     /// <summary>No blur-behind flags are set.</summary>
     None = 0,
     /// <summary>Transparency is enabled.</summary>
-    Enable = 1,
+    Enable = 1 << 0,
     /// <summary>The blur region is enabled.</summary>
-    BlurRegion = 2,
+    BlurRegion = 1 << 1,
     /// <summary>The maximized transition is enabled.</summary>
-    TransitionMaximized = 4,
+    TransitionMaximized = 1 << 2,
 }

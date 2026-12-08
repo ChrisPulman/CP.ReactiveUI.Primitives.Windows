@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Detached hardware machine properties; null means the provider did not report a value.</summary>
+[System.Diagnostics.DebuggerDisplay("HardwareMachine: {Name}")]
 public sealed class HardwareMachine
 {
     /// <summary>Initializes a new instance of the <see cref="HardwareMachine"/> class.</summary>

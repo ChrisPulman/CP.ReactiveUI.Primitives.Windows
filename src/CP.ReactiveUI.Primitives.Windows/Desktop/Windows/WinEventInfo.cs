@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 ///     This class represents the information passed to the WinEventProc as described
 ///     <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/dd373885(v=vs.85).aspx">here</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("WinEventInfo: {EventHook}")]
 public class WinEventInfo
 {
     /// <summary>
@@ -66,6 +67,7 @@ public class WinEventInfo
     /// <param name="eventThread">Identifies the thread that generated the event, or the thread that owns the current window.</param>
     /// <param name="eventTime">Specifies the time, in milliseconds, that the event was generated.</param>
     /// <returns>The created event information.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static WinEventInfo Create(IntPtr winEventHook, WinEvents winEvent, IntPtr windowHandle, ObjectIdentifiers idObject, long idChild, ulong eventThread, ulong eventTime) => new WinEventInfo
     {
         EventHook = SafeWinEventHookHandle.FromUnowned(winEventHook),

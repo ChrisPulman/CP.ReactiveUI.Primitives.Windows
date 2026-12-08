@@ -12,17 +12,17 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 public enum MonitoringStatus
 {
     /// <summary>The provider was not selected.</summary>
-    NotRequested,
+    NotRequested = 0,
 
     /// <summary>A snapshot was captured; its individual measurements may still be warming up.</summary>
-    Available,
+    Available = 1,
 
     /// <summary>The operating system or provider does not expose this capability.</summary>
-    Unavailable,
+    Unavailable = 2,
 
     /// <summary>The caller lacks permission to read the capability.</summary>
-    AccessDenied,
+    AccessDenied = 3,
 
     /// <summary>The provider failed to capture a snapshot.</summary>
-    Failed,
+    Failed = 4,
 }

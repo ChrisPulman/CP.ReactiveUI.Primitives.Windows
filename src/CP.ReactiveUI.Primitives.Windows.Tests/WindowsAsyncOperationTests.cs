@@ -93,12 +93,12 @@ public sealed class WindowsAsyncOperationTests
         }).Observe();
         var first = new CompletionObserver<int>();
         var second = new CompletionObserver<int>();
-        using var firstSubscription = observable.Subscribe(first);
+        var firstSubscription = observable.Subscribe(first);
         using var secondSubscription = observable.Subscribe(second);
 #if NETFRAMEWORK
         using var cancellationRegistration = tokens[0].Register(static state => { _ = ((TaskCompletionSource<bool>)state).TrySetResult(true); }, firstCancelled);
 #else
-        await using var cancellationRegistration = tokens[0].Register(static state => { _ = ((TaskCompletionSource<bool>)state).TrySetResult(true); }, firstCancelled);
+        await using var cancellationRegistration = tokens[0].UnsafeRegister(static state => { _ = ((TaskCompletionSource<bool>)state).TrySetResult(true); }, firstCancelled);
 #endif
         firstSubscription.Dispose();
         await firstCancelled.Task;
@@ -196,6 +196,7 @@ public sealed class WindowsAsyncOperationTests
         public bool Completed { get; private set; }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
 
         /// <inheritdoc/>

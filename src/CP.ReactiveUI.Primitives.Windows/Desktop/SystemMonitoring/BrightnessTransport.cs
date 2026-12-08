@@ -14,8 +14,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 public enum BrightnessTransport
 {
     /// <summary>The WMI internal panel provider.</summary>
-    Wmi,
+    Wmi = 0,
 
     /// <summary>The DDC/CI physical monitor provider.</summary>
-    DdcCi,
+    DdcCi = 1,
 }

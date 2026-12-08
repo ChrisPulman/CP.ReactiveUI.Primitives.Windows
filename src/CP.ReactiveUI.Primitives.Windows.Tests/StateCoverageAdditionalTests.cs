@@ -26,7 +26,7 @@ public sealed class StateCoverageAdditionalTests
     {
         var unicodeText = StandardClipboardFormats.UnicodeText.AsString();
         var displayBitmap = StandardClipboardFormats.DisplayBitmap.AsString();
-        var unknown = ((StandardClipboardFormats)uint.MaxValue).AsString();
+        var unknown = ((StandardClipboardFormats)(-1)).AsString();
         var customFormat = $"CP_STATE_COVERAGE_{Guid.NewGuid():N}";
 
         var customId = ClipboardFormatExtensions.RegisterFormat(customFormat);
@@ -229,7 +229,7 @@ public sealed class StateCoverageAdditionalTests
     {
         var forcedShutdown = GetEnumValue(ExitWindowsFlags.EWX_SHUTDOWN | ExitWindowsFlags.EWX_FORCE);
         var forcedReboot = GetEnumValue(ExitWindowsFlags.EWX_REBOOT | ExitWindowsFlags.EWX_FORCE);
-        var continuousDisplayRequired = GetEnumValue(ThreadExecutionStateFlags.ES_CONTINUOUS | ThreadExecutionStateFlags.ES_DISPLAY_REQUIRED);
+        var continuousDisplayRequired = (ThreadExecutionStateFlags.ES_CONTINUOUS | ThreadExecutionStateFlags.ES_DISPLAY_REQUIRED).ToUInt32();
         var resumedCritical = GetEnumValue(PowerBroadcastEvent.PBT_APMRESUMEDCRITICAL);
 
         await Assert.That(forcedShutdown).IsEqualTo(0x00000005U);
@@ -240,7 +240,7 @@ public sealed class StateCoverageAdditionalTests
         _ = SystemStateApi.PreventSystemSleep();
         var restored = SystemStateApi.AllowSleep();
 
-        await Assert.That(restored != 0).IsTrue();
+        await Assert.That(restored != default).IsTrue();
         await Assert.That(PowerBroadcastListener.PowerBroadcastEvents).IsNotNull();
         await Assert.That(PowerBroadcastListener.SystemSuspendingEvents).IsNotNull();
         await Assert.That(PowerBroadcastListener.SystemResumedFromSuspendEvents).IsNotNull();
@@ -306,6 +306,7 @@ public sealed class StateCoverageAdditionalTests
     /// <typeparam name="TEnum">The enum type.</typeparam>
     /// <param name="value">The enum value.</param>
     /// <returns>The native unsigned integer value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static uint GetEnumValue<TEnum>(TEnum value)
         where TEnum : struct, Enum => Convert.ToUInt32(value, CultureInfo.InvariantCulture);
 

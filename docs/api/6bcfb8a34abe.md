@@ -34,7 +34,7 @@ Creates the default KeyboardInput value.
 public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.KeyboardInput()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:18`.
 
 ```csharp
 internal static class ApiExample
@@ -56,7 +56,7 @@ Tests equality using the generated value-equality contract for KeyboardInput.
 public bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.Equals(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput other)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:18`.
 
 - `other` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput`): The other supplied to this call.
 
@@ -80,7 +80,7 @@ Tests equality using the generated value-equality contract for KeyboardInput.
 public override bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.Equals(object obj)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:18`.
 
 - `obj` (`object`): The obj supplied to this call.
 
@@ -104,7 +104,7 @@ Create a KeyboardInput for a key down.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.ForKeyDown(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode virtualKeyCode)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:85`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:90`.
 
 - `virtualKeyCode` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode`): Value from VirtualKeyCodes.
 
@@ -128,7 +128,7 @@ Create a KeyboardInput for a key down.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.ForKeyDown(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode virtualKeyCode, uint? timestamp)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:91`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:96`.
 
 - `virtualKeyCode` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode`): Value from VirtualKeyCodes.
 - `timestamp` (`uint?`): The optional timestamp.
@@ -153,7 +153,7 @@ Create a KeyboardInput for a key press (up / down).
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput[] CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.ForKeyPress(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode virtualKeyCode)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:70`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:74`.
 
 - `virtualKeyCode` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode`): Value from VirtualKeyCodes.
 
@@ -177,7 +177,7 @@ Create a KeyboardInput for a key press (up / down).
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput[] CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.ForKeyPress(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode virtualKeyCode, uint? timestamp)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:76`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:80`.
 
 - `virtualKeyCode` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode`): Value from VirtualKeyCodes.
 - `timestamp` (`uint?`): The optional timestamp.
@@ -202,7 +202,7 @@ Create a KeyboardInput for a key up.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.ForKeyUp(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode virtualKeyCode)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:100`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:106`.
 
 - `virtualKeyCode` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode`): Value from VirtualKeyCodes.
 
@@ -226,7 +226,7 @@ Create a KeyboardInput for a key up.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.ForKeyUp(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode virtualKeyCode, uint? timestamp)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:106`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:112`.
 
 - `virtualKeyCode` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode`): Value from VirtualKeyCodes.
 - `timestamp` (`uint?`): The optional timestamp.
@@ -251,7 +251,7 @@ Computes a hash code consistent with the generated value-equality contract for K
 public override int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.GetHashCode()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:18`.
 
 ```csharp
 internal static class ApiExample
@@ -273,7 +273,7 @@ Formats the value using the generated KeyboardInput representation.
 public override string CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.ToString()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:18`.
 
 ```csharp
 internal static class ApiExample
@@ -295,7 +295,7 @@ Tests whether both operands have equal component values.
 public static bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.operator ==(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput left, CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:18`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput`): The left supplied to this call.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput`): The right supplied to this call.
@@ -320,7 +320,7 @@ Tests whether the operands have different component values.
 public static bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.operator !=(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput left, CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:18`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput`): The left supplied to this call.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput`): The right supplied to this call.
@@ -345,7 +345,7 @@ Gets various aspects of a keystroke. This member can be certain combinations of 
 public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.KeyEventFlags CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.KeyEventFlags { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:59`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:62`.
 
 ```csharp
 internal static class ApiExample
@@ -367,7 +367,7 @@ Gets a hardware scan code for the key. If KeyEventFlags specifies Unicode, ScanC
 public ushort CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.ScanCode { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:56`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:59`.
 
 ```csharp
 internal static class ApiExample
@@ -389,7 +389,7 @@ Gets the time stamp for the event, in milliseconds. If this parameter is zero, t
 public uint CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.Timestamp { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:62`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:65`.
 
 ```csharp
 internal static class ApiExample
@@ -411,7 +411,7 @@ Gets a virtual-key code. The code must be a value in the range 1 to 254. If the 
 public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput.VirtualKeyCode { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:50`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:53`.
 
 ```csharp
 internal static class ApiExample

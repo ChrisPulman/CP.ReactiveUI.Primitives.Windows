@@ -7,6 +7,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
 /// <summary>Represents the result of a Citrix CCM host-session operation.</summary>
 /// <param name="SessionId">The CCM session identifier supplied to the operation.</param>
 /// <param name="ResultCode">The CCM result code returned by the SDK operation.</param>
+[System.Diagnostics.DebuggerDisplay("Session {SessionId}: {ResultCode}")]
 public readonly record struct CcmHostOperationResult(
     int SessionId,
     int ResultCode)

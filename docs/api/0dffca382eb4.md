@@ -26,7 +26,7 @@ Place the window.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Windows.InteropWindow CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.ApplyPlacement(System.Windows.Window window, CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.WindowPlacement windowPlacement)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:56`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:62`.
 
 - `window` (`System.Windows.Window`): The window to adapt.
 - `windowPlacement` (`CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.WindowPlacement`): WindowPlacement.
@@ -52,7 +52,7 @@ Factory method to create a InteropWindow for the supplied Window.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Windows.InteropWindow CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.AsInteropWindow(System.Windows.Window window)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:51`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:57`.
 
 - `window` (`System.Windows.Window`): The window to adapt.
 
@@ -77,7 +77,7 @@ Blocks interactive movement of the window.
 public static System.IObservable<ReactiveUI.Primitives.RxVoid> CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.BlockMove(System.Windows.Window window)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:25`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:27`.
 
 - `window` (`System.Windows.Window`): The window to adapt.
 
@@ -102,7 +102,7 @@ Blocks interactive movement of the window while a dynamic condition evaluates to
 public static System.IObservable<ReactiveUI.Primitives.RxVoid> CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.BlockMove(System.Windows.Window window, System.Func<bool> allowMoveCondition)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:33`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:36`.
 
 - `window` (`System.Windows.Window`): The window to adapt.
 - `allowMoveCondition` (`System.Func<bool>`): A condition evaluated for every move request. Returning true allows movement; returning false blocks it.
@@ -128,7 +128,7 @@ Blocks interactive movement and resizing of the window.
 public static System.IObservable<ReactiveUI.Primitives.RxVoid> CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.BlockMoveAndResize(System.Windows.Window window)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:38`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:42`.
 
 - `window` (`System.Windows.Window`): The window to adapt.
 
@@ -153,7 +153,7 @@ Blocks interactive movement and resizing while a dynamic condition evaluates to 
 public static System.IObservable<ReactiveUI.Primitives.RxVoid> CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.BlockMoveAndResize(System.Windows.Window window, System.Func<bool> allowMoveCondition)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:46`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:51`.
 
 - `window` (`System.Windows.Window`): The window to adapt.
 - `allowMoveCondition` (`System.Func<bool>`): A condition evaluated for every move or resize request. Returning true allows the operation; returning false blocks it.
@@ -179,7 +179,7 @@ Returns the WindowPlacement.
 public static CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.WindowPlacement CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.RetrievePlacement(System.Windows.Window window)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:65`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:72`.
 
 - `window` (`System.Windows.Window`): The window to adapt.
 
@@ -204,7 +204,7 @@ Gets the native handle of a Window.
 extension(global::System.Windows.Window @window) { public global::System.IntPtr @Handle { get; } }
 ```
 
-Availability: net462, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:21`.
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:22`.
 
 - `window` (`System.Windows.Window`): The window to adapt.
 
@@ -229,7 +229,7 @@ Gets the native handle of a Window.
 extension(global::System.Windows.Window @window) { public nint @Handle { get; } }
 ```
 
-Availability: net10.0-windows, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:21`.
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:22`.
 
 - `window` (`System.Windows.Window`): The window to adapt.
 

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 #else
@@ -49,5 +51,6 @@ internal sealed class PowerPlanOperations
     /// <summary>Activates the specified scheme through the native provider.</summary>
     /// <param name="plan">The scheme identifier.</param>
     /// <returns>The native error code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static uint ActivateNative(Guid plan) => PowerNativeMethods.NativeMethods.PowerSetActiveScheme(IntPtr.Zero, ref plan);
 }

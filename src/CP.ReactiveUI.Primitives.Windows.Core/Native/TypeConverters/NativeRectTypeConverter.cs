@@ -23,7 +23,7 @@ public class NativeRectTypeConverter : TypeConverter
     {
         if (value is string nativeRectStringValue)
         {
-            string[] xywh = nativeRectStringValue.Split(',');
+            var xywh = nativeRectStringValue.Split(',');
             if (
                 xywh.Length == 4
                 && int.TryParse(

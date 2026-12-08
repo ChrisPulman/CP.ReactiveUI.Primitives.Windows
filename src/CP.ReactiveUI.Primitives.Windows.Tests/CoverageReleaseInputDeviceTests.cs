@@ -82,7 +82,7 @@ public sealed class CoverageReleaseInputDeviceTests
     public async Task KeyboardHook_ResolvesAllStateAdjustmentsWithoutInstallingAHookAsync()
     {
         var nativeApi = new InputCoverage2Tests.FakeNativeHookApi();
-        INativeHookApi previousNativeApi = NativeHookMethods.SetApiForTesting(nativeApi);
+        var previousNativeApi = NativeHookMethods.SetApiForTesting(nativeApi);
 
         try
         {
@@ -105,7 +105,7 @@ public sealed class CoverageReleaseInputDeviceTests
                 (VirtualKeyCode)int.MaxValue,
             ];
 
-            foreach (VirtualKeyCode key in keys)
+            foreach (var key in keys)
             {
                 InvokeKeyboardHookCallback(nativeApi, key, WmKeyDown);
             }
@@ -220,7 +220,7 @@ public sealed class CoverageReleaseInputDeviceTests
     [Test]
     public async Task WindowsNativeHookApi_UsesInjectedOperationsWithoutCallingWindowsAsync()
     {
-        IntPtr hookHandle = HookHandle;
+        var hookHandle = HookHandle;
         using var operations = WindowsNativeHookApi.OverrideOperationsForTesting(
             static (_, _, _, _) => new(One),
             static _ => ExpectedAsyncKeyState,
@@ -305,8 +305,8 @@ public sealed class CoverageReleaseInputDeviceTests
     [Test]
     public async Task DeviceNotification_UsesInjectedRegistrationOperationAsync()
     {
-        IntPtr recipient = NotificationRecipient;
-        IntPtr registration = NotificationRegistration;
+        var recipient = NotificationRecipient;
+        var registration = NotificationRegistration;
         var expectedFilter = DevBroadcastDeviceInterface.Create();
         var receivedRecipient = IntPtr.Zero;
         var receivedFilterPointer = IntPtr.Zero;
@@ -338,7 +338,7 @@ public sealed class CoverageReleaseInputDeviceTests
     /// <returns>The allocated payload.</returns>
     private static IntPtr AllocateKeyboardHookData(VirtualKeyCode key, ExtendedKeyFlags flags)
     {
-        IntPtr data = Marshal.AllocHGlobal(Marshal.SizeOf<KeyboardLowLevelHookStruct>());
+        var data = Marshal.AllocHGlobal(Marshal.SizeOf<KeyboardLowLevelHookStruct>());
         Marshal.WriteInt32(data, VirtualKeyCodeOffset, (int)key);
         Marshal.WriteInt32(data, ScanCodeOffset, HookCallbackCode);
         Marshal.WriteInt32(data, FlagsOffset, unchecked((int)flags));
@@ -352,7 +352,7 @@ public sealed class CoverageReleaseInputDeviceTests
     /// <param name="windowsMessage">The Windows keyboard message.</param>
     private static void InvokeKeyboardHookCallback(InputCoverage2Tests.FakeNativeHookApi nativeApi, VirtualKeyCode key, int windowsMessage)
     {
-        IntPtr data = AllocateKeyboardHookData(key, ExtendedKeyFlags.None);
+        var data = AllocateKeyboardHookData(key, ExtendedKeyFlags.None);
         try
         {
             _ = nativeApi.Invoke(HookCallbackCode, (IntPtr)windowsMessage, data);

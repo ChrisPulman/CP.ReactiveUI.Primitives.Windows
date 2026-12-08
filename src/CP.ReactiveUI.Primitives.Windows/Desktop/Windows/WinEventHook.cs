@@ -31,12 +31,14 @@ public static partial class WinEventHook
     /// <summary>Create a WinEventHook as observable.</summary>
     /// <param name="winEventStart">WinEvent "start" of which you are interested.</param>
     /// <returns>IObservable which processes WinEventInfo.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<WinEventInfo> ObserveWinEvents(WinEvents winEventStart) => ObserveWinEvents(winEventStart, winEventStart, 0, 0);
 
     /// <summary>Create a WinEventHook as observable.</summary>
     /// <param name="winEventStart">WinEvent "start" of which you are interested.</param>
     /// <param name="winEventEnd">WinEvent "end" of which you are interested.</param>
     /// <returns>IObservable which processes WinEventInfo.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<WinEventInfo> ObserveWinEvents(WinEvents winEventStart, WinEvents winEventEnd) => ObserveWinEvents(winEventStart, winEventEnd, 0, 0);
 
     /// <summary>Create a WinEventHook as observable.</summary>
@@ -44,6 +46,7 @@ public static partial class WinEventHook
     /// <param name="winEventEnd">WinEvent "end" of which you are interested.</param>
     /// <param name="process">Process identifier to monitor, or zero for all processes.</param>
     /// <returns>IObservable which processes WinEventInfo.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<WinEventInfo> ObserveWinEvents(WinEvents winEventStart, WinEvents winEventEnd, int process) => ObserveWinEvents(winEventStart, winEventEnd, process, 0);
 
     /// <summary>Create a WinEventHook as observable.</summary>
@@ -52,6 +55,7 @@ public static partial class WinEventHook
     /// <param name="process">Process identifier to monitor, or zero for all processes.</param>
     /// <param name="thread">Thread identifier to monitor, or zero for all threads.</param>
     /// <returns>IObservable which processes WinEventInfo.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<WinEventInfo> ObserveWinEvents(
         WinEvents winEventStart,
         WinEvents winEventEnd,
@@ -91,17 +95,20 @@ public static partial class WinEventHook
 
     /// <summary>Create an observable which only monitors title changes.</summary>
     /// <returns>IObservable with WinEventInfo.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<WinEventInfo> ObserveWindowTitleChanges() =>
         ObserveWindowObjects(ObserveWinEvents(WinEvents.EVENT_OBJECT_NAMECHANGE));
 
     /// <summary>Create an observable which only monitors created (open) and destroyed (closed) windows.</summary>
     /// <returns>IObservable with WinEventInfo.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<WinEventInfo> ObserveWindowLifecycleEvents() =>
         ObserveWindowObjects(ObserveWinEvents(WinEvents.EVENT_OBJECT_CREATE, WinEvents.EVENT_OBJECT_DESTROY));
 
     /// <summary>Filters a supplied event stream to window-object events.</summary>
     /// <param name="events">The source event stream.</param>
     /// <returns>The window-only event stream.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<WinEventInfo> ObserveWindowObjects(IObservable<WinEventInfo> events) => events.Where(IsWindowObject);
 
     /// <summary>Checks whether a WinEvent describes a window object.</summary>

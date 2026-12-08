@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>The detached rows and availability of one provider query.</summary>
+[System.Diagnostics.DebuggerDisplay("WmiQueryResult: {Status}")]
 public sealed class WmiQueryResult
 {
     /// <summary>Initializes a new instance of the <see cref="WmiQueryResult"/> class.</summary>

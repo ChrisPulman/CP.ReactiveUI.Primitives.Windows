@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Extensions;
 
@@ -49,6 +50,7 @@ public static partial class OleAut32Api
     /// <summary>Gets the active instance of the COM object with the specified class identifier.</summary>
     /// <param name="clsId">The class identifier.</param>
     /// <returns>The disposable COM object wrapper.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposableCom<object> GetActiveObject(ref Guid clsId) =>
         GetActiveObject(ref clsId, static activeObject => activeObject);
 
@@ -57,7 +59,7 @@ public static partial class OleAut32Api
     /// <returns>The disposable COM object wrapper.</returns>
     public static IDisposableCom<object> GetActiveObject(string progId)
     {
-        Guid clsId = _operations.ClassIdFromProgId(progId);
+        var clsId = _operations.ClassIdFromProgId(progId);
         return GetActiveObject(ref clsId);
     }
 
@@ -68,7 +70,7 @@ public static partial class OleAut32Api
     /// <returns>The disposable COM object wrapper.</returns>
     public static IDisposableCom<T> GetActiveObject<T>(string progId, Func<object, T> materializer)
     {
-        Guid clsId = _operations.ClassIdFromProgId(progId);
+        var clsId = _operations.ClassIdFromProgId(progId);
         return GetActiveObject(ref clsId, materializer);
     }
 
@@ -76,6 +78,7 @@ public static partial class OleAut32Api
     /// <param name="getActiveObject">The replacement active-object operation.</param>
     /// <param name="classIdFromProgId">The replacement program-identifier conversion operation.</param>
     /// <returns>A scope that restores the previous operations.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IDisposable OverrideOperationsForTesting(
         GetActiveObjectOperation getActiveObject,
         Func<string, Guid> classIdFromProgId) =>
@@ -101,7 +104,7 @@ public static partial class OleAut32Api
         Throw.IfNull(classIdFromProgId);
         Throw.IfNull(getObjectForIUnknown);
         Throw.IfNull(release);
-        OleAut32Operations operations = _operations;
+        var operations = _operations;
         _operations = new(getActiveObject, classIdFromProgId, getObjectForIUnknown, release);
         return Scope.Create(
             operations,
@@ -120,7 +123,7 @@ public static partial class OleAut32Api
         /// <param name="reserved">Reserved for future use. Must be null.</param>
         /// <param name="activeObject">The requested active object.</param>
         /// <returns>The operation result.</returns>
-#if NET462 || NET472 || NET48 || NET481
+#if NETFRAMEWORK
         [DllImport("oleaut32.dll")]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern HResult GetActiveObject(
@@ -153,6 +156,7 @@ public static partial class OleAut32Api
         /// <param name="reserved">The reserved pointer.</param>
         /// <param name="activeObject">The active object pointer.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HResult GetActiveObject(
             ref Guid classId,
             IntPtr reserved,
@@ -161,16 +165,19 @@ public static partial class OleAut32Api
         /// <summary>Invokes the configured program-identifier conversion operation.</summary>
         /// <param name="progId">The program identifier.</param>
         /// <returns>The configured class identifier.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Guid ClassIdFromProgId(string progId) => classIdFromProgId(progId);
 
         /// <summary>Materializes the configured COM pointer.</summary>
         /// <param name="unknown">The COM interface pointer.</param>
         /// <returns>The materialized object.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public object GetObjectForIUnknown(IntPtr unknown) => getObjectForIUnknown(unknown);
 
         /// <summary>Releases the configured COM pointer.</summary>
         /// <param name="unknown">The COM interface pointer.</param>
         /// <returns>The remaining reference count.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int Release(IntPtr unknown) => release(unknown);
     }
 }

@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Processor utilization percentages; rate values are unavailable before the second sample.</summary>
+[System.Diagnostics.DebuggerDisplay("CpuUtilization: {TotalPercent}")]
 public sealed class CpuUtilization
 {
     /// <summary>Gets processor busy time, from zero to one hundred.</summary>

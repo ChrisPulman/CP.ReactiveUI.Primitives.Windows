@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 
 /// <summary>Describes an ICA file parsed by the Citrix client.</summary>
+[System.Diagnostics.DebuggerDisplay("{FilePath,nq}")]
 public sealed class CitrixICAFileInfo
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixICAFileInfo" /> class.</summary>

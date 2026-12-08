@@ -8,8 +8,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry;
 public enum CitrixApplicationFailureTelemetryEntity
 {
     /// <summary>Use the Monitor Service <c>ApplicationErrors</c> entity.</summary>
-    ApplicationErrors,
+    ApplicationErrors = 0,
 
     /// <summary>Use the Monitor Service <c>ApplicationFaults</c> entity.</summary>
-    ApplicationFaults,
+    ApplicationFaults = 1,
 }

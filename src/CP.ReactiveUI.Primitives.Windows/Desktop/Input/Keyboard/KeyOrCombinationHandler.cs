@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 /// This is an IKeyboardHookEventHandler which checks multiple IKeyboardHookEventHandler.
 /// Handle returns true if one can handle the key press.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("KeyOrCombinationHandler: {HasKeysPressed}")]
 public class KeyOrCombinationHandler : IKeyboardHookEventHandler
 {
     /// <summary>The handlers that are evaluated for each keyboard event.</summary>
@@ -18,17 +19,11 @@ public class KeyOrCombinationHandler : IKeyboardHookEventHandler
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyOrCombinationHandler" /> class.</summary>
     /// <param name="keyCombinations">IEnumerable with KeyCombinationHandler.</param>
-    public KeyOrCombinationHandler(IEnumerable<IKeyboardHookEventHandler> keyCombinations)
-    {
-        _keyCombinations = CopyHandlers(keyCombinations);
-    }
+    public KeyOrCombinationHandler(IEnumerable<IKeyboardHookEventHandler> keyCombinations) => _keyCombinations = CopyHandlers(keyCombinations);
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyOrCombinationHandler" /> class.</summary>
     /// <param name="keyCombinations">params with KeyCombinationHandler.</param>
-    public KeyOrCombinationHandler(params IKeyboardHookEventHandler[] keyCombinations)
-    {
-        _keyCombinations = CopyHandlers(keyCombinations);
-    }
+    public KeyOrCombinationHandler(params IKeyboardHookEventHandler[] keyCombinations) => _keyCombinations = CopyHandlers(keyCombinations);
 
     /// <inheritdoc />
     public bool HasKeysPressed => Array.Exists(_keyCombinations, static (handler) => handler.HasKeysPressed);
@@ -39,8 +34,7 @@ public class KeyOrCombinationHandler : IKeyboardHookEventHandler
     public bool Handle(KeyboardHookEventArgs keyboardHookEventArgs)
     {
         var handled = false;
-        var keyCombinations = _keyCombinations;
-        foreach (var keyboardHookEventHandler in keyCombinations)
+        foreach (var keyboardHookEventHandler in _keyCombinations)
         {
             handled |= keyboardHookEventHandler.Handle(keyboardHookEventArgs);
         }

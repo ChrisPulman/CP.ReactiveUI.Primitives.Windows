@@ -61,19 +61,24 @@ internal sealed class WindowsDpiCoreInterop : IDpiCoreInterop
     internal static WindowsDpiCoreInterop Instance { get; } = new();
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public int GetDeviceCaps(SafeWindowDcHandle deviceContextHandle, DeviceCaps deviceCaps) =>
         _getDeviceCaps(deviceContextHandle, deviceCaps);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public SafeWindowDcHandle FromWindow(IntPtr windowHandle) => _fromWindow(windowHandle);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public bool IsWindow(IntPtr windowHandle) => _isWindow(windowHandle);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IntPtr MonitorFromRect(ref NativeRect rect, MonitorFrom flags) => _monitorFromRect(ref rect, flags);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IntPtr MonitorFromWindow(IntPtr windowHandle, MonitorFrom flags) =>
         _monitorFromWindow(windowHandle, flags);
 }

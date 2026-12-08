@@ -15,7 +15,9 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="\" Link="README.md" />
     <PackageReference Include="log4net" />
     <PackageReference Include="Microsoft.Bcl.HashCode" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'" />
+    <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
     <PackageReference Include="ReactiveUI.Primitives" />
+    <PackageReference Include="System.Memory" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'" />
     <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows" />
     <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows.Reactive" />
     <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows.Integrations" />

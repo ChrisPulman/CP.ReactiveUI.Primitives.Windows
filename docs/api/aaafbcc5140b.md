@@ -19,7 +19,7 @@ Get a list of file-names on the clipboard.
 public static System.Collections.Generic.IEnumerable<string> CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardFileExtensions.GetFileNames(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.IClipboardAccessToken clipboardAccessToken)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardFileExtensions.cs:34`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardFileExtensions.cs:34`.
 
 - `clipboardAccessToken` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.IClipboardAccessToken`): The extended instance.
 
@@ -44,7 +44,7 @@ Set a list of file-names on the clipboard in CF_HDROP (Drop) format.
 public static void CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardFileExtensions.SetFileNames(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.IClipboardAccessToken clipboardAccessToken, System.Collections.Generic.IEnumerable<string> fileNames)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardFileExtensions.cs:63`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/ClipboardFileExtensions.cs:63`.
 
 - `clipboardAccessToken` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.IClipboardAccessToken`): The extended instance.
 - `fileNames` (`System.Collections.Generic.IEnumerable<string>`): IEnumerable of strings with the fully-qualified file names.

@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 #endif
 /// <summary>A monitor for environment changes.</summary>
+[System.Diagnostics.DebuggerDisplay("EnvironmentMonitor: {_environmentObservable}")]
 public class EnvironmentMonitor
 {
     /// <summary>The lazily-created singleton monitor.</summary>
@@ -17,10 +18,7 @@ public class EnvironmentMonitor
     private readonly IObservable<EnvironmentChangedEventArgs> _environmentObservable;
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Windows.EnvironmentMonitor" /> class.</summary>
-    private EnvironmentMonitor()
-    {
-        _environmentObservable = CreateEnvironmentChangeEvents(SharedMessageWindow.WindowMessageEvents);
-    }
+    private EnvironmentMonitor() => _environmentObservable = CreateEnvironmentChangeEvents(SharedMessageWindow.WindowMessageEvents);
 
     /// <summary>Gets an observable sequence of environment-change notifications.</summary>
     public static IObservable<EnvironmentChangedEventArgs> EnvironmentChangeEvents => Singleton.Value._environmentObservable;
@@ -28,6 +26,7 @@ public class EnvironmentMonitor
     /// <summary>Creates environment-change notifications from a supplied window-message stream.</summary>
     /// <param name="windowMessageEvents">The stream of window messages to inspect.</param>
     /// <returns>A shared stream of environment-change notifications.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<EnvironmentChangedEventArgs> CreateEnvironmentChangeEvents(IObservable<WindowMessage> windowMessageEvents) =>
         windowMessageEvents
             .Where(static message => message.Msg == WindowsMessages.WM_WININICHANGE)

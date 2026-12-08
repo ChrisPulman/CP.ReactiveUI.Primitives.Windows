@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
 #endif
 /// <summary>Information about the render format request.</summary>
+[System.Diagnostics.DebuggerDisplay("ClipboardRenderFormatRequest: {RequestedFormatId}")]
 public class ClipboardRenderFormatRequest
 {
     /// <summary>Gets the requested format identifier.</summary>

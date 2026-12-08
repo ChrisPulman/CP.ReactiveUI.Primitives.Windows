@@ -38,13 +38,13 @@ public sealed class CoverageFinalCoreInteropTailTests
 
         var nullPathInfo = default(ShellFileInfo);
         var populatedPathInfo = default(ShellFileInfo);
-        IntPtr nullPathResult = Shell32Api.SHGetFileInfo(
+        var nullPathResult = Shell32Api.SHGetFileInfo(
             null!,
             default,
             ref nullPathInfo,
             0U,
             default);
-        IntPtr populatedPathResult = Shell32Api.SHGetFileInfo(
+        var populatedPathResult = Shell32Api.SHGetFileInfo(
             "deterministic.txt",
             default,
             ref populatedPathInfo,

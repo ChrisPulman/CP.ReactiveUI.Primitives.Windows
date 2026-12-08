@@ -135,6 +135,7 @@ public class DuplicateNativeCapabilityTests
 
     /// <summary>Finds the repository source directory.</summary>
     /// <returns>The absolute source directory path.</returns>
+    /// <exception cref="DirectoryNotFoundException">The repository source directory could not be located.</exception>
     private static string FindSourceRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

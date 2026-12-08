@@ -9,16 +9,16 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 /// all top-level windows to notify them of the change. This parameter can be zero if you do not want to update the user profile or broadcast the WM_SETTINGCHANGE
 /// message, or it can be one or more of the following values.
 /// </summary>
-public enum SystemParametersInfoBehaviors : uint
+public enum SystemParametersInfoBehaviors
 {
     /// <summary>Do nothing.</summary>
-    None = 0U,
+    None = 0,
 
     /// <summary>Writes the new system-wide parameter setting to the user profile.</summary>
-    UpdateIniFile = 1U,
+    UpdateIniFile = 1,
 
     /// <summary>Broadcasts the WM_SETTINGCHANGE message after updating the user profile.</summary>
-    SendChange = 2U,
+    SendChange = 2,
 
     /// <summary>Same as SPIF_SENDCHANGE.</summary>
     SendWinIniChange = SendChange,

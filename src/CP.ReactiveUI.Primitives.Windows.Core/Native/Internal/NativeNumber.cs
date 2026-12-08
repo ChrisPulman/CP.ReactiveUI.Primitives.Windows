@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Native.Internal;
 
 /// <summary>Small numeric helper for the rectangle coordinate types supported by the native rectangle APIs.</summary>
@@ -83,6 +85,7 @@ internal static class NativeNumber<T>
     /// <summary>Converts a value to a double-precision floating-point number.</summary>
     /// <param name="value">The value.</param>
     /// <returns>The converted value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static double ToDouble(T value) => ToSingle(value);
 
     /// <summary>Converts a supported value to an integer.</summary>

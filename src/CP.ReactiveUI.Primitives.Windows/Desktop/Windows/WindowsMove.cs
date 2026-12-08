@@ -13,6 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 #endif
 /// <summary>Blocks selected user-initiated window operations while a supplied condition evaluates to <see langword="false" />.</summary>
+[System.Diagnostics.DebuggerDisplay("WindowsMove: {_allowMoveCondition}")]
 public sealed class WindowsMove : IObservable<RxVoid>
 {
     /// <summary>The mask that removes the low-order system-command source bits.</summary>
@@ -119,7 +120,7 @@ public sealed class WindowsMove : IObservable<RxVoid>
         }
 
         var listener = new WinProcListener(form);
-        IDisposable hookSubscription = AttachHook(listener.AddHook, listener.RemoveHook);
+        var hookSubscription = AttachHook(listener.AddHook, listener.RemoveHook);
         return Scope.Create(
             (HookSubscription: hookSubscription, Listener: listener),
             static state =>
@@ -162,6 +163,7 @@ public sealed class WindowsMove : IObservable<RxVoid>
     /// <param name="wordParameter">The message word parameter.</param>
     /// <param name="handled">A value indicating whether message processing is complete.</param>
     /// <returns>The message result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal IntPtr ProcessWindowMessageForTesting(int message, IntPtr wordParameter, ref bool handled) =>
         ProcessWindowMessage(message, wordParameter, ref handled);
 
@@ -234,7 +236,7 @@ public sealed class WindowsMove : IObservable<RxVoid>
         private bool _sourceInitializedRegistered;
 
         /// <summary>Indicates whether this lifetime has been disposed.</summary>
-        private bool _isDisposed;
+        private int _isDisposed;
 
         /// <summary>Initializes a new instance of the <see cref="WindowHookSubscription" /> class.</summary>
         /// <param name="guard">The movement guard to install.</param>
@@ -259,12 +261,11 @@ public sealed class WindowsMove : IObservable<RxVoid>
         /// <summary>Cancels deferred initialization or removes the installed hook.</summary>
         void IDisposable.Dispose()
         {
-            if (_isDisposed)
+            if (Interlocked.Exchange(ref _isDisposed, 1) != 0)
             {
                 return;
             }
 
-            _isDisposed = true;
             if (_sourceInitializedRegistered)
             {
                 _window.SourceInitialized -= OnSourceInitialized;

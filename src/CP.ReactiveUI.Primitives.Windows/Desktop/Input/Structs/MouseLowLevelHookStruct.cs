@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 ///     This struct is passed in the WH_MOUSE_LL hook
 ///     See: https://msdn.microsoft.com/en-us/library/windows/desktop/ms644970.aspx.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("MouseLowLevelHookStruct: {Pt}")]
 public readonly record struct MouseLowLevelHookStruct
 {
     /// <summary>Gets the x- and y-coordinates of the cursor, in per-monitor-aware screen coordinates.</summary>

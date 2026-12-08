@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Configuration and cumulative traffic counters for one network interface.</summary>
+[System.Diagnostics.DebuggerDisplay("NetworkInterfaceSnapshot: {Id}")]
 public sealed class NetworkInterfaceSnapshot
 {
     /// <summary>Gets the persistent interface identifier.</summary>

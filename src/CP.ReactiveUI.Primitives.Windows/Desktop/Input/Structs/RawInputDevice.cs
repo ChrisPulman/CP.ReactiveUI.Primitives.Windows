@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs;
 #else
@@ -16,6 +18,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 /// Likewise, if the keyboard TLC is set with RIDEV_NOLEGACY, WM_KEYDOWN and related legacy keyboard messages are not generated.
 /// If RIDEV_REMOVE is set and the hWndTarget member is not set to NULL, then parameter validation will fail.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("RawInputDevice: {UsagePage}")]
 public readonly record struct RawInputDevice
 {
     /// <summary>Gets or sets top level collection Usage page for the raw input device.</summary>
@@ -36,6 +39,7 @@ public readonly record struct RawInputDevice
 
     /// <summary>Returns the target window handle.</summary>
     /// <returns>The target window handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IntPtr ToIntPtr() => TargetHwnd;
 
     /// <inheritdoc />

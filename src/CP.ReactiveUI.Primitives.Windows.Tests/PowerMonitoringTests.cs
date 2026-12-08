@@ -15,14 +15,7 @@ public sealed class PowerMonitoringTests
     public async Task Convert_UnknownBatteryFields_RemainUnavailable()
     {
         var sample = PowerMonitoring.Convert(
-            new PowerStatus
-        {
-            AcLineStatus = byte.MaxValue,
-            BatteryFlag = byte.MaxValue,
-            BatteryLifePercent = byte.MaxValue,
-            BatteryLifeTime = uint.MaxValue,
-            BatteryFullLifeTime = uint.MaxValue,
-            },
+            new PowerStatus { AcLineStatus = byte.MaxValue, BatteryFlag = byte.MaxValue, BatteryLifePercent = byte.MaxValue, BatteryLifeTime = uint.MaxValue, BatteryFullLifeTime = uint.MaxValue },
             Guid.Empty);
         await Assert.That(sample.Connection).IsEqualTo(PowerConnection.Unknown);
         await Assert.That(sample.BatteryFlags).IsNull();
@@ -42,14 +35,7 @@ public sealed class PowerMonitoringTests
         const uint seconds = 3600;
         var id = Guid.NewGuid();
         var sample = PowerMonitoring.Convert(
-            new PowerStatus
-        {
-            AcLineStatus = 1,
-            BatteryLifePercent = charge,
-            BatteryFlag = (byte)PowerBatteryFlags.Charging,
-            BatteryLifeTime = seconds,
-            SystemStatusFlag = 1,
-            },
+            new PowerStatus { AcLineStatus = 1, BatteryLifePercent = charge, BatteryFlag = (byte)PowerBatteryFlags.Charging, BatteryLifeTime = seconds, SystemStatusFlag = 1 },
             id);
         await Assert.That(sample.Connection).IsEqualTo(PowerConnection.Online);
         await Assert.That(sample.BatteryChargePercent).IsEqualTo(charge);

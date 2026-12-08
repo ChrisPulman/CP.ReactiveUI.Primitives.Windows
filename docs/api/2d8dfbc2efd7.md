@@ -44,7 +44,7 @@ Creates the default NetworkInterfaceSnapshot value.
 public CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.NetworkInterfaceSnapshot()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:14`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:15`.
 
 ```csharp
 internal static class ApiExample
@@ -66,7 +66,7 @@ Gets the cumulative received bytes.
 public long CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.BytesReceived { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:50`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:51`.
 
 ```csharp
 internal static class ApiExample
@@ -88,7 +88,7 @@ Gets the cumulative sent bytes.
 public long CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.BytesSent { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:53`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:54`.
 
 ```csharp
 internal static class ApiExample
@@ -110,7 +110,7 @@ Gets the adapter description.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.Description { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:23`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:24`.
 
 ```csharp
 internal static class ApiExample
@@ -132,7 +132,7 @@ Gets the IPv4 DHCP configuration, or null when unavailable.
 public bool? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.DhcpEnabled { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:47`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:48`.
 
 ```csharp
 internal static class ApiExample
@@ -154,7 +154,7 @@ Gets the configured DNS server addresses.
 public System.Collections.Generic.IReadOnlyList<string> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.DnsAddresses { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:41`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:42`.
 
 ```csharp
 internal static class ApiExample
@@ -176,7 +176,7 @@ Gets the configured gateway addresses.
 public System.Collections.Generic.IReadOnlyList<string> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.GatewayAddresses { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:44`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:45`.
 
 ```csharp
 internal static class ApiExample
@@ -198,7 +198,7 @@ Gets the persistent interface identifier.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.Id { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:17`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:18`.
 
 ```csharp
 internal static class ApiExample
@@ -220,7 +220,7 @@ Gets the cumulative incoming packet errors.
 public long CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.IncomingPacketErrors { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:68`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:69`.
 
 ```csharp
 internal static class ApiExample
@@ -242,7 +242,7 @@ Gets the cumulative discarded incoming packets.
 public long CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.IncomingPacketsDiscarded { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:74`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:75`.
 
 ```csharp
 internal static class ApiExample
@@ -264,7 +264,7 @@ Gets the cumulative packets with unknown protocols.
 public long CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.IncomingUnknownProtocolPackets { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:80`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:81`.
 
 ```csharp
 internal static class ApiExample
@@ -286,7 +286,7 @@ Gets the adapter type.
 public System.Net.NetworkInformation.NetworkInterfaceType CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.InterfaceType { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:29`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:30`.
 
 ```csharp
 internal static class ApiExample
@@ -308,7 +308,7 @@ Gets the unicast IP addresses.
 public System.Collections.Generic.IReadOnlyList<string> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.IpAddresses { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:38`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:39`.
 
 ```csharp
 internal static class ApiExample
@@ -330,7 +330,7 @@ Gets the reported link speed in bits per second.
 public long CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.LinkSpeedBitsPerSecond { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:35`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:36`.
 
 ```csharp
 internal static class ApiExample
@@ -352,7 +352,7 @@ Gets the physical address as hexadecimal digits.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.MacAddress { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:26`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:27`.
 
 ```csharp
 internal static class ApiExample
@@ -374,7 +374,7 @@ Gets the friendly interface name.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.Name { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:20`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:21`.
 
 ```csharp
 internal static class ApiExample
@@ -396,7 +396,7 @@ Gets the cumulative received multicast and broadcast packets.
 public long CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.NonUnicastPacketsReceived { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:62`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:63`.
 
 ```csharp
 internal static class ApiExample
@@ -418,7 +418,7 @@ Gets the cumulative sent multicast and broadcast packets.
 public long CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.NonUnicastPacketsSent { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:65`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:66`.
 
 ```csharp
 internal static class ApiExample
@@ -440,7 +440,7 @@ Gets the cumulative outgoing packet errors.
 public long CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.OutgoingPacketErrors { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:71`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:72`.
 
 ```csharp
 internal static class ApiExample
@@ -462,7 +462,7 @@ Gets the cumulative discarded outgoing packets.
 public long CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.OutgoingPacketsDiscarded { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:77`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:78`.
 
 ```csharp
 internal static class ApiExample
@@ -484,7 +484,7 @@ Gets the receive throughput, or null before a comparable pair of samples.
 public double? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.ReceiveBytesPerSecond { get; internal set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:83`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:84`.
 
 ```csharp
 internal static class ApiExample
@@ -506,7 +506,7 @@ Gets the receive throughput as a percentage of link speed.
 public double? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.ReceiveUtilizationPercent { get; internal set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:89`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:90`.
 
 ```csharp
 internal static class ApiExample
@@ -528,7 +528,7 @@ Gets the send throughput, or null before a comparable pair of samples.
 public double? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.SendBytesPerSecond { get; internal set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:86`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:87`.
 
 ```csharp
 internal static class ApiExample
@@ -550,7 +550,7 @@ Gets the send throughput as a percentage of link speed.
 public double? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.SendUtilizationPercent { get; internal set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:92`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:93`.
 
 ```csharp
 internal static class ApiExample
@@ -572,7 +572,7 @@ Gets the link operational status.
 public System.Net.NetworkInformation.OperationalStatus CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.Status { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:32`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:33`.
 
 ```csharp
 internal static class ApiExample
@@ -594,7 +594,7 @@ Gets the cumulative received unicast packets.
 public long CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.UnicastPacketsReceived { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:56`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:57`.
 
 ```csharp
 internal static class ApiExample
@@ -616,7 +616,7 @@ Gets the cumulative sent unicast packets.
 public long CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot.UnicastPacketsSent { get; internal init; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:59`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/NetworkInterfaceSnapshot.cs:60`.
 
 ```csharp
 internal static class ApiExample

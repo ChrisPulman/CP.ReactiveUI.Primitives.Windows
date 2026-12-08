@@ -8,8 +8,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 public enum WindowDisplayAffinity
 {
     /// <summary>Non affinity.</summary>
-    None,
+    None = 0,
 
     /// <summary>Enable window contents to be displayed on a monitor.</summary>
-    Monitor,
+    Monitor = 1,
 }

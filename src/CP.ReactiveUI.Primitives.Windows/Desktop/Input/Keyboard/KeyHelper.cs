@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard;
 #else
@@ -60,6 +62,7 @@ public static partial class KeyHelper
     /// <summary>Get the name of a key, in the keyboard locale.</summary>
     /// <param name="givenKey">VirtualKeyCode.</param>
     /// <returns>string.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string VirtualCodeToLocaleDisplayText(VirtualKeyCode givenKey) => VirtualCodeToLocaleDisplayText(givenKey, doNotCare: true);
 
     /// <summary>Get the name of a key, in the keyboard locale.</summary>
@@ -87,6 +90,7 @@ public static partial class KeyHelper
     /// <summary>Get the VirtualKeyCodes from a key combination description.</summary>
     /// <param name="keyDescription">string with the key combination.</param>
     /// <returns>IEnumerable with VirtualKeyCodes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IEnumerable<VirtualKeyCode> VirtualKeyCodesFromString(string keyDescription) => GetVirtualKeyCodesFromString(keyDescription);
 
     /// <summary>Get a VirtualKeyCodes from a string.</summary>
@@ -144,13 +148,15 @@ public static partial class KeyHelper
         for (var i = 0; i < array.Length; i++)
         {
             var trimmed = array[i].Trim();
-            if (!string.IsNullOrEmpty(trimmed))
+            if (string.IsNullOrEmpty(trimmed))
             {
-                var virtualKeyCode = VirtualKeyCodeFromString(trimmed);
-                if (virtualKeyCode != VirtualKeyCode.None)
-                {
-                    yield return virtualKeyCode;
-                }
+                continue;
+            }
+
+            var virtualKeyCode = VirtualKeyCodeFromString(trimmed);
+            if (virtualKeyCode != VirtualKeyCode.None)
+            {
+                yield return virtualKeyCode;
             }
         }
     }
@@ -312,9 +318,11 @@ public static partial class KeyHelper
         internal static readonly WindowsNativeKeyboardDisplayApi Instance = new();
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IntPtr GetKeyboardLayout(uint threadId) => NativeMethods.GetKeyboardLayout(threadId);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public uint MapVirtualKeyEx(uint code, uint mapType, IntPtr keyboardLayout) => NativeMethods.MapVirtualKeyEx(code, mapType, keyboardLayout);
 
         /// <inheritdoc />

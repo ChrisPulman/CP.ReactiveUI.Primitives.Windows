@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
 
 /// <summary>The RGBQUAD structure describes a color consisting of relative intensities of red, green, and blue.</summary>
+[System.Diagnostics.DebuggerDisplay("RgbQuad: {Blue}")]
 public struct RgbQuad : IEquatable<RgbQuad>
 {
     /// <summary>The blue intensity.</summary>
@@ -51,19 +52,14 @@ public struct RgbQuad : IEquatable<RgbQuad>
     /// <param name="left">The first color.</param>
     /// <param name="right">The second color.</param>
     /// <returns><see langword="true" /> when the colors are equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator ==(RgbQuad left, RgbQuad right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(RgbQuad left, RgbQuad right) => left.Equals(right);
 
     /// <summary>Determines whether two colors are not equal.</summary>
     /// <param name="left">The first color.</param>
     /// <param name="right">The second color.</param>
     /// <returns><see langword="true" /> when the colors are not equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator !=(RgbQuad left, RgbQuad right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(RgbQuad left, RgbQuad right) => !left.Equals(right);
 
     /// <inheritdoc />
     public readonly bool Equals(RgbQuad other) =>

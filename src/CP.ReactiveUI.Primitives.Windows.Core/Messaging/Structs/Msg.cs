@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Structs;
 /// This structure represents the message information of Windows
 /// See <a href="https://docs.microsoft.com/en-us/windows/desktop/api/winuser/ns-winuser-tagmsg">tagMSG structure</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("Msg: {Handle}")]
 [StructLayout(LayoutKind.Sequential, Pack = 8)]
 public readonly struct Msg : IEquatable<Msg>
 {
@@ -60,19 +61,14 @@ public readonly struct Msg : IEquatable<Msg>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><c>true</c> when the values are equal; otherwise <c>false</c>.</returns>
-    public static bool operator ==(Msg left, Msg right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(Msg left, Msg right) => left.Equals(right);
 
     /// <summary>Compares two message values for inequality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><c>true</c> when the values are not equal; otherwise <c>false</c>.</returns>
-    public static bool operator !=(Msg left, Msg right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(Msg left, Msg right) => !left.Equals(right);
 
     /// <inheritdoc />
     public bool Equals(Msg other) =>

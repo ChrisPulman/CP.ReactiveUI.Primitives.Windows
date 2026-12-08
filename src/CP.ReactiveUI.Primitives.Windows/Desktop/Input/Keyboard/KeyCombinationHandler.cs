@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 #endif
 /// <summary>This is an IKeyboardHookEventHandler which can handle a combination of VirtualKeyCode presses.</summary>
+[System.Diagnostics.DebuggerDisplay("KeyCombinationHandler: {TriggerCombination}")]
 public class KeyCombinationHandler : IKeyboardHookEventHandler
 {
     /// <summary>An array with all the current available keys, the locations represent the TriggerCombination array.</summary>
@@ -18,17 +19,11 @@ public class KeyCombinationHandler : IKeyboardHookEventHandler
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyCombinationHandler" /> class.</summary>
     /// <param name="keyCombination">IEnumerable with VirtualKeyCodes.</param>
-    public KeyCombinationHandler(IEnumerable<VirtualKeyCode> keyCombination)
-    {
-        Configure(keyCombination);
-    }
+    public KeyCombinationHandler(IEnumerable<VirtualKeyCode> keyCombination) => Configure(keyCombination);
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyCombinationHandler" /> class.</summary>
     /// <param name="keyCombination">params with VirtualKeyCodes.</param>
-    public KeyCombinationHandler(params VirtualKeyCode[] keyCombination)
-    {
-        Configure(keyCombination);
-    }
+    public KeyCombinationHandler(params VirtualKeyCode[] keyCombination) => Configure(keyCombination);
 
     /// <summary>Gets get the VirtualKeyCodes which trigger the combination.</summary>
     public VirtualKeyCode[] TriggerCombination { get; private set; }
@@ -137,13 +132,15 @@ public class KeyCombinationHandler : IKeyboardHookEventHandler
         isRepeat = false;
         for (var i = 0; i < TriggerCombination.Length; i = checked(i + 1))
         {
-            if (CompareVirtualKeyCode(keyboardHookEventArgs.Key, TriggerCombination[i]))
+            if (!CompareVirtualKeyCode(keyboardHookEventArgs.Key, TriggerCombination[i]))
             {
-                isRepeat = keyboardHookEventArgs.IsKeyDown && _availableKeys[i];
-                UpdatePressedCombinationKeyCount(i, keyboardHookEventArgs.IsKeyDown);
-                _availableKeys[i] = keyboardHookEventArgs.IsKeyDown;
-                return true;
+                continue;
             }
+
+            isRepeat = keyboardHookEventArgs.IsKeyDown && _availableKeys[i];
+            UpdatePressedCombinationKeyCount(i, keyboardHookEventArgs.IsKeyDown);
+            _availableKeys[i] = keyboardHookEventArgs.IsKeyDown;
+            return true;
         }
 
         return false;

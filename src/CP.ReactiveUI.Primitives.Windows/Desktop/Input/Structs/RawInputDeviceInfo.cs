@@ -12,6 +12,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 ///     See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms645581(v=vs.85).aspx">RID_DEVICE_INFO structure</a>
 /// Remarks:
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("RawInputDeviceInfo: {Type}")]
 [StructLayout(LayoutKind.Explicit)]
 public readonly record struct RawInputDeviceInfo
 {

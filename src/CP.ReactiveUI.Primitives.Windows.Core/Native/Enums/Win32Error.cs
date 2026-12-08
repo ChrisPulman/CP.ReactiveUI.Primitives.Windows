@@ -5,182 +5,182 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.Enums;
 
 /// <summary>A Win32 error code.</summary>
-public enum Win32Error : uint
+public enum Win32Error
 {
     /// <summary>The operation completed successfully.</summary>
-    Success = 0U,
+    Success = 0,
 
     /// <summary>The function is invalid.</summary>
-    InvalidFunction = 1U,
+    InvalidFunction = 1,
 
     /// <summary>The file was not found.</summary>
-    FileNotFound = 2U,
+    FileNotFound = 2,
 
     /// <summary>The path was not found.</summary>
-    PathNotFound = 3U,
+    PathNotFound = 3,
 
     /// <summary>Too many files are open.</summary>
-    TooManyOpenFiles = 4U,
+    TooManyOpenFiles = 4,
 
     /// <summary>Access is denied.</summary>
-    AccessDenied = 5U,
+    AccessDenied = 5,
 
     /// <summary>The handle is invalid.</summary>
-    InvalidHandle = 6U,
+    InvalidHandle = 6,
 
     /// <summary>The storage control blocks were destroyed.</summary>
-    ArenaTrashed = 7U,
+    ArenaTrashed = 7,
 
     /// <summary>There is not enough memory to complete the operation.</summary>
-    NotEnoughMemory = 8U,
+    NotEnoughMemory = 8,
 
     /// <summary>The storage control block address is invalid.</summary>
-    InvalidBlock = 9U,
+    InvalidBlock = 9,
 
     /// <summary>The environment is incorrect.</summary>
-    BadEnvironment = 10U,
+    BadEnvironment = 10,
 
     /// <summary>An attempt was made to load a program with an incorrect format.</summary>
-    BadFormat = 11U,
+    BadFormat = 11,
 
     /// <summary>The access code is invalid.</summary>
-    InvalidAccess = 12U,
+    InvalidAccess = 12,
 
     /// <summary>The data is invalid.</summary>
-    InvalidData = 13U,
+    InvalidData = 13,
 
     /// <summary>Not enough storage is available to complete the operation.</summary>
-    OutOfMemory = 14U,
+    OutOfMemory = 14,
 
     /// <summary>The system cannot find the drive specified.</summary>
-    InvalidDrive = 15U,
+    InvalidDrive = 15,
 
     /// <summary>The directory cannot be removed.</summary>
-    CurrentDirectory = 16U,
+    CurrentDirectory = 16,
 
     /// <summary>The system cannot move the file to a different disk drive.</summary>
-    NotSameDevice = 17U,
+    NotSameDevice = 17,
 
     /// <summary>There are no more files.</summary>
-    NoMoreFiles = 18U,
+    NoMoreFiles = 18,
 
     /// <summary>The media is write protected.</summary>
-    WriteProtect = 19U,
+    WriteProtect = 19,
 
     /// <summary>The system cannot find the device specified.</summary>
-    BadUnit = 20U,
+    BadUnit = 20,
 
     /// <summary>The device is not ready.</summary>
-    NotReady = 21U,
+    NotReady = 21,
 
     /// <summary>The device does not recognize the command.</summary>
-    BadCommand = 22U,
+    BadCommand = 22,
 
     /// <summary>Data error caused by cyclic redundancy check.</summary>
-    Crc = 23U,
+    Crc = 23,
 
     /// <summary>The program issued a command but the command length is incorrect.</summary>
-    BadLength = 24U,
+    BadLength = 24,
 
     /// <summary>The drive cannot locate a specific area or track on the disk.</summary>
-    Seek = 25U,
+    Seek = 25,
 
     /// <summary>The specified disk cannot be accessed.</summary>
-    NotDosDisk = 26U,
+    NotDosDisk = 26,
 
     /// <summary>The drive cannot find the sector requested.</summary>
-    SectorNotFound = 27U,
+    SectorNotFound = 27,
 
     /// <summary>The printer is out of paper.</summary>
-    OutOfPaper = 28U,
+    OutOfPaper = 28,
 
     /// <summary>The system cannot write to the specified device.</summary>
-    WriteFault = 29U,
+    WriteFault = 29,
 
     /// <summary>The system cannot read from the specified device.</summary>
-    ReadFault = 30U,
+    ReadFault = 30,
 
     /// <summary>A device attached to the system is not functioning.</summary>
-    GenFailure = 31U,
+    GenFailure = 31,
 
     /// <summary>The process cannot access the file because another process is using it.</summary>
-    SharingViolation = 32U,
+    SharingViolation = 32,
 
     /// <summary>The process cannot access the file because another process has locked a portion of it.</summary>
-    LockViolation = 33U,
+    LockViolation = 33,
 
     /// <summary>The wrong disk is in the drive.</summary>
-    WrongDisk = 34U,
+    WrongDisk = 34,
 
     /// <summary>Too many files are opened for sharing.</summary>
-    SharingBufferExceeded = 36U,
+    SharingBufferExceeded = 36,
 
     /// <summary>The end of the file has been reached.</summary>
-    HandleEof = 38U,
+    HandleEof = 38,
 
     /// <summary>The disk is full.</summary>
-    HandleDiskFull = 39U,
+    HandleDiskFull = 39,
 
     /// <summary>The request is not supported.</summary>
-    NotSupported = 50U,
+    NotSupported = 50,
 
     /// <summary>The remote computer is not available.</summary>
-    RemNotList = 51U,
+    RemNotList = 51,
 
     /// <summary>A duplicate name exists on the network.</summary>
-    DupName = 52U,
+    DupName = 52,
 
     /// <summary>The network path was not found.</summary>
-    BadNetPath = 53U,
+    BadNetPath = 53,
 
     /// <summary>The network is busy.</summary>
-    NetworkBusy = 54U,
+    NetworkBusy = 54,
 
     /// <summary>The specified network resource or device is no longer available.</summary>
-    DevNotExist = 55U,
+    DevNotExist = 55,
 
     /// <summary>Too many commands were issued.</summary>
-    TooManyCmds = 56U,
+    TooManyCmds = 56,
 
     /// <summary>The file exists.</summary>
-    FileExists = 80U,
+    FileExists = 80,
 
     /// <summary>The directory or file cannot be created.</summary>
-    CannotMake = 82U,
+    CannotMake = 82,
 
     /// <summary>The local device name is already in use.</summary>
-    AlreadyAssigned = 85U,
+    AlreadyAssigned = 85,
 
     /// <summary>The specified network password is not correct.</summary>
-    InvalidPassword = 86U,
+    InvalidPassword = 86,
 
     /// <summary>The parameter is incorrect.</summary>
-    InvalidParameter = 87U,
+    InvalidParameter = 87,
 
     /// <summary>A write fault occurred on the network.</summary>
-    NetWriteFault = 88U,
+    NetWriteFault = 88,
 
     /// <summary>The system cannot start another process at this time.</summary>
-    NoProcSlots = 89U,
+    NoProcSlots = 89,
 
     /// <summary>Cannot create another system semaphore.</summary>
-    TooManySemaphores = 100U,
+    TooManySemaphores = 100,
 
     /// <summary>The exclusive semaphore is owned by another process.</summary>
-    ExclSemAlreadyOwned = 101U,
+    ExclSemAlreadyOwned = 101,
 
     /// <summary>The semaphore is set and cannot be closed.</summary>
-    SemIsSet = 102U,
+    SemIsSet = 102,
 
     /// <summary>The semaphore cannot be set again.</summary>
-    TooManySemRequests = 103U,
+    TooManySemRequests = 103,
 
     /// <summary>The semaphore cannot be requested at interrupt time.</summary>
-    InvalidAtInterruptTime = 104U,
+    InvalidAtInterruptTime = 104,
 
     /// <summary>The previous ownership of this semaphore has ended.</summary>
-    SemOwnerDied = 105U,
+    SemOwnerDied = 105,
 
     /// <summary>The limit for the number of semaphores has been reached.</summary>
-    SemUserLimit = 106U,
+    SemUserLimit = 106,
 }

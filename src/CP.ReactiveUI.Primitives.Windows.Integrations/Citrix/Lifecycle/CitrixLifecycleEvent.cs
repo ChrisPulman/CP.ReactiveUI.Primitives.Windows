@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 
 /// <summary>Base class for immutable Citrix lifecycle events.</summary>
+[System.Diagnostics.DebuggerDisplay("{EventMask} at {Timestamp}")]
 public class CitrixLifecycleEvent
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixLifecycleEvent" /> class.</summary>

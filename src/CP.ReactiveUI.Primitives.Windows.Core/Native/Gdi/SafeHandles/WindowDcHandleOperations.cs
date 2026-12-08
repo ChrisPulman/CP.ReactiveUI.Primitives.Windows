@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles;
 
 /// <summary>Composes window device-context operations from supplied functions.</summary>
@@ -41,15 +43,19 @@ internal sealed class WindowDcHandleOperations : IWindowDcHandleApi
     }
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IntPtr GetWindowDc(IntPtr windowHandle) => _getWindowDc(windowHandle);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IntPtr GetDc(IntPtr windowHandle) => _getDc(windowHandle);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IntPtr GetDesktopWindow() => _getDesktopWindow();
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool ReleaseDc(IntPtr windowHandle, IntPtr deviceContextHandle) =>
         _releaseDc(windowHandle, deviceContextHandle);
 }

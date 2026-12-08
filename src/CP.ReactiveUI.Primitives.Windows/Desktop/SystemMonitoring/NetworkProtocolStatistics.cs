@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Cumulative TCP and UDP statistics for one address family.</summary>
+[System.Diagnostics.DebuggerDisplay("NetworkProtocolStatistics: {TcpCurrentConnections}")]
 public sealed class NetworkProtocolStatistics
 {
     /// <summary>Gets the current established TCP connections.</summary>

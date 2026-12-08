@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>System CPU counters captured together.</summary>
+[System.Diagnostics.DebuggerDisplay("CpuSample: {Timestamp}")]
 public sealed class CpuSample
 {
     /// <summary>Gets uTC capture time.</summary>

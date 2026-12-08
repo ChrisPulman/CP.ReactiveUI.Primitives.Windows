@@ -232,6 +232,7 @@ public sealed class CoverageWave3DialogsTests
     /// <typeparam name="T">The enum type.</typeparam>
     /// <param name="value">The enum value.</param>
     /// <returns>The unsigned integer representation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static uint ToUInt32<T>(T value)
         where T : struct, Enum =>
         Convert.ToUInt32(value, CultureInfo.InvariantCulture);

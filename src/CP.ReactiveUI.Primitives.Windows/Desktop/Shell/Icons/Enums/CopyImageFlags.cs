@@ -12,20 +12,20 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums;
 /// images, using system default sizes, or managing the original image resource. Multiple flags can be combined using a
 /// bitwise OR operation to specify more than one option.</remarks>
 [Flags]
-public enum CopyImageFlags : uint
+public enum CopyImageFlags
 {
     /// <summary>No copy-image flags are enabled.</summary>
-    None = 0U,
+    None = 0,
     /// <summary>Creates a new monochrome image.</summary>
-    LR_MONOCHROME = 1U,
+    LR_MONOCHROME = 1 << 0,
     /// <summary>Returns the original handle if it satisfies the size and color-depth criteria.</summary>
-    LR_COPYRETURNORG = 4U,
+    LR_COPYRETURNORG = 1 << 2,
     /// <summary>Deletes the original image after creating the copy.</summary>
-    LR_COPYDELETEORG = 8U,
+    LR_COPYDELETEORG = 1 << 3,
     /// <summary>Uses system metric values for cursors or icons if the width or height is zero.</summary>
-    LR_DEFAULTSIZE = 0x40U,
+    LR_DEFAULTSIZE = 1 << 6,
     /// <summary>If uType is IMAGE_BITMAP, creates a DIB section instead of a DDB.</summary>
-    LR_CREATEDIBSECTION = 0x2000U,
+    LR_CREATEDIBSECTION = 1 << 13,
     /// <summary>Tries to reload the icon or cursor from the original resource file for a better resize.</summary>
-    LR_COPYFROMRESOURCE = 0x4000U,
+    LR_COPYFROMRESOURCE = 1 << 14,
 }

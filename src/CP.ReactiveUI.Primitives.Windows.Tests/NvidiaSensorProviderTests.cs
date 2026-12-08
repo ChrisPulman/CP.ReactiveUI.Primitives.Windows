@@ -40,7 +40,7 @@ public class NvidiaSensorProviderTests
         var sample = NvidiaSensorProvider.Measurement("GPU-test", "GPU", "Power", "Watts", code, DiscardedNativeValue);
         await Assert.That(sample.Value).IsNull();
         await Assert.That(sample.Status).IsEqualTo(expected);
-        await Assert.That(sample.Error).IsEqualTo(FormattableString.Invariant($"NVML error {code}"));
+        await Assert.That(sample.Error).IsEqualTo($"NVML error {code.ToString(CultureInfo.InvariantCulture)}");
     }
 
     /// <summary>Verifies UUID identity and a fan percentage cannot be mistaken for RPM.</summary>
@@ -95,7 +95,7 @@ public class NvidiaSensorProviderTests
     [Test]
     public async Task CaptureAfterDisposeThrows()
     {
-        using var provider = new NvidiaSensorProvider();
+        var provider = new NvidiaSensorProvider();
         provider.Dispose();
         await Assert.That(() => provider.Capture()).Throws<ObjectDisposedException>();
     }

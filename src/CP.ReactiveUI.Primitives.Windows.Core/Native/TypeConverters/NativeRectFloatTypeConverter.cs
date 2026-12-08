@@ -23,7 +23,7 @@ public class NativeRectFloatTypeConverter : TypeConverter
     {
         if (value is string nativeRectFStringValue)
         {
-            string[] xywh = nativeRectFStringValue.Split(',');
+            var xywh = nativeRectFStringValue.Split(',');
             if (
                 xywh.Length == 4
                 && float.TryParse(

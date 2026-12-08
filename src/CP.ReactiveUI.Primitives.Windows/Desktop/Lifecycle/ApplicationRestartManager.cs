@@ -2,6 +2,9 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+using NativeRestartFlags = Windows.Win32.System.Recovery.REGISTER_APPLICATION_RESTART_FLAGS;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle;
 #else
@@ -14,18 +17,14 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 /// <remarks>Use this class to enable your application to be automatically restarted after system updates or
 /// shutdowns managed by Windows Restart Manager. It also provides helper methods for detecting restart conditions and
 /// responding to session end events, allowing applications to preserve state and handle shutdowns gracefully.</remarks>
-#if NETFRAMEWORK
 public static class ApplicationRestartManager
-#else
-public static partial class ApplicationRestartManager
-#endif
 {
     /// <summary>Cached shared end-session observable.</summary>
     private static IObservable<EndSessionMessage> _endSessionObservable;
 
     /// <summary>Restart registration operations used by this process.</summary>
     private static ApplicationRestartOperations _restartOperations =
-        new(NativeMethods.RegisterApplicationRestart, NativeMethods.UnregisterApplicationRestart);
+        new(RegisterNative, UnregisterNative);
 
     /// <summary>Gets the maximum length for the command line arguments, in characters.</summary>
     public static int RestartMaxCmdLine { get; } = 1024;
@@ -36,10 +35,12 @@ public static partial class ApplicationRestartManager
     /// <summary>Registers the current application for automatic restart.</summary>
     /// <exception cref="T:System.ArgumentException">Thrown when command line arguments exceed maximum length.</exception>
     /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when registration fails.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void RegisterForRestart() => RegisterForRestart(null, ApplicationRestartFlags.None);
 
     /// <summary>Registers the current application for automatic restart.</summary>
     /// <param name="commandLineArgs">Command-line arguments to pass to the application when it is restarted.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void RegisterForRestart(string commandLineArgs) => RegisterForRestart(commandLineArgs, ApplicationRestartFlags.None);
 
     /// <summary>
@@ -57,6 +58,8 @@ public static partial class ApplicationRestartManager
     /// </param>
     /// <exception cref="T:System.ArgumentException">Thrown when command line arguments exceed maximum length.</exception>
     /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when registration fails.</exception>
+    /// <exception cref="ArgumentException">Thrown when <c>!string.IsNullOrEmpty(commandLineArgs) &amp;&amp; commandLineArgs.Length &gt; MaxCommandLineLength</c>.</exception>
+    /// <exception cref="Win32Exception">Thrown when <c>result != 0</c>.</exception>
     public static void RegisterForRestart(string commandLineArgs, ApplicationRestartFlags flags)
     {
         if (!string.IsNullOrEmpty(commandLineArgs) && commandLineArgs.Length > MaxCommandLineLength)
@@ -76,6 +79,7 @@ public static partial class ApplicationRestartManager
     ///     Call this if you no longer want the application to be restarted by Restart Manager.
     /// </summary>
     /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when unregistration fails.</exception>
+    /// <exception cref="Win32Exception">Thrown when <c>result != 0</c>.</exception>
     public static void UnregisterForRestart()
     {
         var result = _restartOperations.Unregister();
@@ -91,6 +95,7 @@ public static partial class ApplicationRestartManager
     /// </summary>
     /// <returns>True if the application was restarted by Restart Manager, false otherwise.</returns>
     /// <remarks>Applications should implement their own restart detection when they use custom arguments.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool WasRestartRequested() => WasRestartRequested(Environment.GetCommandLineArgs());
 
     /// <summary>
@@ -99,6 +104,7 @@ public static partial class ApplicationRestartManager
     ///     based on the specific arguments they registered via RegisterForRestart().
     /// </summary>
     /// <returns>Array of command-line arguments, excluding the executable path.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string[] GetRestartCommandLineArgs() => GetRestartCommandLineArgs(Environment.GetCommandLineArgs());
 
     /// <summary>
@@ -109,11 +115,13 @@ public static partial class ApplicationRestartManager
     ///     An observable stream that emits EndSessionMessage values when a session end event occurs.
     ///     Subscribe to this observable to handle shutdown requests gracefully.
     /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<EndSessionMessage> ObserveEndSessionMessages() => ObserveEndSessionMessages(null, null);
 
     /// <summary>Creates an observable stream that listens for WM_QUERYENDSESSION and WM_ENDSESSION messages.</summary>
     /// <param name="onQuerySession">Handler called when a query end-session message is received.</param>
     /// <returns>An observable stream that emits EndSessionMessage values when a session end event occurs.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<EndSessionMessage> ObserveEndSessionMessages(Func<EndSessionReasons, bool> onQuerySession) => ObserveEndSessionMessages(onQuerySession, null);
 
     /// <summary>
@@ -205,39 +213,18 @@ public static partial class ApplicationRestartManager
         || arg.Equals("-restart", StringComparison.OrdinalIgnoreCase)
         || arg.Equals("--restart", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Native kernel32 entry points.</summary>
-#if NETFRAMEWORK
-    private static class NativeMethods
-#else
-    private static partial class NativeMethods
-#endif
-    {
-        /// <summary>Registers the active instance of an application for restart.</summary>
-        /// <param name="commandLine">Command line to pass to the restarted application.</param>
-        /// <param name="flags">Application restart flags.</param>
-        /// <returns>S_OK on success; otherwise, an error value.</returns>
-#if NETFRAMEWORK
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern int RegisterApplicationRestart(string commandLine, ApplicationRestartFlags flags);
-#else
-        [LibraryImport("kernel32.dll", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial int RegisterApplicationRestart(string commandLine, ApplicationRestartFlags flags);
-#endif
+    /// <summary>Registers the current process with Windows Restart Manager.</summary>
+    /// <param name="commandLine">The restart command line.</param>
+    /// <param name="flags">The restart flags.</param>
+    /// <returns>The native HRESULT.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int RegisterNative(string commandLine, ApplicationRestartFlags flags) =>
+        global::Windows.Win32.PInvoke.RegisterApplicationRestart(commandLine, unchecked((NativeRestartFlags)(uint)flags));
 
-        /// <summary>Removes the active instance of an application from the restart list.</summary>
-        /// <returns>S_OK on success; otherwise, an error value.</returns>
-#if NETFRAMEWORK
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern int UnregisterApplicationRestart();
-#else
-        [LibraryImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial int UnregisterApplicationRestart();
-#endif
-    }
+    /// <summary>Removes the active instance of an application from the restart list.</summary>
+    /// <returns>The native HRESULT.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int UnregisterNative() => global::Windows.Win32.PInvoke.UnregisterApplicationRestart();
 
     /// <summary>Composes restart registration operations without invoking them during construction.</summary>
     /// <param name="register">The registration operation.</param>
@@ -248,10 +235,12 @@ public static partial class ApplicationRestartManager
         /// <param name="commandLine">The restart command line.</param>
         /// <param name="flags">The restart flags.</param>
         /// <returns>The native result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int Register(string commandLine, ApplicationRestartFlags flags) => register(commandLine, flags);
 
         /// <summary>Unregisters the application from restart.</summary>
         /// <returns>The native result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int Unregister() => unregister();
     }
 
@@ -279,33 +268,39 @@ public static partial class ApplicationRestartManager
         }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => observer.OnCompleted();
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => observer.OnError(error);
 
         /// <inheritdoc />
         public void OnNext(WindowMessage value)
         {
-            if (value.Msg == WindowsMessages.WM_QUERYENDSESSION || value.Msg == WindowsMessages.WM_ENDSESSION)
+            if (value.Msg != WindowsMessages.WM_QUERYENDSESSION && value.Msg != WindowsMessages.WM_ENDSESSION)
             {
-                var message = value;
-                EndSessionReasons endSessionReason = (EndSessionReasons)checked((uint)message.LParam);
-                if (message.Msg == WindowsMessages.WM_QUERYENDSESSION)
-                {
-                    message = TryHandle(in message, endSessionReason, handlers.OnQuerySession);
-                }
-                else if (message.Msg == WindowsMessages.WM_ENDSESSION)
-                {
-                    message = TryHandle(in message, endSessionReason, handlers.OnEndSession);
-                }
-
-                if (!message.Handled)
-                {
-                    EndSessionMessage endSessionMessage = new(message.Msg, endSessionReason);
-                    observer.OnNext(endSessionMessage);
-                }
+                return;
             }
+
+            var message = value;
+            var endSessionReason = EndSessionReasons.FromInt32(unchecked((int)message.LParam));
+            if (message.Msg == WindowsMessages.WM_QUERYENDSESSION)
+            {
+                message = TryHandle(in message, endSessionReason, handlers.OnQuerySession);
+            }
+            else if (message.Msg == WindowsMessages.WM_ENDSESSION)
+            {
+                message = TryHandle(in message, endSessionReason, handlers.OnEndSession);
+            }
+
+            if (message.Handled)
+            {
+                return;
+            }
+
+            EndSessionMessage endSessionMessage = new(message.Msg, endSessionReason);
+            observer.OnNext(endSessionMessage);
         }
 
         /// <summary>Handles a message through a supplied session handler.</summary>

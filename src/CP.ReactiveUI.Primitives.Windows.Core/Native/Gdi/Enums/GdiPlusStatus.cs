@@ -8,68 +8,68 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums;
 public enum GdiPlusStatus
 {
     /// <summary>Specifies success.</summary>
-    Ok,
+    Ok = 0,
 
     /// <summary>Specifies an unspecified error.</summary>
-    GenericError,
+    GenericError = 1,
 
     /// <summary>Specifies an invalid parameter.</summary>
-    InvalidParameter,
+    InvalidParameter = 2,
 
     /// <summary>Specifies insufficient memory.</summary>
-    OutOfMemory,
+    OutOfMemory = 3,
 
     /// <summary>Specifies a busy object.</summary>
-    ObjectBusy,
+    ObjectBusy = 4,
 
     /// <summary>Specifies an insufficient buffer.</summary>
-    InsufficientBuffer,
+    InsufficientBuffer = 5,
 
     /// <summary>Specifies an unimplemented operation.</summary>
-    NotImplemented,
+    NotImplemented = 6,
 
     /// <summary>Specifies a Win32 error.</summary>
-    Win32Error,
+    Win32Error = 7,
 
     /// <summary>Specifies an invalid object state.</summary>
-    WrongState,
+    WrongState = 8,
 
     /// <summary>Specifies an aborted operation.</summary>
-    Aborted,
+    Aborted = 9,
 
     /// <summary>Specifies a missing file.</summary>
-    FileNotFound,
+    FileNotFound = 10,
 
     /// <summary>Specifies a value overflow.</summary>
-    ValueOverflow,
+    ValueOverflow = 11,
 
     /// <summary>Specifies access denial.</summary>
-    AccessDenied,
+    AccessDenied = 12,
 
     /// <summary>Specifies an unknown image format.</summary>
-    UnknownImageFormat,
+    UnknownImageFormat = 13,
 
     /// <summary>Specifies a missing font family.</summary>
-    FontFamilyNotFound,
+    FontFamilyNotFound = 14,
 
     /// <summary>Specifies a missing font style.</summary>
-    FontStyleNotFound,
+    FontStyleNotFound = 15,
 
     /// <summary>Specifies a non-TrueType font.</summary>
-    NotTrueTypeFont,
+    NotTrueTypeFont = 16,
 
     /// <summary>Specifies an unsupported GDI+ version.</summary>
-    UnsupportedGdiplusVersion,
+    UnsupportedGdiplusVersion = 17,
 
     /// <summary>Specifies an uninitialized GDI+ runtime.</summary>
-    GdiplusNotInitialized,
+    GdiplusNotInitialized = 18,
 
     /// <summary>Specifies a missing property.</summary>
-    PropertyNotFound,
+    PropertyNotFound = 19,
 
     /// <summary>Specifies an unsupported property.</summary>
-    PropertyNotSupported,
+    PropertyNotSupported = 20,
 
     /// <summary>Specifies a missing color profile.</summary>
-    ProfileNotFound,
+    ProfileNotFound = 21,
 }

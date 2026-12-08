@@ -8,7 +8,6 @@
     <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
     <EnableNETAnalyzers>false</EnableNETAnalyzers>
     <RunAnalyzers>false</RunAnalyzers>
-    <NoWarn>$(NoWarn);NU1701</NoWarn>
     <RootNamespace>CP.ReactiveUI.Primitives.Windows.Reactive.Example.FormsExample</RootNamespace>
     <AssemblyName>CP.ReactiveUI.Primitives.Windows.Reactive.Example.FormsExample</AssemblyName>
   </PropertyGroup>

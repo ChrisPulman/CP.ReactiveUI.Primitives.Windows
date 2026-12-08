@@ -328,3 +328,32 @@ var allEventsSub = PowerBroadcastListener.PowerBroadcastEvents
 | `EWX_RESTARTAPPS` | `0x00000040` | Restart registered apps after reboot |
 | `EWX_HYBRID_SHUTDOWN` | `0x00400000` | Fast startup (Windows 8+) |
 | `EWX_BOOTOPTIONS` | `0x01000000` | Restart the boot application only |
+
+## Typed power setting notifications
+
+`PowerSettingListener.Observe()` registers for Windows power source, battery percentage and battery saver broadcasts. Each subscription owns its registrations and releases them when disposed. The message window can become available after subscription; registrations wait for a valid window handle.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
+using ReactiveUI.Primitives;
+
+using var subscription = PowerSettingListener.Observe().Subscribe(change =>
+{
+    if (change.Source is { } source)
+    {
+        Console.WriteLine($"Power source: {source}"); // Ac, Dc, or ShortTerm (UPS)
+    }
+
+    if (change.BatteryPercentage is { } percentage)
+    {
+        Console.WriteLine($"Battery: {percentage}%");
+    }
+
+    if (change.IsBatterySaverEnabled is { } enabled)
+    {
+        Console.WriteLine($"Battery saver: {enabled}");
+    }
+});
+```
+
+Windows supplies initial values after registration and subsequent changes. Battery saver notifications depend on OS support. Unknown DWORD values are preserved in `Value`, with null typed properties. Payload values are copied synchronously while the native message is valid, so notifications can safely be retained or scheduled onto another thread. Existing `PowerBroadcastListener` broadcasts and `PowerMonitoring.Observe(interval)` sampling remain available.

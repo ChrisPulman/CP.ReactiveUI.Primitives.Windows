@@ -15,6 +15,7 @@ internal static class ObservableTestExtensions
         /// <summary>Subscribes to only the next-notification callback.</summary>
         /// <param name="onNext">The callback invoked for each next notification.</param>
         /// <returns>The active subscription.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal IDisposable SubscribeOnNext(Action<T> onNext) =>
             source.Subscribe(new ActionObserver<T>(onNext));
     }
@@ -35,6 +36,7 @@ internal static class ObservableTestExtensions
         }
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => onNext(value);
     }
 }

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard;
 #else
@@ -17,11 +19,13 @@ public static class ClipboardStringExtensions
         /// <summary>Place string on the clipboard, this assumes you already locked the clipboard.</summary>
         /// <param name="text">string to place on the clipboard.</param>
         /// <param name="format">StandardClipboardFormats with the clipboard format to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAsUnicodeString(string text, StandardClipboardFormats format) => clipboardAccessToken.SetAsUnicodeString(text, (uint)format);
 
         /// <summary>Place string on the clipboard, this assumes you already locked the clipboard.</summary>
         /// <param name="text">string to place on the clipboard.</param>
         /// <param name="format">string with the clipboard format to use.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAsUnicodeString(string text, string format) => clipboardAccessToken.SetAsUnicodeString(text, ClipboardFormatExtensions.MapFormatToId(format));
 
         /// <summary>
@@ -29,6 +33,7 @@ public static class ClipboardStringExtensions
         /// It uses Unicode (CF_UNICODETEXT) by default, as all other formats are automatically generated from this by Windows.
         /// </summary>
         /// <param name="text">string to place on the clipboard.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAsUnicodeString(string text) =>
             clipboardAccessToken.SetAsUnicodeString(text, (uint)StandardClipboardFormats.UnicodeText);
 
@@ -47,6 +52,7 @@ public static class ClipboardStringExtensions
         /// <summary>Get a string from the clipboard, this assumes you already locked the clipboard.</summary>
         /// <param name="format">StandardClipboardFormats with the clipboard format.</param>
         /// <returns>string.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string GetAsUnicodeString(StandardClipboardFormats format) => clipboardAccessToken.GetAsUnicodeString((uint)format);
 
         /// <summary>
@@ -55,6 +61,7 @@ public static class ClipboardStringExtensions
         /// </summary>
         /// <param name="format">string with the clipboard format.</param>
         /// <returns>string.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string GetAsUnicodeString(string format) => clipboardAccessToken.GetAsUnicodeString(ClipboardFormatExtensions.MapFormatToId(format));
 
         /// <summary>
@@ -62,6 +69,7 @@ public static class ClipboardStringExtensions
         /// This by default takes the CF_UNICODETEXT format, as Windows automatically converts.
         /// </summary>
         /// <returns>string.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string GetAsUnicodeString() =>
             clipboardAccessToken.GetAsUnicodeString((uint)StandardClipboardFormats.UnicodeText);
 

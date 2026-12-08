@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Service inventory and the availability of its Win32_Service query.</summary>
+[System.Diagnostics.DebuggerDisplay("ServiceSnapshot: {Timestamp}")]
 public sealed class ServiceSnapshot
 {
     /// <summary>Initializes a new instance of the <see cref="ServiceSnapshot"/> class.</summary>

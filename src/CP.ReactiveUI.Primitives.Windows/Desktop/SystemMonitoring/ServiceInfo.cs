@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>A detached Windows service observation. Null fields are unavailable from the provider.</summary>
+[System.Diagnostics.DebuggerDisplay("ServiceInfo: {Name}")]
 public sealed class ServiceInfo
 {
     /// <summary>Initializes a new instance of the <see cref="ServiceInfo"/> class.</summary>

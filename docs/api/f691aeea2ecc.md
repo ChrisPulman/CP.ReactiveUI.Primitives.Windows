@@ -19,7 +19,7 @@ Create a new NativeSize, from the supplied one, using the specified height.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Native.Extensions.NativeSizeExtensions.ChangeHeight(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size, int height)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Extensions/NativeSizeExtensions.cs:22`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Extensions/NativeSizeExtensions.cs:22`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize`): The target value.
 - `height` (`int`): int
@@ -45,7 +45,7 @@ Create a new NativeSize, from the supplied one, using the specified width.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Native.Extensions.NativeSizeExtensions.ChangeWidth(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size, int width)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Extensions/NativeSizeExtensions.cs:17`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Extensions/NativeSizeExtensions.cs:17`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize`): The target value.
 - `width` (`int`): int

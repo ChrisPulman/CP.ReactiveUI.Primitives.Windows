@@ -2,10 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs;
 
 /// <summary>This structure is returned when WFQuerySessionInformation is called with WFInfoClasses.ClientAddress.</summary>
 [StructLayout(LayoutKind.Sequential)]
+[System.Diagnostics.DebuggerDisplay("Address family: {_adressFamily}")]
 public readonly struct ClientAddress : IEquatable<ClientAddress>
 {
     /// <summary>The address family.</summary>
@@ -74,6 +77,7 @@ public readonly struct ClientAddress : IEquatable<ClientAddress>
     /// <summary>Initializes a new instance of the <see cref="ClientAddress"/> struct.</summary>
     /// <param name="addressFamily">The address family.</param>
     /// <param name="address">The 20-byte client address buffer.</param>
+    /// <exception cref="ArgumentException">The address buffer does not contain 20 bytes.</exception>
     internal ClientAddress(AddressFamily addressFamily, ReadOnlySpan<byte> address)
     {
         const int requiredAddressLength = 20;
@@ -115,6 +119,7 @@ public readonly struct ClientAddress : IEquatable<ClientAddress>
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns><see langword="true"/> when the values are equal.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(ClientAddress left, ClientAddress right) => left.Equals(right);
 
     /// <summary>Determines whether two values are not equal.</summary>

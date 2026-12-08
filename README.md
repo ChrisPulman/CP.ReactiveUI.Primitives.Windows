@@ -73,6 +73,8 @@ using var subscription = monitor.Observe().Subscribe(snapshot =>
 
 Each subscriber owns its rate history and native resources. Sampling runs on the thread pool, uses a delay after each completed cycle, and never overlaps reads. Hardware inventory is cached for five minutes; thermal zones and services are cached for thirty seconds. Provider failures are reported independently through `MonitoringResult<T>`; per-counter warmup, denied access, missing providers, and unsupported sensors remain explicit.
 
+Call `CpuTopologyMonitoring.Capture()` for an on-demand CPU-set snapshot on Windows 10 or later. Each set includes its processor group, logical CPU, core, cache and NUMA indices, efficiency class, and parking state. The result reports `Unavailable` on systems without CPU-set support.
+
 The [monitoring guide](docs/windows-system-monitoring.md) describes the available functions, fluent controls, provider extension points, and hardware limits. The [WPF Task Manager example](src/CP.ReactiveUI.Primitives.Windows.Example.TaskManager/README.md) includes real per-core graphs, memory history, a sortable process table, hardware/GPU/network/disk views, and explicit power-plan selection:
 
 ```powershell
@@ -103,7 +105,7 @@ The lean and `.Reactive` desktop packages compile the same source. The lean buil
 
 ## Requirements
 
-The packages target `net462`, `net472`, `net48`, `net481`, `net8.0-windows`, `net9.0-windows`, and `net10.0-windows`. The `net11.0-windows` preview target is enabled explicitly with `EnableDotNet11PreviewTargetFrameworks=true`. They are intended for Windows desktop processes and use Windows Forms/WPF-capable TFMs where required by the underlying operating-system feature.
+The packages target `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0-windows`, and `net11.0-windows`. They are intended for Windows desktop processes and use Windows Forms/WPF-capable TFMs where required by the underlying operating-system feature.
 
 The implementation logs through Apache `log4net`. Libraries never configure appenders on the consumer's behalf. Configure the repository once in the application startup path when diagnostic output is required:
 
@@ -328,6 +330,7 @@ Namespaces:
 | --- | --- |
 | `DisplayTopology.ScreenBounds` | Virtual desktop bounds. |
 | `DisplayTopology.GetSnapshot()` | Current monitor snapshot. |
+| `DisplayTopology.GetPaths()` | Active source-to-monitor paths with adapter and target IDs, monitor names, exact refresh ratios, rotation, and connector technology. Mirrored monitors appear as separate paths. |
 | `DisplayTopology.GetBounds(NativePoint)` | Monitor bounds containing a point. |
 | `DisplayTopology.ObserveChanges()` | Current display snapshot plus later topology changes. |
 | `DpiApi` / `NativeDpiMethods` | DPI awareness and per-window/monitor DPI functions. |
@@ -707,6 +710,7 @@ Namespaces:
 | API | Purpose |
 | --- | --- |
 | `PowerBroadcastListener.PowerBroadcastEvents` | Observe all `WM_POWERBROADCAST` events. |
+| `PowerSettingListener.Observe()` | Subscribe to typed power source, battery percentage, and battery saver changes without polling. |
 | `SystemSuspendingEvents`, `SystemResumedFromSuspendEvents`, `SystemAutomaticResumeEvents`, `PowerStatusChanges` | Filter common power events. |
 | `PowerManagementApi.Sleep(...)`, `Hibernate(...)`, `Shutdown(...)`, `Restart(...)`, `LogOff(...)`, `ExitWindowsEx(...)`, `SetSuspendState(...)` | Initiate system power/session commands. |
 | `WaitableTimer` | Managed waitable timer with one-shot, absolute, periodic, cancellation, and observable signal support. |
@@ -954,7 +958,7 @@ Choose one desktop variant per consumer project. Reference `CP.ReactiveUI.Primit
 
 The repository solution is `src\CP.ReactiveUI.Primitives.Windows.slnx`.
 
-Use NUKE for the standard local build. It uses only SDK targets supported by a stable Visual Studio installation:
+Use the .NET 11 SDK and NUKE for the standard local build.
 
 ```powershell
 .\build.cmd Compile --Configuration Release
@@ -967,14 +971,9 @@ dotnet build .\src\CP.ReactiveUI.Primitives.Windows.slnx -c Release `
   -p:TreatWarningsAsErrors=true -p:WarningsAsErrors=true
 ```
 
-To validate and package the complete target-framework surface, install a .NET 11 preview SDK (and use a preview-capable Visual Studio configuration), then opt in explicitly:
+The BuildOnly CI workflow installs the .NET 10 and .NET 11 SDKs, runs the NUKE compile target, and executes the lean and Reactive shared-source .NET 10 TUnit hosts sequentially through Microsoft Testing Platform with Cobertura coverage. It also runs the .NET 11 test host.
 
-```powershell
-.\build.cmd Compile --Configuration Release `
-  --EnableDotNet11PreviewTargetFrameworks true
-```
-
-The BuildOnly CI workflow installs both .NET 10 and the .NET 11 preview SDK, enables the preview target automatically, runs the NUKE compile target, and executes the lean and Reactive shared-source TUnit hosts sequentially through Microsoft Testing Platform with Cobertura coverage. It also runs the .NET 11 preview test host. A stable Visual Studio installation does not select `net11.0-windows`, preventing `NETSDK1045`; the preview target remains part of CI and release validation.
+Core generates its internal [CsWin32](https://github.com/microsoft/CsWin32) bindings from `src/CP.ReactiveUI.Primitives.Windows.Core/NativeMethods.txt`. Add native entry points to that list and keep the generated types behind the library's managed APIs.
 
 Run the strict direct build with warnings as errors when diagnosing MSBuild behavior:
 
@@ -1059,7 +1058,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Native.Gdi
 
 - [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Gdi32Api](docs/api/689c43fb36d6.md) — 16 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.GdiExtensions](docs/api/10c13f2df83a.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.GdiExtensions](docs/api/10c13f2df83a.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Native.Gdi.GdiPlusApi](docs/api/a07b075273ed.md) — 3 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums
@@ -1220,7 +1219,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowPlacementFlags](docs/api/20f366ef4be4.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowPos](docs/api/248f34b94b8e.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowsClassStyles](docs/api/5236c1c5430a.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowStyleFlags](docs/api/e6f20592833a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowStyleFlags](docs/api/e6f20592833a.md) — 27 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.UserInterface.SafeHandles
 
@@ -1231,7 +1230,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs
 
 - [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.AnimationInfo](docs/api/c93fbc3c9c31.md) — 8 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.CursorInfo](docs/api/5e017dfc489e.md) — 11 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.CursorInfo](docs/api/5e017dfc489e.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.MonitorInfoEx](docs/api/ecbce1452f0a.md) — 13 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.ScrollBarInfo](docs/api/6c23c6129071.md) — 13 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.ScrollInfo](docs/api/6d129ba591a1.md) — 13 callable members.
@@ -1401,7 +1400,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Structs
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Structs.DevBroadcastDeviceInterface](docs/api/f66d98013f8d.md) — 22 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Structs.DevBroadcastDeviceInterface](docs/api/f66d98013f8d.md) — 23 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Structs.DevBroadcastHandle](docs/api/af020073c217.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Structs.DevBroadcastHeader](docs/api/a38063928394.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Structs.DevBroadcastPort](docs/api/1e2f1ffa1ff4.md) — 8 callable members.
@@ -1409,7 +1408,9 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.DisplayTopology](docs/api/bc8b01c30bb9.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.DisplayPath](docs/api/01ea6cf52829.md) — 19 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.DisplayRotation](docs/api/0b609bddb408.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.DisplayTopology](docs/api/bc8b01c30bb9.md) — 5 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi
 
@@ -1525,7 +1526,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.ApplicationRestartFlags](docs/api/59eee43728fe.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons](docs/api/98fe47ca0497.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons](docs/api/98fe47ca0497.md) — 27 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media
 
@@ -1555,6 +1556,9 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerBroadcastListener](docs/api/ea4df67468df.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerManagementApi](docs/api/c2de32f97108.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerSettingChange](docs/api/abb8917ee435.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerSettingListener](docs/api/c2156a87d107.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerSource](docs/api/be8ab357e9f0.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.SystemStateApi](docs/api/3d2092853b12.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.WaitableTimer](docs/api/d7ae510fb59d.md) — 21 callable members.
 
@@ -1562,7 +1566,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums.ExitWindowsFlags](docs/api/44611dbe08d2.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums.PowerBroadcastEvent](docs/api/a7d72860ca16.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums.ThreadExecutionStateFlags](docs/api/742c79d6dd38.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums.ThreadExecutionStateFlags](docs/api/742c79d6dd38.md) — 27 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Dialogs
 
@@ -1575,7 +1579,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.BitmapIconExtensions](docs/api/f75e7d3fbb1f.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.BitmapIconExtensions](docs/api/f75e7d3fbb1f.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.CapturedCursor](docs/api/b473c69dca04.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.CursorHelper](docs/api/0187fea7601f.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.IconExtensions](docs/api/bf04dcb116c7.md) — 9 callable members.
@@ -1600,8 +1604,8 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Structs.GrpIconDirEntry](docs/api/234022707c5f.md) — 18 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Structs.IconDir](docs/api/51b6fc398ef2.md) — 13 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Structs.IconDirEntry](docs/api/47e1af12edd3.md) — 18 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Structs.IconInfo](docs/api/337a250de39e.md) — 10 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Structs.IconInfoEx](docs/api/463312b37630.md) — 16 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Structs.IconInfo](docs/api/337a250de39e.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Structs.IconInfoEx](docs/api/463312b37630.md) — 18 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Software
 
@@ -1618,6 +1622,9 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.BrightnessTransport](docs/api/638c3b83c049.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuMonitoring](docs/api/5e716a482f48.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuSample](docs/api/f119094cfafe.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuSetInfo](docs/api/c7d095ac51e2.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuTopologyMonitoring](docs/api/81212f215855.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuTopologySnapshot](docs/api/ea9c7e681ab8.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuUtilization](docs/api/8a2c65ccb0b1.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.GraphicsAdapter](docs/api/92094b180928.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.GraphicsEngineSample](docs/api/12f305072fa5.md) — 3 callable members.
@@ -1769,7 +1776,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs.DevBroadcastDeviceInterface](docs/api/6fbf95ebbba8.md) — 22 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs.DevBroadcastDeviceInterface](docs/api/6fbf95ebbba8.md) — 23 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs.DevBroadcastHandle](docs/api/52fe3c70c3a0.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs.DevBroadcastHeader](docs/api/fd1e3c18287b.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs.DevBroadcastPort](docs/api/9e9148995421.md) — 8 callable members.
@@ -1777,7 +1784,9 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Display
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.DisplayTopology](docs/api/34ee41b785b2.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.DisplayPath](docs/api/2f9647832db9.md) — 19 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.DisplayRotation](docs/api/35cba13c663a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.DisplayTopology](docs/api/34ee41b785b2.md) — 5 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi
 
@@ -1893,7 +1902,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.ApplicationRestartFlags](docs/api/d1609b9b5aef.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons](docs/api/091cab8b9a2a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons](docs/api/091cab8b9a2a.md) — 27 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Media
 
@@ -1923,6 +1932,9 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerBroadcastListener](docs/api/bd1d55e2045e.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerManagementApi](docs/api/7c65f00d0989.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerSettingChange](docs/api/7984e347f481.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerSettingListener](docs/api/e8de01943b57.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerSource](docs/api/2177a19b6da8.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.SystemStateApi](docs/api/17e82683d24a.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer](docs/api/e0cfdd7ec1aa.md) — 21 callable members.
 
@@ -1930,7 +1942,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums.ExitWindowsFlags](docs/api/f8f598f8b22b.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums.PowerBroadcastEvent](docs/api/5d0dc7c112aa.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums.ThreadExecutionStateFlags](docs/api/72b817cde3fa.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums.ThreadExecutionStateFlags](docs/api/72b817cde3fa.md) — 27 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs
 
@@ -1943,7 +1955,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.BitmapIconExtensions](docs/api/28efb5befbdb.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.BitmapIconExtensions](docs/api/28efb5befbdb.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.CapturedCursor](docs/api/9f45c2e15358.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.CursorHelper](docs/api/8887ce04c5fd.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.IconExtensions](docs/api/6ce189e5a59b.md) — 9 callable members.
@@ -1968,8 +1980,8 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs.GrpIconDirEntry](docs/api/496555cc0a99.md) — 18 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs.IconDir](docs/api/51da61d45e42.md) — 13 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs.IconDirEntry](docs/api/c8157e313cbd.md) — 18 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs.IconInfo](docs/api/0e0026d6c95d.md) — 10 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs.IconInfoEx](docs/api/8aaec6105676.md) — 16 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs.IconInfo](docs/api/0e0026d6c95d.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs.IconInfoEx](docs/api/8aaec6105676.md) — 18 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Software
 
@@ -1986,6 +1998,9 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessTransport](docs/api/a87eb827f76e.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuMonitoring](docs/api/f0452510d823.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuSample](docs/api/ddb88f099754.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuSetInfo](docs/api/46cc2da85707.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuTopologyMonitoring](docs/api/ceeb96ce467f.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuTopologySnapshot](docs/api/ac648e4844de.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuUtilization](docs/api/06f8abf6079b.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.GraphicsAdapter](docs/api/2bb419565cf7.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.GraphicsEngineSample](docs/api/1c6bcd7a5275.md) — 3 callable members.

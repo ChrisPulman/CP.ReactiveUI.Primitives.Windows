@@ -23,10 +23,18 @@ public static class DisplayTopology
 
     /// <summary>Gets a fresh snapshot of all displays known to Windows.</summary>
     /// <returns>The current display snapshot.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IReadOnlyList<DisplayInfo> GetSnapshot() => _snapshotProvider();
+
+    /// <summary>Gets each active source-to-target connection, preserving mirrored targets.</summary>
+    /// <returns>The active paths with device names and exact refresh rates.</returns>
+    /// <exception cref="System.ComponentModel.Win32Exception">Windows could not retrieve a complete topology.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IReadOnlyList<DisplayPath> GetPaths() => WindowsDisplayPaths.GetPaths();
 
     /// <summary>Observes display topology, beginning with the current snapshot.</summary>
     /// <returns>A stream containing the current and subsequent display snapshots.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<IReadOnlyList<DisplayInfo>> ObserveChanges() =>
         ObserveChangesCore(_windowMessages(), _snapshotProvider);
 
@@ -131,14 +139,14 @@ public static class DisplayTopology
     /// <summary>Owns serialized topology messages and terminates their subscription when snapshot retrieval fails.</summary>
     /// <param name="observer">The snapshot observer.</param>
     /// <param name="snapshotProvider">The current snapshot query.</param>
-    private sealed class TopologyObserver(IObserver<IReadOnlyList<DisplayInfo>> observer, Func<IReadOnlyList<DisplayInfo>> snapshotProvider)
-        : IObserver<WindowMessage>, IDisposable
+    private sealed class TopologyObserver(IObserver<IReadOnlyList<DisplayInfo>> observer, Func<IReadOnlyList<DisplayInfo>> snapshotProvider) : IObserver<WindowMessage>, IDisposable
     {
         /// <summary>Owns source disposal, including assignments after synchronous termination.</summary>
         private readonly DisplaySubscriptionSlot _upstream = new();
 
         /// <summary>Assigns ownership after attaching the message source.</summary>
         /// <param name="subscription">The source subscription.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Assign(IDisposable subscription) => _upstream.Create(subscription);
 
         /// <summary>Reads and publishes a snapshot while the source remains attached.</summary>
@@ -180,24 +188,29 @@ public static class DisplayTopology
         /// <param name="error">The failure.</param>
         public void OnError(Exception error)
         {
-            if (!_upstream.IsDisposed)
+            if (_upstream.IsDisposed)
             {
-                Dispose();
-                observer.OnError(error);
+                return;
             }
+
+            Dispose();
+            observer.OnError(error);
         }
 
         /// <summary>Releases message ownership and completes snapshot observation.</summary>
         public void OnCompleted()
         {
-            if (!_upstream.IsDisposed)
+            if (_upstream.IsDisposed)
             {
-                Dispose();
-                observer.OnCompleted();
+                return;
             }
+
+            Dispose();
+            observer.OnCompleted();
         }
 
         /// <summary>Releases the source subscription once.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => _upstream.Dispose();
     }
 }

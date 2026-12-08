@@ -7,11 +7,13 @@ using System.Reactive;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
 using System.Windows.Media;
+using ReactiveUI.Binding.Reactive;
 using ReactiveUI.Reactive;
 
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Example.WpfExample;
 
 /// <summary>Reactive presentation model for safe Windows interaction experiments.</summary>
+[System.Diagnostics.DebuggerDisplay("{StatusText,nq}")]
 public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
 {
     private const int MaximumEventCount = 500;
@@ -40,6 +42,8 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
 
     /// <summary>Initializes the view model with a Windows boundary service.</summary>
     /// <param name="service">Windows laboratory operations.</param>
+    /// <exception cref="ArgumentNullException">The Windows service is null.</exception>
+    /// <exception cref="InvalidOperationException">There is no WPF UI synchronization context.</exception>
     internal MainViewModel(IWindowsLabService service)
     {
         _service = service ?? throw new ArgumentNullException(nameof(service));
@@ -300,7 +304,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
     public string ActivitySummary => _activitySummary.Value;
 
     /// <summary>Gets a framework summary compatible with all target frameworks.</summary>
-    public string RuntimeSummary => $"CLR {Environment.Version} · ReactiveUI 24";
+    public string RuntimeSummary => $"CLR {Environment.Version} · ReactiveUI 28";
 
     /// <summary>Gets or sets the retained event count.</summary>
     public int EventCount
@@ -316,10 +320,13 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
         private set => this.RaiseAndSetIfChanged(ref _windowResultCount, value);
     }
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal IObservable<Unit> CreateWindowGuard(WindowGuardMode mode) => _service.CreateWindowGuard(mode);
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void ReportGuardFailure(Exception exception) => ReportFailure("Window guard", exception);
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private IObservable<LabEvent> ObserveOptIn(
         IObservable<bool> enabled,
         Func<IObservable<LabEvent>> sourceFactory,
@@ -330,6 +337,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
                 : Observable.Empty<LabEvent>()))
             .ObserveOn(_mainScheduler);
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IObservable<LabEvent> SafeStream(IObservable<LabEvent> source, string sourceName) =>
         source.Catch<LabEvent, Exception>(exception =>
             Observable.Return(new LabEvent(sourceName, $"Unavailable: {exception.Message}")));

@@ -16,34 +16,34 @@ public enum MonitoringSections
     None = 0,
 
     /// <summary>Processor utilization and frequency.</summary>
-    Cpu = 1,
+    Cpu = 1 << 0,
 
     /// <summary>Memory and system object counts.</summary>
-    Memory = 2,
+    Memory = 1 << 1,
 
     /// <summary>Process statistics.</summary>
-    Processes = 4,
+    Processes = 1 << 2,
 
     /// <summary>Network interfaces and transfer rates.</summary>
-    Network = 8,
+    Network = 1 << 3,
 
     /// <summary>Volume capacity and physical disk performance.</summary>
-    Storage = 16,
+    Storage = 1 << 4,
 
     /// <summary>GPU adapters, engines, and memory.</summary>
-    Graphics = 32,
+    Graphics = 1 << 5,
 
     /// <summary>Battery and power plan state.</summary>
-    Power = 64,
+    Power = 1 << 6,
 
     /// <summary>Hardware and operating-system inventory.</summary>
-    Hardware = 128,
+    Hardware = 1 << 7,
 
     /// <summary>Firmware thermal zones.</summary>
-    Thermals = 256,
+    Thermals = 1 << 8,
 
     /// <summary>Windows service inventory.</summary>
-    Services = 512,
+    Services = 1 << 9,
 
     /// <summary>All built-in providers.</summary>
     All = Cpu | Memory | Processes | Network | Storage | Graphics | Power | Hardware | Thermals | Services,

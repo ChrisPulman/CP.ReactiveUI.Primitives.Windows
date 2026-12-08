@@ -2,12 +2,15 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input;
 #else
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input;
 #endif
 /// <summary>Describes a RawInput device.</summary>
+[System.Diagnostics.DebuggerDisplay("RawInputDeviceInformation: {DeviceName}")]
 public class RawInputDeviceInformation
 {
     /// <summary>Gets the cryptic device name.</summary>
@@ -24,5 +27,6 @@ public class RawInputDeviceInformation
 
     /// <summary>Returns the raw input device handle.</summary>
     /// <returns>The raw input device handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IntPtr ToIntPtr() => Handle;
 }

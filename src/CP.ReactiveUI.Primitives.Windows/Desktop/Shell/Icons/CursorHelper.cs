@@ -26,9 +26,6 @@ public static class CursorHelper
     /// <summary>The base DPI used for scaling calculations.</summary>
     private const int DpiScaleBase = 96;
 
-    /// <summary>The alpha value for a fully opaque pixel.</summary>
-    private const int FullyOpaqueAlpha = 255;
-
     /// <summary>The divisor for monochrome mask bitmap height.</summary>
     private const int MonochromeMaskHeightDivisor = 2;
 
@@ -57,10 +54,10 @@ public static class CursorHelper
     private static CursorMaskLayerProvider _cursorMaskLayerProvider = CreateCursorMaskLayer;
 
     /// <summary>Gets the base size of the mouse cursor, in pixels, as configured by the user in the system settings.</summary>
+    /// <returns>The size of the mouse cursor in pixels. Returns 32 if the value cannot be retrieved from the system settings.</returns>
     /// <remarks>This method reads the 'CursorBaseSize' value from the Windows Registry under 'Control
     /// Panel\Cursors'. If the value is not found or an error occurs while accessing the registry, a default size of 32
     /// pixels is returned.</remarks>
-    /// <returns>The size of the mouse cursor in pixels. Returns 32 if the value cannot be retrieved from the system settings.</returns>
     public static int GetCursorBaseSize()
     {
         try
@@ -79,13 +76,13 @@ public static class CursorHelper
     }
 
     /// <summary>Attempts to retrieve information about the current cursor and capture its visual and positional properties.</summary>
+    /// <param name="result">When this method returns, contains a CapturedCursor instance populated with details about the current cursor,
+    /// including its size, hotspot, and image layers. This parameter is passed uninitialized.</param>
+    /// <returns>true if the current cursor information was successfully retrieved and captured; otherwise, false.</returns>
     /// <remarks>This method captures both system and custom cursors, ensuring the cursor is visible before
     /// extracting its details. For system cursors, it attempts to load a high-DPI version to improve image quality. The
     /// captured information includes the cursor's size, hotspot, and image layers, which can be used for further
     /// processing or display.</remarks>
-    /// <param name="result">When this method returns, contains a CapturedCursor instance populated with details about the current cursor,
-    /// including its size, hotspot, and image layers. This parameter is passed uninitialized.</param>
-    /// <returns>true if the current cursor information was successfully retrieved and captured; otherwise, false.</returns>
     public static bool TryGetCurrentCursor(out CapturedCursor result)
     {
         result = new();
@@ -94,7 +91,7 @@ public static class CursorHelper
             return false;
         }
 
-        IconInfoEx iconInfo = IconInfoEx.Create();
+        var iconInfo = IconInfoEx.Create();
         if (!_cursorIconInfoProvider(cursorHandle, ref iconInfo))
         {
             return false;
@@ -113,14 +110,14 @@ public static class CursorHelper
     }
 
     /// <summary>Extracts a 32-bit color bitmap from a native handle and determines whether the bitmap contains an alpha channel.</summary>
-    /// <remarks>The returned bitmap uses premultiplied alpha format to prevent color distortion. If the
-    /// source bitmap does not contain an alpha channel, the method forces all pixels to be fully opaque.</remarks>
     /// <param name="colorBitmapHandle">A handle to the native color bitmap to extract. Must not be zero.</param>
     /// <param name="width">The width, in pixels, of the bitmap to extract. Must be greater than zero.</param>
     /// <param name="height">The height, in pixels, of the bitmap to extract. Must be greater than zero.</param>
     /// <param name="hasAlpha">When the method returns, contains a value indicating whether the extracted bitmap includes an alpha channel.</param>
     /// <returns>A 32-bit color bitmap representing the extracted image, or null if extraction fails or the parameters are
     /// invalid.</returns>
+    /// <remarks>The returned bitmap uses premultiplied alpha format to prevent color distortion. If the
+    /// source bitmap does not contain an alpha channel, the method forces all pixels to be fully opaque.</remarks>
     public static Bitmap ExtractRawColorBitmap(SafeHBitmapHandle colorBitmapHandle, int width, int height, out bool hasAlpha)
     {
         hasAlpha = false;
@@ -133,22 +130,23 @@ public static class CursorHelper
         var data = bmp.LockBits(new(0, 0, width, height), ImageLockMode.ReadWrite, PixelFormat.Format32bppPArgb);
         checked
         {
-            BitmapInfoHeader bitmapInfoHeader = BitmapInfoHeader.Create(width, -height, ThirtyTwoBitPixel);
+            var bitmapInfoHeader = BitmapInfoHeader.Create(width, -height, ThirtyTwoBitPixel);
             bitmapInfoHeader.SizeImage = 0U;
-            using SafeWindowDcHandle deviceContextHandle = SafeWindowDcHandle.FromWindowClientArea(IntPtr.Zero);
+            using var deviceContextHandle = SafeWindowDcHandle.FromWindowClientArea(IntPtr.Zero);
             var copiedScanLines = Gdi32Api.GetDIBits(deviceContextHandle, colorBitmapHandle, 0U, (uint)height, data.Scan0, ref bitmapInfoHeader, DibColors.RgbColors);
             return CreateRawColorBitmap(copiedScanLines, bmp, data, width, height, out hasAlpha);
         }
     }
 
     /// <summary>Creates a bitmap image from the specified Windows icon handle at the given size.</summary>
-    /// <remarks>The resulting bitmap is initialized with a transparent background before the icon is drawn.
-    /// Ensure that the provided icon handle is valid and that the size parameter is appropriate for the intended
-    /// use.</remarks>
     /// <param name="iconHandle">A handle to the icon to convert. This parameter must not be zero or invalid.</param>
     /// <param name="width">The width, in pixels, of the resulting bitmap. Must be a positive integer.</param>
     /// <param name="height">The height, in pixels, of the resulting bitmap. Must be a positive integer.</param>
     /// <returns>A bitmap object that represents the icon handle rendered at the specified size.</returns>
+    /// <remarks>The resulting bitmap is initialized with a transparent background before the icon is drawn.
+    /// Ensure that the provided icon handle is valid and that the size parameter is appropriate for the intended
+    /// use.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Bitmap BitmapFromHIcon(IntPtr iconHandle, int width, int height) => BitmapFromHIcon(iconHandle, width, height, DrawIconExFlags.DI_NORMAL, PixelFormat.Undefined);
 
     /// <summary>Creates a bitmap image from the specified Windows icon handle at the given size.</summary>
@@ -157,6 +155,7 @@ public static class CursorHelper
     /// <param name="height">The height, in pixels, of the resulting bitmap. Must be a positive integer.</param>
     /// <param name="flags">The draw flags.</param>
     /// <returns>A bitmap object that represents the icon handle rendered at the specified size.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Bitmap BitmapFromHIcon(IntPtr iconHandle, int width, int height, DrawIconExFlags flags) => BitmapFromHIcon(iconHandle, width, height, flags, PixelFormat.Undefined);
 
     /// <summary>Creates a bitmap image from the specified Windows icon handle at the given size.</summary>
@@ -170,7 +169,7 @@ public static class CursorHelper
     {
         var format = GetIconBitmapPixelFormat(flags, pixelFormat);
         Bitmap bmp = new(width, height, format);
-        using Graphics g = Graphics.FromImage(bmp);
+        using var g = Graphics.FromImage(bmp);
         if (format == PixelFormat.Format24bppRgb)
         {
             if (flags == DrawIconExFlags.DI_MASK)
@@ -200,10 +199,10 @@ public static class CursorHelper
     }
 
     /// <summary>Determines whether the specified module name corresponds to a known system cursor provider.</summary>
-    /// <remarks>This method checks for common Windows system cursor sources, such as 'user32.dll', the
-    /// Windows cursors directory, and 'main.cpl' (mouse settings).</remarks>
     /// <param name="moduleName">The name of the module to check. This parameter cannot be null or empty.</param>
     /// <returns>true if the module name is associated with a standard Windows system cursor provider; otherwise, false.</returns>
+    /// <remarks>This method checks for common Windows system cursor sources, such as 'user32.dll', the
+    /// Windows cursors directory, and 'main.cpl' (mouse settings).</remarks>
     public static bool IsSystemCursor(string moduleName)
     {
         if (string.IsNullOrEmpty(moduleName))
@@ -221,14 +220,15 @@ public static class CursorHelper
     /// Draws the specified cursor image onto the provided graphics context at the given position, applying appropriate
     /// blending techniques based on the cursor type.
     /// </summary>
-    /// <remarks>This method supports both modern system cursors and legacy XOR/mask cursors, utilizing
-    /// different drawing strategies based on the cursor's properties. It handles transparency and blending
-    /// appropriately for each case.</remarks>
     /// <param name="targetGraphics">The graphics context where the cursor will be drawn. This must not be null.</param>
     /// <param name="cursor">The cursor to be drawn, represented as a CapturedCursor containing the color and mask layers. This must not be
     /// null, and the ColorLayer must be available.</param>
     /// <param name="position">The position on the graphics context where the cursor will be drawn, specified as a NativePoint. The cursor will
     /// be offset by its hot spot.</param>
+    /// <remarks>This method supports both modern system cursors and legacy XOR/mask cursors, utilizing
+    /// different drawing strategies based on the cursor's properties. It handles transparency and blending
+    /// appropriately for each case.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void DrawCursorOnGraphics(Graphics targetGraphics, CapturedCursor cursor, NativePoint position) => DrawCursorOnGraphics(targetGraphics, cursor, position, default(NativeSize));
 
     /// <summary>
@@ -280,7 +280,7 @@ public static class CursorHelper
         Point[] pts = [new(position.X, position.Y)];
         targetGraphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, pts);
         position = new(pts[0].X, pts[0].Y);
-        using SafeGraphicsDcHandle hdcDest = SafeGraphicsDcHandle.FromGraphics(targetGraphics);
+        using var hdcDest = SafeGraphicsDcHandle.FromGraphics(targetGraphics);
         using var hdcSrc = Gdi32Api.CreateCompatibleDC(hdcDest);
         using SafeHBitmapHandle hbmMask = new(cursor.MaskLayer.GetHbitmap());
         var hbmOld = Gdi32Api.SelectObject(hdcSrc, hbmMask);
@@ -303,6 +303,11 @@ public static class CursorHelper
     /// Draws a captured cursor onto a bitmap at the specified position using pixel-level bitmap operations.
     /// This method is more reliable than DrawCursorOnGraphics when working directly with Bitmap objects.
     /// </summary>
+    /// <param name="targetBitmap">The bitmap to draw the cursor onto.</param>
+    /// <param name="cursor">The captured cursor data to draw.</param>
+    /// <param name="position">The position at which to draw the cursor (typically mouse coordinates).</param>
+    /// <exception cref="T:System.ArgumentNullException">Thrown when targetBitmap or cursor is null.</exception>
+    /// <exception cref="T:System.NotSupportedException">Thrown when the target bitmap's pixel format is not supported.</exception>
     /// <remarks>
     /// This method uses typed Span-based pixel access (Bgra32/Bgr24) for efficient and readable bitmap manipulation.
     /// It supports both modern alpha-blended cursors and legacy XOR/mask cursors. For legacy cursors, it properly
@@ -324,11 +329,7 @@ public static class CursorHelper
     /// </code>
     /// </example>
     /// </remarks>
-    /// <param name="targetBitmap">The bitmap to draw the cursor onto.</param>
-    /// <param name="cursor">The captured cursor data to draw.</param>
-    /// <param name="position">The position at which to draw the cursor (typically mouse coordinates).</param>
-    /// <exception cref="T:System.ArgumentNullException">Thrown when targetBitmap or cursor is null.</exception>
-    /// <exception cref="T:System.NotSupportedException">Thrown when the target bitmap's pixel format is not supported.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void DrawCursorOnBitmap(Bitmap targetBitmap, CapturedCursor cursor, NativePoint position) => DrawCursorOnBitmap(targetBitmap, cursor, position, default(NativeSize));
 
     /// <summary>
@@ -344,25 +345,27 @@ public static class CursorHelper
     public static void DrawCursorOnBitmap(Bitmap targetBitmap, CapturedCursor cursor, NativePoint position, NativeSize destinationSize)
     {
         Throw.IfNull(targetBitmap);
-        if (cursor is not null && cursor.ColorLayer is not null)
+        if (cursor is null || cursor.ColorLayer is null)
         {
-            var (x, y) = position;
-            var sourceWidth = cursor.Size.Width;
-            var sourceHeight = cursor.Size.Height;
-            if (destinationSize.IsEmpty)
-            {
-                destinationSize = new(sourceWidth, sourceHeight);
-            }
+            return;
+        }
 
-            var needsScaling = destinationSize.Width != sourceWidth || destinationSize.Height != sourceHeight;
-            if (cursor.MaskLayer is null)
-            {
-                DrawScaledAlphaCursorOnBitmap(targetBitmap, cursor.ColorLayer, destinationSize, x, y, needsScaling);
-            }
-            else
-            {
-                DrawScaledMaskedCursorOnBitmap(targetBitmap, cursor, destinationSize, x, y, needsScaling);
-            }
+        var (x, y) = position;
+        var sourceWidth = cursor.Size.Width;
+        var sourceHeight = cursor.Size.Height;
+        if (destinationSize.IsEmpty)
+        {
+            destinationSize = new(sourceWidth, sourceHeight);
+        }
+
+        var needsScaling = destinationSize.Width != sourceWidth || destinationSize.Height != sourceHeight;
+        if (cursor.MaskLayer is null)
+        {
+            DrawScaledAlphaCursorOnBitmap(targetBitmap, cursor.ColorLayer, destinationSize, x, y, needsScaling);
+        }
+        else
+        {
+            DrawScaledMaskedCursorOnBitmap(targetBitmap, cursor, destinationSize, x, y, needsScaling);
         }
     }
 
@@ -435,6 +438,7 @@ public static class CursorHelper
     /// <summary>Throws when selecting a source bitmap into a graphics context failed.</summary>
     /// <param name="selectionFailed">A value indicating whether the native selection failed.</param>
     /// <param name="errorCode">The native error code to include in the exception.</param>
+    /// <exception cref="Win32Exception">Thrown when <c>selectionFailed</c>.</exception>
     internal static void ThrowIfObjectSelectionFailed(bool selectionFailed, int errorCode)
     {
         if (selectionFailed)
@@ -446,6 +450,7 @@ public static class CursorHelper
     /// <summary>Throws when a cursor raster operation failed.</summary>
     /// <param name="operationSucceeded">A value indicating whether the native raster operation succeeded.</param>
     /// <param name="errorCode">The native error code to include in the exception.</param>
+    /// <exception cref="Win32Exception">Thrown when <c>!operationSucceeded</c>.</exception>
     internal static void ThrowIfRasterOperationFailed(bool operationSucceeded, int errorCode)
     {
         if (!operationSucceeded)
@@ -516,11 +521,13 @@ public static class CursorHelper
         var byteCount = checked(width * height * PixelByteCount);
         for (var index = AlphaByteOffset; index < byteCount; index += PixelByteCount)
         {
-            if (pixel[index] != 0)
+            if (pixel[index] == 0)
             {
-                hasAlpha = true;
-                break;
+                continue;
             }
+
+            hasAlpha = true;
+            break;
         }
 
         if (!hasAlpha)
@@ -709,6 +716,7 @@ public static class CursorHelper
     /// <param name="width">The requested mask width.</param>
     /// <param name="height">The requested mask height.</param>
     /// <returns>The rendered mask bitmap.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Bitmap CreateCursorMaskLayer(IntPtr cursorHandle, int width, int height) =>
         _cursorBitmapRenderer(cursorHandle, width, height, DrawIconExFlags.DI_MASK);
 
@@ -782,7 +790,7 @@ public static class CursorHelper
     private static bool TryGetVisibleCursor(out IntPtr cursorHandle)
     {
         cursorHandle = IntPtr.Zero;
-        CursorInfo cursorInfo = CursorInfo.Create();
+        var cursorInfo = CursorInfo.Create();
         if (!_cursorInfoProvider(ref cursorInfo) || !cursorInfo.IsShowing)
         {
             return false;
@@ -795,6 +803,7 @@ public static class CursorHelper
     /// <summary>Gets the raw cursor handle from a non-owned cursor reference.</summary>
     /// <param name="cursorHandle">The cursor reference handle.</param>
     /// <returns>The raw cursor handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IntPtr GetCursorHandle(SafeCursorReferenceHandle cursorHandle) =>
         cursorHandle.UseNativeHandle(static nativeCursorHandle => nativeCursorHandle);
 
@@ -825,6 +834,7 @@ public static class CursorHelper
     /// <param name="cursorBitmap">The cursor bitmap.</param>
     /// <param name="x">The destination x-coordinate.</param>
     /// <param name="y">The destination y-coordinate.</param>
+    /// <exception cref="NotSupportedException">The target bitmap pixel format is not supported.</exception>
     private static void DrawAlphaCursorOnBitmap(Bitmap targetBitmap, Bitmap cursorBitmap, int x, int y)
     {
         Bitmap convertedBitmap = null;
@@ -887,13 +897,15 @@ public static class CursorHelper
                 for (var cx = 0; cx < cursorBitmap.Width; cx++)
                 {
                     var tx = x + cx;
-                    if (tx >= 0 && tx < targetAccessor.Width)
+                    if (tx < 0 || tx >= targetAccessor.Width)
                     {
-                        ref var cursorPixel = ref cursorRow[cx];
-                        if (cursorPixel.A != 0)
-                        {
-                            BlendAlphaPixel(targetRow, tx, cursorPixel);
-                        }
+                        continue;
+                    }
+
+                    ref var cursorPixel = ref cursorRow[cx];
+                    if (cursorPixel.A != 0)
+                    {
+                        BlendAlphaPixel(targetRow, tx, cursorPixel);
                     }
                 }
             }
@@ -924,6 +936,7 @@ public static class CursorHelper
     /// <param name="maskBitmap">The cursor mask bitmap.</param>
     /// <param name="x">The destination x-coordinate.</param>
     /// <param name="y">The destination y-coordinate.</param>
+    /// <exception cref="NotSupportedException">The target bitmap pixel format is not supported.</exception>
     private static void DrawMaskedCursorOnBitmap(Bitmap targetBitmap, Bitmap colorBitmap, Bitmap maskBitmap, int x, int y)
     {
         if (Is32BitFormat(targetBitmap.PixelFormat))
@@ -993,11 +1006,13 @@ public static class CursorHelper
                 for (var cx = 0; cx < colorAccessor.Width; cx++)
                 {
                     var tx = x + cx;
-                    if (tx >= 0 && tx < targetAccessor.Width)
+                    if (tx < 0 || tx >= targetAccessor.Width)
                     {
-                        var sourcePixel = GetMaskColor(colorRow, maskRow, cx);
-                        ApplyMaskToTarget(targetRow, tx, sourcePixel);
+                        continue;
                     }
+
+                    var sourcePixel = GetMaskColor(colorRow, maskRow, cx);
+                    ApplyMaskToTarget(targetRow, tx, sourcePixel);
                 }
             }
         }
@@ -1080,6 +1095,7 @@ public static class CursorHelper
 
         /// <summary>Gets the native cursor handle.</summary>
         /// <returns>The native cursor handle.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IntPtr ToIntPtr() => _handle;
     }
 }

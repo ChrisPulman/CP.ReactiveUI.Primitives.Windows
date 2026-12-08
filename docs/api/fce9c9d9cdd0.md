@@ -24,7 +24,7 @@ Initializes a new instance of the CP.ReactiveUI.Primitives.Windows.Reactive.Desk
 public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMove.WindowsMove(System.Func<bool> allowMoveCondition)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:44`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:45`.
 
 - `allowMoveCondition` (`System.Func<bool>`): A condition evaluated for every protected request. Returning true allows the operation; returning false blocks it.
 
@@ -48,7 +48,7 @@ Initializes a new instance of the CP.ReactiveUI.Primitives.Windows.Reactive.Desk
 public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMove.WindowsMove(System.Func<bool> allowMoveCondition, CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMoveBlockMode blockMode)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:56`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:57`.
 
 - `allowMoveCondition` (`System.Func<bool>`): A condition evaluated for every protected request. Returning true allows the operation; returning false blocks it.
 - `blockMode` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMoveBlockMode`): The interactive operations protected by the guard.
@@ -73,7 +73,7 @@ Installs the movement guard on the current process main WPF window.
 public System.IDisposable CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMove.Subscribe(System.IObserver<System.Reactive.Unit> observer)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:71`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:72`.
 
 - `observer` (`System.IObserver<System.Reactive.Unit>`): The observer that receives a setup error when the main WPF window cannot be resolved.
 
@@ -97,7 +97,7 @@ Installs the movement guard on a Windows Forms form and follows native handle re
 public System.IDisposable CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMove.Subscribe(System.IObserver<System.Reactive.Unit> observer, System.Windows.Forms.Form form)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:111`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:112`.
 
 - `observer` (`System.IObserver<System.Reactive.Unit>`): The observer associated with the hook lifetime.
 - `form` (`System.Windows.Forms.Form`): The Windows Forms form on which to install the hook.
@@ -122,7 +122,7 @@ Installs the movement guard on an HWND source.
 public System.IDisposable CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMove.Subscribe(System.IObserver<System.Reactive.Unit> observer, System.Windows.Interop.HwndSource hwndSource)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:89`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:90`.
 
 - `observer` (`System.IObserver<System.Reactive.Unit>`): The observer associated with the hook lifetime.
 - `hwndSource` (`System.Windows.Interop.HwndSource`): The HWND source on which to install the hook.
@@ -147,7 +147,7 @@ Installs the movement guard on the HWND source that presents a visual.
 public System.IDisposable CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMove.Subscribe(System.IObserver<System.Reactive.Unit> observer, System.Windows.Media.Visual visual)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:136`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:137`.
 
 - `observer` (`System.IObserver<System.Reactive.Unit>`): The observer that receives a setup error when the visual has no WPF window source.
 - `visual` (`System.Windows.Media.Visual`): The visual whose HWND source receives the hook.
@@ -172,7 +172,7 @@ Installs the movement guard on a WPF window when its HWND source becomes availab
 public System.IDisposable CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMove.Subscribe(System.IObserver<System.Reactive.Unit> observer, System.Windows.Window window)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:100`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Windows/WindowsMove.cs:101`.
 
 - `observer` (`System.IObserver<System.Reactive.Unit>`): The observer that receives a setup error when the window source cannot be resolved.
 - `window` (`System.Windows.Window`): The WPF window on which to install the hook.

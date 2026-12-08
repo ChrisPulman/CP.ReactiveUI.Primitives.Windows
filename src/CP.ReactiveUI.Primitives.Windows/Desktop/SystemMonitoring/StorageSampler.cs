@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
@@ -41,15 +42,11 @@ internal sealed class StorageSampler : ISystemSampler<StorageSnapshot>
             drives.Add(CaptureDrive(drive));
         }
 
-        return new StorageSnapshot
-        {
-            Timestamp = TimeProvider.System.GetUtcNow(),
-            Drives = drives.AsReadOnly(),
-            PhysicalDisks = MapCounters(_query.Capture()),
-        };
+        return new StorageSnapshot { Timestamp = TimeProvider.System.GetUtcNow(), Drives = drives.AsReadOnly(), PhysicalDisks = MapCounters(_query.Capture()), };
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => _query.Dispose();
 
     /// <summary>Maps native counter samples to disk instances without inferring health.</summary>
@@ -110,8 +107,8 @@ internal sealed class StorageSampler : ISystemSampler<StorageSnapshot>
     /// <param name="name">The English counter name.</param>
     /// <returns>The value, or null when the counter is invalid or unavailable.</returns>
     private static double? Value(Dictionary<string, PerformanceCounterSample> counters, string name) =>
-        counters.TryGetValue(name, out var counter) && counter.Status <= 1 && counter.Value >= 0 &&
-        !double.IsNaN(counter.Value.Value) && !double.IsInfinity(counter.Value.Value) ? counter.Value : null;
+        counters.TryGetValue(name, out var counter) && counter.Status <= 1 && counter.Value >= 0
+        && !double.IsNaN(counter.Value.Value) && !double.IsInfinity(counter.Value.Value) ? counter.Value : null;
 
     /// <summary>Captures capacity while tolerating removal and inaccessible media.</summary>
     /// <param name="drive">The logical drive.</param>

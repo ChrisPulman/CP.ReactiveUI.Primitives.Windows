@@ -9,6 +9,7 @@ using ReactiveUI.Reactive.Builder;
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Example.WpfExample;
 
 /// <summary>Starts the Windows Interaction Laboratory with DPI awareness enabled.</summary>
+[System.Diagnostics.DebuggerDisplay("{GetType().Name,nq}")]
 public partial class App : Application
 {
     /// <summary>Initializes a new instance of the <see cref="App"/> class and configures System.Reactive WPF services.</summary>

@@ -130,9 +130,7 @@ public sealed class CoverageFinalCoreGdiValuesTests
         secondTupleDifference.SizeImage++;
         var thirdTupleDifference = header;
         thirdTupleDifference.GammaBlue++;
-
-        var sameHeader = header;
-        await Assert.That(header.Equals(sameHeader)).IsTrue();
+        await Assert.That(header.Equals(header)).IsTrue();
         await Assert.That(header.Equals(firstTupleDifference)).IsFalse();
         await Assert.That(header.Equals(secondTupleDifference)).IsFalse();
         await Assert.That(header.Equals(thirdTupleDifference)).IsFalse();

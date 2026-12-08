@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
 
 /// <summary>Citrix WFAPI native methods.</summary>
@@ -143,9 +145,11 @@ internal static partial class NativeMethods
         }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IntPtr Load(string libraryName) => NativeLibrary.Load(libraryName);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IntPtr GetExport(IntPtr module, string exportName) => NativeLibrary.GetExport(module, exportName);
     }
 }

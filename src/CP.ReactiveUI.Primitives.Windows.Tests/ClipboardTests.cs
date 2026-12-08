@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>All clipboard related tests.</summary>
+[System.Diagnostics.DebuggerDisplay("Subscription active = {_subscription != null}")]
 public class ClipboardTests : IDisposable
 {
     /// <summary>Defines the TestValue200 test value.</summary>
@@ -29,10 +30,7 @@ public class ClipboardTests : IDisposable
     private DeterministicClipboard _subscription;
 
     /// <summary>Initializes a new instance of the <see cref="ClipboardTests"/> class.</summary>
-    public ClipboardTests()
-    {
-        TestLogging.UseConsoleLogger();
-    }
+    public ClipboardTests() => TestLogging.UseConsoleLogger();
 
     /// <summary>Test monitoring the clipboard.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -290,7 +288,7 @@ public class ClipboardTests : IDisposable
         var testStream = new MemoryStream();
         var bytes = Encoding.Unicode.GetBytes($"{testString}\u0000");
         await Assert.That(Encoding.Unicode.GetString(bytes).TrimEnd('\0')).IsEqualTo(testString);
-        testStream.Write(bytes, 0, bytes.Length);
+        await WriteTestBytesAsync(testStream, bytes);
 
         _ = testStream.Seek(0, SeekOrigin.Begin);
         await Assert.That(Encoding.Unicode.GetString(testStream.GetBuffer(), 0, (int)testStream.Length).TrimEnd('\0')).IsEqualTo(testString);
@@ -470,7 +468,7 @@ public class ClipboardTests : IDisposable
         const string testString = "CP.ReactiveUI.Primitives.Windows.Tests.TryGetAsStream";
         var testStream = new MemoryStream();
         var bytes = Encoding.Unicode.GetBytes($"{testString}\u0000");
-        testStream.Write(bytes, 0, bytes.Length);
+        await WriteTestBytesAsync(testStream, bytes);
         _ = testStream.Seek(0, SeekOrigin.Begin);
 
         bool canWrite;
@@ -555,7 +553,7 @@ public class ClipboardTests : IDisposable
         const string testString = "Custom format test data";
         var testStream = new MemoryStream();
         var bytes = "Custom format test data"u8.ToArray();
-        testStream.Write(bytes, 0, bytes.Length);
+        await WriteTestBytesAsync(testStream, bytes);
         _ = testStream.Seek(0, SeekOrigin.Begin);
 
         bool canWrite;
@@ -633,11 +631,13 @@ public class ClipboardTests : IDisposable
     /// <param name="disposing">A value indicating whether managed resources should be released.</param>
     protected virtual void Dispose(bool disposing)
     {
-        if (disposing)
+        if (!disposing)
         {
-            _subscription?.Dispose();
-            _subscription = null;
+            return;
         }
+
+        _subscription?.Dispose();
+        _subscription = null;
     }
 
     /// <summary>Handles delayed clipboard render requests.</summary>
@@ -746,6 +746,18 @@ public class ClipboardTests : IDisposable
             ToList(finalReadAccessToken.AvailableFormats()),
             finalReadAccessToken.GetAsUnicodeString());
     }
+
+    /// <summary>Writes the encoded clipboard data to the test stream.</summary>
+    /// <param name="stream">The destination stream.</param>
+    /// <param name="bytes">The encoded clipboard payload.</param>
+    /// <returns>A task representing the write.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Task WriteTestBytesAsync(MemoryStream stream, byte[] bytes) =>
+#if NETFRAMEWORK
+        stream.WriteAsync(bytes, 0, bytes.Length);
+#else
+        stream.WriteAsync(bytes.AsMemory()).AsTask();
+#endif
 
     /// <summary>Materializes the supplied values as a list without LINQ.</summary>
     /// <param name="values">The values to materialize.</param>

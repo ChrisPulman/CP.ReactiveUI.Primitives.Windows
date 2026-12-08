@@ -8,12 +8,12 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums;
 #endif
 /// <summary>Used for the type in LoadImage or CopyImage.</summary>
-public enum ImageType : uint
+public enum ImageType
 {
     /// <summary>Copies or loads a bitmap.</summary>
-    IMAGE_BITMAP,
+    IMAGE_BITMAP = 0,
     /// <summary>Copies or loads a cursor.</summary>
-    IMAGE_ICON,
+    IMAGE_ICON = 1,
     /// <summary>Copies or loads an icon.</summary>
-    IMAGE_CURSOR,
+    IMAGE_CURSOR = 2,
 }

@@ -8,14 +8,14 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 public enum ScrollBarTypes
 {
     /// <summary>The horizontal scroll bar of the specified window.</summary>
-    Horizontal,
+    Horizontal = 0,
 
     /// <summary>The vertical scroll bar of the specified window.</summary>
-    Vertical,
+    Vertical = 1,
 
     /// <summary>A scroll bar control.</summary>
-    Control,
+    Control = 2,
 
     /// <summary>The horizontal and vertical scroll bars of the specified window.</summary>
-    Both,
+    Both = 3,
 }

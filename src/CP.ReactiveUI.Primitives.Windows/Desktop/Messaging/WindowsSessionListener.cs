@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 #endif
 /// <summary>A listener for Windows session change notifications.</summary>
+[System.Diagnostics.DebuggerDisplay("Disposed = {_isDisposed}, Paused = {_isPaused}")]
 public class WindowsSessionListener : IDisposable
 {
     /// <summary>The flag that registers only the current session.</summary>
@@ -39,7 +40,7 @@ public class WindowsSessionListener : IDisposable
     private volatile bool _isPaused;
 
     /// <summary>A value indicating whether this instance has been disposed.</summary>
-    private volatile bool _isDisposed;
+    private int _isDisposed;
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowsSessionListener" /> class.</summary>
     public WindowsSessionListener()
@@ -69,7 +70,7 @@ public class WindowsSessionListener : IDisposable
     /// <returns>An observable sequence of session change notifications.</returns>
     public IObservable<SessionChangeEventArgs> ObserveSessionChanges()
     {
-        Throw.IfDisposed(_isDisposed, this);
+        Throw.IfDisposed(Volatile.Read(ref _isDisposed) != 0, this);
         return _sessionChanges.Where((_) => !_isPaused);
     }
 
@@ -90,12 +91,12 @@ public class WindowsSessionListener : IDisposable
     /// <summary>Starts listening for session change events.</summary>
     public void Start()
     {
-        Throw.IfDisposed(_isDisposed, this);
+        Throw.IfDisposed(Volatile.Read(ref _isDisposed) != 0, this);
         lock (_lock)
         {
             if (_subscription is null)
             {
-                Throw.IfDisposed(_isDisposed, this);
+                Throw.IfDisposed(Volatile.Read(ref _isDisposed) != 0, this);
                 _isPaused = false;
                 _subscription = ObserveSessionChanges().Subscribe(static _ => { });
             }
@@ -155,13 +156,14 @@ public class WindowsSessionListener : IDisposable
     /// <param name="disposing"><c>true</c> to release managed resources; otherwise <c>false</c>.</param>
     protected virtual void Dispose(bool disposing)
     {
-        if (!_isDisposed)
+        if (Interlocked.Exchange(ref _isDisposed, 1) != 0)
         {
-            _isDisposed = true;
-            if (disposing)
-            {
-                Stop();
-            }
+            return;
+        }
+
+        if (disposing)
+        {
+            Stop();
         }
     }
 
@@ -195,6 +197,7 @@ public class WindowsSessionListener : IDisposable
         /// <param name="onSetup">The setup callback.</param>
         /// <param name="onTeardown">The teardown callback.</param>
         /// <returns>The session-message stream.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<WindowMessage> Listen(Action<long> onSetup, Action<long> onTeardown) =>
             listen(onSetup, onTeardown);
 
@@ -202,11 +205,13 @@ public class WindowsSessionListener : IDisposable
         /// <param name="windowHandle">The window handle.</param>
         /// <param name="flags">The registration flags.</param>
         /// <returns><c>true</c> when registration succeeds; otherwise <c>false</c>.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public bool Register(IntPtr windowHandle, int flags) => register(windowHandle, flags);
 
         /// <summary>Unregisters a window from session notifications.</summary>
         /// <param name="windowHandle">The window handle.</param>
         /// <returns><c>true</c> when unregistration succeeds; otherwise <c>false</c>.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public bool Unregister(IntPtr windowHandle) => unregister(windowHandle);
     }
 }

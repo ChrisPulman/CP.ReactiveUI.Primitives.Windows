@@ -145,7 +145,7 @@ public sealed class CoverageWave3InputMessagesStateTests
             0,
             WindowsMessages.WM_ENDSESSION,
             0,
-            (nint)EndSessionReasons.ENDSESSION_CLOSEAPP));
+            EndSessionReasons.ENDSESSION_CLOSEAPP.Value));
         subscription.Observer.OnCompleted();
         subscription.Observer.OnError(new InvalidOperationException("expected"));
         subscription.Lifetime.Dispose();
@@ -272,6 +272,7 @@ public sealed class CoverageWave3InputMessagesStateTests
             GC.KeepAlive(message);
         }
 
+        bool receivedMessage;
         using (MessageLoop.OverrideOperationsForTesting(GetMessage, Dispatch))
         {
             responses.Enqueue(1);
@@ -286,9 +287,10 @@ public sealed class CoverageWave3InputMessagesStateTests
             responses.Enqueue(0);
             MessageLoop.ProcessMessages(ContinueMessages, AlternateWindowHandle, Ten, Twenty);
             responses.Enqueue(0);
-            await Assert.That(MessageLoop.TryGetMessage(out _)).IsFalse();
+            receivedMessage = MessageLoop.TryGetMessage(out _);
         }
 
+        await Assert.That(receivedMessage).IsFalse();
         await Assert.That(dispatchCount).IsEqualTo(Two);
         await Assert.That(filters.Exists(static filter =>
             filter.WindowHandle == AlternateWindowHandle && filter.Minimum == Ten && filter.Maximum == Twenty)).IsTrue();
@@ -305,7 +307,7 @@ public sealed class CoverageWave3InputMessagesStateTests
     {
         var timer = new WaitableTimer($"CoverageWave3_{Guid.NewGuid():N}");
         await Assert.That(timer.SetOnce(TimeSpan.FromMilliseconds(Ten))).IsTrue();
-        timer.Wait();
+        WaitSynchronously(timer);
         await Assert.That(timer.SetOnce(TimeSpan.FromMilliseconds(Ten))).IsTrue();
         await Assert.That(await timer.WaitAsync()).IsTrue();
         await Assert.That(timer.SetOnce(TimeSpan.FromMilliseconds(Ten))).IsTrue();
@@ -317,6 +319,11 @@ public sealed class CoverageWave3InputMessagesStateTests
         timer.Dispose();
         await Assert.That(() => timer.Wait(TimeSpan.Zero)).Throws<ObjectDisposedException>();
     }
+
+    /// <summary>Exercises the synchronous wait overload.</summary>
+    /// <param name="timer">The configured timer to wait for.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static void WaitSynchronously(WaitableTimer timer) => timer.Wait();
 
     /// <summary>Attempts a harmless empty raw-input registration.</summary>
     private static void TryRegisterNoRawInputDevices()

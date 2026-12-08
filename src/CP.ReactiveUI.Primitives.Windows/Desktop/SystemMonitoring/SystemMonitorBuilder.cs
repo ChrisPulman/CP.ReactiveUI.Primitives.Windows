@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 #else
@@ -9,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Composes providers without opening resources or changing operating-system settings.</summary>
+[System.Diagnostics.DebuggerDisplay("SystemMonitorBuilder: {Sections}")]
 public sealed class SystemMonitorBuilder
 {
     /// <summary>The provider configuration.</summary>
@@ -32,19 +35,23 @@ public sealed class SystemMonitorBuilder
 
     /// <summary>Selects processor counters.</summary>
     /// <returns>A new configuration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithCpu() => WithSections(MonitoringSections.Cpu);
 
     /// <summary>Selects memory and object counts.</summary>
     /// <returns>A new configuration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithMemory() => WithSections(MonitoringSections.Memory);
 
     /// <summary>Selects process counters without expensive identity queries.</summary>
     /// <returns>A new configuration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithProcesses() => WithSections(MonitoringSections.Processes);
 
     /// <summary>Selects counters for a single process.</summary>
     /// <param name="processId">The positive process identifier.</param>
     /// <returns>A new configuration.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>processId &lt;= 0</c>.</exception>
     public SystemMonitorBuilder WithProcesses(int processId)
     {
 #if NETFRAMEWORK
@@ -66,26 +73,32 @@ public sealed class SystemMonitorBuilder
 
     /// <summary>Selects network interface rates.</summary>
     /// <returns>A new configuration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithNetwork() => WithSections(MonitoringSections.Network);
 
     /// <summary>Selects volume capacity and disk performance.</summary>
     /// <returns>A new configuration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithStorage() => WithSections(MonitoringSections.Storage);
 
     /// <summary>Selects GPU counters and cached adapter inventory.</summary>
     /// <returns>A new configuration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithGraphics() => WithSections(MonitoringSections.Graphics);
 
     /// <summary>Selects battery and power plan state.</summary>
     /// <returns>A new configuration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithPower() => WithSections(MonitoringSections.Power);
 
     /// <summary>Selects hardware inventory refreshed at most every five minutes.</summary>
     /// <returns>A new configuration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithHardware() => WithSections(MonitoringSections.Hardware);
 
     /// <summary>Selects optional thermal zones refreshed at most every thirty seconds.</summary>
     /// <returns>A new configuration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithThermals() => WithSections(MonitoringSections.Thermals);
 
     /// <summary>Selects firmware zones and vendor sensors created separately for each subscription.</summary>
@@ -99,11 +112,13 @@ public sealed class SystemMonitorBuilder
 
     /// <summary>Selects Windows service inventory refreshed at most every thirty seconds.</summary>
     /// <returns>A new configuration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithServices() => WithSections(MonitoringSections.Services);
 
     /// <summary>Removes providers without modifying this configuration.</summary>
     /// <param name="sections">The providers to exclude.</param>
     /// <returns>A new configuration.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>(sections &amp; ~MonitoringSections.All) != 0</c>.</exception>
     public SystemMonitorBuilder WithoutSections(MonitoringSections sections)
     {
         if ((sections & ~MonitoringSections.All) != 0)
@@ -116,11 +131,13 @@ public sealed class SystemMonitorBuilder
 
     /// <summary>Selects every built-in provider, with slow inventory and thermal refreshes.</summary>
     /// <returns>A new configuration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithAll() => WithSections(MonitoringSections.All);
 
     /// <summary>Adds providers to this configuration.</summary>
     /// <param name="sections">The providers to include.</param>
     /// <returns>A new configuration.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>(sections &amp; ~MonitoringSections.All) != 0</c>.</exception>
     public SystemMonitorBuilder WithSections(MonitoringSections sections)
     {
         if ((sections & ~MonitoringSections.All) != 0)
@@ -160,6 +177,7 @@ public sealed class SystemMonitorBuilder
 
     /// <summary>Creates a cold stream with separate resources, caches, and rate history for each subscription.</summary>
     /// <returns>Snapshots on the thread pool; use ObserveOn to marshal them to a UI.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<SystemSnapshot> Observe() =>
         SystemPolling.Observe(() => new SystemSnapshotSampler(_options), _options.Interval);
 

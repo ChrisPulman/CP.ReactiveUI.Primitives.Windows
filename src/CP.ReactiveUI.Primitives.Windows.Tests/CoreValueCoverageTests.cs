@@ -74,57 +74,18 @@ public sealed class CoreValueCoverageTests
     /// <summary>Sixty test value.</summary>
     private const int Sixty = 60;
 
-    /// <summary>Sixty-one test value.</summary>
-    private const int SixtyOne = 61;
-
-    /// <summary>One hundred test value.</summary>
-    private const int OneHundred = 100;
-
     /// <summary>Opaque channel test value.</summary>
     private const byte Opaque = byte.MaxValue;
-
-    /// <summary>Half alpha test value.</summary>
-    private const byte HalfAlpha = 128;
-
-    /// <summary>Mid green test value.</summary>
-    private const byte MidGreen = 127;
-
-    /// <summary>Expected blended green test value.</summary>
-    private const byte BlendedGreen = 63;
-
-    /// <summary>Three point two five test value.</summary>
-    private const float ThreePoint25 = 3.25F;
-
-    /// <summary>Four point seven five test value.</summary>
-    private const float FourPoint75 = 4.75F;
-
-    /// <summary>Six point two five test value.</summary>
-    private const float SixPoint25 = 6.25F;
-
-    /// <summary>Seven point seven five test value.</summary>
-    private const float SevenPoint75 = 7.75F;
-
-    /// <summary>Ten point five test value.</summary>
-    private const float TenPointFive = 10.5F;
-
-    /// <summary>Twenty point five test value.</summary>
-    private const float TwentyPointFive = 20.5F;
-
-    /// <summary>Thirty point five test value.</summary>
-    private const float ThirtyPointFive = 30.5F;
-
-    /// <summary>Forty point five test value.</summary>
-    private const float FortyPointFive = 40.5F;
 
     /// <summary>Described enum for extension coverage.</summary>
     private enum DescribedEnum
     {
         /// <summary>Value with a description attribute.</summary>
         [Description("Stored description")]
-        Value,
+        Value = 0,
 
         /// <summary>Value without a description attribute.</summary>
-        NoDescription,
+        NoDescription = 1,
     }
 
     /// <summary>Exercises NativePoint value semantics, conversions, and extension helpers.</summary>

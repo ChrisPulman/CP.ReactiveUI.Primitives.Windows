@@ -13,6 +13,7 @@ public static class InteropWindowFactory
     /// <summary>Factory method to create a InteropWindow for the supplied handle.</summary>
     /// <param name="handle">int.</param>
     /// <returns>InteropWindow.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static InteropWindow CreateFor(int handle) => CreateFor(new IntPtr(handle));
 
     /// <summary>Factory method to create a InteropWindow for the supplied handle.</summary>

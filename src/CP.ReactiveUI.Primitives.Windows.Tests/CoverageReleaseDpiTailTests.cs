@@ -78,7 +78,7 @@ public sealed class CoverageReleaseDpiTailTests
     [Test]
     public async Task NativeDpiMethods_DefaultExports_QueryCurrentProcessWithoutChangingDpiStateAsync()
     {
-        using Process process = Process.GetCurrentProcess();
+        using var process = Process.GetCurrentProcess();
         _ = NativeDpiMethods.GetProcessDpiAwareness(process.Handle, out DpiAwareness awareness);
         var isDpiAware = NativeDpiMethods.IsDpiAware;
 
@@ -96,8 +96,8 @@ public sealed class CoverageReleaseDpiTailTests
     public async Task DpiHandler_WindowDispatch_UsesDeterministicAvailabilityAndPositioningAsync()
     {
         var nativeApi = new DpiApiStub();
-        INativeDpiApi previousApi = NativeDpiMethods.ExchangeApi(nativeApi);
-        Func<bool> previousAvailability = DpiHandler.ExchangeWindows10Availability(static () => false);
+        var previousApi = NativeDpiMethods.ExchangeApi(nativeApi);
+        var previousAvailability = DpiHandler.ExchangeWindows10Availability(static () => false);
         try
         {
             await Assert.That(DpiHandler.TryEnableNonClientDpiScaling(WindowHandle)).IsFalse();
@@ -108,7 +108,7 @@ public sealed class CoverageReleaseDpiTailTests
         }
 
         var positionCalls = 0;
-        SetWindowPositionOperation previousPositionOperation = DpiHandler.ExchangeWindowPositionOperation(
+        var previousPositionOperation = DpiHandler.ExchangeWindowPositionOperation(
             (windowHandle, insertAfterWindowHandle, x, y, width, height, flags) =>
             {
                 positionCalls++;
@@ -158,19 +158,17 @@ public sealed class CoverageReleaseDpiTailTests
     public async Task DpiAdapters_AttachUsingDeterministicMessageSourcesAsync()
     {
         var nativeApi = new DpiApiStub();
-        INativeDpiApi previousApi = NativeDpiMethods.ExchangeApi(nativeApi);
+        var previousApi = NativeDpiMethods.ExchangeApi(nativeApi);
         using var messages = new ManualObservable<WindowMessageInfo>();
-        Func<System.Windows.Forms.Control, IObservable<WindowMessageInfo>> previousFormsSource =
-            FormsDpiExtensions.ExchangeWindowMessageSource(_ => messages);
-        Func<System.Windows.Window, IObservable<WindowMessageInfo>> previousWpfSource =
-            WindowDpiExtensions.ExchangeWindowMessageSource(_ => messages);
+        var previousFormsSource = FormsDpiExtensions.ExchangeWindowMessageSource(_ => messages);
+        var previousWpfSource = WindowDpiExtensions.ExchangeWindowMessageSource(_ => messages);
         try
         {
             System.Windows.Forms.ContextMenuStrip contextMenuStrip = null;
             System.Windows.Forms.Form form = null;
-            using DpiHandler contextMenuHandler = contextMenuStrip.AttachDpiHandler();
-            using DpiHandler formHandler = form.AttachDpiHandler();
-            using DpiHandler windowHandler = new System.Windows.Window().AttachDpiHandler();
+            using var contextMenuHandler = contextMenuStrip.AttachDpiHandler();
+            using var formHandler = form.AttachDpiHandler();
+            using var windowHandler = new System.Windows.Window().AttachDpiHandler();
 
             messages.OnNext(WindowMessageInfo.Create(WindowHandle.ToInt64(), (int)WindowsMessages.WM_NULL, 0, 0));
 
@@ -194,7 +192,7 @@ public sealed class CoverageReleaseDpiTailTests
         using var messages = new ManualObservable<WindowMessage>();
         IReadOnlyList<DisplayInfo> expectedSnapshot = [];
         var snapshotCalls = 0;
-        using IDisposable scope = DisplayTopology.ExchangeSources(
+        using var scope = DisplayTopology.ExchangeSources(
             () => messages,
             () =>
             {
@@ -202,7 +200,7 @@ public sealed class CoverageReleaseDpiTailTests
                 return expectedSnapshot;
             });
         var snapshots = new List<IReadOnlyList<DisplayInfo>>();
-        using IDisposable subscription = DisplayTopology.ObserveChanges().Subscribe(snapshots.Add);
+        using var subscription = DisplayTopology.ObserveChanges().Subscribe(snapshots.Add);
 
         messages.OnNext(new(IntPtr.Zero, WindowsMessages.WM_NULL, IntPtr.Zero, IntPtr.Zero));
         messages.OnNext(new(IntPtr.Zero, WindowsMessages.WM_DISPLAYCHANGE, IntPtr.Zero, IntPtr.Zero));
@@ -239,6 +237,7 @@ public sealed class CoverageReleaseDpiTailTests
 
     /// <summary>Creates an empty message observable.</summary>
     /// <returns>An empty message stream.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IObservable<WindowMessage> CreateEmptyMessages() => EmptyWindowMessageObservable.Instance;
 
     /// <summary>Provides an empty message observable for display-topology source overrides.</summary>
@@ -259,6 +258,7 @@ public sealed class CoverageReleaseDpiTailTests
     private sealed class DpiApiStub : INativeDpiApi
     {
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public bool AdjustWindowRectExForDpi(
             ref NativeRect rect,
             WindowStyleFlags style,
@@ -267,24 +267,31 @@ public sealed class CoverageReleaseDpiTailTests
             uint dpi) => true;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IDisposable DefaultScopedThreadDpiAwarenessContext() => global::ReactiveUI.Primitives.Disposables.Scope.Empty;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public HResult EnableNonClientDpiScaling(IntPtr windowHandle) => HResult.Fail;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public int GetDpi(IntPtr windowHandle) => DpiOneHundredFortyFour;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public int GetDpi(NativePoint location) => DpiOneHundredFortyFour;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public uint GetDpiForSystem() => DpiOneHundredFortyFour;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public int GetSystemMetricsForDpi(SystemMetric index, uint dpi) => 0;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public bool SystemParametersInfoForDpi(
             SystemParametersInfoActions action,
             uint uiParameter,

@@ -31,9 +31,9 @@ public sealed class CoverageFinalReleaseShellTests
             ComDialogHelper.CoCreateInstance = CreateComDialog;
             ComDialogHelper.CreateShellItem = CreateShellItem;
 
-            using IFileOpenDialog open = ComDialogHelper.CreateDialog<IFileOpenDialog>(ComDialogHelper.ClsidFileOpenDialog);
-            using IFileSaveDialog save = ComDialogHelper.CreateDialog<IFileSaveDialog>(ComDialogHelper.ClsidFileSaveDialog);
-            using IShellItem item = ComDialogHelper.ShellItemFromPath("C:\\deterministic-shell-item");
+            using var open = ComDialogHelper.CreateDialog<IFileOpenDialog>(ComDialogHelper.ClsidFileOpenDialog);
+            using var save = ComDialogHelper.CreateDialog<IFileSaveDialog>(ComDialogHelper.ClsidFileSaveDialog);
+            using var item = ComDialogHelper.ShellItemFromPath("C:\\deterministic-shell-item");
 
             await Assert.That(open).IsNotNull();
             await Assert.That(save).IsNotNull();
@@ -70,11 +70,11 @@ public sealed class CoverageFinalReleaseShellTests
     [Test]
     public async Task IconHelper_ManifestWithoutLogoReturnsNullWithoutNativeIconAccessAsync()
     {
-        string directory = Path.Combine(Path.GetTempPath(), $"cp-reactive-shell-{Guid.NewGuid():N}");
+        var directory = Path.Combine(Path.GetTempPath(), $"cp-reactive-shell-{Guid.NewGuid():N}");
         _ = Directory.CreateDirectory(directory);
         try
         {
-            string manifestPath = Path.Combine(directory, "AppxManifest.xml");
+            var manifestPath = Path.Combine(directory, "AppxManifest.xml");
             const string manifest = "<Package xmlns=\"http://schemas.microsoft.com/appx/manifest/foundation/windows10\"><Properties /></Package>";
 #if NETFRAMEWORK
             File.WriteAllText(manifestPath, manifest);
@@ -83,7 +83,7 @@ public sealed class CoverageFinalReleaseShellTests
 #endif
 
             using var bitmapType = new Bitmap(1, 1);
-            Bitmap logo = IconHelper.GetAppLogoFromProcessPath(Path.Combine(directory, "application.exe"), bitmapType, RequestedIconSize);
+            var logo = IconHelper.GetAppLogoFromProcessPath(Path.Combine(directory, "application.exe"), bitmapType, RequestedIconSize);
 
             await Assert.That(logo).IsNull();
         }
@@ -98,12 +98,12 @@ public sealed class CoverageFinalReleaseShellTests
     [Test]
     public async Task CursorHelper_UsesDeterministicCaptureProvidersAsync()
     {
-        CursorInfoProvider previousCursorInfo = CursorHelper.SetCursorInfoProviderForTesting(PopulateShowingCursorInfo);
-        CursorIconInfoProvider previousIconInfo = CursorHelper.SetCursorIconInfoProviderForTesting(PopulateIconInfo);
-        CursorCaptureOperation previousCapture = CursorHelper.SetCursorCaptureOperationForTesting(CaptureCursor);
+        var previousCursorInfo = CursorHelper.SetCursorInfoProviderForTesting(PopulateShowingCursorInfo);
+        var previousIconInfo = CursorHelper.SetCursorIconInfoProviderForTesting(PopulateIconInfo);
+        var previousCapture = CursorHelper.SetCursorCaptureOperationForTesting(CaptureCursor);
         try
         {
-            bool captured = CursorHelper.TryGetCurrentCursor(out CapturedCursor result);
+            var captured = CursorHelper.TryGetCurrentCursor(out CapturedCursor result);
             using (result)
             {
                 await Assert.That(captured).IsTrue();
@@ -219,8 +219,8 @@ public sealed class CoverageFinalReleaseShellTests
     /// <returns>The visible cursor information.</returns>
     private static CursorInfo CreateShowingCursorInfo()
     {
-        CursorInfo cursorInfo = CursorInfo.Create();
-        IntPtr buffer = Marshal.AllocHGlobal(Marshal.SizeOf<CursorInfo>());
+        var cursorInfo = CursorInfo.Create();
+        var buffer = Marshal.AllocHGlobal(Marshal.SizeOf<CursorInfo>());
         try
         {
             Marshal.StructureToPtr(cursorInfo, buffer, fDeleteOld: false);

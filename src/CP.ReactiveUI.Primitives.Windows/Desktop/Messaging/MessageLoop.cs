@@ -10,8 +10,12 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 /// <summary>Provides a simple message loop for console applications.</summary>
 public static class MessageLoop
 {
-    /// <summary>Message-loop operations used by this process.</summary>
-    private static MessageLoopOperations _operations = new(GetMessageNative, DispatchNative);
+    /// <summary>Default operations for native message queues.</summary>
+    private static readonly MessageLoopOperations NativeOperations = new(GetMessageNative, DispatchNative);
+
+    /// <summary>Test operations for the calling thread's message queue.</summary>
+    [ThreadStatic]
+    private static MessageLoopOperations _threadOperations;
 
     /// <summary>Defines a delegate for handling Windows messages.</summary>
     /// <param name="message">The message.</param>
@@ -30,16 +34,22 @@ public static class MessageLoop
     /// <param name="message">The message to dispatch.</param>
     internal delegate void DispatchOperation(ref Msg message);
 
+    /// <summary>Gets the message operations for the calling thread.</summary>
+    private static MessageLoopOperations Operations => _threadOperations ?? NativeOperations;
+
     /// <summary>Processes every message for the calling thread.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static void ProcessMessages() => ProcessMessagesCore(null, 0, 0U, 0U);
 
     /// <summary>Processes every message for the calling thread.</summary>
     /// <param name="handler">The function that processes each message. Return <c>false</c> to stop handling.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static void ProcessMessages(MessageProc handler) => ProcessMessagesCore(handler, 0, 0U, 0U);
 
     /// <summary>Processes messages for a window handle value.</summary>
     /// <param name="handler">The function that processes each message. Return <c>false</c> to stop handling.</param>
     /// <param name="windowHandle">The window handle value whose messages are retrieved.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static void ProcessMessages(MessageProc handler, long windowHandle) => ProcessMessagesCore(handler, checked((nint)windowHandle), 0U, 0U);
 
     /// <summary>Processes messages for a window handle value and message range.</summary>
@@ -47,6 +57,7 @@ public static class MessageLoop
     /// <param name="windowHandle">The window handle value whose messages are retrieved.</param>
     /// <param name="minimumMessage">The lowest message value to retrieve.</param>
     /// <param name="maximumMessage">The highest message value to retrieve.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static void ProcessMessages(
         MessageProc handler,
         long windowHandle,
@@ -57,25 +68,26 @@ public static class MessageLoop
     /// <summary>Retrieves a queued message for the current thread.</summary>
     /// <param name="message">The retrieved message.</param>
     /// <returns><c>true</c> when a message was retrieved; otherwise <c>false</c>.</returns>
-    internal static bool TryGetMessage(out Msg message) => _operations.GetMessage(out message, 0, 0U, 0U) > 0;
+    internal static bool TryGetMessage(out Msg message) => Operations.GetMessage(out message, 0, 0U, 0U) > 0;
 
     /// <summary>Translates and dispatches a native message.</summary>
     /// <param name="message">The message to dispatch.</param>
-    internal static void Dispatch(ref Msg message) => _operations.Dispatch(ref message);
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static void Dispatch(ref Msg message) => Operations.Dispatch(ref message);
 
-    /// <summary>Overrides message retrieval and dispatch for deterministic tests.</summary>
+    /// <summary>Overrides message retrieval and dispatch on the calling thread for deterministic tests.</summary>
     /// <param name="getMessage">The replacement message retrieval operation.</param>
     /// <param name="dispatch">The replacement dispatch operation.</param>
-    /// <returns>A scope that restores the previous operations.</returns>
+    /// <returns>A scope that restores the previous operations when disposed on the same thread.</returns>
     internal static IDisposable OverrideOperationsForTesting(GetMessageOperation getMessage, DispatchOperation dispatch)
     {
         Throw.IfNull(getMessage);
         Throw.IfNull(dispatch);
-        var operations = _operations;
-        _operations = new(getMessage, dispatch);
+        var operations = _threadOperations;
+        _threadOperations = new(getMessage, dispatch);
         return Scope.Create(operations, static previous =>
         {
-            _operations = previous;
+            _threadOperations = previous;
         });
     }
 
@@ -86,9 +98,10 @@ public static class MessageLoop
     /// <param name="maximumMessage">The highest message value to retrieve.</param>
     private static void ProcessMessagesCore(MessageProc handler, nint windowHandle, uint minimumMessage, uint maximumMessage)
     {
-        while (_operations.GetMessage(out var msg, windowHandle, minimumMessage, maximumMessage) > 0)
+        var operations = Operations;
+        while (operations.GetMessage(out var msg, windowHandle, minimumMessage, maximumMessage) > 0)
         {
-            _operations.Dispatch(ref msg);
+            operations.Dispatch(ref msg);
             if (handler is not null && !handler(ref msg))
             {
                 break;
@@ -144,6 +157,7 @@ public static class MessageLoop
 
         /// <summary>Dispatches a message to its window procedure.</summary>
         /// <param name="message">The message to dispatch.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal static unsafe void DispatchMessage(Msg* message) =>
             ((delegate* unmanaged[Stdcall]<Msg*, IntPtr>)checked((nuint)DispatchMessageExport))(message);
 
@@ -153,6 +167,7 @@ public static class MessageLoop
         /// <param name="minimumFilter">The lowest message value to retrieve.</param>
         /// <param name="maximumFilter">The highest message value to retrieve.</param>
         /// <returns>A value greater than zero for a message, zero for WM_QUIT, or -1 for an error.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal static unsafe sbyte GetMessage(
             Msg* message,
             nint windowHandle,
@@ -178,6 +193,7 @@ public static class MessageLoop
     {
         /// <summary>Dispatches a message.</summary>
         /// <param name="message">The message to dispatch.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispatch(ref Msg message) => dispatch(ref message);
 
         /// <summary>Retrieves a message.</summary>
@@ -186,6 +202,7 @@ public static class MessageLoop
         /// <param name="minimumMessage">The minimum message value.</param>
         /// <param name="maximumMessage">The maximum message value.</param>
         /// <returns>The configured operation result.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public sbyte GetMessage(out Msg message, nint windowHandle, uint minimumMessage, uint maximumMessage) =>
             getMessage(out message, windowHandle, minimumMessage, maximumMessage);
     }

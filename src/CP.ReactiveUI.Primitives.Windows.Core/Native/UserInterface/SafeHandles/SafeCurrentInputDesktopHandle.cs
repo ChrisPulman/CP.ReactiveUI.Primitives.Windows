@@ -2,13 +2,14 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-#if NET462 || NET472 || NET48 || NET481
+#if NETFRAMEWORK
 using System.Security.Permissions;
 #endif
 
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.SafeHandles;
 
 /// <summary>A SafeHandle class implementation for the current input desktop.</summary>
+[System.Diagnostics.DebuggerDisplay("SafeCurrentInputDesktopHandle: {_closeDesktop}")]
 public class SafeCurrentInputDesktopHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
     /// <summary>Stores the log value.</summary>
@@ -47,7 +48,7 @@ public class SafeCurrentInputDesktopHandle : SafeHandleZeroOrMinusOneIsInvalid
         Throw.IfNull(setThreadDesktop);
         Throw.IfNull(closeDesktop);
         _closeDesktop = closeDesktop;
-        IntPtr desktopHandle = openInputDesktop();
+        var desktopHandle = openInputDesktop();
         if (desktopHandle != IntPtr.Zero)
         {
             SetHandle(desktopHandle);
@@ -89,7 +90,7 @@ public class SafeCurrentInputDesktopHandle : SafeHandleZeroOrMinusOneIsInvalid
         Throw.IfNull(openInputDesktop);
         Throw.IfNull(setThreadDesktop);
         Throw.IfNull(closeDesktop);
-        InputDesktopOperations previous = Interlocked.Exchange(
+        var previous = Interlocked.Exchange(
             ref _defaultOperations,
             new(openInputDesktop, setThreadDesktop, closeDesktop));
         return Scope.Create(previous, static value => Volatile.Write(ref _defaultOperations, value));
@@ -97,7 +98,7 @@ public class SafeCurrentInputDesktopHandle : SafeHandleZeroOrMinusOneIsInvalid
 
     /// <summary>Close the desktop.</summary>
     /// <returns>True if this succeeded.</returns>
-#if NET462 || NET472 || NET48 || NET481
+#if NETFRAMEWORK
     [SecurityPermission(SecurityAction.LinkDemand, UnmanagedCode = true)]
 #endif
     protected override bool ReleaseHandle() => _closeDesktop(handle);

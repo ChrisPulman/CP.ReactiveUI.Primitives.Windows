@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Drawing;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using CP.ReactiveUI.Primitives.Windows.Native.TypeConverters;
 
@@ -13,6 +14,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Structs;
 ///     See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/dd162897.aspx">RECT struct</a>
 ///     It has conversions from and to System.Drawing.Rectangle or System.Windows.Rect.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("NativeRect: {X}")]
 [Serializable]
 [TypeConverter(typeof(NativeRectTypeConverter))]
 public readonly struct NativeRect : IEquatable<NativeRect>
@@ -62,15 +64,12 @@ public readonly struct NativeRect : IEquatable<NativeRect>
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect" /> struct.</summary>
     /// <param name="topLeft">The upper-left corner.</param>
     /// <param name="bottomRight">The lower-right corner.</param>
-    public NativeRect(NativePoint topLeft, NativePoint bottomRight)
-    {
-        this = checked(
+    public NativeRect(NativePoint topLeft, NativePoint bottomRight) => this = checked(
             new NativeRect(
                 topLeft.X,
                 topLeft.Y,
                 bottomRight.X - topLeft.X,
                 bottomRight.Y - topLeft.Y));
-    }
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect" /> struct.</summary>
     /// <param name="left">The left edge.</param>
@@ -133,68 +132,45 @@ public readonly struct NativeRect : IEquatable<NativeRect>
     /// <summary>Cast NativeRect to Rect</summary>
     /// <param name="rectangle">NativeRect</param>
     /// <returns>Rect</returns>
-    public static implicit operator Rect(NativeRect rectangle)
-    {
-        return rectangle.ToRect();
-    }
+    public static implicit operator Rect(NativeRect rectangle) => rectangle.ToRect();
 
     /// <summary>Cast NativeRect to Int32Rect</summary>
     /// <param name="rectangle">NativeRect</param>
     /// <returns>Int32Rect</returns>
-    public static implicit operator Int32Rect(NativeRect rectangle)
-    {
-        return rectangle.ToInt32Rect();
-    }
+    public static implicit operator Int32Rect(NativeRect rectangle) => rectangle.ToInt32Rect();
 
     /// <summary>Cast Int32Rect to NativeRect</summary>
     /// <param name="rectangle">Int32Rect</param>
     /// <returns>NativeRect</returns>
-    public static implicit operator NativeRect(Int32Rect rectangle)
-    {
-        return new(rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height);
-    }
+    public static implicit operator NativeRect(Int32Rect rectangle) => new(rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height);
 
     /// <summary>Cast NativeRect to RectangleF</summary>
     /// <param name="rectangle">NativeRect</param>
     /// <returns>RectangleF</returns>
-    public static implicit operator RectangleF(NativeRect rectangle)
-    {
-        return rectangle.ToRectangleF();
-    }
+    public static implicit operator RectangleF(NativeRect rectangle) => rectangle.ToRectangleF();
 
     /// <summary>Cast NativeRect to Rectangle</summary>
     /// <param name="rectangle">NativeRect</param>
     /// <returns>Rectangle</returns>
-    public static implicit operator Rectangle(NativeRect rectangle)
-    {
-        return rectangle.ToRectangle();
-    }
+    public static implicit operator Rectangle(NativeRect rectangle) => rectangle.ToRectangle();
 
     /// <summary>Cast Rectangle to NativeRect</summary>
     /// <param name="rectangle">Rectangle</param>
     /// <returns>NativeRect</returns>
-    public static implicit operator NativeRect(Rectangle rectangle)
-    {
-        return new(rectangle.Left, rectangle.Top, rectangle.Width, rectangle.Height);
-    }
+    public static implicit operator NativeRect(Rectangle rectangle) => new(rectangle.Left, rectangle.Top, rectangle.Width, rectangle.Height);
 
     /// <summary>Compares two native rectangles for equality.</summary>
     /// <param name="rectangle1">The left-hand native rectangle for equality.</param>
     /// <param name="rectangle2">The right-hand native rectangle for equality.</param>
     /// <returns>true if all rectangle edges are equal.</returns>
-    public static bool operator ==(NativeRect rectangle1, NativeRect rectangle2)
-    {
-        return rectangle1.Equals(rectangle2);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(NativeRect rectangle1, NativeRect rectangle2) => rectangle1.Equals(rectangle2);
 
     /// <summary>Not is operator</summary>
     /// <param name="rectangle1"></param>
     /// <param name="rectangle2"></param>
     /// <returns>bool</returns>
-    public static bool operator !=(NativeRect rectangle1, NativeRect rectangle2)
-    {
-        return !rectangle1.Equals(rectangle2);
-    }
+    public static bool operator !=(NativeRect rectangle1, NativeRect rectangle2) => !rectangle1.Equals(rectangle2);
 
     /// <inheritdoc />
     public override string ToString() =>
@@ -239,21 +215,25 @@ public readonly struct NativeRect : IEquatable<NativeRect>
 
     /// <summary>Converts this value to a drawing rectangle with floating-point dimensions.</summary>
     /// <returns>A drawing rectangle with the same bounds.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public RectangleF ToRectangleF() =>
         NativeRectangleGeometry<int>.ToRectangleF(NativeRectangleConversions.ToBounds(this));
 
     /// <summary>Converts this value to a drawing rectangle.</summary>
     /// <returns>A drawing rectangle with the same bounds.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Rectangle ToRectangle() =>
         NativeRectangleGeometry<int>.ToRectangle(NativeRectangleConversions.ToBounds(this));
 
     /// <summary>Converts this value to a Windows rectangle.</summary>
     /// <returns>A Windows rectangle with the same bounds.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Rect ToRect() =>
         NativeRectangleGeometry<int>.ToRect(NativeRectangleConversions.ToBounds(this));
 
     /// <summary>Converts this value to a Windows integer rectangle.</summary>
     /// <returns>A Windows integer rectangle with the same bounds.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Int32Rect ToInt32Rect() =>
         NativeRectangleGeometry<int>.ToInt32Rect(NativeRectangleConversions.ToBounds(this));
 

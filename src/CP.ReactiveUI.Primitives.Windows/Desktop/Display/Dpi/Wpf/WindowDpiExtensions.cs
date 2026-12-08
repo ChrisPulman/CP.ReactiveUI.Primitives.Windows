@@ -68,50 +68,49 @@ public static class WindowDpiExtensions
                 static (targetWindow, scaleFactor) => targetWindow.UpdateLayoutTransform(scaleFactor));
             return dpiHandler;
         }
-    }
 
-    /// <summary>Attach a DpiHandler to the specified window using supplied message and layout hooks.</summary>
-    /// <param name="window">Windows.</param>
-    /// <param name="dpiHandler">DpiHandler.</param>
-    /// <param name="windowMessages">The window message observable.</param>
-    /// <param name="updateLayoutTransform">The layout transform callback.</param>
-    internal static void AttachDpiHandlerCore(Window window, DpiHandler dpiHandler, IObservable<WindowMessageInfo> windowMessages, Action<Window, double> updateLayoutTransform)
-    {
-        if (Log.IsDebugEnabled)
+        /// <summary>Attach a DpiHandler to the specified window using supplied message and layout hooks.</summary>
+        /// <param name="dpiHandler">DpiHandler.</param>
+        /// <param name="windowMessages">The window message observable.</param>
+        /// <param name="updateLayoutTransform">The layout transform callback.</param>
+        internal void AttachDpiHandlerCore(DpiHandler dpiHandler, IObservable<WindowMessageInfo> windowMessages, Action<Window, double> updateLayoutTransform)
         {
-            Log.DebugFormat("Registering the UpdateLayoutTransform subscription for {0}", window.GetType());
-        }
-
-        var transformSubscription = dpiHandler.ObserveDpiChanges().Subscribe(dpiChangeInfo =>
-        {
-            updateLayoutTransform(window, (double)dpiChangeInfo.NewDpi / (double)DpiCalculator.DefaultScreenDpi);
-        });
-        var messageSubscription = windowMessages.Subscribe(message =>
-        {
-            _ = dpiHandler.HandleWindowMessages(message);
-            if (message.Message == WindowsMessages.WM_NCCREATE)
+            if (Log.IsDebugEnabled)
             {
-                updateLayoutTransform(
-                    window,
-                    (double)NativeDpiMethods.GetDpi((nint)message.Handle) / (double)DpiCalculator.DefaultScreenDpi);
+                Log.DebugFormat("Registering the UpdateLayoutTransform subscription for {0}", window.GetType());
             }
-            else if (message.Message == WindowsMessages.WM_DESTROY)
+
+            var transformSubscription = dpiHandler.ObserveDpiChanges().Subscribe(dpiChangeInfo =>
             {
-                if (Log.IsDebugEnabled)
+                updateLayoutTransform(window, (double)dpiChangeInfo.NewDpi / (double)DpiCalculator.DefaultScreenDpi);
+            });
+            var messageSubscription = windowMessages.Subscribe(message =>
+            {
+                _ = dpiHandler.HandleWindowMessages(message);
+                if (message.Message == WindowsMessages.WM_NCCREATE)
                 {
-                    Log.DebugFormat("Removing the UpdateLayoutTransform subscription for {0}", window.GetType());
+                    updateLayoutTransform(
+                        window,
+                        (double)NativeDpiMethods.GetDpi((nint)message.Handle) / (double)DpiCalculator.DefaultScreenDpi);
                 }
+                else if (message.Message == WindowsMessages.WM_DESTROY)
+                {
+                    if (Log.IsDebugEnabled)
+                    {
+                        Log.DebugFormat("Removing the UpdateLayoutTransform subscription for {0}", window.GetType());
+                    }
 
-                transformSubscription.Dispose();
-            }
-        });
-        dpiHandler.MessageHandler = Scope.Create(
-            Tuple.Create(transformSubscription, messageSubscription),
-            static subscriptions =>
-        {
-            subscriptions.Item2.Dispose();
-            subscriptions.Item1.Dispose();
-        });
+                    transformSubscription.Dispose();
+                }
+            });
+            dpiHandler.MessageHandler = Scope.Create(
+                Tuple.Create(transformSubscription, messageSubscription),
+                static subscriptions =>
+            {
+                subscriptions.Item2.Dispose();
+                subscriptions.Item1.Dispose();
+            });
+        }
     }
 
     /// <summary>Exchanges the WPF message source for deterministic tests.</summary>

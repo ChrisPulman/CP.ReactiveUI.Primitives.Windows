@@ -12,128 +12,128 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Security.Enums;
 public enum TokenInformationClasses
 {
     /// <summary>No token information class.</summary>
-    None,
+    None = 0,
 
     /// <summary>The buffer receives a TOKEN_USER structure that contains the user account of the token.</summary>
-    TokenUser,
+    TokenUser = 1,
 
     /// <summary>The buffer receives a TOKEN_GROUPS structure that contains the group accounts associated with the token.</summary>
-    TokenGroups,
+    TokenGroups = 2,
 
     /// <summary>The buffer receives a TOKEN_PRIVILEGES structure that contains the privileges of the token.</summary>
-    TokenPrivileges,
+    TokenPrivileges = 3,
 
     /// <summary>The buffer receives a TOKEN_OWNER structure that contains the default owner security identifier (SID) for newly created objects.</summary>
-    TokenOwner,
+    TokenOwner = 4,
 
     /// <summary>The buffer receives a TOKEN_PRIMARY_GROUP structure that contains the default primary group SID for newly created objects.</summary>
-    TokenPrimaryGroup,
+    TokenPrimaryGroup = 5,
 
     /// <summary>The buffer receives a TOKEN_DEFAULT_DACL structure that contains the default DACL for newly created objects.</summary>
-    TokenDefaultDacl,
+    TokenDefaultDacl = 6,
 
     /// <summary>The buffer receives a TOKEN_SOURCE structure that contains the source of the token. TOKEN_QUERY_SOURCE access is needed to retrieve this information.</summary>
-    TokenSource,
+    TokenSource = 7,
 
     /// <summary>The buffer receives a TOKEN_TYPE value that indicates whether the token is a primary or impersonation token.</summary>
-    TokenType,
+    TokenType = 8,
 
     /// <summary>The buffer receives a SECURITY_IMPERSONATION_LEVEL value that indicates the impersonation level of the token.</summary>
-    TokenImpersonationLevel,
+    TokenImpersonationLevel = 9,
 
     /// <summary>The buffer receives a TOKEN_STATISTICS structure that contains various token statistics.</summary>
-    TokenStatistics,
+    TokenStatistics = 10,
 
     /// <summary>The buffer receives a TOKEN_GROUPS structure that contains the list of restricting SIDs in a restricted token.</summary>
-    TokenRestrictedSids,
+    TokenRestrictedSids = 11,
 
     /// <summary>The buffer receives the Terminal Services session identifier associated with the token.</summary>
-    TokenSessionId,
+    TokenSessionId = 12,
 
     /// <summary>The buffer receives a TOKEN_GROUPS_AND_PRIVILEGES structure.</summary>
-    TokenGroupsAndPrivileges,
+    TokenGroupsAndPrivileges = 13,
 
     /// <summary>The Reserved value.</summary>
-    TokenSessionReference,
+    TokenSessionReference = 14,
 
     /// <summary>The buffer receives a DWORD value that is nonzero if the token includes the SANDBOX_INERT flag.</summary>
-    TokenSandBoxInert,
+    TokenSandBoxInert = 15,
 
     /// <summary>The Reserved value.</summary>
-    TokenAuditPolicy,
+    TokenAuditPolicy = 16,
 
     /// <summary>The buffer receives a TOKEN_ORIGIN value.</summary>
-    TokenOrigin,
+    TokenOrigin = 17,
 
     /// <summary>The buffer receives a TOKEN_ELEVATION_TYPE value that specifies the elevation level of the token.</summary>
-    TokenElevationType,
+    TokenElevationType = 18,
 
     /// <summary>The buffer receives a TOKEN_LINKED_TOKEN structure that contains a handle to another token that is linked to this token.</summary>
-    TokenLinkedToken,
+    TokenLinkedToken = 19,
 
     /// <summary>The buffer receives a TOKEN_ELEVATION structure that specifies whether the token is elevated.</summary>
-    TokenElevation,
+    TokenElevation = 20,
 
     /// <summary>The buffer receives a DWORD value that is nonzero if the token has ever been filtered.</summary>
-    TokenHasRestrictions,
+    TokenHasRestrictions = 21,
 
     /// <summary>The buffer receives a TOKEN_ACCESS_INFORMATION structure that specifies security information contained in the token.</summary>
-    TokenAccessInformation,
+    TokenAccessInformation = 22,
 
     /// <summary>The buffer receives a DWORD value that is nonzero if virtualization is allowed for the token.</summary>
-    TokenVirtualizationAllowed,
+    TokenVirtualizationAllowed = 23,
 
     /// <summary>The buffer receives a DWORD value that is nonzero if virtualization is enabled for the token.</summary>
-    TokenVirtualizationEnabled,
+    TokenVirtualizationEnabled = 24,
 
     /// <summary>The buffer receives a TOKEN_MANDATORY_LABEL structure that specifies the token's integrity level.</summary>
-    TokenIntegrityLevel,
+    TokenIntegrityLevel = 25,
 
     /// <summary>The buffer receives a DWORD value that is nonzero if the token has the UIAccess flag set.</summary>
-    TokenUiAccess,
+    TokenUiAccess = 26,
 
     /// <summary>The buffer receives a TOKEN_MANDATORY_POLICY structure that specifies the token's mandatory integrity policy.</summary>
-    TokenMandatoryPolicy,
+    TokenMandatoryPolicy = 27,
 
     /// <summary>The buffer receives a TOKEN_GROUPS structure that specifies the token's logon SID.</summary>
-    TokenLogonSid,
+    TokenLogonSid = 28,
 
     /// <summary>The buffer receives a DWORD value that is nonzero if the token is an app container token.</summary>
-    TokenIsAppContainer,
+    TokenIsAppContainer = 29,
 
     /// <summary>The buffer receives a TOKEN_GROUPS structure that contains the capabilities associated with the token.</summary>
-    TokenCapabilities,
+    TokenCapabilities = 30,
 
     /// <summary>The buffer receives a TOKEN_APPCONTAINER_INFORMATION structure.</summary>
-    TokenAppContainerSid,
+    TokenAppContainerSid = 31,
 
     /// <summary>The buffer receives a DWORD value that includes the app container number for the token. For tokens that are not app container tokens, this value is zero.</summary>
-    TokenAppContainerNumber,
+    TokenAppContainerNumber = 32,
 
     /// <summary>The buffer receives a CLAIM_SECURITY_ATTRIBUTES_INFORMATION structure that contains the user claims associated with the token.</summary>
-    TokenUserClaimAttributes,
+    TokenUserClaimAttributes = 33,
 
     /// <summary>The buffer receives a CLAIM_SECURITY_ATTRIBUTES_INFORMATION structure that contains the device claims associated with the token.</summary>
-    TokenDeviceClaimAttributes,
+    TokenDeviceClaimAttributes = 34,
 
     /// <summary>This value is reserved.</summary>
-    TokenRestrictedUserClaimAttributes,
+    TokenRestrictedUserClaimAttributes = 35,
 
     /// <summary>This value is reserved.</summary>
-    TokenRestrictedDeviceClaimAttributes,
+    TokenRestrictedDeviceClaimAttributes = 36,
 
     /// <summary>The buffer receives a TOKEN_GROUPS structure that contains the device groups that are associated with the token.</summary>
-    TokenDeviceGroups,
+    TokenDeviceGroups = 37,
 
     /// <summary>The buffer receives a TOKEN_GROUPS structure that contains the restricted device groups that are associated with the token.</summary>
-    TokenRestrictedDeviceGroups,
+    TokenRestrictedDeviceGroups = 38,
 
     /// <summary>This value is reserved.</summary>
-    TokenSecurityAttributes,
+    TokenSecurityAttributes = 39,
 
     /// <summary>This value is reserved.</summary>
-    TokenIsRestricted,
+    TokenIsRestricted = 40,
 
     /// <summary>The maximum value for this enumeration.</summary>
-    MaxTokenInfoClass,
+    MaxTokenInfoClass = 41,
 }

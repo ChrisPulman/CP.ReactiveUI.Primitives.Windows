@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>An explicitly selected WMI internal panel brightness control.</summary>
+[System.Diagnostics.DebuggerDisplay("BrightnessPanel: {_instanceName}")]
 public sealed class BrightnessPanel
 {
     /// <summary>The maximum brightness percentage.</summary>
@@ -38,6 +39,7 @@ public sealed class BrightnessPanel
     /// <summary>Immediately requests the panel brightness percentage.</summary>
     /// <param name="percentage">A percentage from 0 through 100.</param>
     /// <returns>This panel.</returns>
+    /// <exception cref="InvalidOperationException">The requested display panel is unavailable.</exception>
     public BrightnessPanel SetBrightness(byte percentage)
     {
         ValidatePercentage(percentage);
@@ -67,6 +69,7 @@ public sealed class BrightnessPanel
 
     /// <summary>Provides ValidatePercentage operations.</summary>
     /// <param name="percentage">The percentage value.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>percentage &gt; MaximumPercentage</c>.</exception>
     internal static void ValidatePercentage(byte percentage)
     {
 #if NETFRAMEWORK
