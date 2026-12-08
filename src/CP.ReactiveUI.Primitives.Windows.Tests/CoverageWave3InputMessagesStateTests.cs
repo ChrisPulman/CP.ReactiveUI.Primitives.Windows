@@ -272,6 +272,7 @@ public sealed class CoverageWave3InputMessagesStateTests
             GC.KeepAlive(message);
         }
 
+        bool receivedMessage;
         using (MessageLoop.OverrideOperationsForTesting(GetMessage, Dispatch))
         {
             responses.Enqueue(1);
@@ -286,9 +287,10 @@ public sealed class CoverageWave3InputMessagesStateTests
             responses.Enqueue(0);
             MessageLoop.ProcessMessages(ContinueMessages, AlternateWindowHandle, Ten, Twenty);
             responses.Enqueue(0);
-            await Assert.That(MessageLoop.TryGetMessage(out _)).IsFalse();
+            receivedMessage = MessageLoop.TryGetMessage(out _);
         }
 
+        await Assert.That(receivedMessage).IsFalse();
         await Assert.That(dispatchCount).IsEqualTo(Two);
         await Assert.That(filters.Exists(static filter =>
             filter.WindowHandle == AlternateWindowHandle && filter.Minimum == Ten && filter.Maximum == Twenty)).IsTrue();
