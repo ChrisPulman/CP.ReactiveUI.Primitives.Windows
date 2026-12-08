@@ -26,7 +26,7 @@ Gets bus type code (BusType) as reported by WMI.
 public uint? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwarePhysicalDisk.BusTypeCode { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:46`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:47`.
 
 ```csharp
 internal static class ApiExample
@@ -48,7 +48,7 @@ Gets device id (DeviceId) as reported by WMI.
 public string? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwarePhysicalDisk.DeviceId { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:31`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:32`.
 
 ```csharp
 internal static class ApiExample
@@ -70,7 +70,7 @@ Gets friendly name (FriendlyName) as reported by WMI.
 public string? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwarePhysicalDisk.FriendlyName { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:34`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:35`.
 
 ```csharp
 internal static class ApiExample
@@ -92,7 +92,7 @@ Gets health status code (HealthStatus) as reported by WMI.
 public uint? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwarePhysicalDisk.HealthStatusCode { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:52`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:53`.
 
 ```csharp
 internal static class ApiExample
@@ -114,7 +114,7 @@ Gets media type code (MediaType) as reported by WMI.
 public uint? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwarePhysicalDisk.MediaTypeCode { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:49`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:50`.
 
 ```csharp
 internal static class ApiExample
@@ -136,7 +136,7 @@ Gets serial number (SerialNumber) as reported by WMI.
 public string? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwarePhysicalDisk.SerialNumber { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:37`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:38`.
 
 ```csharp
 internal static class ApiExample
@@ -158,7 +158,7 @@ Gets size bytes (Size) as reported by WMI.
 public ulong? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwarePhysicalDisk.SizeBytes { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:43`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:44`.
 
 ```csharp
 internal static class ApiExample
@@ -180,7 +180,7 @@ Gets spindle speed rpm (SpindleSpeed) as reported by WMI.
 public uint? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwarePhysicalDisk.SpindleSpeedRpm { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:55`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:56`.
 
 ```csharp
 internal static class ApiExample
@@ -202,7 +202,7 @@ Gets unique id (UniqueId) as reported by WMI.
 public string? CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwarePhysicalDisk.UniqueId { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:40`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwarePhysicalDisk.cs:41`.
 
 ```csharp
 internal static class ApiExample

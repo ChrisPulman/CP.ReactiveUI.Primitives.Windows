@@ -20,7 +20,7 @@ using static Formats;
 MSBuildLocator.RegisterDefaults();
 var repo = Path.GetFullPath(args.Length > 0 ? args[0] : Path.Combine(Environment.CurrentDirectory));
 var names = new[] { "CP.ReactiveUI.Primitives.Windows.Core", "CP.ReactiveUI.Primitives.Windows", "CP.ReactiveUI.Primitives.Windows.Reactive", "CP.ReactiveUI.Primitives.Windows.Integrations" };
-var targets = args.Skip(1).Any() ? args.Skip(1).ToArray() : new[] { "net462", "net472", "net48", "net481", "net8.0-windows", "net9.0-windows", "net10.0-windows" };
+var targets = args.Skip(1).Any() ? args.Skip(1).ToArray() : new[] { "net47", "net471", "net472", "net48", "net481", "net10.0-windows", "net11.0-windows" };
 var entries = new SortedDictionary<string, Entry>(StringComparer.Ordinal);
 var failures = new List<string>();
 foreach (var target in targets)
@@ -31,7 +31,12 @@ foreach (var target in targets)
         var project = await workspace.OpenProjectAsync(Path.Combine(repo, "src", name, name + ".csproj"));
         var compilation = (CSharpCompilation)(await project.GetCompilationAsync() ?? throw new InvalidOperationException("No compilation: " + name));
         Console.WriteLine($"Inventory {name} / {target}");
-        var symbols = Types(compilation.Assembly.GlobalNamespace).Where(t => Visible(t) && !t.Name.StartsWith("<") && !t.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is ExtensionBlockDeclarationSyntax)).SelectMany(t => t.GetMembers()).Where(s => Visible(s) && (s is IMethodSymbol { MethodKind: MethodKind.Ordinary or MethodKind.DelegateInvoke or MethodKind.Constructor or MethodKind.UserDefinedOperator or MethodKind.Conversion } || s is IPropertySymbol)).Distinct(SymbolEqualityComparer.Default).ToArray();
+        var symbols = Types(compilation.Assembly.GlobalNamespace)
+            .Where(t => Visible(t) && !t.Name.StartsWith("<") && !t.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is ExtensionBlockDeclarationSyntax))
+            .SelectMany(t => t.GetMembers())
+            .Where(s => Visible(s) && IsCallable(s))
+            .Distinct(SymbolEqualityComparer.Default)
+            .ToArray();
         var samples = new List<(Entry Entry, string Code)>();
         foreach (var symbol in symbols)
         {
@@ -146,6 +151,10 @@ static string Render(Entry e) => "<a id=\"api-" + Anchor(e) + "\"></a>\n\n## `" 
 static IEnumerable<INamedTypeSymbol> Types(INamespaceSymbol ns) => ns.GetNamespaceMembers().SelectMany(Types).Concat(ns.GetTypeMembers().SelectMany(Nested));
 static IEnumerable<INamedTypeSymbol> Nested(INamedTypeSymbol type) => new[] { type }.Concat(type.GetTypeMembers().SelectMany(Nested));
 static bool Visible(ISymbol s) => s.DeclaredAccessibility == Accessibility.Public && (s.ContainingType is null || Visible(s.ContainingType));
+static bool IsCallable(ISymbol symbol) => symbol is
+    IPropertySymbol
+    or IMethodSymbol { MethodKind: MethodKind.Ordinary, CanBeReferencedByName: true }
+    or IMethodSymbol { MethodKind: MethodKind.DelegateInvoke or MethodKind.Constructor or MethodKind.UserDefinedOperator or MethodKind.Conversion };
 static string Source(ISymbol s, string repo) { var l = s.Locations.FirstOrDefault(l => l.IsInSource); return l is null ? "compiler-generated" : Path.GetRelativePath(repo, l.SourceTree!.FilePath).Replace('\\', '/') + ":" + (l.GetLineSpan().StartLinePosition.Line + 1); }
 static SyntaxNode? Syntax(ISymbol s)
 {

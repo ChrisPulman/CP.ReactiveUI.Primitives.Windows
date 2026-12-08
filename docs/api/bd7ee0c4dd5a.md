@@ -29,7 +29,7 @@ Creates the default RawMouse value.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.RawMouse()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:16`.
 
 ```csharp
 internal static class ApiExample
@@ -51,7 +51,7 @@ Tests equality using the generated value-equality contract for RawMouse.
 public bool CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.Equals(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse other)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:16`.
 
 - `other` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse`): The other supplied to this call.
 
@@ -75,7 +75,7 @@ Tests equality using the generated value-equality contract for RawMouse.
 public override bool CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.Equals(object obj)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:16`.
 
 - `obj` (`object`): The obj supplied to this call.
 
@@ -99,7 +99,7 @@ Computes a hash code consistent with the generated value-equality contract for R
 public override int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.GetHashCode()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:16`.
 
 ```csharp
 internal static class ApiExample
@@ -121,7 +121,7 @@ Formats the value using the generated RawMouse representation.
 public override string CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.ToString()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:16`.
 
 ```csharp
 internal static class ApiExample
@@ -143,7 +143,7 @@ Tests whether both operands have equal component values.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.operator ==(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse left, CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:16`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse`): The left supplied to this call.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse`): The right supplied to this call.
@@ -168,7 +168,7 @@ Tests whether the operands have different component values.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.operator !=(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse left, CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:16`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse`): The left supplied to this call.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse`): The right supplied to this call.
@@ -193,7 +193,7 @@ Gets the button state.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtonStates CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.ButtonState { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:53`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:54`.
 
 ```csharp
 internal static class ApiExample
@@ -215,7 +215,7 @@ Gets the mouse state.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseStates CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.State { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:50`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:51`.
 
 ```csharp
 internal static class ApiExample
@@ -237,7 +237,7 @@ Gets if usButtonFlags is RI_MOUSE_WHEEL, this member is a signed value that spec
 public short CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.WheelData { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:56`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:57`.
 
 ```csharp
 internal static class ApiExample
@@ -259,7 +259,7 @@ Gets the motion in the X direction. This is signed relative motion or absolute m
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.X { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:59`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:60`.
 
 ```csharp
 internal static class ApiExample
@@ -281,7 +281,7 @@ Gets the motion in the Y direction. This is signed relative motion or absolute m
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.Y { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:62`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawMouse.cs:63`.
 
 ```csharp
 internal static class ApiExample

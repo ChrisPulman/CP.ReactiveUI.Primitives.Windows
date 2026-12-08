@@ -29,16 +29,17 @@ Check if a Windows Store App (WinRT) is visible.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.AppVisible(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect windowBounds)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:110`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:100`.
 
-- `windowBounds` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect`): NativeRect.
+- `windowBounds` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect`): The value used by these operations.
 
 ```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Apps;
 internal static class ApiExample
 {
     internal static global::System.IDisposable Call(global::CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect @windowBounds, global::System.IObserver<global::System.Boolean> operationObserver)
     {
-        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.@AppVisible(@windowBounds)).Select(value => value).Observe().Subscribe(operationObserver);
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => @windowBounds.@AppVisible()).Select(value => value).Observe().Subscribe(operationObserver);
     }
 }
 ```
@@ -53,7 +54,7 @@ Get the AppLauncher.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.GetAppLauncher()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:115`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:325`.
 
 ```csharp
 internal static class ApiExample
@@ -75,9 +76,9 @@ Checks if the window is an App (Win8 or Win10).
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.IsApp(CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow interopWindow)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:21`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:61`.
 
-- `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The window to classify.
+- `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The value used by these operations.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Apps;
@@ -100,9 +101,9 @@ Tests if this window is for the App-Launcher.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.IsAppLauncher(CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow interopWindow)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:26`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:67`.
 
-- `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The window to classify.
+- `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The value used by these operations.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Apps;
@@ -125,9 +126,9 @@ Checks if the window is a background Windows 10 App.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.IsBackgroundWin10App(CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow interopWindow)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:38`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:81`.
 
-- `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The window to classify.
+- `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The value used by these operations.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Apps;
@@ -150,9 +151,9 @@ Checks if the window is the metro gutter (sizeable separator).
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.IsGutter(CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow interopWindow)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:30`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:72`.
 
-- `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The window to classify.
+- `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The value used by these operations.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Apps;
@@ -175,9 +176,9 @@ Checks if the window is a Windows 10 App.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.IsWin10App(CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow interopWindow)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:34`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:77`.
 
-- `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The window to classify.
+- `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The value used by these operations.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Apps;
@@ -200,9 +201,9 @@ Checks if the window is a Windows 8 App, not Windows 10.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.IsWin8App(CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow interopWindow)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:45`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:89`.
 
-- `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The window to classify.
+- `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The value used by these operations.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Apps;
@@ -225,7 +226,7 @@ Gets the windowHandle for the AppLauncer.
 public static System.IntPtr CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.AppLauncher { get; }
 ```
 
-Availability: net462, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:85`.
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:300`.
 
 ```csharp
 internal static class ApiExample
@@ -247,7 +248,7 @@ Gets the windowHandle for the AppLauncer.
 public static nint CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.AppLauncher { get; }
 ```
 
-Availability: net10.0-windows, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:85`.
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:300`.
 
 ```csharp
 internal static class ApiExample
@@ -269,7 +270,7 @@ Gets a value indicating whether the app-launcher is visible.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.IsLauncherVisible { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:89`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:304`.
 
 ```csharp
 internal static class ApiExample
@@ -291,7 +292,7 @@ Gets handles of all Windows store apps.
 public static System.Collections.Generic.IEnumerable<CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow> CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.WindowsStoreApps { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:105`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:320`.
 
 ```csharp
 internal static class ApiExample

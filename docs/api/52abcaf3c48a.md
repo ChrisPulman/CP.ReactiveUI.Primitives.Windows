@@ -20,7 +20,7 @@ Initializes a new instance of the CP.ReactiveUI.Primitives.Windows.Desktop.Messa
 public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.SessionChangeEventArgs.SessionChangeEventArgs(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WtsSessionChangeEvents eventType, int sessionId)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Messaging/SessionChangeEventArgs.cs:16`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Messaging/SessionChangeEventArgs.cs:17`.
 
 - `eventType` (`CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WtsSessionChangeEvents`): The type of session change.
 - `sessionId` (`int`): The session ID.
@@ -45,7 +45,7 @@ Gets the type of session change that occurred.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WtsSessionChangeEvents CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.SessionChangeEventArgs.EventType { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Messaging/SessionChangeEventArgs.cs:23`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Messaging/SessionChangeEventArgs.cs:24`.
 
 ```csharp
 internal static class ApiExample
@@ -67,7 +67,7 @@ Gets the session ID that was affected.
 public int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.SessionChangeEventArgs.SessionId { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Messaging/SessionChangeEventArgs.cs:26`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Messaging/SessionChangeEventArgs.cs:27`.
 
 ```csharp
 internal static class ApiExample

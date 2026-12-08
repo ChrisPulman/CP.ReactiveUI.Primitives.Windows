@@ -28,7 +28,7 @@ Creates the default BitmapFileHeader value.
 public CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader.BitmapFileHeader()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:9`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:10`.
 
 ```csharp
 internal static class ApiExample
@@ -50,7 +50,7 @@ Create a BitmapFileHeader which needs a BitmapInfoHeader to calculate the values
 public static CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader.Create(CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapInfoHeader bitmapInfoHeader)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:62`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:63`.
 
 - `bitmapInfoHeader` (`CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapInfoHeader`): The bitmap information header.
 
@@ -74,7 +74,7 @@ Create a BitmapFileHeader which needs a BitmapV5Header to calculate the values.
 public static CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader.Create(CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapV5Header bitmapV5Header)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:40`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:41`.
 
 - `bitmapV5Header` (`CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapV5Header`): The bitmap V5 header.
 
@@ -98,7 +98,7 @@ Indicates whether the current object is equal to another object of the same type
 public readonly bool CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader.Equals(CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader other)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:101`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:97`.
 
 - `other` (`CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader`): An object to compare with this object.
 
@@ -122,7 +122,7 @@ Indicates whether this instance and a specified object are equal.
 public override readonly bool CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader.Equals(object obj)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:109`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:105`.
 
 - `obj` (`object`): The object to compare with the current instance.
 
@@ -146,7 +146,7 @@ Returns the hash code for this instance.
 public override readonly int CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader.GetHashCode()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:113`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:109`.
 
 ```csharp
 internal static class ApiExample
@@ -168,7 +168,7 @@ Determines whether two bitmap file headers are equal.
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader.operator ==(CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader left, CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:86`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:88`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader`): The left header.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader`): The right header.
@@ -193,7 +193,7 @@ Determines whether two bitmap file headers are not equal.
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader.operator !=(CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader left, CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:95`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:94`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader`): The left header.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader`): The second header.
@@ -218,7 +218,7 @@ Gets the file type; it must be BM.
 public short CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader.FileType { get; private set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:19`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:20`.
 
 ```csharp
 internal static class ApiExample
@@ -240,7 +240,7 @@ Gets the offset, in bytes, from the beginning of the BITMAPFILEHEADER structure 
 public int CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader.OffsetToBitmapBits { get; private set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:27`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:28`.
 
 ```csharp
 internal static class ApiExample
@@ -262,7 +262,7 @@ Gets the size, in bytes, of the bitmap file.
 public int CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs.BitmapFileHeader.Size { get; private set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:23`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/Structs/BitmapFileHeader.cs:24`.
 
 ```csharp
 internal static class ApiExample

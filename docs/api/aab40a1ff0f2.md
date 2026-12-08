@@ -29,7 +29,7 @@ Gets baseboards inventory.
 public System.Collections.Generic.IReadOnlyList<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareBaseboard> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareSnapshot.Baseboards { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:58`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:59`.
 
 ```csharp
 internal static class ApiExample
@@ -51,7 +51,7 @@ Gets bios inventory.
 public System.Collections.Generic.IReadOnlyList<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareBios> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareSnapshot.Bios { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:55`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:56`.
 
 ```csharp
 internal static class ApiExample
@@ -73,7 +73,7 @@ Gets disks inventory.
 public System.Collections.Generic.IReadOnlyList<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareDisk> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareSnapshot.Disks { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:61`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:62`.
 
 ```csharp
 internal static class ApiExample
@@ -95,7 +95,7 @@ Gets machines inventory.
 public System.Collections.Generic.IReadOnlyList<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareMachine> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareSnapshot.Machines { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:43`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:44`.
 
 ```csharp
 internal static class ApiExample
@@ -117,7 +117,7 @@ Gets memory arrays inventory.
 public System.Collections.Generic.IReadOnlyList<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareMemoryArray> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareSnapshot.MemoryArrays { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:52`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:53`.
 
 ```csharp
 internal static class ApiExample
@@ -139,7 +139,7 @@ Gets memory modules inventory.
 public System.Collections.Generic.IReadOnlyList<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareMemoryModule> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareSnapshot.MemoryModules { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:49`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:50`.
 
 ```csharp
 internal static class ApiExample
@@ -161,7 +161,7 @@ Gets operating systems inventory.
 public System.Collections.Generic.IReadOnlyList<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareOperatingSystem> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareSnapshot.OperatingSystems { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:40`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:41`.
 
 ```csharp
 internal static class ApiExample
@@ -183,7 +183,7 @@ Gets physical disks inventory.
 public System.Collections.Generic.IReadOnlyList<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwarePhysicalDisk> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareSnapshot.PhysicalDisks { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:64`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:65`.
 
 ```csharp
 internal static class ApiExample
@@ -205,7 +205,7 @@ Gets pnp devices inventory.
 public System.Collections.Generic.IReadOnlyList<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwarePnpDevice> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareSnapshot.PnpDevices { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:67`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:68`.
 
 ```csharp
 internal static class ApiExample
@@ -227,7 +227,7 @@ Gets processors inventory.
 public System.Collections.Generic.IReadOnlyList<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareProcessor> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareSnapshot.Processors { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:46`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:47`.
 
 ```csharp
 internal static class ApiExample
@@ -249,7 +249,7 @@ Gets query status and raw detached rows, keyed by WMI class.
 public System.Collections.Generic.IReadOnlyDictionary<string, CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiQueryResult> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareSnapshot.Queries { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:37`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:38`.
 
 ```csharp
 internal static class ApiExample
@@ -271,7 +271,7 @@ Gets the UTC capture time.
 public System.DateTimeOffset CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareSnapshot.Timestamp { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:34`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/HardwareSnapshot.cs:35`.
 
 ```csharp
 internal static class ApiExample

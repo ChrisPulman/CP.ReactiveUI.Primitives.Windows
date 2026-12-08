@@ -27,7 +27,7 @@ Creates the default DwmBlurBehind value.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind.DwmBlurBehind()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:16`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:19`.
 
 ```csharp
 internal static class ApiExample
@@ -49,7 +49,7 @@ Indicates whether the current object is equal to another object of the same type
 public readonly bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind.Equals(CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind other)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:76`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:80`.
 
 - `other` (`CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind`): An object to compare with this object.
 
@@ -73,7 +73,7 @@ Indicates whether this instance and a specified object are equal.
 public override readonly bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind.Equals(object obj)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:73`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:77`.
 
 - `obj` (`object`): The object to compare with the current instance.
 
@@ -97,7 +97,7 @@ Returns the hash code for this instance.
 public override readonly int CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind.GetHashCode()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:83`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:87`.
 
 ```csharp
 internal static class ApiExample
@@ -119,7 +119,7 @@ Sets the client-area region where blur behind is applied.
 public void CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind.SetBlurRegion(System.IntPtr blurRegion)
 ```
 
-Availability: net462, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:66`.
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:70`.
 
 - `blurRegion` (`System.IntPtr`): The native blur region handle.
 
@@ -143,7 +143,7 @@ Sets the client-area region where blur behind is applied.
 public void CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind.SetBlurRegion(nint blurRegion)
 ```
 
-Availability: net10.0-windows, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:66`.
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:70`.
 
 - `blurRegion` (`nint`): The native blur region handle.
 
@@ -167,7 +167,7 @@ Determines whether two values are equal.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind.operator ==(CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind left, CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:56`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:60`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind`): The first value.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind`): The second value.
@@ -192,7 +192,7 @@ Determines whether two values are not equal.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind.operator !=(CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind left, CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:62`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:66`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind`): The first value.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind`): The second value.
@@ -217,7 +217,7 @@ Gets or sets a value indicating whether the window handle is registered for DWM 
 public bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind.Enable { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:31`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:34`.
 
 ```csharp
 internal static class ApiExample
@@ -240,7 +240,7 @@ Gets or sets a value indicating whether the window colorization transitions when
 public bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind.TransitionOnMaximized { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:42`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/Structs/DwmBlurBehind.cs:45`.
 
 ```csharp
 internal static class ApiExample

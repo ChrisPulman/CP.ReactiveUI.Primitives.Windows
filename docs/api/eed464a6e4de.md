@@ -20,7 +20,7 @@ Initializes a new instance of the CP.ReactiveUI.Primitives.Windows.Desktop.Messa
 public CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WinProcHandlerHook.WinProcHandlerHook(System.Windows.Interop.HwndSourceHook hook)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Messaging/WinProcHandlerHook.cs:17`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Messaging/WinProcHandlerHook.cs:18`.
 
 - `hook` (`System.Windows.Interop.HwndSourceHook`): HwndSourceHook.
 
@@ -44,7 +44,7 @@ Gets or sets the optional disposable which is called to make a cleanup possible.
 public System.IDisposable CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WinProcHandlerHook.Disposable { get; set; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Messaging/WinProcHandlerHook.cs:26`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Messaging/WinProcHandlerHook.cs:24`.
 
 ```csharp
 internal static class ApiExample
@@ -67,7 +67,7 @@ Gets the actual HwndSourceHook.
 public System.Windows.Interop.HwndSourceHook CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WinProcHandlerHook.Hook { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Messaging/WinProcHandlerHook.cs:23`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Messaging/WinProcHandlerHook.cs:21`.
 
 ```csharp
 internal static class ApiExample

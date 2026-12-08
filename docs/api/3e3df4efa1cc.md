@@ -20,7 +20,7 @@ Gets thermal-zone temperatures and vendor readings with explicit availability.
 public System.Collections.Generic.IReadOnlyList<CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ThermalSensorSample> CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ThermalSnapshot.Sensors { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ThermalSnapshot.cs:32`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ThermalSnapshot.cs:33`.
 
 ```csharp
 internal static class ApiExample
@@ -42,7 +42,7 @@ Gets the root/WMI thermal-zone query availability and detached raw properties.
 public CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiQueryResult CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ThermalSnapshot.ThermalZones { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ThermalSnapshot.cs:29`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ThermalSnapshot.cs:30`.
 
 ```csharp
 internal static class ApiExample
@@ -64,7 +64,7 @@ Gets UTC capture time.
 public System.DateTimeOffset CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ThermalSnapshot.Timestamp { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ThermalSnapshot.cs:26`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ThermalSnapshot.cs:27`.
 
 ```csharp
 internal static class ApiExample

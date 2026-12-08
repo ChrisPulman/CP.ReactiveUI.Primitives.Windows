@@ -18,7 +18,7 @@ Creates the zero-valued default StandardClipboardFormats value.
 public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.StandardClipboardFormats.StandardClipboardFormats()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/StandardClipboardFormats.cs:17`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Clipboard/StandardClipboardFormats.cs:17`.
 
 ```csharp
 internal static class ApiExample

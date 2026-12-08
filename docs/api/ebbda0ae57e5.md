@@ -30,7 +30,7 @@ Creates the default RawInputDeviceInfoKeyboard value.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard.RawInputDeviceInfoKeyboard()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:16`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:17`.
 
 ```csharp
 internal static class ApiExample
@@ -52,7 +52,7 @@ Tests equality using the generated value-equality contract for RawInputDeviceInf
 public bool CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard.Equals(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard other)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:16`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:17`.
 
 - `other` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard`): The other supplied to this call.
 
@@ -76,7 +76,7 @@ Tests equality using the generated value-equality contract for RawInputDeviceInf
 public override bool CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard.Equals(object obj)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:16`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:17`.
 
 - `obj` (`object`): The obj supplied to this call.
 
@@ -100,7 +100,7 @@ Computes a hash code consistent with the generated value-equality contract for R
 public override int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard.GetHashCode()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:16`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:17`.
 
 ```csharp
 internal static class ApiExample
@@ -122,7 +122,7 @@ Formats the value using the generated RawInputDeviceInfoKeyboard representation.
 public override string CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard.ToString()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:16`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:17`.
 
 ```csharp
 internal static class ApiExample
@@ -144,7 +144,7 @@ Tests whether both operands have equal component values.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard.operator ==(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard left, CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:16`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:17`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard`): The left supplied to this call.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard`): The right supplied to this call.
@@ -169,7 +169,7 @@ Tests whether the operands have different component values.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard.operator !=(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard left, CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:16`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:17`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard`): The left supplied to this call.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard`): The right supplied to this call.
@@ -194,7 +194,7 @@ Gets the scan code mode.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard.KeyboardMode { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:25`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:26`.
 
 ```csharp
 internal static class ApiExample
@@ -216,7 +216,7 @@ Gets the number of function keys on the keyboard.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard.NumberOfFunctionKeys { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:28`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:29`.
 
 ```csharp
 internal static class ApiExample
@@ -238,7 +238,7 @@ Gets the number of LED indicators on the keyboard.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard.NumberOfIndicators { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:31`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:32`.
 
 ```csharp
 internal static class ApiExample
@@ -260,7 +260,7 @@ Gets the total number of keys on the keyboard.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard.NumberOfKeysTotal { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:34`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:35`.
 
 ```csharp
 internal static class ApiExample
@@ -282,7 +282,7 @@ Gets the subtype of the keyboard.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard.SubType { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:22`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:23`.
 
 ```csharp
 internal static class ApiExample
@@ -304,7 +304,7 @@ Gets the type of the keyboard.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceInfoKeyboard.Type { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:19`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceInfoKeyboard.cs:20`.
 
 ```csharp
 internal static class ApiExample

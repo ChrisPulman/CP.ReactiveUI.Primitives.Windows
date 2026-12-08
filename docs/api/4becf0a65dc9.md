@@ -52,7 +52,7 @@ Initializes a new instance of the CP.ReactiveUI.Primitives.Windows.Native.Struct
 public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.NativeSizeFloat(double width, double height)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:38`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:40`.
 
 - `width` (`double`): The double-precision width.
 - `height` (`double`): The double-precision height.
@@ -77,7 +77,7 @@ Initializes a new instance of the CP.ReactiveUI.Primitives.Windows.Native.Struct
 public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.NativeSizeFloat(System.Drawing.Size size)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:23`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:25`.
 
 - `size` (`System.Drawing.Size`): The drawing size to copy.
 
@@ -101,7 +101,7 @@ Initializes a new instance of the CP.ReactiveUI.Primitives.Windows.Native.Struct
 public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.NativeSizeFloat(float width, float height)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:29`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:31`.
 
 - `width` (`float`): The width.
 - `height` (`float`): The height.
@@ -126,7 +126,7 @@ Initializes a new instance of the CP.ReactiveUI.Primitives.Windows.Native.Struct
 public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.NativeSizeFloat(System.Windows.Size size)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:46`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:48`.
 
 - `size` (`System.Windows.Size`): The Windows size to copy.
 
@@ -150,7 +150,7 @@ Creates the default NativeSizeFloat value.
 public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.NativeSizeFloat()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:13`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:15`.
 
 ```csharp
 internal static class ApiExample
@@ -172,7 +172,7 @@ Compares the current instance with another object of the same type and returns a
 public int CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.CompareTo(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat other)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:227`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:184`.
 
 - `other` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): An object to compare with this instance.
 
@@ -196,7 +196,7 @@ Deconstructs this floating-point native size into floating width and height valu
 public void CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.Deconstruct(out float width, out float height)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:236`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:193`.
 
 - `width` (`float`): The deconstructed floating-point width.
 - `height` (`float`): The deconstructed floating-point height.
@@ -221,7 +221,7 @@ Indicates whether the current object is equal to another object of the same type
 public bool CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.Equals(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat other)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:222`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:178`.
 
 - `other` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): An object to compare with this object.
 
@@ -245,7 +245,7 @@ Indicates whether this instance and a specified object are equal.
 public override bool CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.Equals(object obj)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:209`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:165`.
 
 - `obj` (`object`): The object to compare with the current instance.
 
@@ -269,7 +269,7 @@ Returns the hash code for this instance.
 public override int CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.GetHashCode()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:231`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:188`.
 
 ```csharp
 internal static class ApiExample
@@ -291,7 +291,7 @@ Returns this value as a floating-point native size.
 public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.ToNativeSizeFloat()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:255`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:212`.
 
 ```csharp
 internal static class ApiExample
@@ -313,7 +313,7 @@ Converts this value to a Windows size.
 public System.Windows.Size CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.ToSize()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:247`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:204`.
 
 ```csharp
 internal static class ApiExample
@@ -335,7 +335,7 @@ Converts this value to a drawing size.
 public System.Drawing.SizeF CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.ToSizeF()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:259`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:216`.
 
 ```csharp
 internal static class ApiExample
@@ -357,7 +357,7 @@ Returns the fully qualified type name of this instance.
 public override string CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.ToString()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:243`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:200`.
 
 ```csharp
 internal static class ApiExample
@@ -379,7 +379,7 @@ Compares two floating-point native sizes for equality.
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.operator ==(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat float1, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat float2)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:158`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:130`.
 
 - `float1` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): The left-hand floating-point native size for equality.
 - `float2` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): The right-hand floating-point native size for equality.
@@ -404,7 +404,7 @@ Compares a floating-point native size to a drawing size.
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.operator ==(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat float1, System.Drawing.Size float2)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:176`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:143`.
 
 - `float1` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat
 - `float2` (`System.Drawing.Size`): System.Windows.Size
@@ -429,7 +429,7 @@ Equals operator
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.operator ==(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat float1, System.Windows.Size float2)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:82`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:79`.
 
 - `float1` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat
 - `float2` (`System.Windows.Size`): System.Windows.Size
@@ -454,7 +454,7 @@ Compares a drawing size to a floating-point native size.
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.operator ==(System.Drawing.Size float1, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat float2)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:194`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:156`.
 
 - `float1` (`System.Drawing.Size`): System.Windows.Size
 - `float2` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat
@@ -479,7 +479,7 @@ Equals operator
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.operator ==(System.Windows.Size float1, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat float2)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:100`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:92`.
 
 - `float1` (`System.Windows.Size`): System.Windows.Size
 - `float2` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat
@@ -504,7 +504,7 @@ Implicit cast from NativeSize to NativeSizeFloat
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.implicit operator CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:141`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:118`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize`): NativeSize
 
@@ -528,7 +528,7 @@ Implicit cast from NativeSize to System.Drawing.Size
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.implicit operator System.Drawing.Size(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:117`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:103`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat
 
@@ -552,7 +552,7 @@ Implicit cast from NativeSize to System.Drawing.SizeF
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.implicit operator System.Drawing.SizeF(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:125`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:108`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat
 
@@ -576,7 +576,7 @@ Implicit cast from NativeSizeFloat to System.Windows.Size
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.implicit operator System.Windows.Size(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:65`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:67`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSize
 
@@ -600,7 +600,7 @@ Implicit cast from System.Drawing.Size to NativeSizeFloat
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.implicit operator CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat(System.Drawing.Size size)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:133`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:113`.
 
 - `size` (`System.Drawing.Size`): System.Drawing.Size
 
@@ -624,7 +624,7 @@ Implicit cast from System.Drawing.SizeF to NativeSizeFloat
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.implicit operator CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat(System.Drawing.SizeF size)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:149`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:123`.
 
 - `size` (`System.Drawing.SizeF`): System.Drawing.Size
 
@@ -648,7 +648,7 @@ Implicit cast from Size to NativeSizeFloat
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.implicit operator CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat(System.Windows.Size size)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:73`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:72`.
 
 - `size` (`System.Windows.Size`): System.Windows.Size
 
@@ -672,7 +672,7 @@ Compares two floating-point native sizes for inequality.
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.operator !=(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat float1, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat float2)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:167`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:136`.
 
 - `float1` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): The left-hand floating-point native size for inequality.
 - `float2` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): The right-hand floating-point native size for inequality.
@@ -697,7 +697,7 @@ Compares a floating-point native size to a drawing size for inequality.
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.operator !=(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat float1, System.Drawing.Size float2)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:185`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:149`.
 
 - `float1` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat
 - `float2` (`System.Drawing.Size`): System.Windows.Size
@@ -722,7 +722,7 @@ Not equals operator
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.operator !=(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat float1, System.Windows.Size float2)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:91`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:85`.
 
 - `float1` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat
 - `float2` (`System.Windows.Size`): System.Windows.Size
@@ -747,7 +747,7 @@ Compares a drawing size to a floating-point native size for inequality.
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.operator !=(System.Drawing.Size float1, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat float2)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:203`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:162`.
 
 - `float1` (`System.Drawing.Size`): System.Windows.Size
 - `float2` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat
@@ -772,7 +772,7 @@ Not equals operator
 public static bool CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.operator !=(System.Windows.Size float1, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat float2)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:109`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:98`.
 
 - `float1` (`System.Windows.Size`): System.Windows.Size
 - `float2` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat
@@ -797,7 +797,7 @@ Gets the zero-width and zero-height floating-point native size.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.Empty { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:50`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:52`.
 
 ```csharp
 internal static class ApiExample
@@ -819,7 +819,7 @@ Gets the Height of the size struct.
 public float CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.Height { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:56`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:58`.
 
 ```csharp
 internal static class ApiExample
@@ -841,7 +841,7 @@ Gets a value indicating whether the area is zero.
 public bool CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.IsEmpty { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:60`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:62`.
 
 ```csharp
 internal static class ApiExample
@@ -863,7 +863,7 @@ Gets the Width of the size struct.
 public float CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat.Width { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:53`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Structs/NativeSizeFloat.cs:55`.
 
 ```csharp
 internal static class ApiExample

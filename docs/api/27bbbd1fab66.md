@@ -27,7 +27,7 @@ Creates the default RawInputDeviceList value.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList.RawInputDeviceList()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:18`.
 
 ```csharp
 internal static class ApiExample
@@ -49,7 +49,7 @@ Tests equality using the generated value-equality contract for RawInputDeviceLis
 public bool CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList.Equals(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList other)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:18`.
 
 - `other` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList`): The other supplied to this call.
 
@@ -73,7 +73,7 @@ Tests equality using the generated value-equality contract for RawInputDeviceLis
 public override bool CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList.Equals(object obj)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:18`.
 
 - `obj` (`object`): The obj supplied to this call.
 
@@ -97,7 +97,7 @@ Computes a hash code consistent with the generated value-equality contract for R
 public override int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList.GetHashCode()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:18`.
 
 ```csharp
 internal static class ApiExample
@@ -119,7 +119,7 @@ Returns the raw input device handle.
 public System.IntPtr CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList.ToIntPtr()
 ```
 
-Availability: net462, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:40`.
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:44`.
 
 ```csharp
 internal static class ApiExample
@@ -141,7 +141,7 @@ Returns the raw input device handle.
 public nint CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList.ToIntPtr()
 ```
 
-Availability: net10.0-windows, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:40`.
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:44`.
 
 ```csharp
 internal static class ApiExample
@@ -163,7 +163,7 @@ Formats the value using the generated RawInputDeviceList representation.
 public override string CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList.ToString()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:18`.
 
 ```csharp
 internal static class ApiExample
@@ -185,7 +185,7 @@ Tests whether both operands have equal component values.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList.operator ==(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList left, CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:18`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList`): The left supplied to this call.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList`): The right supplied to this call.
@@ -210,7 +210,7 @@ Tests whether the operands have different component values.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList.operator !=(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList left, CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList right)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:15`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:18`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList`): The left supplied to this call.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList`): The right supplied to this call.
@@ -235,7 +235,7 @@ Gets the type of device.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawInputDeviceTypes CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawInputDeviceList.RawInputDeviceType { get; }
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:33`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/RawInputDeviceList.cs:36`.
 
 ```csharp
 internal static class ApiExample

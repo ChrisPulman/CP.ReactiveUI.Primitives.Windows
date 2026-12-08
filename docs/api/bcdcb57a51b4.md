@@ -25,7 +25,7 @@ Add an action which applies a bitmap.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue> CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue>.AddApplyAction(System.Action<TValue> apply, TKey imageKey)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:54`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:56`.
 
 - `apply` (`System.Action<TValue>`): Action which assigns a bitmap.
 - `imageKey` (`TKey`): Key of the image.
@@ -51,7 +51,7 @@ Add an action which applies a bitmap.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue> CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue>.AddApplyAction(System.Action<TValue> apply, TKey imageKey, bool execute)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:61`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:63`.
 
 - `apply` (`System.Action<TValue>`): Action which assigns a bitmap.
 - `imageKey` (`TKey`): Key of the image.
@@ -78,7 +78,7 @@ Add a button as a bitmap target.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue> CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue>.AddTarget(System.Windows.Forms.Button button, TKey imageKey, System.Func<TValue, System.Drawing.Bitmap> valueConverter)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:87`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:90`.
 
 - `button` (`System.Windows.Forms.Button`): The target button.
 - `imageKey` (`TKey`): Key of the image.
@@ -105,7 +105,7 @@ Add a button as a bitmap target.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue> CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue>.AddTarget(System.Windows.Forms.Button button, TKey imageKey, System.Func<TValue, System.Drawing.Bitmap> valueConverter, bool execute)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:95`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:98`.
 
 - `button` (`System.Windows.Forms.Button`): The target button.
 - `imageKey` (`TKey`): Key of the image.
@@ -133,7 +133,7 @@ Add a tool strip item as a bitmap target.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue> CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue>.AddTarget(System.Windows.Forms.ToolStripItem toolStripItem, TKey imageKey, System.Func<TValue, System.Drawing.Bitmap> valueConverter)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:106`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:110`.
 
 - `toolStripItem` (`System.Windows.Forms.ToolStripItem`): The target tool strip item.
 - `imageKey` (`TKey`): Key of the image.
@@ -160,7 +160,7 @@ Add a tool strip item as a bitmap target.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue> CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue>.AddTarget(System.Windows.Forms.ToolStripItem toolStripItem, TKey imageKey, System.Func<TValue, System.Drawing.Bitmap> valueConverter, bool execute)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:118`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:122`.
 
 - `toolStripItem` (`System.Windows.Forms.ToolStripItem`): The target tool strip item.
 - `imageKey` (`TKey`): Key of the image.
@@ -188,7 +188,7 @@ Dispose implementation.
 public void CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue>.Dispose()
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:125`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:129`.
 
 ```csharp
 internal static class ApiExample
@@ -211,7 +211,7 @@ Remove a previously added target.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue> CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.BitmapScaleHandler<TKey, TValue>.RemoveTarget(object target)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:134`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/BitmapScaleHandler{TKey,TValue}.cs:138`.
 
 - `target` (`object`): The target to remove.
 

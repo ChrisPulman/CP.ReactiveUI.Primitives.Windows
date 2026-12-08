@@ -21,7 +21,7 @@ Create an observable to monitor for registry changes.
 public static System.IObservable<ReactiveUI.Primitives.RxVoid> CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor.ObserveChanges(Microsoft.Win32.RegistryHive hive, string subKey)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:17`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:19`.
 
 - `hive` (`Microsoft.Win32.RegistryHive`): RegistryHive
 - `subKey` (`string`): string
@@ -46,7 +46,7 @@ Create an observable to monitor for registry changes.
 public static System.IObservable<ReactiveUI.Primitives.RxVoid> CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor.ObserveChanges(Microsoft.Win32.RegistryHive hive, string subKey, CP.ReactiveUI.Primitives.Windows.Native.Security.Enums.RegistryNotifyFilter filter)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:35`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:39`.
 
 - `hive` (`Microsoft.Win32.RegistryHive`): RegistryHive
 - `subKey` (`string`): string
@@ -72,7 +72,7 @@ Create an observable to monitor for registry changes.
 public static System.IObservable<ReactiveUI.Primitives.RxVoid> CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor.ObserveChanges(Microsoft.Win32.RegistryHive hive, string subKey, ReactiveUI.Primitives.Concurrency.ISequencer registrationScheduler)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:25`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:28`.
 
 - `hive` (`Microsoft.Win32.RegistryHive`): RegistryHive
 - `subKey` (`string`): string
@@ -98,7 +98,7 @@ Create an observable to monitor for registry changes.
 public static System.IObservable<ReactiveUI.Primitives.RxVoid> CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor.ObserveChanges(Microsoft.Win32.RegistryHive hive, string subKey, ReactiveUI.Primitives.Concurrency.ISequencer registrationScheduler, CP.ReactiveUI.Primitives.Windows.Native.Security.Enums.RegistryNotifyFilter filter)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:46`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:51`.
 
 - `hive` (`Microsoft.Win32.RegistryHive`): RegistryHive
 - `subKey` (`string`): string

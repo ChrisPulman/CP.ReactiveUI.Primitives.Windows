@@ -47,7 +47,7 @@ Calculate a DPI scale factor based on the default screen DPI.
 public static float CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.DpiScaleFactor(int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:25`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:25`.
 
 - `dpi` (`int`): int.
 
@@ -71,7 +71,7 @@ Calculate a DPI scale factor.
 public static float CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.DpiScaleFactor(int oldDpi, int newDpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:20`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:20`.
 
 - `oldDpi` (`int`): The source DPI.
 - `newDpi` (`int`): The target DPI.
@@ -96,7 +96,7 @@ Calculate a DPI unscale factor against the default screen DPI.
 public static float CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.DpiUnscaleFactor(int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:143`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:151`.
 
 - `dpi` (`int`): int.
 
@@ -120,7 +120,7 @@ Calculate a DPI unscale factor.
 public static float CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.DpiUnscaleFactor(int oldDpi, int newDpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:138`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:145`.
 
 - `oldDpi` (`int`): int with the old dpi.
 - `newDpi` (`int`): int with the new dpi.
@@ -145,7 +145,7 @@ Scale the supplied NativePoint according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint size, int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:87`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:92`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint`): NativePoint to resize.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -170,7 +170,7 @@ Scale the supplied NativePoint according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint size, int dpi, System.Func<float, float> scaleModifier)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:94`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:99`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint`): NativePoint to resize.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -196,7 +196,7 @@ Scale the supplied NativePointFloat according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat point, int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:121`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:128`.
 
 - `point` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat`): NativePointFloat to resize.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -221,7 +221,7 @@ Scale the supplied NativePointFloat according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat point, int dpi, System.Func<float, float> scaleModifier)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:128`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:135`.
 
 - `point` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat`): NativePointFloat to resize.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -247,7 +247,7 @@ Scale the supplied NativeSize according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size, int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:70`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:74`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize`): NativeSize to resize.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -272,7 +272,7 @@ Scale the supplied NativeSize according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size, int dpi, System.Func<float, float> scaleModifier)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:77`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:81`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize`): NativeSize to resize.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -298,7 +298,7 @@ Scale the supplied NativeSizeFloat according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size, int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:104`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:110`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat to resize.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -323,7 +323,7 @@ Scale the supplied NativeSizeFloat according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size, int dpi, System.Func<float, float> scaleModifier)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:111`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:117`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat to resize.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -349,7 +349,7 @@ Scale the supplied number according to the supplied dpi.
 public static double CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(double someNumber, int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:44`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:46`.
 
 - `someNumber` (`double`): double with e.g. the width 16 for 16x16 images.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -374,7 +374,7 @@ Scale the supplied number according to the supplied dpi.
 public static double CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(double someNumber, int dpi, System.Func<float, float> scaleModifier)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:51`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:53`.
 
 - `someNumber` (`double`): double with e.g. the width 16 for 16x16 images.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -400,7 +400,7 @@ Scale the supplied number according to the supplied dpi.
 public static int CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(int number, int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:57`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:60`.
 
 - `number` (`int`): int with e.g. 16 for 16x16 images.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -425,7 +425,7 @@ Scale the supplied number according to the supplied dpi.
 public static int CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(int number, int dpi, System.Func<float, float> scaleModifier)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:64`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:67`.
 
 - `number` (`int`): int with e.g. 16 for 16x16 images.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -451,7 +451,7 @@ Scale the supplied number according to the supplied dpi.
 public static float CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(float someNumber, int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:31`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:32`.
 
 - `someNumber` (`float`): float with e.g. the width 16 for 16x16 images.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -476,7 +476,7 @@ Scale the supplied number according to the supplied dpi.
 public static float CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.ScaleWithDpi(float someNumber, int dpi, System.Func<float, float> scaleModifier)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:38`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:39`.
 
 - `someNumber` (`float`): float with e.g. the width 16 for 16x16 images.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -502,7 +502,7 @@ Unscale the supplied NativePoint according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.UnscaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint size, int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:215`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:227`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint`): NativePoint to unscale.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -527,7 +527,7 @@ Unscale the supplied NativePoint according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.UnscaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint size, int dpi, System.Func<float, float> scaleModifier)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:222`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:234`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint`): NativePoint to unscale.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -553,7 +553,7 @@ Unscale the supplied NativePointFloat according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.UnscaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat point, int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:254`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:268`.
 
 - `point` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat`): NativePointFloat to resize.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -578,7 +578,7 @@ Unscale the supplied NativePointFloat according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.UnscaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat point, int dpi, System.Func<float, float> scaleModifier)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:261`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:275`.
 
 - `point` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat`): NativePointFloat to resize.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -604,7 +604,7 @@ Unscale the supplied NativeSize according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.UnscaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size, int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:193`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:204`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize`): NativeSize to unscale.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -629,7 +629,7 @@ Unscale the supplied NativeSize according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.UnscaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size, int dpi, System.Func<float, float> scaleModifier)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:200`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:211`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize`): NativeSize to unscale.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -655,7 +655,7 @@ Unscale the supplied NativeSizeFloat according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.UnscaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size, int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:237`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:250`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat to resize.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -680,7 +680,7 @@ Unscale the supplied NativeSizeFloat according to the supplied dpi.
 public static CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.UnscaleWithDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size, int dpi, System.Func<float, float> scaleModifier)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:244`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:257`.
 
 - `size` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat`): NativeSizeFloat to resize.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -706,7 +706,7 @@ Unscale the supplied number according to the supplied dpi.
 public static double CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.UnscaleWithDpi(double someNumber, int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:149`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:158`.
 
 - `someNumber` (`double`): double with e.g. the scaled width.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -731,7 +731,7 @@ Unscale the supplied number according to the supplied dpi.
 public static double CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.UnscaleWithDpi(double someNumber, int dpi, System.Func<float, float> scaleModifier)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:156`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:165`.
 
 - `someNumber` (`double`): double with e.g. the scaled width.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -757,7 +757,7 @@ Unscale the supplied number according to the supplied dpi.
 public static int CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.UnscaleWithDpi(int number, int dpi)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:171`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:181`.
 
 - `number` (`int`): int with a scaled width.
 - `dpi` (`int`): current dpi, normal is 96.
@@ -782,7 +782,7 @@ Unscale the supplied number according to the supplied dpi.
 public static int CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator.UnscaleWithDpi(int number, int dpi, System.Func<float, float> scaleModifier)
 ```
 
-Availability: net10.0-windows, net462, net472, net48, net481, net8.0-windows, net9.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:178`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiCalculator.cs:188`.
 
 - `number` (`int`): int with a scaled width.
 - `dpi` (`int`): current dpi, normal is 96.
