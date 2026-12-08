@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <ReactiveUIVersion>26.0.1</ReactiveUIVersion>
+    <ReactiveUIVersion>28.1.0</ReactiveUIVersion>
     <RoslynAnalysersVersion>5.5.4</RoslynAnalysersVersion>
     <ReactiveUIPrimitivesVersion>9.0.0</ReactiveUIPrimitivesVersion>
   </PropertyGroup>
