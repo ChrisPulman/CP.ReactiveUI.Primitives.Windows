@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard;
 #else
@@ -20,6 +22,7 @@ public static class ClipboardByteExtensions
         /// </summary>
         /// <param name="format">StandardClipboardFormats with the format to retrieve the content for.</param>
         /// <returns>byte array.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public byte[] GetAsBytes(StandardClipboardFormats format) => clipboardAccessToken.GetAsBytes((uint)format);
 
         /// <summary>
@@ -28,6 +31,7 @@ public static class ClipboardByteExtensions
         /// </summary>
         /// <param name="format">string with the format to retrieve the content for.</param>
         /// <returns>byte array.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public byte[] GetAsBytes(string format) => clipboardAccessToken.GetAsBytes(ClipboardFormatExtensions.MapFormatToId(format));
 
         /// <summary>
@@ -47,11 +51,13 @@ public static class ClipboardByteExtensions
         /// <summary>Place byte[] on the clipboard, this assumes you already locked the clipboard.</summary>
         /// <param name="bytes">bytes to place on the clipboard.</param>
         /// <param name="format">StandardClipboardFormats with format to place the bytes under.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAsBytes(byte[] bytes, StandardClipboardFormats format) => clipboardAccessToken.SetAsBytes(bytes, (uint)format);
 
         /// <summary>Place byte[] on the clipboard, this assumes you already locked the clipboard.</summary>
         /// <param name="bytes">bytes to place on the clipboard.</param>
         /// <param name="format">string with the format to place the bytes under.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAsBytes(byte[] bytes, string format) => clipboardAccessToken.SetAsBytes(bytes, ClipboardFormatExtensions.MapFormatToId(format));
 
         /// <summary>Place byte[] on the clipboard, this assumes you already locked the clipboard.</summary>

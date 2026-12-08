@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry;
 
 /// <summary>Describes a Citrix Monitor Service OData snapshot request.</summary>
+[System.Diagnostics.DebuggerDisplay("{Name,nq}: {Entity,nq}")]
 public sealed class CitrixMonitorTelemetryRequest
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixMonitorTelemetryRequest"/> class.</summary>

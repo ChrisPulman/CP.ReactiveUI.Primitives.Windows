@@ -17,15 +17,6 @@ public static partial class InteropWindowExtensions
     /// <summary>Delta reported for one Windows mouse-wheel detent.</summary>
     private const int MouseWheelDelta = 120;
 
-    /// <summary>Scale factor used by WM_HSCROLL thumb positioning.</summary>
-    private const int HorizontalThumbPositionScale = 65_536;
-
-    /// <summary>Base value used by WM_HSCROLL thumb positioning.</summary>
-    private const int HorizontalThumbPositionBase = 4;
-
-    /// <summary>Bit shift used by WM_VSCROLL thumb positioning.</summary>
-    private const int VerticalThumbPositionShift = 16;
-
     /// <summary>Byte offset for the RGNDATA rectangle count.</summary>
     private const int RegionDataRectangleCountOffset = 8;
 
@@ -54,17 +45,19 @@ public static partial class InteropWindowExtensions
     private static InteropWindowOperations _operations = new();
 
     /// <summary>Provides cached native-window operations.</summary>
-    /// <param name="interopWindow">The native window to operate on.</param>
+    /// <param name="interopWindow">The receiver used by these extension members.</param>
     extension(IInteropWindow interopWindow)
     {
         /// <summary>Tests if the interopWindow still exists.</summary>
         /// <returns>
         ///     True if the window still exists. Window handles are recycled, so the handle may point to a different window.
         /// </returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Exists() => User32Api.IsWindow(interopWindow.Handle);
 
         /// <summary>Fill all supported information of the InteropWindow.</summary>
         /// <returns>IInteropWindow for fluent calls.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IInteropWindow Fill() => interopWindow.Fill(InteropWindowRetrieveSettings.CacheAllAutoCorrect);
 
         /// <summary>Fill selected information of the InteropWindow.</summary>
@@ -82,6 +75,7 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Get the Windows caption title.</summary>
         /// <returns>string with the caption.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string GetCaption() => interopWindow.GetCaption(forceUpdate: false);
 
         /// <summary>Get the Windows caption title.</summary>
@@ -109,6 +103,7 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Get the children of the specified interopWindow; this is not lazy.</summary>
         /// <returns>IEnumerable with InteropWindow.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IEnumerable<IInteropWindow> GetChildren() => interopWindow.GetChildren(forceUpdate: false);
 
         /// <summary>Get the children of the specified interopWindow; this is not lazy.</summary>
@@ -135,6 +130,7 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Get the Windows class name.</summary>
         /// <returns>string with the class name.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string GetClassname() => interopWindow.GetClassname(forceUpdate: false);
 
         /// <summary>Get the Windows class name.</summary>
@@ -153,11 +149,13 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Get the WindowInfo.</summary>
         /// <returns>WindowInfo.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowInfo GetInfo() => interopWindow.GetInfo(forceUpdate: false, autoCorrect: true);
 
         /// <summary>Get the WindowInfo.</summary>
         /// <param name="forceUpdate">set to true to make sure the value is updated.</param>
         /// <returns>WindowInfo.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowInfo GetInfo(bool forceUpdate) => interopWindow.GetInfo(forceUpdate, autoCorrect: true);
 
         /// <summary>Get the WindowInfo.</summary>
@@ -171,7 +169,7 @@ public static partial class InteropWindowExtensions
                 return interopWindow.Info.Value;
             }
 
-            WindowInfo windowInfo = WindowInfo.Create();
+            var windowInfo = WindowInfo.Create();
             _ = User32Api.GetWindowInfo(interopWindow.Handle, ref windowInfo);
             if (autoCorrect)
             {
@@ -198,6 +196,7 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Get the parent handle.</summary>
         /// <returns>IntPtr for the parent.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IntPtr GetParent() => interopWindow.GetParent(forceUpdate: false);
 
         /// <summary>Get the parent handle.</summary>
@@ -223,6 +222,7 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Get the parent IInteropWindow.</summary>
         /// <returns>IInteropWindow for the parent.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IInteropWindow GetParentWindow() => interopWindow.GetParentWindow(forceUpdate: false);
 
         /// <summary>Get the parent IInteropWindow.</summary>
@@ -242,6 +242,7 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Get the WindowPlacement.</summary>
         /// <returns>WindowPlacement.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowPlacement GetPlacement() => interopWindow.GetPlacement(forceUpdate: false);
 
         /// <summary>Get the WindowPlacement.</summary>
@@ -254,7 +255,7 @@ public static partial class InteropWindowExtensions
                 return interopWindow.Placement.Value;
             }
 
-            WindowPlacement placement = WindowPlacement.Create();
+            var placement = WindowPlacement.Create();
             _ = User32Api.GetWindowPlacement(interopWindow.Handle, ref placement);
             interopWindow.Placement = placement;
             return interopWindow.Placement.Value;
@@ -262,6 +263,7 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Get the process and thread which the specified window belongs to.</summary>
         /// <returns>int with process Id.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetProcessId() => interopWindow.GetProcessId(forceUpdate: false);
 
         /// <summary>Get the process and thread which the specified window belongs to.</summary>
@@ -304,6 +306,7 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Get text from the window.</summary>
         /// <returns>string with the text.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string GetText() => interopWindow.GetText(forceUpdate: false);
 
         /// <summary>Get text from the window.</summary>
@@ -322,16 +325,19 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Create a WindowScroller.</summary>
         /// <returns>WindowScroller or null.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowScroller GetWindowScroller() => interopWindow.GetWindowScroller(ScrollBarTypes.Vertical, forceUpdate: false);
 
         /// <summary>Create a WindowScroller.</summary>
         /// <param name="forceUpdate">true to force a retry, even if the previous check failed.</param>
         /// <returns>WindowScroller or null.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowScroller GetWindowScroller(bool forceUpdate) => interopWindow.GetWindowScroller(ScrollBarTypes.Vertical, forceUpdate);
 
         /// <summary>Create a WindowScroller.</summary>
         /// <param name="scrollBarType">ScrollBarTypes.</param>
         /// <returns>WindowScroller or null.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowScroller GetWindowScroller(ScrollBarTypes scrollBarType) => interopWindow.GetWindowScroller(scrollBarType, forceUpdate: false);
 
         /// <summary>Create a WindowScroller.</summary>
@@ -345,13 +351,13 @@ public static partial class InteropWindowExtensions
                 return null;
             }
 
-            ScrollInfo initialScrollInfo = ScrollInfo.Create(ScrollInfoMask.All);
+            var initialScrollInfo = ScrollInfo.Create(ScrollInfoMask.All);
             checked
             {
                 var operations = Volatile.Read(ref _operations);
                 if (operations.GetScrollInfo(interopWindow.Handle, scrollBarType, ref initialScrollInfo) && initialScrollInfo.Minimum != initialScrollInfo.Maximum)
                 {
-                    WindowScroller result = new WindowScroller
+                    var result = new WindowScroller
                     {
                         ScrollingWindow = interopWindow,
                         ScrollBarWindow = interopWindow,
@@ -365,7 +371,7 @@ public static partial class InteropWindowExtensions
 
                 if (operations.GetScrollInfo(interopWindow.Handle, ScrollBarTypes.Control, ref initialScrollInfo) && initialScrollInfo.Minimum != initialScrollInfo.Maximum)
                 {
-                    WindowScroller result2 = new WindowScroller
+                    var result2 = new WindowScroller
                     {
                         ScrollingWindow = interopWindow,
                         ScrollBarWindow = interopWindow,
@@ -384,6 +390,7 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Get the children from top to bottom; this is not lazy.</summary>
         /// <returns>IEnumerable with InteropWindow.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IEnumerable<IInteropWindow> GetZOrderedChildren() => interopWindow.GetZOrderedChildren(forceUpdate: false);
 
         /// <summary>Get the children from top to bottom; this is not lazy.</summary>
@@ -411,29 +418,34 @@ public static partial class InteropWindowExtensions
         /// <summary>Returns if this window is docked to the left of another window.</summary>
         /// <param name="otherWindow">IInteropWindow to compare against.</param>
         /// <returns>bool true if docked.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsDockedToLeftOf(IInteropWindow otherWindow) => interopWindow.IsDockedToLeftOf(otherWindow, static (window) => window.GetInfo().Bounds);
 
         /// <summary>Returns if this window is docked to the left of another window.</summary>
         /// <param name="otherWindow">IInteropWindow to compare against.</param>
         /// <param name="retrieveBoundsFunc">Function which returns the bounds for the IInteropWindow.</param>
         /// <returns>bool true if docked.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsDockedToLeftOf(IInteropWindow otherWindow, Func<IInteropWindow, NativeRect> retrieveBoundsFunc) =>
             retrieveBoundsFunc(interopWindow).IsDockedToLeftOf(retrieveBoundsFunc(otherWindow));
 
         /// <summary>Returns if this window is docked to the right of another window.</summary>
         /// <param name="otherWindow">IInteropWindow to compare against.</param>
         /// <returns>bool true if docked.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsDockedToRightOf(IInteropWindow otherWindow) => interopWindow.IsDockedToRightOf(otherWindow, static (window) => window.GetInfo().Bounds);
 
         /// <summary>Returns if this window is docked to the right of another window.</summary>
         /// <param name="otherWindow">IInteropWindow to compare against.</param>
         /// <param name="retrieveBoundsFunc">Function which returns the bounds for the IInteropWindow.</param>
         /// <returns>bool true if docked.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsDockedToRightOf(IInteropWindow otherWindow, Func<IInteropWindow, NativeRect> retrieveBoundsFunc) =>
             retrieveBoundsFunc(interopWindow).IsDockedToRightOf(retrieveBoundsFunc(otherWindow));
 
         /// <summary>Retrieve if the window is maximized.</summary>
         /// <returns>bool true if maximized.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsMaximized() => interopWindow.IsMaximized(forceUpdate: false);
 
         /// <summary>Retrieve if the window is maximized.</summary>
@@ -451,6 +463,7 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Retrieve if the window is minimized.</summary>
         /// <returns>bool true if minimized.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsMinimized() => interopWindow.IsMinimized(forceUpdate: false);
 
         /// <summary>Retrieve if the window is minimized.</summary>
@@ -468,6 +481,7 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Retrieve if the window is visible and not cloaked.</summary>
         /// <returns>bool true if visible.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsVisible() => interopWindow.IsVisible(forceUpdate: false);
 
         /// <summary>Retrieve if the window is visible and not cloaked.</summary>
@@ -664,144 +678,170 @@ public static partial class InteropWindowExtensions
         }
     }
 
-    /// <summary>Replaces native operations for a bounded deterministic test scope.</summary>
-    /// <param name="operations">The operations to use while the returned scope is alive.</param>
-    /// <returns>A scope that restores the previous operations.</returns>
-    internal static OperationsOverride OverrideOperationsForTesting(InteropWindowOperations operations)
+    /// <summary>Extension members for <c>IReadOnlyList&lt;DisplayInfo&gt;</c>.</summary>
+    /// <param name="displays">The receiver used by these extension members.</param>
+    extension(IReadOnlyList<DisplayInfo> displays)
     {
-        Throw.IfNull(operations);
-        return new(Interlocked.Exchange(ref _operations, operations));
-    }
-
-    /// <summary>Gets a visible location from supplied cached window and display geometry.</summary>
-    /// <param name="windowRectangle">Bounds of the window to position.</param>
-    /// <param name="displays">Display snapshot used to find a visible location.</param>
-    /// <param name="formLocation">The selected visible location.</param>
-    /// <returns>true when a location was found.</returns>
-    internal static bool GetVisibleLocation(
-        NativeRect windowRectangle,
-        IReadOnlyList<DisplayInfo> displays,
-        out NativePoint formLocation)
-    {
-        formLocation = windowRectangle.Location;
-        var primaryDisplay = FindPrimaryDisplay(displays);
-        if (primaryDisplay is null)
+        /// <summary>Finds the primary display from a display snapshot.</summary>
+        /// <returns>The primary display, or null when the snapshot is empty.</returns>
+        internal DisplayInfo FindPrimaryDisplay()
         {
-            return false;
-        }
-
-        using (Region workingArea = new(primaryDisplay.Bounds))
-        {
+            DisplayInfo firstDisplay = null;
             foreach (var display in displays)
             {
-                if (!display.IsPrimary)
+                firstDisplay ??= display;
+
+                if (display.IsPrimary)
                 {
-                    workingArea.Union(display.Bounds);
+                    return display;
                 }
             }
 
-            if (workingArea.AreRectangleCornersVisisble(windowRectangle))
+            return firstDisplay;
+        }
+    }
+
+    /// <summary>Extension members for <c>InteropWindowOperations</c>.</summary>
+    /// <param name="operations">The receiver used by these extension members.</param>
+    extension(InteropWindowOperations operations)
+    {
+        /// <summary>Replaces native operations for a bounded deterministic test scope.</summary>
+        /// <returns>A scope that restores the previous operations.</returns>
+        internal OperationsOverride OverrideOperationsForTesting()
+        {
+            Throw.IfNull(operations);
+            return new(Interlocked.Exchange(ref _operations, operations));
+        }
+    }
+
+    /// <summary>Extension members for <c>InteropWindowRetrieveSettings</c>.</summary>
+    /// <param name="settings">The receiver used by these extension members.</param>
+    extension(InteropWindowRetrieveSettings settings)
+    {
+        /// <summary>Checks whether a retrieve setting is enabled.</summary>
+        /// <param name="setting">The setting to test.</param>
+        /// <returns>true when the setting is enabled.</returns>
+        internal bool HasSetting(InteropWindowRetrieveSettings setting) => (settings & setting) != 0;
+
+        /// <summary>Validates retrieve settings before a fill operation.</summary>
+        /// <exception cref="ArgumentException">Both children retrieval modes are enabled.</exception>
+        internal void ValidateRetrieveSettings()
+        {
+            if (HasSetting(settings, InteropWindowRetrieveSettings.Children) && HasSetting(settings, InteropWindowRetrieveSettings.ZOrderedChildren))
             {
-                return true;
+                throw new ArgumentException("Can't have both Children & ZOrderedChildren", nameof(settings));
+            }
+        }
+    }
+
+    /// <summary>Extension members for <c>NativeRect</c>.</summary>
+    /// <param name="windowRectangle">The receiver used by these extension members.</param>
+    extension(NativeRect windowRectangle)
+    {
+        /// <summary>Gets a visible location from supplied cached window and display geometry.</summary>
+        /// <param name="displays">Display snapshot used to find a visible location.</param>
+        /// <param name="formLocation">The selected visible location.</param>
+        /// <returns>true when a location was found.</returns>
+        internal bool GetVisibleLocation(
+            IReadOnlyList<DisplayInfo> displays,
+            out NativePoint formLocation)
+        {
+            formLocation = windowRectangle.Location;
+            var primaryDisplay = FindPrimaryDisplay(displays);
+            if (primaryDisplay is null)
+            {
+                return false;
             }
 
-            foreach (var display2 in displays)
+            using (Region workingArea = new(primaryDisplay.Bounds))
             {
-                Rectangle newWindowRectangle = new(display2.WorkingArea.Location, windowRectangle.Size);
-                if (workingArea.AreRectangleCornersVisisble(newWindowRectangle))
+                foreach (var display in displays)
                 {
+                    if (!display.IsPrimary)
+                    {
+                        workingArea.Union(display.Bounds);
+                    }
+                }
+
+                if (workingArea.AreRectangleCornersVisisble(windowRectangle))
+                {
+                    return true;
+                }
+
+                foreach (var display2 in displays)
+                {
+                    Rectangle newWindowRectangle = new(display2.WorkingArea.Location, windowRectangle.Size);
+                    if (!workingArea.AreRectangleCornersVisisble(newWindowRectangle))
+                    {
+                        continue;
+                    }
+
                     formLocation = display2.Bounds.Location;
                     return true;
                 }
             }
-        }
 
-        return false;
+            return false;
+        }
     }
 
-    /// <summary>Applies a captured window region as transparent pixels.</summary>
-    /// <param name="region">The captured window region.</param>
-    /// <param name="graphics">The bitmap graphics surface.</param>
-    internal static void ApplyRegionTransparency(Region region, Graphics graphics)
+    /// <summary>Extension members for <c>Region</c>.</summary>
+    /// <param name="region">The receiver used by these extension members.</param>
+    extension(Region region)
     {
-        if (region is not null && !region.IsEmpty(graphics))
+        /// <summary>Applies a captured window region as transparent pixels.</summary>
+        /// <param name="graphics">The bitmap graphics surface.</param>
+        internal void ApplyRegionTransparency(Graphics graphics)
         {
+            if (region is null || region.IsEmpty(graphics))
+            {
+                return;
+            }
+
             graphics.ExcludeClip(region);
             graphics.Clear(Color.Transparent);
         }
+
+        /// <summary>Gets the pixel format for a window capture.</summary>
+        /// <returns>The pixel format for the capture bitmap.</returns>
+        internal PixelFormat GetCapturePixelFormat() => region is null ? PixelFormat.Format24bppRgb : PixelFormat.Format32bppArgb;
     }
 
-    /// <summary>Creates a managed region from native RGNDATA bytes.</summary>
-    /// <param name="regionDataBytes">Native RGNDATA bytes.</param>
-    /// <returns>The managed region.</returns>
-    internal static Region CreateRegionFromData(byte[] regionDataBytes)
+    /// <summary>Extension members for <c>byte[]</c>.</summary>
+    /// <param name="regionDataBytes">The receiver used by these extension members.</param>
+    extension(byte[] regionDataBytes)
     {
-        var rectangleCount = BitConverter.ToInt32(regionDataBytes, RegionDataRectangleCountOffset);
-        if (rectangleCount <= 0)
+        /// <summary>Creates a managed region from native RGNDATA bytes.</summary>
+        /// <returns>The managed region.</returns>
+        internal Region CreateRegionFromData()
         {
-            return null;
-        }
-
-        Region region = new();
-        region.MakeEmpty();
-        checked
-        {
-            for (var index = 0; index < rectangleCount; index++)
+            var rectangleCount = BitConverter.ToInt32(regionDataBytes, RegionDataRectangleCountOffset);
+            if (rectangleCount <= 0)
             {
-                var offset = RegionDataHeaderSize + (index * NativeRectangleByteSize);
-                if (offset + NativeRectangleByteSize > regionDataBytes.Length)
+                return null;
+            }
+
+            Region region = new();
+            region.MakeEmpty();
+            checked
+            {
+                for (var index = 0; index < rectangleCount; index++)
                 {
-                    break;
+                    var offset = RegionDataHeaderSize + (index * NativeRectangleByteSize);
+                    if (offset + NativeRectangleByteSize > regionDataBytes.Length)
+                    {
+                        break;
+                    }
+
+                    var left = BitConverter.ToInt32(regionDataBytes, offset + NativeRectangleLeftOffset);
+                    var top = BitConverter.ToInt32(regionDataBytes, offset + NativeRectangleTopOffset);
+                    var right = BitConverter.ToInt32(regionDataBytes, offset + NativeRectangleRightOffset);
+                    var bottom = BitConverter.ToInt32(regionDataBytes, offset + NativeRectangleBottomOffset);
+                    region.Union(Rectangle.FromLTRB(left, top, right, bottom));
                 }
 
-                var left = BitConverter.ToInt32(regionDataBytes, offset + NativeRectangleLeftOffset);
-                var top = BitConverter.ToInt32(regionDataBytes, offset + NativeRectangleTopOffset);
-                var right = BitConverter.ToInt32(regionDataBytes, offset + NativeRectangleRightOffset);
-                var bottom = BitConverter.ToInt32(regionDataBytes, offset + NativeRectangleBottomOffset);
-                region.Union(Rectangle.FromLTRB(left, top, right, bottom));
+                return region;
             }
-
-            return region;
-        }
-    }
-
-    /// <summary>Finds the primary display from a display snapshot.</summary>
-    /// <param name="displays">The display snapshot.</param>
-    /// <returns>The primary display, or null when the snapshot is empty.</returns>
-    internal static DisplayInfo FindPrimaryDisplay(IReadOnlyList<DisplayInfo> displays)
-    {
-        DisplayInfo firstDisplay = null;
-        foreach (var display in displays)
-        {
-            firstDisplay ??= display;
-
-            if (display.IsPrimary)
-            {
-                return display;
-            }
-        }
-
-        return firstDisplay;
-    }
-
-    /// <summary>Gets the pixel format for a window capture.</summary>
-    /// <param name="region">The optional captured window region.</param>
-    /// <returns>The pixel format for the capture bitmap.</returns>
-    internal static PixelFormat GetCapturePixelFormat(Region region) => region is null ? PixelFormat.Format24bppRgb : PixelFormat.Format32bppArgb;
-
-    /// <summary>Checks whether a retrieve setting is enabled.</summary>
-    /// <param name="settings">The configured settings.</param>
-    /// <param name="setting">The setting to test.</param>
-    /// <returns>true when the setting is enabled.</returns>
-    internal static bool HasSetting(InteropWindowRetrieveSettings settings, InteropWindowRetrieveSettings setting) => (settings & setting) != 0;
-
-    /// <summary>Validates retrieve settings before a fill operation.</summary>
-    /// <param name="retrieveSettings">InteropWindowRetrieveSettings to validate.</param>
-    internal static void ValidateRetrieveSettings(InteropWindowRetrieveSettings retrieveSettings)
-    {
-        if (HasSetting(retrieveSettings, InteropWindowRetrieveSettings.Children) && HasSetting(retrieveSettings, InteropWindowRetrieveSettings.ZOrderedChildren))
-        {
-            throw new ArgumentException("Can't have both Children & ZOrderedChildren", nameof(retrieveSettings));
         }
     }
 

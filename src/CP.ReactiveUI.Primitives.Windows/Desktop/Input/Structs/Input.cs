@@ -12,6 +12,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 ///     and mouse clicks.
 ///     See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms646270(v=vs.85).aspx">INPUT structure</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("Input: {InputType}")]
 public readonly record struct Input
 {
     /// <summary>Gets used as the Size in the SendInput call.</summary>
@@ -28,7 +29,7 @@ public readonly record struct Input
     /// <returns>Array of Input structs.</returns>
     public static Input[] CreateMouseInputs(params MouseInput[] mouseInputs)
     {
-        Input[] result = new Input[mouseInputs.Length];
+        var result = new Input[mouseInputs.Length];
         var index = 0;
         foreach (var mouseInput in mouseInputs)
         {
@@ -44,7 +45,7 @@ public readonly record struct Input
     /// <returns>Array of Input structs.</returns>
     public static Input[] CreateKeyboardInputs(params KeyboardInput[] keyboardInputs)
     {
-        Input[] result = new Input[keyboardInputs.Length];
+        var result = new Input[keyboardInputs.Length];
         var index = 0;
         foreach (var keyboardInput in keyboardInputs)
         {

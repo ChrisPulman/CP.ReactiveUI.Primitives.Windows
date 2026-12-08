@@ -22,11 +22,13 @@ public static partial class NativeIconMethods
     /// <summary>Copies an icon handle to a new icon handle.</summary>
     /// <param name="iconHandle">The icon handle to copy.</param>
     /// <returns>The copied icon handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static SafeIconHandle CopyIcon(SafeIconHandle iconHandle) => _api.CopyIcon(iconHandle);
 
     /// <summary>Copies an icon handle to a new icon handle.</summary>
     /// <param name="iconHandle">The icon handle to copy.</param>
     /// <returns>The copied icon handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static SafeIconHandle CopyIcon(IntPtr iconHandle) => _api.CopyIcon(iconHandle);
 
     /// <summary>
@@ -37,6 +39,7 @@ public static partial class NativeIconMethods
     /// <param name="iconHandle">A handle to the icon or cursor.</param>
     /// <param name="iconInfo">A pointer to an ICONINFO structure. The function fills in the structure's members.</param>
     /// <returns>A value indicating whether the function succeeded.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool GetIconInfo(SafeIconHandle iconHandle, out IconInfo iconInfo) => _api.GetIconInfo(iconHandle, out iconInfo);
 
     /// <summary>
@@ -47,11 +50,13 @@ public static partial class NativeIconMethods
     /// <param name="iconOrCursorHandle">A IntPtr handle to the icon or cursor.</param>
     /// <param name="iconInfoEx">A pointer to an ICONINFOEX structure. The function fills in the structure's members.</param>
     /// <returns>A value indicating whether the function succeeded.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool GetIconInfoEx(IntPtr iconOrCursorHandle, ref IconInfoEx iconInfoEx) => _api.GetIconInfoEx(iconOrCursorHandle, ref iconInfoEx);
 
     /// <summary>See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms648062(v=vs.85).aspx">CreateIconIndirect function</a>.</summary>
     /// <param name="icon">Icon information.</param>
     /// <returns>The created icon handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr CreateIconIndirect(ref IconInfo icon) => _api.CreateIconIndirect(ref icon);
 
     /// <summary>
@@ -77,6 +82,7 @@ public static partial class NativeIconMethods
     /// <returns>
     /// If the function succeeds, it returns S_OK (0). Otherwise, it returns an HRESULT error code.
     /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int LoadIconMetric(
         IntPtr instanceHandle,
         IntPtr iconName,
@@ -106,6 +112,7 @@ public static partial class NativeIconMethods
     /// <returns>
     /// If the function succeeds, it returns S_OK (0). Otherwise, it returns an HRESULT error code.
     /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int LoadIconMetric(
         IntPtr instanceHandle,
         string iconName,
@@ -133,6 +140,7 @@ public static partial class NativeIconMethods
     /// <returns>
     /// If the function succeeds, it returns S_OK (0). Otherwise, it returns an HRESULT error code.
     /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int LoadIconWithScaleDown(
         IntPtr instanceHandle,
         IntPtr iconName,
@@ -160,6 +168,7 @@ public static partial class NativeIconMethods
     /// <returns>
     /// If the function succeeds, it returns S_OK (0). Otherwise, it returns an HRESULT error code.
     /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int LoadIconWithScaleDown(
         IntPtr instanceHandle,
         string iconName,
@@ -171,6 +180,7 @@ public static partial class NativeIconMethods
     /// <summary>Draws an icon or cursor with DrawIconEx.</summary>
     /// <param name="arguments">The DrawIconEx arguments.</param>
     /// <returns>A value indicating whether drawing succeeded.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool DrawIconEx(in DrawIconArguments arguments) => _api.DrawIconEx(in arguments);
 
     /// <summary>Replaces the native icon API for deterministic tests.</summary>
@@ -190,6 +200,7 @@ public static partial class NativeIconMethods
     /// <param name="lims">The icon metric size.</param>
     /// <param name="iconHandle">The loaded icon handle.</param>
     /// <returns>The HRESULT from the native loader.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int LoadIconMetric(
         IntPtr instanceHandle,
         NativeIconResourceName iconName,
@@ -204,6 +215,7 @@ public static partial class NativeIconMethods
     /// <param name="cy">The desired icon height.</param>
     /// <param name="iconHandle">The loaded icon handle.</param>
     /// <returns>The HRESULT from the native loader.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int LoadIconWithScaleDown(
         IntPtr instanceHandle,
         NativeIconResourceName iconName,

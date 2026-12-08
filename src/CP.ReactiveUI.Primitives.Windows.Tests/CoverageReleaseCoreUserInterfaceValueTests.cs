@@ -105,6 +105,21 @@ public sealed class CoverageReleaseCoreUserInterfaceValueTests
         await Assert.That(value.GetHashCode()).IsEqualTo(Zero);
     }
 
+    /// <summary>Verifies that popup styles retain the high bit and the native DWORD size.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WindowStyleFlags_PopupMask_PreservesNativeBitsAsync()
+    {
+        const uint visiblePopupMask = 0x90000000;
+        var style = WindowStyleFlags.WS_POPUP | WindowStyleFlags.WS_VISIBLE;
+
+        await Assert.That(Marshal.SizeOf<WindowStyleFlags>()).IsEqualTo(sizeof(uint));
+        await Assert.That((uint)style).IsEqualTo(visiblePopupMask);
+        await Assert.That(style).IsEqualTo((WindowStyleFlags)visiblePopupMask);
+        await Assert.That(style.HasFlag(WindowStyleFlags.WS_POPUP)).IsTrue();
+        await Assert.That(style & WindowStyleFlags.WS_CHILD).IsEqualTo(WindowStyleFlags.None);
+    }
+
     /// <summary>Verifies all window-placement equality and type-conversion branches.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

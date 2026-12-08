@@ -22,7 +22,7 @@ internal static class NativeUtf16String
 
         checked
         {
-            int byteCount = 0;
+            var byteCount = 0;
             while (ShouldContinue(value, byteCount))
             {
                 byteCount += Utf16CodeUnitByteWidth;

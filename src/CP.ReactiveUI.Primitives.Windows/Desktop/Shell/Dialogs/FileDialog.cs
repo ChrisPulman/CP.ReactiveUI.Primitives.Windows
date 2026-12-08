@@ -26,6 +26,7 @@ public static class FileDialog
     /// <returns>The selected file path, or <see langword="null" /> when cancelled.</returns>
     /// <exception cref="T:System.Runtime.InteropServices.COMException">Unexpected COM failure.</exception>
     /// <exception cref="T:System.PlatformNotSupportedException">Called on a non-Windows platform.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string PickFileToOpen() => PickFileToOpen((IntPtr)0, null, null, null, null);
 
     /// <summary>Presents a modern open-file dialog and returns the selected file path.</summary>
@@ -75,6 +76,7 @@ public static class FileDialog
     /// <returns>The selected file paths, or <see langword="null" /> when cancelled.</returns>
     /// <exception cref="T:System.Runtime.InteropServices.COMException">Unexpected COM failure.</exception>
     /// <exception cref="T:System.PlatformNotSupportedException">Called on a non-Windows platform.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IReadOnlyList<string> PickFilesToOpen() => PickFilesToOpen((IntPtr)0, null, null, null);
 
     /// <summary>
@@ -118,6 +120,7 @@ public static class FileDialog
     /// <returns>The selected save path, or <see langword="null" /> when cancelled.</returns>
     /// <exception cref="T:System.Runtime.InteropServices.COMException">Unexpected COM failure.</exception>
     /// <exception cref="T:System.PlatformNotSupportedException">Called on a non-Windows platform.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string PickFileToSave() => PickFileToSave((IntPtr)0, null, null, null, null, null);
 
     /// <summary>Presents a modern save-file dialog and returns the chosen path.</summary>
@@ -170,6 +173,7 @@ public static class FileDialog
     /// <returns>The selected folder path, or <see langword="null" /> when cancelled.</returns>
     /// <exception cref="T:System.Runtime.InteropServices.COMException">Unexpected COM failure.</exception>
     /// <exception cref="T:System.PlatformNotSupportedException">Called on a non-Windows platform.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string PickFolder() => PickFolder((IntPtr)0, null, null);
 
     /// <summary>Presents a modern folder-picker dialog and returns the selected folder path.</summary>

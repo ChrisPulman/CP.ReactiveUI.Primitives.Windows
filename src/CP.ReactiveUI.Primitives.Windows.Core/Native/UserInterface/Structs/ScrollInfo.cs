@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs;
 
 /// <summary>Represents the native SCROLLINFO structure.</summary>
+[System.Diagnostics.DebuggerDisplay("ScrollInfo: {Minimum}")]
 [Serializable]
 public struct ScrollInfo : IEquatable<ScrollInfo>
 {
@@ -76,19 +77,14 @@ public struct ScrollInfo : IEquatable<ScrollInfo>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>True when both values are equal.</returns>
-    public static bool operator ==(ScrollInfo left, ScrollInfo right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(ScrollInfo left, ScrollInfo right) => left.Equals(right);
 
     /// <summary>Compares two ScrollInfo values for inequality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>True when the values are not equal.</returns>
-    public static bool operator !=(ScrollInfo left, ScrollInfo right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(ScrollInfo left, ScrollInfo right) => !left.Equals(right);
 
     /// <inheritdoc />
     public override readonly string ToString() =>

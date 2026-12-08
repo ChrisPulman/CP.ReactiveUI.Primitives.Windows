@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using Microsoft.Win32;
 using RegistryValueReader = CP.ReactiveUI.Primitives.Windows.Desktop.RegistryValueReader;
 
@@ -81,10 +82,10 @@ public sealed partial class CoverageFinalExactResidualTests
         await Assert.That(window.HasParent).IsTrue();
 
         var replacement = new EmptyInstalledSoftwareRegistry();
-        IInstalledSoftwareRegistry productionRegistry = InstallationInformation.SetRegistryForTesting(replacement);
+        var productionRegistry = InstallationInformation.SetRegistryForTesting(replacement);
         try
         {
-            using IInstalledSoftwareRegistryKey missingKey = productionRegistry.OpenLocalMachineSubKey(
+            using var missingKey = productionRegistry.OpenLocalMachineSubKey(
                 $"SOFTWARE\\CP.Reactive.{Guid.NewGuid():N}");
             await Assert.That(missingKey).IsNull();
         }
@@ -156,6 +157,7 @@ public sealed partial class CoverageFinalExactResidualTests
     private sealed class EmptyInstalledSoftwareRegistry : IInstalledSoftwareRegistry
     {
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IInstalledSoftwareRegistryKey OpenLocalMachineSubKey(string subkeyName) => null;
     }
 }

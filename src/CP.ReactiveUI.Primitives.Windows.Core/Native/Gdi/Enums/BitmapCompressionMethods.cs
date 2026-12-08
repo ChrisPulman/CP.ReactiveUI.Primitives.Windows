@@ -5,23 +5,23 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums;
 
 /// <summary>Specifies the compression type used by a bitmap information header.</summary>
-public enum BitmapCompressionMethods : uint
+public enum BitmapCompressionMethods
 {
     /// <summary>Specifies no compression.</summary>
-    BI_RGB,
+    BI_RGB = 0,
 
     /// <summary>Specifies run-length encoding for 8-bit-per-pixel bitmaps.</summary>
-    BI_RLE8,
+    BI_RLE8 = 1,
 
     /// <summary>Specifies run-length encoding for 4-bit-per-pixel bitmaps.</summary>
-    BI_RLE4,
+    BI_RLE4 = 2,
 
     /// <summary>Specifies uncompressed pixels with three DWORD color masks.</summary>
-    BI_BITFIELDS,
+    BI_BITFIELDS = 3,
 
     /// <summary>Specifies a JPEG image.</summary>
-    BI_JPEG,
+    BI_JPEG = 4,
 
     /// <summary>Specifies a PNG image.</summary>
-    BI_PNG,
+    BI_PNG = 5,
 }

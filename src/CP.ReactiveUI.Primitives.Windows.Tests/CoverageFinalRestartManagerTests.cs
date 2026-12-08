@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel.Structs;
@@ -106,6 +107,62 @@ public sealed class CoverageFinalRestartManagerTests
         await Assert.That(() => manager.Restart()).Throws<ObjectDisposedException>();
     }
 
+    /// <summary>Tests that native session cleanup cannot reenter disposal and end the session twice.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RestartManager_ReentrantDisposeEndsSessionOnceAsync()
+    {
+        var api = new RestartSessionApiDouble();
+        var manager = RestartManager.CreateSession(api);
+        api.EndSessionCallback = manager.Dispose;
+
+        manager.Dispose();
+
+        await Assert.That(api.EndSessionCount).IsEqualTo(SingleCount);
+    }
+
+    /// <summary>Tests that a second disposer cannot end a session while its native cleanup is running.</summary>
+    /// <param name="cancellationToken">The test cancellation token.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RestartManager_ConcurrentDisposeEndsSessionOnceAsync(CancellationToken cancellationToken)
+    {
+        var enteredCleanup = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+#if NETFRAMEWORK
+        using var cancellationRegistration = cancellationToken.Register(static state => ((TaskCompletionSource<bool>)state).TrySetCanceled(), enteredCleanup);
+#else
+        await using var cancellationRegistration = cancellationToken.UnsafeRegister(
+            static state =>
+            {
+                var cancellation = ((TaskCompletionSource<bool> Completion, CancellationToken Token))state;
+                _ = cancellation.Completion.TrySetCanceled(cancellation.Token);
+            },
+            (enteredCleanup, cancellationToken));
+#endif
+        using var releaseCleanup = new ManualResetEventSlim();
+        var holdCleanup = () =>
+        {
+            _ = enteredCleanup.TrySetResult(true);
+            releaseCleanup.Wait(cancellationToken);
+        };
+        var api = new RestartSessionApiDouble { EndSessionCallback = holdCleanup };
+        var manager = RestartManager.CreateSession(api);
+        var firstDisposal = Task.Run(manager.Dispose, cancellationToken);
+
+        try
+        {
+            await enteredCleanup.Task;
+            manager.Dispose();
+        }
+        finally
+        {
+            releaseCleanup.Set();
+            await firstDisposal;
+        }
+
+        await Assert.That(api.EndSessionCount).IsEqualTo(SingleCount);
+    }
+
     /// <summary>Tests zero-process reboot state branches.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -205,7 +262,7 @@ public sealed class CoverageFinalRestartManagerTests
         var applications = new[] { new RmUniqueProcess(ProcessId, default) };
         var services = new[] { ServiceName };
         var affectedApplications = new RmProcessInfo[SingleCount];
-        uint processInfoCount = SingleNativeCount;
+        var processInfoCount = SingleNativeCount;
 
         var startResult = api.StartSession(out var sessionHandle, SessionFlags, sessionKey);
         var registerResult = api.RegisterResources(
@@ -274,6 +331,7 @@ public sealed class CoverageFinalRestartManagerTests
         public void OnError(Exception error) => Error = error;
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
     }
 
@@ -407,6 +465,7 @@ public sealed class CoverageFinalRestartManagerTests
 
         /// <summary>Records native progress.</summary>
         /// <param name="progress">The native progress value.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void RecordNativeProgress(uint progress) => NativeProgressValues.Add(progress);
     }
 
@@ -415,6 +474,9 @@ public sealed class CoverageFinalRestartManagerTests
     {
         /// <summary>Defines the Restart Manager ERROR_MORE_DATA result.</summary>
         private const int ErrorMoreData = 234;
+
+        /// <summary>Stores the number of native session cleanup calls.</summary>
+        private int _endSessionCount;
 
         /// <summary>Gets or sets the first get-list result.</summary>
         public int FirstGetListResult { get; init; } = ErrorMoreData;
@@ -438,7 +500,10 @@ public sealed class CoverageFinalRestartManagerTests
         public int RegisterResourcesCount { get; private set; }
 
         /// <summary>Gets the end-session call count.</summary>
-        public int EndSessionCount { get; private set; }
+        public int EndSessionCount => Volatile.Read(ref _endSessionCount);
+
+        /// <summary>Gets or sets the callback invoked during native session cleanup.</summary>
+        public Action EndSessionCallback { get; set; }
 
         /// <inheritdoc/>
         public int StartSession(out int sessionHandle, int sessionFlags, StringBuilder sessionKey)
@@ -451,7 +516,11 @@ public sealed class CoverageFinalRestartManagerTests
         /// <inheritdoc/>
         public int EndSession(int sessionHandle)
         {
-            EndSessionCount++;
+            if (Interlocked.Increment(ref _endSessionCount) == SingleCount)
+            {
+                EndSessionCallback?.Invoke();
+            }
+
             return Success;
         }
 

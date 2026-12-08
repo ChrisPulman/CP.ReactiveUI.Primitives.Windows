@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi;
 /// Handles DPI changes. See
 /// <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/dn469266.aspx">Writing DPI-Aware Desktop and Win32 Applications</a>.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("DPI = {CurrentDpi}")]
 public sealed class DpiHandler : IDisposable
 {
     /// <summary>The low-word mask used to extract the X-axis DPI from WM_DPICHANGED.</summary>
@@ -80,138 +81,163 @@ public sealed class DpiHandler : IDisposable
 
     /// <summary>Observes DPI changes for the related UI element.</summary>
     /// <returns>An observable sequence of DPI changes.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<DpiChangeInfo> ObserveDpiChanges() => _onDpiChanged;
 
     /// <summary>Scales the supplied number to the current DPI.</summary>
     /// <param name="someNumber">The number to scale.</param>
     /// <returns>The scaled number.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public double ScaleWithCurrentDpi(double someNumber) => ScaleWithCurrentDpi(someNumber, null);
 
     /// <summary>Scales the supplied number to the current DPI.</summary>
     /// <param name="someNumber">The number to scale.</param>
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The scaled number.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public double ScaleWithCurrentDpi(double someNumber, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(someNumber, CurrentDpi, scaleModifier);
 
     /// <summary>Scales the supplied number to the current DPI.</summary>
     /// <param name="someNumber">The number to scale.</param>
     /// <returns>The scaled number.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public int ScaleWithCurrentDpi(int someNumber) => ScaleWithCurrentDpi(someNumber, null);
 
     /// <summary>Scales the supplied number to the current DPI.</summary>
     /// <param name="someNumber">The number to scale.</param>
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The scaled number.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public int ScaleWithCurrentDpi(int someNumber, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(someNumber, CurrentDpi, scaleModifier);
 
     /// <summary>Scales the supplied size to the current DPI.</summary>
     /// <param name="size">The size to scale.</param>
     /// <returns>The scaled size.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativeSize ScaleWithCurrentDpi(NativeSize size) => ScaleWithCurrentDpi(size, null);
 
     /// <summary>Scales the supplied size to the current DPI.</summary>
     /// <param name="size">The size to scale.</param>
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The scaled size.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativeSize ScaleWithCurrentDpi(NativeSize size, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(size, CurrentDpi, scaleModifier);
 
     /// <summary>Scales the supplied floating-point size to the current DPI.</summary>
     /// <param name="size">The size to scale.</param>
     /// <returns>The scaled size.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativeSizeFloat ScaleWithCurrentDpi(NativeSizeFloat size) => ScaleWithCurrentDpi(size, null);
 
     /// <summary>Scales the supplied floating-point size to the current DPI.</summary>
     /// <param name="size">The size to scale.</param>
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The scaled size.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativeSizeFloat ScaleWithCurrentDpi(NativeSizeFloat size, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(size, CurrentDpi, scaleModifier);
 
     /// <summary>Scales the supplied point to the current DPI.</summary>
     /// <param name="point">The point to scale.</param>
     /// <returns>The scaled point.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativePoint ScaleWithCurrentDpi(NativePoint point) => ScaleWithCurrentDpi(point, null);
 
     /// <summary>Scales the supplied point to the current DPI.</summary>
     /// <param name="point">The point to scale.</param>
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The scaled point.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativePoint ScaleWithCurrentDpi(NativePoint point, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(point, CurrentDpi, scaleModifier);
 
     /// <summary>Scales the supplied floating-point coordinates to the current DPI.</summary>
     /// <param name="point">The point to scale.</param>
     /// <returns>The scaled point.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativePointFloat ScaleWithCurrentDpi(NativePointFloat point) => ScaleWithCurrentDpi(point, null);
 
     /// <summary>Scales the supplied floating-point coordinates to the current DPI.</summary>
     /// <param name="point">The point to scale.</param>
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The scaled point.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativePointFloat ScaleWithCurrentDpi(NativePointFloat point, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(point, CurrentDpi, scaleModifier);
 
     /// <summary>Unscales the supplied number from the current DPI.</summary>
     /// <param name="someNumber">The number to unscale.</param>
     /// <returns>The unscaled number.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public double UnscaleWithCurrentDpi(double someNumber) => UnscaleWithCurrentDpi(someNumber, null);
 
     /// <summary>Unscales the supplied number from the current DPI.</summary>
     /// <param name="someNumber">The number to unscale.</param>
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The unscaled number.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public double UnscaleWithCurrentDpi(double someNumber, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(someNumber, CurrentDpi, scaleModifier);
 
     /// <summary>Unscales the supplied number from the current DPI.</summary>
     /// <param name="someNumber">The number to unscale.</param>
     /// <returns>The unscaled number.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public int UnscaleWithCurrentDpi(int someNumber) => UnscaleWithCurrentDpi(someNumber, null);
 
     /// <summary>Unscales the supplied number from the current DPI.</summary>
     /// <param name="someNumber">The number to unscale.</param>
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The unscaled number.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public int UnscaleWithCurrentDpi(int someNumber, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(someNumber, CurrentDpi, scaleModifier);
 
     /// <summary>Unscales the supplied size from the current DPI.</summary>
     /// <param name="size">The size to unscale.</param>
     /// <returns>The unscaled size.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativeSize UnscaleWithCurrentDpi(NativeSize size) => UnscaleWithCurrentDpi(size, null);
 
     /// <summary>Unscales the supplied size from the current DPI.</summary>
     /// <param name="size">The size to unscale.</param>
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The unscaled size.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativeSize UnscaleWithCurrentDpi(NativeSize size, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(size, CurrentDpi, scaleModifier);
 
     /// <summary>Unscales the supplied floating-point size from the current DPI.</summary>
     /// <param name="size">The size to unscale.</param>
     /// <returns>The unscaled size.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativeSizeFloat UnscaleWithCurrentDpi(NativeSizeFloat size) => UnscaleWithCurrentDpi(size, null);
 
     /// <summary>Unscales the supplied floating-point size from the current DPI.</summary>
     /// <param name="size">The size to unscale.</param>
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The unscaled size.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativeSizeFloat UnscaleWithCurrentDpi(NativeSizeFloat size, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(size, CurrentDpi, scaleModifier);
 
     /// <summary>Unscales the supplied point from the current DPI.</summary>
     /// <param name="point">The point to unscale.</param>
     /// <returns>The unscaled point.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativePoint UnscaleWithCurrentDpi(NativePoint point) => UnscaleWithCurrentDpi(point, null);
 
     /// <summary>Unscales the supplied point from the current DPI.</summary>
     /// <param name="point">The point to unscale.</param>
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The unscaled point.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativePoint UnscaleWithCurrentDpi(NativePoint point, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(point, CurrentDpi, scaleModifier);
 
     /// <summary>Unscales the supplied floating-point coordinates from the current DPI.</summary>
     /// <param name="point">The point to unscale.</param>
     /// <returns>The unscaled point.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativePointFloat UnscaleWithCurrentDpi(NativePointFloat point) => UnscaleWithCurrentDpi(point, null);
 
     /// <summary>Unscales the supplied floating-point coordinates from the current DPI.</summary>
     /// <param name="point">The point to unscale.</param>
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The unscaled point.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public NativePointFloat UnscaleWithCurrentDpi(NativePointFloat point, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(point, CurrentDpi, scaleModifier);
 
     /// <inheritdoc />

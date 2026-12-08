@@ -6,6 +6,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
 
@@ -112,6 +113,7 @@ public static partial class GdiPlusApi
     /// <summary>Returns whether GDI+ can create a blur effect for the supplied radius.</summary>
     /// <param name="radius">The blur radius.</param>
     /// <returns><see langword="true" /> when blur is available; otherwise, <see langword="false" />.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool IsBlurPossible(int radius) => IsBlurPossible(_isBlurEnabled, _operations.GetOperatingSystemVersion(), radius);
 
     /// <summary>Returns whether the supplied platform state supports a blur effect.</summary>
@@ -153,15 +155,18 @@ public static partial class GdiPlusApi
     /// <param name="instance">The object that may contain the handle field.</param>
     /// <param name="fieldName">The field name to look for.</param>
     /// <returns>The reflected native handle, or zero.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IntPtr GetNativeHandleForTesting(object instance, string fieldName) => GetNativeHandle(instance, fieldName);
 
     /// <summary>Writes blur parameters into unmanaged memory.</summary>
     /// <param name="parameters">The parameters to write.</param>
     /// <param name="parametersMemory">The target memory.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void WriteBlurParameters(BlurParams parameters, IntPtr parametersMemory) => Marshal.StructureToPtr(parameters, parametersMemory, fDeleteOld: false);
 
     /// <summary>Gets the current operating-system version.</summary>
     /// <returns>The current operating-system version.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Version GetOperatingSystemVersion() => Environment.OSVersion.Version;
 
     /// <summary>Creates a configured native GDI+ blur effect.</summary>
@@ -176,11 +181,11 @@ public static partial class GdiPlusApi
         effect = IntPtr.Zero;
         try
         {
-            BlurParams parameters = BlurParams.Create(radius, expandEdges);
+            var parameters = BlurParams.Create(radius, expandEdges);
             parametersMemory = _operations.AllocateHGlobal(Marshal.SizeOf<BlurParams>());
             _operations.StructureToPtr(parameters, parametersMemory);
-            Guid effectIdentifier = BlurEffectGuid;
-            GdiPlusStatus status = _operations.CreateEffect(ref effectIdentifier, out effect);
+            var effectIdentifier = BlurEffectGuid;
+            var status = _operations.CreateEffect(ref effectIdentifier, out effect);
             if (status == GdiPlusStatus.Ok)
             {
                 status = _operations.SetEffectParameters(effect, parametersMemory, checked((uint)Marshal.SizeOf<BlurParams>()));
@@ -255,21 +260,25 @@ public static partial class GdiPlusApi
     /// <summary>Gets the GDI+ graphics handle held by a <see cref="T:System.Drawing.Graphics" /> instance.</summary>
     /// <param name="graphics">The graphics instance.</param>
     /// <returns>The native graphics handle, or <see cref="F:System.IntPtr.Zero" /> when unavailable.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IntPtr GetNativeGraphics(Graphics graphics) => GetNativeHandle(graphics, "nativeGraphics");
 
     /// <summary>Gets the GDI+ image handle held by a <see cref="T:System.Drawing.Bitmap" /> instance.</summary>
     /// <param name="bitmap">The bitmap instance.</param>
     /// <returns>The native image handle, or <see cref="F:System.IntPtr.Zero" /> when unavailable.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IntPtr GetNativeImage(Bitmap bitmap) => GetNativeHandle(bitmap, "nativeImage");
 
     /// <summary>Gets the GDI+ image-attributes handle held by an <see cref="T:System.Drawing.Imaging.ImageAttributes" /> instance.</summary>
     /// <param name="imageAttributes">The image attributes instance.</param>
     /// <returns>The native image-attributes handle, or <see cref="F:System.IntPtr.Zero" /> when unavailable.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IntPtr GetNativeImageAttributes(ImageAttributes imageAttributes) => GetNativeHandle(imageAttributes, "nativeImageAttributes");
 
     /// <summary>Gets the GDI+ matrix handle held by a <see cref="T:System.Drawing.Drawing2D.Matrix" /> instance.</summary>
     /// <param name="matrix">The matrix instance.</param>
     /// <returns>The native matrix handle, or <see cref="F:System.IntPtr.Zero" /> when unavailable.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IntPtr GetNativeMatrix(Matrix matrix) => GetNativeHandle(matrix, "nativeMatrix");
 
     /// <summary>Gets a System.Drawing native handle while retaining legacy runtime compatibility.</summary>
@@ -283,15 +292,17 @@ public static partial class GdiPlusApi
             return IntPtr.Zero;
         }
 
-        foreach (FieldInfo field in instance.GetType().GetRuntimeFields())
+        foreach (var field in instance.GetType().GetRuntimeFields())
         {
-            if (string.Equals(field.Name, fieldName, StringComparison.Ordinal))
+            if (!string.Equals(field.Name, fieldName, StringComparison.Ordinal))
             {
-                object value = field.GetValue(instance);
-                if (value is IntPtr pointer)
-                {
-                    return pointer;
-                }
+                continue;
+            }
+
+            var value = field.GetValue(instance);
+            if (value is IntPtr pointer)
+            {
+                return pointer;
             }
         }
 

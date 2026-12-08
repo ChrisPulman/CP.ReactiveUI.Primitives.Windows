@@ -30,7 +30,7 @@ public class SystemStateTests
         Log.Info($"Restored execution state: {restoredState}");
 
         // A successful call should return a non-zero value
-        await Assert.That(restoredState != 0).IsTrue();
+        await Assert.That(restoredState != default).IsTrue();
     }
 
     /// <summary>Test that SetThreadExecutionState can be called with display required flag.</summary>
@@ -46,7 +46,7 @@ public class SystemStateTests
         var restoredState = SystemStateApi.AllowSleep();
         Log.Info($"Restored execution state: {restoredState}");
 
-        await Assert.That(restoredState != 0).IsTrue();
+        await Assert.That(restoredState != default).IsTrue();
     }
 
     /// <summary>Test that a WaitableTimer can be created and disposed.</summary>
@@ -155,14 +155,14 @@ public class SystemStateTests
         await Assert.That(resumeAutomatic).IsEqualTo(0x0012U);
     }
 
-    /// <summary>Test that ThreadExecutionStateFlags enum has expected values.</summary>
+    /// <summary>Verifies that the thread execution state flags match their native values.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Test_ThreadExecutionStateFlags_EnumValuesAsync()
+    public async Task ThreadExecutionStateFlags_PreservesNativeMaskAsync()
     {
-        var systemRequired = ToUInt32(ThreadExecutionStateFlags.ES_SYSTEM_REQUIRED);
-        var displayRequired = ToUInt32(ThreadExecutionStateFlags.ES_DISPLAY_REQUIRED);
-        var continuous = ToUInt32(ThreadExecutionStateFlags.ES_CONTINUOUS);
+        var systemRequired = ThreadExecutionStateFlags.ES_SYSTEM_REQUIRED.ToUInt32();
+        var displayRequired = ThreadExecutionStateFlags.ES_DISPLAY_REQUIRED.ToUInt32();
+        var continuous = ThreadExecutionStateFlags.ES_CONTINUOUS.ToUInt32();
 
         await Assert.That(systemRequired).IsEqualTo(0x00000001U);
         await Assert.That(displayRequired).IsEqualTo(0x00000002U);
@@ -203,6 +203,7 @@ public class SystemStateTests
     /// <typeparam name="TEnum">The enum type.</typeparam>
     /// <param name="value">The value to convert.</param>
     /// <returns>The unsigned integer representation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static uint ToUInt32<TEnum>(TEnum value)
         where TEnum : struct, Enum =>
         Convert.ToUInt32(value);

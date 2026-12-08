@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel.Structs;
@@ -145,9 +146,11 @@ public sealed class CoverageFinalKernelNativeTailTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int EndSession(int sessionHandle) => 0;
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int RegisterResources(int sessionHandle, uint fileCount, string[] filenames, uint applicationCount, RmUniqueProcess[] applications, uint serviceCount, string[] serviceNames) => 0;
 
         /// <inheritdoc/>
@@ -159,9 +162,11 @@ public sealed class CoverageFinalKernelNativeTailTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int Shutdown(int sessionHandle, RmShutdownType shutdownType, RmStatusCallback statusCallback) => 0;
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int Restart(int sessionHandle, int restartFlags, RmStatusCallback statusCallback) => 0;
     }
 }

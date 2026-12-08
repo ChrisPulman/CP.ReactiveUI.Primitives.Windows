@@ -14,15 +14,15 @@ public enum RawKeyboardFlags
     /// <summary>The key is down with no extra raw keyboard flags.</summary>
     None = 0,
     /// <summary>The key is up.</summary>
-    Break = 1,
+    Break = 1 << 0,
     /// <summary>The scan code has the E0 prefix.</summary>
-    E0 = 2,
+    E0 = 1 << 1,
     /// <summary>The scan code has the E1 prefix.</summary>
-    E1 = 4,
+    E1 = 1 << 2,
     /// <summary>No clue.</summary>
-    TerminalServerSetLED = 8,
+    TerminalServerSetLED = 1 << 3,
     /// <summary>No clue.</summary>
-    TerminalServerShadow = 0x10,
+    TerminalServerShadow = 1 << 4,
     /// <summary>No clue.</summary>
-    TerminalServerVkPacket = 0x20,
+    TerminalServerVkPacket = 1 << 5,
 }

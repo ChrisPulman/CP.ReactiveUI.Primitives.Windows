@@ -43,11 +43,17 @@ public enum SystemMetric
     /// </summary>
     SM_CXDLGFRAME = 7,
 
+    /// <summary>Identical Values Changed After Windows NT 4.0.</summary>
+    SM_CXFIXEDFRAME = SM_CXDLGFRAME,
+
     /// <summary>
     /// Thickness of the frame around the perimeter of a window that has a caption but is not sizable, in pixels. SM_CXFIXEDFRAME is the height of the horizontal border
     /// and SM_CYFIXEDFRAME is the width of the vertical border.
     /// </summary>
     SM_CYDLGFRAME = 8,
+
+    /// <summary>Identical Values Changed After Windows NT 4.0.</summary>
+    SM_CYFIXEDFRAME = SM_CYDLGFRAME,
 
     /// <summary>Height of the thumb box in a vertical scroll bar, in pixels.</summary>
     SM_CYVTHUMB = 9,
@@ -85,8 +91,11 @@ public enum SystemMetric
     /// <summary>For double byte character set versions of the system, this is the height of the Kanji window at the bottom of the screen, in pixels.</summary>
     SM_CYKANJIWINDOW = 18,
 
-    /// <summary>Nonzero if a mouse with a wheel is installed; zero otherwise.</summary>
-    SM_MOUSEWHEELPRESENT = 75,
+    /// <summary>
+    /// Nonzero if a mouse is installed; zero otherwise. This value is rarely zero, because of support for virtual mice and because some systems detect the presence of
+    /// the port instead of the presence of a mouse.
+    /// </summary>
+    SM_MOUSEPRESENT = 19,
 
     /// <summary>Height of the arrow bitmap on a vertical scroll bar, in pixels.</summary>
     SM_CYHSCROLL = 20,
@@ -130,11 +139,17 @@ public enum SystemMetric
     /// </summary>
     SM_CXFRAME = 32,
 
+    /// <summary>Identical Values Changed After Windows NT 4.0.</summary>
+    SM_CXSIZEFRAME = SM_CXFRAME,
+
     /// <summary>
     /// Thickness of the sizing border around the perimeter of a window that can be resized, in pixels. SM_CXSIZEFRAME is the width of the horizontal border, and
     /// SM_CYSIZEFRAME is the height of the vertical border.
     /// </summary>
     SM_CYFRAME = 33,
+
+    /// <summary>Identical Values Changed After Windows NT 4.0.</summary>
+    SM_CYSIZEFRAME = SM_CYFRAME,
 
     /// <summary>
     /// Minimum tracking width of a window, in pixels. The user cannot drag the window frame to a size smaller than these dimensions. A window can override this value
@@ -183,18 +198,6 @@ public enum SystemMetric
 
     /// <summary>Number of buttons on mouse, or zero if no mouse is installed.</summary>
     SM_CMOUSEBUTTONS = 43,
-
-    /// <summary>Identical Values Changed After Windows NT 4.0.</summary>
-    SM_CXFIXEDFRAME = SM_CXDLGFRAME,
-
-    /// <summary>Identical Values Changed After Windows NT 4.0.</summary>
-    SM_CYFIXEDFRAME = SM_CYDLGFRAME,
-
-    /// <summary>Identical Values Changed After Windows NT 4.0.</summary>
-    SM_CXSIZEFRAME = SM_CXFRAME,
-
-    /// <summary>Identical Values Changed After Windows NT 4.0.</summary>
-    SM_CYSIZEFRAME = SM_CYFRAME,
 
     /// <summary>Nonzero if security is present; zero otherwise.</summary>
     SM_SECURE = 44,
@@ -298,11 +301,8 @@ public enum SystemMetric
     /// <summary>Nonzero if the system is enabled for Hebrew and Arabic languages, zero if not.</summary>
     SM_MIDEASTENABLED = 74,
 
-    /// <summary>
-    /// Nonzero if a mouse is installed; zero otherwise. This value is rarely zero, because of support for virtual mice and because some systems detect the presence of
-    /// the port instead of the presence of a mouse.
-    /// </summary>
-    SM_MOUSEPRESENT = 19,
+    /// <summary>Nonzero if a mouse with a wheel is installed; zero otherwise.</summary>
+    SM_MOUSEWHEELPRESENT = 75,
 
     /// <summary>Windows 2000 (v5.0+) Coordinate of the top of the virtual screen.</summary>
     SM_XVIRTUALSCREEN = 76,

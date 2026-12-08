@@ -17,25 +17,25 @@ public enum MouseButtonStates
     /// <summary>Left button changed to down.</summary>
     None = 0,
     /// <summary>Left button changed to down.</summary>
-    LeftButtonDown = 1,
+    LeftButtonDown = 1 << 0,
     /// <summary>Left button changed to Up.</summary>
-    LeftButtonUp = 2,
+    LeftButtonUp = 1 << 1,
     /// <summary>Right button changed to down.</summary>
-    RightButtonDown = 4,
+    RightButtonDown = 1 << 2,
     /// <summary>Right button changed to Up.</summary>
-    RightButtonUp = 8,
+    RightButtonUp = 1 << 3,
     /// <summary>Middle button changed to down.</summary>
-    MiddleButtonDown = 0x10,
+    MiddleButtonDown = 1 << 4,
     /// <summary>Middle button changed to up.</summary>
-    MiddleButtonUp = 0x20,
+    MiddleButtonUp = 1 << 5,
     /// <summary>XBUTTON1 changed to down.</summary>
-    ButtonX1Down = 0x40,
+    ButtonX1Down = 1 << 6,
     /// <summary>XBUTTON1 changed to up.</summary>
-    Buttonx1Up = 0x80,
+    Buttonx1Up = 1 << 7,
     /// <summary>XBUTTON2 changed to down.</summary>
-    ButtonX2Down = 0x100,
+    ButtonX2Down = 1 << 8,
     /// <summary>XBUTTON2 changed to up.</summary>
-    Buttonx2Up = 0x200,
+    Buttonx2Up = 1 << 9,
     /// <summary>Raw input comes from a mouse wheel. The wheel delta is stored in usButtonData.</summary>
-    Wheel = 0x400,
+    Wheel = 1 << 10,
 }

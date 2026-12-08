@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Drive capacity and physical disk performance captured together.</summary>
+[System.Diagnostics.DebuggerDisplay("StorageSnapshot: {Timestamp}")]
 public sealed class StorageSnapshot
 {
     /// <summary>Gets the UTC capture time.</summary>

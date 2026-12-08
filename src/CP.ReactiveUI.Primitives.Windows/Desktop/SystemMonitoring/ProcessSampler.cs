@@ -38,6 +38,7 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
     /// <summary>Initializes a new instance of the <see cref="ProcessSampler"/> class.</summary>
     /// <param name="processId">The optional process selection.</param>
     /// <param name="includeExtendedIdentity">Whether to query extended WMI identity.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>processId is &lt;= 0</c>.</exception>
     internal ProcessSampler(int? processId = null, bool includeExtendedIdentity = false)
     {
         if (processId is <= 0)
@@ -87,6 +88,7 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
     }
 
     /// <summary>Releases the retained managed baselines.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Dispose() => _previous.Clear();
 
     /// <summary>Calculates valid deltas only for the same process lifetime.</summary>
@@ -143,24 +145,28 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
         foreach (var row in identity.Rows)
         {
             var id = row.UInt32("ProcessId");
-            if (id.HasValue && id.Value <= int.MaxValue && samples.TryGetValue((int)id.Value, out var sample) && sample.StartTimeUtc.HasValue)
+            if (!id.HasValue || id.Value > int.MaxValue || !samples.TryGetValue((int)id.Value, out var sample) || !sample.StartTimeUtc.HasValue)
             {
-                var creation = row.String("CreationDate");
-                var errors = new List<string>(sample.Errors);
-                var created = creation is null ? null : ReadField<DateTimeOffset?>(
-                    () => System.Management.ManagementDateTimeConverter.ToDateTime(creation).ToUniversalTime(),
-                    nameof(ProcessInfo.StartTimeUtc),
-                    errors);
-                sample.Errors = errors.AsReadOnly();
-
-                // WMI DMTF timestamps preserve microseconds; native creation times preserve 100 ns ticks.
-                const int TicksPerMicrosecond = 10;
-                if (created.HasValue && created.Value.UtcDateTime.Ticks / TicksPerMicrosecond == sample.StartTimeUtc.Value.UtcDateTime.Ticks / TicksPerMicrosecond)
-                {
-                    sample.ParentProcessId = row.UInt32("ParentProcessId");
-                    sample.CommandLine = row.String("CommandLine");
-                }
+                continue;
             }
+
+            var creation = row.String("CreationDate");
+            var errors = new List<string>(sample.Errors);
+            var created = creation is null ? null : ReadField<DateTimeOffset?>(
+                () => System.Management.ManagementDateTimeConverter.ToDateTime(creation).ToUniversalTime(),
+                nameof(ProcessInfo.StartTimeUtc),
+                errors);
+            sample.Errors = errors.AsReadOnly();
+
+            // WMI DMTF timestamps preserve microseconds; native creation times preserve 100 ns ticks.
+            const int TicksPerMicrosecond = 10;
+            if (!created.HasValue || created.Value.UtcDateTime.Ticks / TicksPerMicrosecond != sample.StartTimeUtc.Value.UtcDateTime.Ticks / TicksPerMicrosecond)
+            {
+                continue;
+            }
+
+            sample.ParentProcessId = row.UInt32("ParentProcessId");
+            sample.CommandLine = row.String("CommandLine");
         }
 
         return identity;
@@ -255,6 +261,7 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
     /// <summary>Reads the process account through a query-only access token.</summary>
     /// <param name="process">The process to inspect.</param>
     /// <returns>The account name.</returns>
+    /// <exception cref="Win32Exception">Thrown when <c>ProcessNative.NativeMethods.OpenProcessToken(queryHandle, TokenQuery, out var token) == 0</c>.</exception>
     private static string ReadUser(Process process)
     {
         const uint TokenQuery = 0x0008;

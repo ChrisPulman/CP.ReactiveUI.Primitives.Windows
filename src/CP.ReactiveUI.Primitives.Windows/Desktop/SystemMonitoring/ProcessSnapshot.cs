@@ -12,6 +12,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>A point-in-time process inventory.</summary>
+[System.Diagnostics.DebuggerDisplay("ProcessSnapshot: {Timestamp}")]
 public sealed class ProcessSnapshot
 {
     /// <summary>Gets the UTC capture time.</summary>

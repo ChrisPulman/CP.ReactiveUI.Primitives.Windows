@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Deterministic release coverage for composable desktop interop operations.</summary>
@@ -103,7 +105,7 @@ public sealed class CoverageFinalReleaseInteropTests
     public async Task RegionData_ComposedReaders_CoverUnavailableAndDecodedPathsAsync()
     {
         using var handle = new NonReleasingSafeHandle();
-        byte[] regionData = CreateRegionData();
+        var regionData = CreateRegionData();
 
         await Assert.That(
             InteropWindowExtensions.InteropWindowOperations.CreateRegionFromHandle(
@@ -121,7 +123,7 @@ public sealed class CoverageFinalReleaseInteropTests
                 static _ => RegionDataSize,
                 static (_, _, _) => 0U)).IsNull();
 
-        using Region region = InteropWindowExtensions.InteropWindowOperations.CreateRegionFromHandle(
+        using var region = InteropWindowExtensions.InteropWindowOperations.CreateRegionFromHandle(
             handle,
             static _ => RegionDataSize,
             (_, _, destination) =>
@@ -191,7 +193,7 @@ public sealed class CoverageFinalReleaseInteropTests
         var peer = CreateWindow(WindowHandleValue);
         var other = CreateWindow(LinkedWindowHandleValue);
 
-        StringBuilder dump = window.Dump(InteropWindowRetrieveSettings.CacheAll, null);
+        var dump = window.Dump(InteropWindowRetrieveSettings.CacheAll, null);
 
         await Assert.That(window.Handle).IsNotNull();
         await Assert.That(window.HasParent).IsTrue();
@@ -215,7 +217,7 @@ public sealed class CoverageFinalReleaseInteropTests
         operations.ReturnInvalidRegion = false;
         operations.ReturnControlScrollbar = true;
         window.CanScroll = null;
-        WindowScroller scroller = window.GetWindowScroller(ScrollBarTypes.Vertical, forceUpdate: true);
+        var scroller = window.GetWindowScroller(ScrollBarTypes.Vertical, forceUpdate: true);
 
         await Assert.That(scroller).IsNotNull();
         await Assert.That(scroller.ScrollBarType).IsEqualTo(ScrollBarTypes.Control);
@@ -225,12 +227,12 @@ public sealed class CoverageFinalReleaseInteropTests
         await window.ToForegroundAsync();
         await Assert.That(operations.ForegroundRequests).IsEqualTo(RepeatedOperationRequestCount);
 
-        using SafeRegionHandle nativeRegion = Gdi.Gdi32Api.CreateRectRgn(0, 0, SecondRegionCoordinate, SecondRegionCoordinate);
+        using var nativeRegion = Gdi.Gdi32Api.CreateRectRgn(0, 0, SecondRegionCoordinate, SecondRegionCoordinate);
         var nativeOperations = new InteropWindowExtensions.InteropWindowOperations();
-        using Region managedRegion = nativeOperations.CreateRegion(nativeRegion);
+        using var managedRegion = nativeOperations.CreateRegion(nativeRegion);
         await Assert.That(managedRegion).IsNotNull();
 
-        IEnumerable<IInteropWindow> topLevelWindows = nativeOperations.GetTopLevelWindows();
+        var topLevelWindows = nativeOperations.GetTopLevelWindows();
         await Assert.That(topLevelWindows).IsNotNull();
     }
 
@@ -243,7 +245,7 @@ public sealed class CoverageFinalReleaseInteropTests
         using (WindowsEnumerator.OverrideOperationsForTesting(handleOperations))
         {
             var observer = new CompletionObserver<IntPtr>();
-            IDisposable subscription = WindowsEnumerator.ObserveWindowHandles().Subscribe(observer);
+            var subscription = WindowsEnumerator.ObserveWindowHandles().Subscribe(observer);
             await handleOperations.WaitUntilStartedAsync();
             subscription.Dispose();
             handleOperations.Release();
@@ -255,7 +257,7 @@ public sealed class CoverageFinalReleaseInteropTests
         using (WindowsEnumerator.OverrideOperationsForTesting(windowOperations))
         {
             var observer = new CompletionObserver<IInteropWindow>();
-            IDisposable subscription = WindowsEnumerator.ObserveWindows().Subscribe(observer);
+            var subscription = WindowsEnumerator.ObserveWindows().Subscribe(observer);
             await windowOperations.WaitUntilStartedAsync();
             subscription.Dispose();
             windowOperations.Release();
@@ -287,9 +289,9 @@ public sealed class CoverageFinalReleaseInteropTests
     [Test]
     public async Task InteropWindowQuery_NativeReadOperations_ReturnWindowAndMonitorAsync()
     {
-        IInteropWindow foregroundWindow = InteropWindowQueryExtensions.GetForegroundWindow();
+        var foregroundWindow = InteropWindowQueryExtensions.GetForegroundWindow();
         NativeRect monitorBounds = new(0, 0, SecondRegionCoordinate, SecondRegionCoordinate);
-        IntPtr monitor = AppQueryExtensions.GetMonitor(monitorBounds);
+        var monitor = AppQueryExtensions.GetMonitor(monitorBounds);
 
         await Assert.That(foregroundWindow).IsNotNull();
         await Assert.That(monitor).IsNotEqualTo(IntPtr.Zero);
@@ -346,7 +348,7 @@ public sealed class CoverageFinalReleaseInteropTests
     /// <returns>The configured window information.</returns>
     private static WindowInfo WithStyle(WindowInfo info, WindowStyleFlags style)
     {
-        IntPtr nativeInfo = Marshal.AllocHGlobal(Marshal.SizeOf<WindowInfo>());
+        var nativeInfo = Marshal.AllocHGlobal(Marshal.SizeOf<WindowInfo>());
         try
         {
             Marshal.StructureToPtr(info, nativeInfo, false);
@@ -447,7 +449,7 @@ public sealed class CoverageFinalReleaseInteropTests
         /// <inheritdoc />
         internal override IEnumerable<IInteropWindow> GetTopLevelWindows()
         {
-            InteropWindow foreignWindow = CreateWindow(ForeignWindowHandleValue);
+            var foreignWindow = CreateWindow(ForeignWindowHandleValue);
             foreignWindow.ProcessId = ProcessIdentifier + 1;
             return
             [
@@ -462,10 +464,10 @@ public sealed class CoverageFinalReleaseInteropTests
         private static ScrollInfo CreateScrollableInfo()
         {
             const int maximumOffset = 12;
-            IntPtr nativeInfo = Marshal.AllocHGlobal(Marshal.SizeOf<ScrollInfo>());
+            var nativeInfo = Marshal.AllocHGlobal(Marshal.SizeOf<ScrollInfo>());
             try
             {
-                ScrollInfo scrollInfo = ScrollInfo.Create(ScrollInfoMask.All);
+                var scrollInfo = ScrollInfo.Create(ScrollInfoMask.All);
                 Marshal.StructureToPtr(scrollInfo, nativeInfo, false);
                 Marshal.WriteInt32(nativeInfo, maximumOffset, SecondRegionCoordinate);
                 return Marshal.PtrToStructure<ScrollInfo>(nativeInfo);
@@ -488,7 +490,7 @@ public sealed class CoverageFinalReleaseInteropTests
         internal override bool EnumChildWindows(IntPtr parentWindowHandle, Func<IntPtr, bool> callback)
         {
             ParentHandles.Add(parentWindowHandle);
-            foreach (IntPtr handle in handles)
+            foreach (var handle in handles)
             {
                 if (!callback(handle))
                 {
@@ -514,17 +516,21 @@ public sealed class CoverageFinalReleaseInteropTests
         private readonly ManualResetEventSlim _release = new();
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Dispose() => _release.Dispose();
 
         /// <summary>Waits until the enumeration task is ready for cancellation.</summary>
         /// <returns>A task that completes when enumeration is ready for cancellation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal Task<bool> WaitUntilStartedAsync() => WaitWithTimeoutAsync(_started.Task);
 
         /// <summary>Waits until the enumeration operation has completed.</summary>
         /// <returns>A task that completes when enumeration has returned from its callback.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal Task<bool> WaitUntilCompletedAsync() => WaitWithTimeoutAsync(_completed.Task);
 
         /// <summary>Allows the enumeration task to invoke its callback.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void Release() => _release.Set();
 
         /// <inheritdoc />
@@ -546,9 +552,10 @@ public sealed class CoverageFinalReleaseInteropTests
         /// <summary>Waits for a task while retaining a bounded failure path on .NET Framework.</summary>
         /// <param name="task">The task to wait for.</param>
         /// <returns>The completed task result.</returns>
+        /// <exception cref="TimeoutException">Thrown when <c>!ReferenceEquals(completed, task)</c>.</exception>
         private static async Task<bool> WaitWithTimeoutAsync(Task<bool> task)
         {
-            Task completed = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(1)));
+            var completed = await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(1)));
             if (!ReferenceEquals(completed, task))
             {
                 throw new TimeoutException();
@@ -575,12 +582,15 @@ public sealed class CoverageFinalReleaseInteropTests
         internal List<T> Values { get; } = [];
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => Completion.TrySetResult(true);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => Completion.TrySetException(error);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
     }
 

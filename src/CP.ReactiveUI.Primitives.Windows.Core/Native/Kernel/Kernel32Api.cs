@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel.Structs;
 
@@ -15,9 +16,6 @@ public static class Kernel32Api
 public static partial class Kernel32Api
 #endif
 {
-    /// <summary>Default value for AttachProcess if not specifying a process ID, this uses the console of the parent of the current process.</summary>
-    private const uint AttachParentProcess = uint.MaxValue;
-
     /// <summary>The Windows Vista major version.</summary>
     private const int VistaMajorVersion = 6;
 
@@ -101,6 +99,7 @@ public static partial class Kernel32Api
     }
 
     /// <summary>A helper method to prevent Dll Hijacking, this drastically reduces the DLL search paths! This will not help against a version.dll attack..</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void PreventDllHijacking() => PreventDllHijacking(string.Empty);
 
     /// <summary>A helper method to prevent Dll Hijacking, this drastically reduces the DLL search paths! This will not help against a version.dll attack..</summary>
@@ -125,7 +124,7 @@ public static partial class Kernel32Api
     /// <returns>Process path.</returns>
     public static unsafe string GetProcessPath(int processId)
     {
-        IntPtr processHandle = OpenProcess(
+        var processHandle = OpenProcess(
             ProcessAccessRights.VirtualMemoryRead | ProcessAccessRights.QueryInformation,
             inheritHandle: false,
             processId);
@@ -133,7 +132,7 @@ public static partial class Kernel32Api
         {
             try
             {
-                string path = PsApi.GetModuleFilename(processHandle, IntPtr.Zero);
+                var path = PsApi.GetModuleFilename(processHandle, IntPtr.Zero);
                 if (path is not null)
                 {
                     return path;
@@ -157,7 +156,7 @@ public static partial class Kernel32Api
         char* pathBuffer = stackalloc char[MaxStackPackageFullNameLength];
         try
         {
-            int bufferSize = MaxStackPackageFullNameLength;
+            var bufferSize = MaxStackPackageFullNameLength;
             if (
                 Environment.OSVersion.Version.Major >= VistaMajorVersion
                 && QueryFullProcessImageName(processHandle, 0U, pathBuffer, ref bufferSize)
@@ -166,7 +165,7 @@ public static partial class Kernel32Api
                 return new(pathBuffer, 0, bufferSize);
             }
 
-            string dosPath = PsApi.GetProcessImageFileName(processHandle);
+            var dosPath = PsApi.GetProcessImageFileName(processHandle);
             if (dosPath is not null)
             {
                 return GetProcessPathFromDosDevices(
@@ -190,6 +189,7 @@ public static partial class Kernel32Api
     /// If the function fails, the return value is zero. To get extended error information, call GetLastError.
     /// </returns>
     /// <remarks>The process DLL search path applies only to the calling process and persists for the life of the process.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool SetDefaultDllDirectories(DefaultDllDirectories directoryFlags) =>
         _operations.SetDefaultDllDirectories(directoryFlags);
 
@@ -199,25 +199,30 @@ public static partial class Kernel32Api
     /// If the function succeeds, the return value is nonzero.
     /// If the function fails, the return value is zero. To get extended error information, call GetLastError.
     /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool SetDllDirectory(string pathName) => _operations.SetDllDirectory(pathName);
 
     /// <summary>Allocates a new console for the calling process.</summary>
     /// <returns>True if the console was allocated; otherwise, false.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool AllocConsole() => _operations.AllocConsole();
 
     /// <summary>Retrieves the process identifier of the calling process.</summary>
     /// <returns>The current process identifier.</returns>
-    public static int GetCurrentProcessId() => NativeMethods.GetCurrentProcessId();
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int GetCurrentProcessId() => unchecked((int)global::Windows.Win32.PInvoke.GetCurrentProcessId());
 
     /// <summary>Retrieves the thread identifier of the calling thread.</summary>
     /// <returns>The current thread identifier.</returns>
-    public static int GetCurrentThreadId() => NativeMethods.GetCurrentThreadId();
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static int GetCurrentThreadId() => unchecked((int)global::Windows.Win32.PInvoke.GetCurrentThreadId());
 
     /// <summary>
     /// Attaches the calling process to the console of the specified process.
     /// See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms681944(v=vs.85).aspx">AllocConsole function</a>.
     /// </summary>
     /// <returns>True if the console was attached; otherwise, false.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool AttachConsole() => AttachConsole(uint.MaxValue);
 
     /// <summary>
@@ -226,6 +231,7 @@ public static partial class Kernel32Api
     /// </summary>
     /// <param name="processId">The identifier of the process whose console is to be used. Or -1 to use the parent process console.</param>
     /// <returns>True if the console was attached; otherwise, false.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool AttachConsole(uint processId) => _operations.AttachConsole(processId);
 
     /// <summary>
@@ -235,6 +241,7 @@ public static partial class Kernel32Api
     /// </summary>
     /// <param name="objectHandle">A valid handle to an open object.</param>
     /// <returns>True if the handle was closed; otherwise, false.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool CloseHandle(IntPtr objectHandle) => _operations.CloseHandle(objectHandle);
 
     /// <summary>
@@ -245,6 +252,7 @@ public static partial class Kernel32Api
     /// </summary>
     /// <param name="module">IntPtr</param>
     /// <returns>True if the library was freed; otherwise, false.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool FreeLibrary(IntPtr module) => NativeMethods.FreeLibrary(module);
 
     /// <summary>
@@ -254,6 +262,7 @@ public static partial class Kernel32Api
     /// </summary>
     /// <param name="moduleName">The name of the loaded module, or null to return the executable module handle.</param>
     /// <returns>If the function succeeds, the return value is a handle to the specified module.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr GetModuleHandle(string moduleName) =>
         NativeMethods.GetModuleHandle(moduleName);
 
@@ -269,6 +278,7 @@ public static partial class Kernel32Api
     /// <param name="servicePackMinorVersion">The minor version number of the operating system service pack. The minimum value is 0.</param>
     /// <param name="edition">WindowsProducts</param>
     /// <returns>True if product information was retrieved; otherwise, false.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool GetProductInfo(
         int operatingSystemMajorVersion,
         int operatingSystemMinorVersion,
@@ -308,6 +318,7 @@ public static partial class Kernel32Api
     /// </summary>
     /// <param name="fileName">string with the library</param>
     /// <returns>The module handle, or <see cref="F:System.IntPtr.Zero" /> if the library could not be loaded.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr LoadLibrary(string fileName) => NativeMethods.LoadLibrary(fileName);
 
     /// <summary>Opens an existing local process object. See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms684320(v=vs.85).aspx">OpenProcess function</a>.</summary>
@@ -315,6 +326,7 @@ public static partial class Kernel32Api
     /// <param name="inheritHandle">True to allow child processes to inherit the handle; otherwise, false.</param>
     /// <param name="processId">The identifier of the local process to be opened.</param>
     /// <returns>If the function succeeds, the return value is an open handle to the specified process.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr OpenProcess(
         ProcessAccessRights desiredAccess,
         [MarshalAs(UnmanagedType.Bool)] bool inheritHandle,
@@ -325,6 +337,7 @@ public static partial class Kernel32Api
     /// <param name="targetPath">A pointer to a buffer that receives the result of the query.</param>
     /// <param name="uuchMax">The maximum number of TCHARs that can be stored into the buffer pointed to by targetPath.</param>
     /// <returns>If the function succeeds, the return value is the number of TCHARs stored into the buffer pointed to by targetPath.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static unsafe int QueryDosDevice(string deviceName, char* targetPath, int uuchMax) =>
         _operations.QueryDosDevice(deviceName, targetPath, uuchMax);
 
@@ -341,6 +354,7 @@ public static partial class Kernel32Api
     /// If the function succeeds, the return value is nonzero.
     /// If the function fails, the return value is zero. To get extended error information, call GetLastError.
     /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static unsafe bool QueryFullProcessImageName(
         IntPtr processHandle,
         uint flags,
@@ -355,36 +369,43 @@ public static partial class Kernel32Api
     /// If the function succeeds, the return value is a handle to the newly allocated memory object.
     /// If the function fails, the return value is NULL. To get extended error information, call GetLastError.
     /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr GlobalAlloc(GlobalMemorySettings globalMemorySettings, UIntPtr bytes) =>
         NativeMethods.GlobalAlloc(globalMemorySettings, bytes);
 
     /// <summary>Locks a global memory object and returns a pointer to the first byte of the object's memory block.</summary>
     /// <param name="memoryHandle">IntPtr with a hGlobal, handle for a global memory blockk</param>
     /// <returns>A pointer to the first byte of the global memory block.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr GlobalLock(IntPtr memoryHandle) => NativeMethods.GlobalLock(memoryHandle);
 
     /// <summary>Decrements the lock count associated with a movable global memory object.</summary>
     /// <param name="memoryHandle">IntPtr with a hGlobal, handle for a global memory block</param>
     /// <returns>bool if the unlock worked.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool GlobalUnlock(IntPtr memoryHandle) =>
         NativeMethods.GlobalUnlock(memoryHandle);
 
     /// <summary>Retrieves the current size of the specified global memory object, in bytes.</summary>
     /// <param name="memoryHandle">IntPtr with a hGlobal, handle for a global memory blockk</param>
     /// <returns>The memory object size.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GlobalSize(IntPtr memoryHandle) => NativeMethods.GlobalSize(memoryHandle);
 
     /// <summary>Retrieves the number of milliseconds that have elapsed since the system was started.</summary>
     /// <returns>The elapsed milliseconds since system startup.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ulong GetTickCount64() => NativeMethods.GetTickCount64();
 
     /// <summary>Frees the specified local memory object and invalidates its handle.</summary>
     /// <param name="memoryHandle">IntPtr</param>
     /// <returns>The freed handle result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr LocalFree(IntPtr memoryHandle) => NativeMethods.LocalFree(memoryHandle);
 
     /// <summary>Change the last error.</summary>
     /// <param name="errorCode">The last error code to set.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void SetLastError(uint errorCode) => NativeMethods.SetLastError(errorCode);
 
     /// <summary>The OpenThread value.</summary>
@@ -392,6 +413,7 @@ public static partial class Kernel32Api
     /// <param name="inheritHandle">bool</param>
     /// <param name="threadId">uint</param>
     /// <returns>The thread handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr OpenThread(
         ThreadAccess desiredAccess,
         [MarshalAs(UnmanagedType.Bool)] bool inheritHandle,
@@ -400,12 +422,14 @@ public static partial class Kernel32Api
     /// <summary>See <a href="https://docs.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-suspendthread">Suspend thread</a>.</summary>
     /// <param name="threadHandle">IntPtr</param>
     /// <returns>The previous suspend count.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static uint SuspendThread(IntPtr threadHandle) =>
         NativeMethods.SuspendThread(threadHandle);
 
     /// <summary>The ResumeThread value.</summary>
     /// <param name="threadHandle">IntPtr</param>
     /// <returns>The previous suspend count.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int ResumeThread(IntPtr threadHandle) => NativeMethods.ResumeThread(threadHandle);
 
     /// <summary>Gets the package full name for a process.</summary>
@@ -419,15 +443,15 @@ public static partial class Kernel32Api
         StringBuilder fullName)
     {
         Throw.IfNull(fullName);
-        int capacity = fullName.Capacity;
+        var capacity = fullName.Capacity;
         Span<char> span = (
             (capacity > MaxStackPackageFullNameLength)
                 ? ((Span<char>)new char[capacity])
                 : stackalloc char[capacity]);
-        Span<char> buffer = span;
+        var buffer = span;
         fixed (char* bufferPointer = buffer)
         {
-            int result = _operations.GetPackageFullName(
+            var result = _operations.GetPackageFullName(
                 processHandle,
                 ref packageFullNameLength,
                 bufferPointer);
@@ -454,7 +478,7 @@ public static partial class Kernel32Api
     internal static IDisposable OverrideOperationsForTesting(Kernel32Operations operations)
     {
         Throw.IfNull(operations);
-        Kernel32Operations previous = _operations;
+        var previous = _operations;
         _operations = operations;
         return Scope.Create(previous, static value => _operations = value);
     }
@@ -462,6 +486,7 @@ public static partial class Kernel32Api
     /// <summary>Creates a managed OS version value from an OSVERSIONINFOEXW byte buffer.</summary>
     /// <param name="versionInfo">The native OSVERSIONINFOEXW bytes.</param>
     /// <returns>The managed OS version value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static OsVersionInfoEx CreateOsVersionInfo(ReadOnlySpan<byte> versionInfo) =>
         new OsVersionInfoEx
         {
@@ -480,6 +505,15 @@ public static partial class Kernel32Api
             ProductType = (WindowsProductTypes)versionInfo[ProductTypeOffset],
         };
 
+    /// <summary>Queries the size or contents of the system CPU-set buffer.</summary>
+    /// <param name="information">The output buffer, or null for a size query.</param>
+    /// <param name="bufferLength">The length in bytes of the output buffer.</param>
+    /// <param name="returnedLength">The required or written length in bytes.</param>
+    /// <returns>Whether the native call succeeded.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static unsafe bool QuerySystemCpuSets(void* information, uint bufferLength, uint* returnedLength) =>
+        NativeMethods.GetSystemCpuSetInformation(information, bufferLength, returnedLength, 0, 0) != 0;
+
     /// <summary>Gets a Win32 path from a DOS device path.</summary>
     /// <param name="dosPath">DOS device path.</param>
     /// <param name="pathBuffer">Reusable path buffer.</param>
@@ -490,17 +524,19 @@ public static partial class Kernel32Api
         char* pathBuffer,
         int capacity)
     {
-        string[] logicalDrives = _operations.GetLogicalDrives();
-        foreach (string drive in logicalDrives)
+        var logicalDrives = _operations.GetLogicalDrives();
+        foreach (var drive in logicalDrives)
         {
-            int charCount = QueryDosDevice(drive.TrimEnd(DirectorySeparator), pathBuffer, capacity);
-            if (charCount != 0)
+            var charCount = QueryDosDevice(drive.TrimEnd(DirectorySeparator), pathBuffer, capacity);
+            if (charCount == 0)
             {
-                string dosDevice = new(pathBuffer, 0, charCount);
-                if (dosPath.StartsWith(dosDevice, StringComparison.Ordinal))
-                {
-                    return drive.TrimEnd(DirectorySeparator) + dosPath.Remove(0, charCount);
-                }
+                continue;
+            }
+
+            string dosDevice = new(pathBuffer, 0, charCount);
+            if (dosPath.StartsWith(dosDevice, StringComparison.Ordinal))
+            {
+                return drive.TrimEnd(DirectorySeparator) + dosPath.Remove(0, charCount);
             }
         }
 
@@ -514,9 +550,6 @@ public static partial class Kernel32Api
     private static partial class NativeMethods
 #endif
     {
-        /// <summary>The Kernel32 DLL library name.</summary>
-        private const string Kernel32Dll = "kernel32.dll";
-
         /// <summary>The loaded Kernel32 module.</summary>
         private static readonly IntPtr Kernel32Module = NativeLibrary.Load("kernel32.dll");
 
@@ -530,19 +563,29 @@ public static partial class Kernel32Api
             Kernel32Module,
             nameof(SetLastError));
 
+        /// <summary>Queries the size or contents of the system CPU-set buffer.</summary>
+        /// <param name="information">The output buffer, or null for a size query.</param>
+        /// <param name="bufferLength">The length in bytes of the output buffer.</param>
+        /// <param name="returnedLength">The required or written length in bytes.</param>
+        /// <param name="process">An optional handle used to determine per-process allocations.</param>
+        /// <param name="flags">Reserved. Pass zero.</param>
+        /// <returns>A nonzero BOOL on success.</returns>
+        /// <remarks>CsWin32 metadata omits last-error capture for this entry point, which the size query requires.</remarks>
+#if NETFRAMEWORK
+        [DllImport("kernel32.dll", ExactSpelling = true, SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static extern unsafe int GetSystemCpuSetInformation(void* information, uint bufferLength, uint* returnedLength, nint process, uint flags);
+#else
+        [LibraryImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static unsafe partial int GetSystemCpuSetInformation(void* information, uint bufferLength, uint* returnedLength, nint process, uint flags);
+#endif
+
         /// <summary>Gets the package full name for a process.</summary>
         /// <param name="processHandle">Process handle.</param>
         /// <param name="packageFullNameLength">Package name buffer length.</param>
         /// <param name="fullName">Package name buffer.</param>
         /// <returns>Win32 result code.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern unsafe int GetPackageFullName(
-            IntPtr processHandle,
-            ref int packageFullNameLength,
-            char* fullName);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -558,17 +601,10 @@ public static partial class Kernel32Api
             ref int packageFullNameLength,
             char* fullName);
 #endif
-#endif
 
         /// <summary>Specifies the default directories searched for DLLs.</summary>
         /// <param name="directoryFlags">Directory search flags.</param>
         /// <returns>True if the directory set was applied; otherwise, false.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern bool SetDefaultDllDirectories(DefaultDllDirectories directoryFlags);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -580,17 +616,10 @@ public static partial class Kernel32Api
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static partial bool SetDefaultDllDirectories(DefaultDllDirectories directoryFlags);
 #endif
-#endif
 
         /// <summary>Adds a directory to the DLL search path.</summary>
         /// <param name="pathName">The path name.</param>
         /// <returns>True if the directory was set; otherwise, false.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern bool SetDllDirectory(string pathName);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -605,16 +634,9 @@ public static partial class Kernel32Api
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static partial bool SetDllDirectory(string pathName);
 #endif
-#endif
 
         /// <summary>Allocates a console.</summary>
         /// <returns>True if a console was allocated; otherwise, false.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern bool AllocConsole();
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -626,53 +648,10 @@ public static partial class Kernel32Api
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static partial bool AllocConsole();
 #endif
-#endif
-
-        /// <summary>Gets the current process id.</summary>
-        /// <returns>The process id.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern int GetCurrentProcessId();
-#else
-#if NETFRAMEWORK
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern int GetCurrentProcessId();
-#else
-        [LibraryImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial int GetCurrentProcessId();
-#endif
-#endif
-
-        /// <summary>Gets the current thread id.</summary>
-        /// <returns>The thread id.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern int GetCurrentThreadId();
-#else
-#if NETFRAMEWORK
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern int GetCurrentThreadId();
-#else
-        [LibraryImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial int GetCurrentThreadId();
-#endif
-#endif
 
         /// <summary>Attaches the current process to a console.</summary>
         /// <param name="processId">The process id.</param>
         /// <returns>True if the console was attached; otherwise, false.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern bool AttachConsole(uint processId);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -684,17 +663,10 @@ public static partial class Kernel32Api
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static partial bool AttachConsole(uint processId);
 #endif
-#endif
 
         /// <summary>Closes a native handle.</summary>
         /// <param name="objectHandle">The object handle.</param>
         /// <returns>True if the handle was closed; otherwise, false.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern bool CloseHandle(IntPtr objectHandle);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -706,17 +678,10 @@ public static partial class Kernel32Api
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static partial bool CloseHandle(IntPtr objectHandle);
 #endif
-#endif
 
         /// <summary>Frees a loaded module.</summary>
         /// <param name="module">The module handle.</param>
         /// <returns>True if the module was freed; otherwise, false.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern bool FreeLibrary(IntPtr module);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -728,20 +693,10 @@ public static partial class Kernel32Api
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static partial bool FreeLibrary(IntPtr module);
 #endif
-#endif
 
         /// <summary>Gets a module handle.</summary>
         /// <param name="moduleName">The module name.</param>
         /// <returns>The module handle.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport(
-            "kernel32.dll",
-            EntryPoint = "GetModuleHandleW",
-            SetLastError = true,
-            CharSet = CharSet.Unicode)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern IntPtr GetModuleHandle(string moduleName);
-#else
 #if NETFRAMEWORK
         [DllImport(
             "kernel32.dll",
@@ -759,7 +714,6 @@ public static partial class Kernel32Api
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static partial IntPtr GetModuleHandle(string moduleName);
 #endif
-#endif
 
         /// <summary>Gets Windows product information.</summary>
         /// <param name="operatingSystemMajorVersion">The operating system major version.</param>
@@ -768,17 +722,6 @@ public static partial class Kernel32Api
         /// <param name="servicePackMinorVersion">The service pack minor version.</param>
         /// <param name="edition">The Windows product edition.</param>
         /// <returns>True if product information was retrieved; otherwise, false.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll")]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern bool GetProductInfo(
-            int operatingSystemMajorVersion,
-            int operatingSystemMinorVersion,
-            int servicePackMajorVersion,
-            int servicePackMinorVersion,
-            out WindowsProducts edition);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll")]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -800,17 +743,10 @@ public static partial class Kernel32Api
             int servicePackMinorVersion,
             out WindowsProducts edition);
 #endif
-#endif
 
         /// <summary>Gets version information.</summary>
         /// <param name="versionInfo">The version information.</param>
         /// <returns>True if version information was retrieved; otherwise, false.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", EntryPoint = "GetVersionExW", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern unsafe bool GetVersionEx(void* versionInfo);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", EntryPoint = "GetVersionExW", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -822,20 +758,10 @@ public static partial class Kernel32Api
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static unsafe partial bool GetVersionEx(void* versionInfo);
 #endif
-#endif
 
         /// <summary>Loads a native library.</summary>
         /// <param name="fileName">The file name.</param>
         /// <returns>The module handle.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport(
-            "kernel32.dll",
-            EntryPoint = "LoadLibraryW",
-            SetLastError = true,
-            CharSet = CharSet.Unicode)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern IntPtr LoadLibrary(string fileName);
-#else
 #if NETFRAMEWORK
         [DllImport(
             "kernel32.dll",
@@ -853,21 +779,12 @@ public static partial class Kernel32Api
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static partial IntPtr LoadLibrary(string fileName);
 #endif
-#endif
 
         /// <summary>Opens a process.</summary>
         /// <param name="desiredAccess">Desired access rights.</param>
         /// <param name="inheritHandle">True to inherit the handle; otherwise, false.</param>
         /// <param name="processId">The process id.</param>
         /// <returns>The process handle.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern IntPtr OpenProcess(
-            ProcessAccessRights desiredAccess,
-            [MarshalAs(UnmanagedType.Bool)] bool inheritHandle,
-            int processId);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -883,25 +800,12 @@ public static partial class Kernel32Api
             [MarshalAs(UnmanagedType.Bool)] bool inheritHandle,
             int processId);
 #endif
-#endif
 
         /// <summary>Queries a DOS device path.</summary>
         /// <param name="deviceName">The device name.</param>
         /// <param name="targetPath">The target path buffer.</param>
         /// <param name="maximumLength">The buffer capacity.</param>
         /// <returns>The number of characters copied.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport(
-            "kernel32.dll",
-            EntryPoint = "QueryDosDeviceW",
-            SetLastError = true,
-            CharSet = CharSet.Unicode)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern unsafe int QueryDosDevice(
-            string deviceName,
-            char* targetPath,
-            int maximumLength);
-#else
 #if NETFRAMEWORK
         [DllImport(
             "kernel32.dll",
@@ -925,7 +829,6 @@ public static partial class Kernel32Api
             char* targetPath,
             int maximumLength);
 #endif
-#endif
 
         /// <summary>Queries a process image name.</summary>
         /// <param name="processHandle">The process handle.</param>
@@ -933,16 +836,6 @@ public static partial class Kernel32Api
         /// <param name="exeName">The executable name buffer.</param>
         /// <param name="size">The buffer size.</param>
         /// <returns>True if the image name was retrieved; otherwise, false.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern unsafe bool QueryFullProcessImageName(
-            IntPtr processHandle,
-            uint flags,
-            char* exeName,
-            ref int size);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -965,19 +858,11 @@ public static partial class Kernel32Api
             char* exeName,
             ref int size);
 #endif
-#endif
 
         /// <summary>Allocates global memory.</summary>
         /// <param name="globalMemorySettings">Memory allocation attributes.</param>
         /// <param name="bytes">Bytes to allocate.</param>
         /// <returns>The memory handle.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern IntPtr GlobalAlloc(
-            GlobalMemorySettings globalMemorySettings,
-            UIntPtr bytes);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -991,16 +876,10 @@ public static partial class Kernel32Api
             GlobalMemorySettings globalMemorySettings,
             UIntPtr bytes);
 #endif
-#endif
 
         /// <summary>Locks global memory.</summary>
         /// <param name="memoryHandle">The memory handle.</param>
         /// <returns>The memory pointer.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern IntPtr GlobalLock(IntPtr memoryHandle);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -1010,17 +889,10 @@ public static partial class Kernel32Api
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static partial IntPtr GlobalLock(IntPtr memoryHandle);
 #endif
-#endif
 
         /// <summary>Unlocks global memory.</summary>
         /// <param name="memoryHandle">The memory handle.</param>
         /// <returns>True if the memory was unlocked; otherwise, false.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern bool GlobalUnlock(IntPtr memoryHandle);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -1032,16 +904,10 @@ public static partial class Kernel32Api
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static partial bool GlobalUnlock(IntPtr memoryHandle);
 #endif
-#endif
 
         /// <summary>Gets the global memory size.</summary>
         /// <param name="memoryHandle">The memory handle.</param>
         /// <returns>The memory size.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern int GlobalSize(IntPtr memoryHandle);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -1051,15 +917,9 @@ public static partial class Kernel32Api
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static partial int GlobalSize(IntPtr memoryHandle);
 #endif
-#endif
 
         /// <summary>Gets the system tick count.</summary>
         /// <returns>The elapsed milliseconds since startup.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern ulong GetTickCount64();
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -1069,16 +929,17 @@ public static partial class Kernel32Api
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static partial ulong GetTickCount64();
 #endif
-#endif
 
         /// <summary>Frees local memory.</summary>
         /// <param name="memoryHandle">The memory handle.</param>
         /// <returns>The freed memory handle result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static unsafe IntPtr LocalFree(IntPtr memoryHandle) =>
             ((delegate* unmanaged[Stdcall]<IntPtr, IntPtr>)(void*)LocalFreePointer)(memoryHandle);
 
         /// <summary>Sets the thread last-error value.</summary>
         /// <param name="errorCode">The error code.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static unsafe void SetLastError(uint errorCode) =>
             ((delegate* unmanaged[Stdcall]<uint, void>)(void*)SetLastErrorPointer)(errorCode);
 
@@ -1087,14 +948,6 @@ public static partial class Kernel32Api
         /// <param name="inheritHandle">True to inherit the handle; otherwise, false.</param>
         /// <param name="threadId">The thread id.</param>
         /// <returns>The thread handle.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern IntPtr OpenThread(
-            ThreadAccess desiredAccess,
-            [MarshalAs(UnmanagedType.Bool)] bool inheritHandle,
-            uint threadId);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -1110,16 +963,10 @@ public static partial class Kernel32Api
             [MarshalAs(UnmanagedType.Bool)] bool inheritHandle,
             uint threadId);
 #endif
-#endif
 
         /// <summary>Suspends a thread.</summary>
         /// <param name="threadHandle">The thread handle.</param>
         /// <returns>The previous suspend count.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern uint SuspendThread(IntPtr threadHandle);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -1129,16 +976,10 @@ public static partial class Kernel32Api
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static partial uint SuspendThread(IntPtr threadHandle);
 #endif
-#endif
 
         /// <summary>Resumes a thread.</summary>
         /// <param name="threadHandle">The thread handle.</param>
         /// <returns>The previous suspend count.</returns>
-#if NET462 || NET472 || NET48 || NET481
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern int ResumeThread(IntPtr threadHandle);
-#else
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -1147,7 +988,6 @@ public static partial class Kernel32Api
         [LibraryImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static partial int ResumeThread(IntPtr threadHandle);
-#endif
 #endif
     }
 }

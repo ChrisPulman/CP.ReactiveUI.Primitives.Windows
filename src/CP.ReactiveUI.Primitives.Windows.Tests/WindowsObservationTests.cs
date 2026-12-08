@@ -206,6 +206,7 @@ public sealed class WindowsObservationTests
     /// <param name="objectIdentifier">The source object.</param>
     /// <param name="child">The child identifier.</param>
     /// <returns>The synthetic event.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static WinEventInfo CreateEvent(int handle, WinEvents eventType, ObjectIdentifiers objectIdentifier = ObjectIdentifiers.Window, long child = 0) =>
         WinEventInfo.Create(IntPtr.Zero, eventType, new(handle), objectIdentifier, child, 0, 0);
 }

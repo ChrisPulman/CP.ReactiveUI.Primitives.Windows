@@ -181,7 +181,7 @@ public sealed class CoverageReleaseDwmSystemTests
             await started.Task;
             subscription.Dispose();
             waitGate.Set();
-            Task completedCancellation = await Task.WhenAny(cancellationObserved.Task, Task.Delay(TimeSpan.FromSeconds(Five)));
+            var completedCancellation = await Task.WhenAny(cancellationObserved.Task, Task.Delay(TimeSpan.FromSeconds(Five)));
             await Assert.That(completedCancellation).IsSameReferenceAs(cancellationObserved.Task);
         }
 
@@ -201,16 +201,14 @@ public sealed class CoverageReleaseDwmSystemTests
         private readonly int _updateWindowSharedResult = Eleven;
 
         /// <summary>Initializes a new instance of the <see cref="DwmNativeStubs" /> class.</summary>
-        internal DwmNativeStubs()
-        {
-            CompositionActions.Clear();
-        }
+        internal DwmNativeStubs() => CompositionActions.Clear();
 
         /// <summary>Gets the composition actions supplied to the stub.</summary>
         internal static List<uint> CompositionActions { get; } = [];
 
         /// <summary>Overrides the DWM exports with the stub operations.</summary>
         /// <returns>A scope that restores the native exports.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal IDisposable OverrideExports() => DwmApi.OverrideOptionalOperationsForTesting(
             EnableComposition,
             StartOrStopFlip3D,
@@ -229,6 +227,7 @@ public sealed class CoverageReleaseDwmSystemTests
 
         /// <summary>Reports Flip3D success.</summary>
         /// <returns>A non-zero success value.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         private bool StartOrStopFlip3D() => _flip3DResult;
 
         /// <summary>Writes deterministic shared surface values.</summary>

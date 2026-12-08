@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard;
 #else
@@ -21,6 +23,7 @@ public static class ClipboardCloudExtensions
         /// Sets cloud clipboard options on the clipboard to control clipboard history and cloud sync behavior.
         /// This is a simplified method that sets all three cloud clipboard formats at once.
         /// </summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetCloudClipboardOptions() => clipboardAccessToken.SetCloudClipboardOptions(canIncludeInHistory: true, canUploadToCloud: true, excludeFromMonitoring: false);
 
         /// <summary>
@@ -48,6 +51,7 @@ public static class ClipboardCloudExtensions
         }
 
         /// <summary>Sets whether clipboard content can be included in clipboard history.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetCanIncludeInClipboardHistory() => clipboardAccessToken.SetCanIncludeInClipboardHistory(canInclude: true);
 
         /// <summary>Sets whether clipboard content can be included in clipboard history.</summary>
@@ -59,6 +63,7 @@ public static class ClipboardCloudExtensions
         }
 
         /// <summary>Sets whether clipboard content can be uploaded to cloud clipboard.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetCanUploadToCloudClipboard() => clipboardAccessToken.SetCanUploadToCloudClipboard(canUpload: true);
 
         /// <summary>Sets whether clipboard content can be uploaded to cloud clipboard.</summary>
@@ -70,6 +75,7 @@ public static class ClipboardCloudExtensions
         }
 
         /// <summary>Sets whether clipboard content should be excluded from clipboard monitor processing.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetExcludeClipboardContentFromMonitorProcessing() => clipboardAccessToken.SetExcludeClipboardContentFromMonitorProcessing(exclude: true);
 
         /// <summary>Sets whether clipboard content should be excluded from clipboard monitor processing.</summary>

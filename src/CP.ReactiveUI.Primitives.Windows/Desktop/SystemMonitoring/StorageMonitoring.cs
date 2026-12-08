@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 #else
@@ -22,5 +24,6 @@ public static class StorageMonitoring
     /// <summary>Observes storage snapshots immediately and at the requested interval.</summary>
     /// <param name="interval">A positive sampling interval.</param>
     /// <returns>A stream owning one native performance counter query per subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<StorageSnapshot> Observe(TimeSpan interval) => SystemPolling.Observe(static () => new StorageSampler(), interval);
 }

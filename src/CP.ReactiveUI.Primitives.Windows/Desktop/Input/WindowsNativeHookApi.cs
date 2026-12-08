@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input;
 #else
@@ -29,18 +31,23 @@ internal sealed class WindowsNativeHookApi : INativeHookApi
     private static Func<IntPtr, bool> _unhookWindowsHookEx = NativeHookMethods.NativeMethods.UnhookWindowsHookEx;
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IntPtr CallNextHookEx(IntPtr hookHandle, int code, IntPtr parameter, IntPtr data) => _callNextHookEx(hookHandle, code, parameter, data);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public short GetAsyncKeyState(VirtualKeyCode keyCode) => _getAsyncKeyState(keyCode);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public short GetKeyState(VirtualKeyCode keyCode) => _getKeyState(keyCode);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IntPtr SetWindowsHookEx(HookTypes hookType, LowLevelHookProc callback, IntPtr moduleHandle, uint threadId) => _setWindowsHookEx(hookType, callback, moduleHandle, threadId);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool UnhookWindowsHookEx(IntPtr hookHandle) => _unhookWindowsHookEx(hookHandle);
 
     /// <summary>Overrides native hook operations for deterministic tests.</summary>

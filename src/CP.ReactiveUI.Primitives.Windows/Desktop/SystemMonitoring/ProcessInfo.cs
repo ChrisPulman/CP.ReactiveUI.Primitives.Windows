@@ -12,6 +12,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>One process sample; null metrics indicate an unavailable value.</summary>
+[System.Diagnostics.DebuggerDisplay("ProcessInfo: {ProcessId}")]
 public sealed class ProcessInfo
 {
     /// <summary>Gets the process identifier.</summary>

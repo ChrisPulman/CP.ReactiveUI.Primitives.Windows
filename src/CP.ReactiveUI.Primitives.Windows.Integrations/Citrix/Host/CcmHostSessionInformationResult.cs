@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
 /// <param name="ResultCode">The CCM result code returned by the SDK operation.</param>
 /// <param name="SessionInformation">The immutable session information returned by the SDK.</param>
 /// <param name="HasSessionInformation">A value indicating whether session information was materialized.</param>
+[System.Diagnostics.DebuggerDisplay("Session {SessionId}: {ResultCode}, available: {HasSessionInformation}")]
 public readonly record struct CcmHostSessionInformationResult(
     int SessionId,
     int ResultCode,

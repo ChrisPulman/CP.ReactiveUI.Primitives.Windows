@@ -59,12 +59,7 @@ internal sealed class NetworkSampler : ISystemSampler<NetworkSnapshot>
         current.Values.CopyTo(interfaces, 0);
         _previous = current;
         _previousTimestamp = timestamp;
-        return new NetworkSnapshot
-        {
-            Timestamp = TimeProvider.System.GetUtcNow(),
-            Interfaces = Array.AsReadOnly(interfaces),
-            Errors = errors.AsReadOnly(),
-        };
+        return new NetworkSnapshot { Timestamp = TimeProvider.System.GetUtcNow(), Interfaces = Array.AsReadOnly(interfaces), Errors = errors.AsReadOnly(), };
     }
 
     /// <inheritdoc/>
@@ -82,8 +77,8 @@ internal sealed class NetworkSampler : ISystemSampler<NetworkSnapshot>
     /// <returns>Bytes per second, or null for a discontinuity.</returns>
     internal static double? CalculateRate(NetworkInterfaceSnapshot previous, NetworkInterfaceSnapshot current, double seconds, bool receive)
     {
-        if (seconds <= 0 || double.IsNaN(seconds) || double.IsInfinity(seconds) ||
-            !SameInterface(previous, current))
+        if (seconds <= 0 || double.IsNaN(seconds) || double.IsInfinity(seconds)
+            || !SameInterface(previous, current))
         {
             return null;
         }
@@ -98,9 +93,9 @@ internal sealed class NetworkSampler : ISystemSampler<NetworkSnapshot>
     /// <param name="current">The current snapshot.</param>
     /// <returns>Whether the samples represent the same active link.</returns>
     private static bool SameInterface(NetworkInterfaceSnapshot previous, NetworkInterfaceSnapshot current) =>
-        previous.Id == current.Id && StringComparer.Ordinal.Equals(previous.MacAddress, current.MacAddress) &&
-        previous.InterfaceType == current.InterfaceType && previous.LinkSpeedBitsPerSecond == current.LinkSpeedBitsPerSecond &&
-        previous.Status == OperationalStatus.Up && current.Status == OperationalStatus.Up;
+        previous.Id == current.Id && StringComparer.Ordinal.Equals(previous.MacAddress, current.MacAddress)
+        && previous.InterfaceType == current.InterfaceType && previous.LinkSpeedBitsPerSecond == current.LinkSpeedBitsPerSecond
+        && previous.Status == OperationalStatus.Up && current.Status == OperationalStatus.Up;
 
     /// <summary>Converts directional throughput to link utilization.</summary>
     /// <param name="rate">Bytes per second.</param>

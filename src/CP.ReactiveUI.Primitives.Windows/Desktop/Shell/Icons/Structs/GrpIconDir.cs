@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs;
 #endif
 /// <summary>Represents the GRPICONDIR structure used in resource files.</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
+[DebuggerDisplay("Type = {Type}, Count = {Count}")]
 public readonly record struct GrpIconDir
 {
     /// <summary>Defines the cursor resource type value.</summary>
@@ -35,10 +36,12 @@ public readonly record struct GrpIconDir
     /// <summary>Creates a new GRPICONDIR structure for an icon resource.</summary>
     /// <param name="count">Number of icon entries.</param>
     /// <returns>The initialized GRPICONDIR structure.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static GrpIconDir CreateIcon(ushort count) => new GrpIconDir { Type = IconResourceType, Count = count };
 
     /// <summary>Creates a new GRPICONDIR structure for a cursor resource.</summary>
     /// <param name="count">Number of cursor entries.</param>
     /// <returns>The initialized GRPICONDIR structure.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static GrpIconDir CreateCursor(ushort count) => new GrpIconDir { Type = CursorResourceType, Count = count };
 }

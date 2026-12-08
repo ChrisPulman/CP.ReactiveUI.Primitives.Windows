@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Nuke.Common;
 using Nuke.Common.IO;
 using Nuke.Common.Tools.DotNet;
@@ -11,6 +13,7 @@ using static Nuke.Common.Tools.DotNet.DotNetTasks;
 namespace CP.ReactiveUI.Primitives.Windows.Building;
 
 /// <summary>Defines the repository's NUKE build pipeline.</summary>
+[DebuggerDisplay("{Configuration}")]
 public sealed class Build : NukeBuild
 {
     /// <summary>Gets or sets the selected build configuration.</summary>
@@ -20,10 +23,6 @@ public sealed class Build : NukeBuild
             ? BuildConfiguration.Debug
             : BuildConfiguration.Release;
 
-    /// <summary>Gets or sets a value indicating whether the build includes the .NET 11 preview target framework.</summary>
-    [Parameter("Enable .NET 11 preview target frameworks - Default is 'false' (local) or 'true' (server)")]
-    public bool EnableDotNet11PreviewTargetFrameworks { get; set; } = IsServerBuild;
-
     /// <summary>Gets the package output directory.</summary>
     private static AbsolutePath PackagesDirectory => RootDirectory / "output";
 
@@ -32,11 +31,7 @@ public sealed class Build : NukeBuild
 
     /// <summary>Gets the target that reports the effective build parameters.</summary>
     private Target Print => _ => _
-        .Executes(() =>
-        {
-            Log.Information("Configuration = {Configuration}", Configuration);
-            Log.Information("EnableDotNet11PreviewTargetFrameworks = {Value}", EnableDotNet11PreviewTargetFrameworks);
-        });
+        .Executes(() => Log.Information("Configuration = {Configuration}", Configuration));
 
     /// <summary>Gets the target that cleans server-build package output.</summary>
     private Target Clean => definition => definition
@@ -54,9 +49,7 @@ public sealed class Build : NukeBuild
     /// <summary>Gets the target that restores solution packages.</summary>
     private Target Restore => _ => _
         .DependsOn(Clean)
-        .Executes(() => DotNetRestore(settings => settings
-            .SetProjectFile(SolutionFile)
-            .SetProperty(nameof(EnableDotNet11PreviewTargetFrameworks), EnableDotNet11PreviewTargetFrameworks)));
+        .Executes(static () => DotNetRestore(static settings => settings.SetProjectFile(SolutionFile)));
 
     /// <summary>Gets the target that compiles the solution.</summary>
     private Target Compile => _ => _
@@ -64,10 +57,10 @@ public sealed class Build : NukeBuild
         .Executes(() => DotNetBuild(settings => settings
             .SetProjectFile(SolutionFile)
             .SetConfiguration(Configuration)
-            .SetNoRestore(true)
-            .SetProperty(nameof(EnableDotNet11PreviewTargetFrameworks), EnableDotNet11PreviewTargetFrameworks)));
+            .SetNoRestore(true)));
 
     /// <summary>Runs the NUKE pipeline.</summary>
     /// <returns>The process exit code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int Main() => Execute<Build>(build => build.Compile);
 }

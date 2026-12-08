@@ -98,11 +98,13 @@ public sealed class StorageMonitoringTests
         foreach (var drive in snapshot.Drives)
         {
             await Assert.That(drive.Name.Length > 0).IsTrue();
-            if (drive.IsReady)
+            if (!drive.IsReady)
             {
-                await Assert.That(drive.TotalBytes >= drive.TotalFreeBytes).IsTrue();
-                await Assert.That(drive.TotalFreeBytes >= drive.AvailableFreeBytes).IsTrue();
+                continue;
             }
+
+            await Assert.That(drive.TotalBytes >= drive.TotalFreeBytes).IsTrue();
+            await Assert.That(drive.TotalFreeBytes >= drive.AvailableFreeBytes).IsTrue();
         }
 
         await Assert.That(snapshot.Timestamp.Offset).IsEqualTo(TimeSpan.Zero);

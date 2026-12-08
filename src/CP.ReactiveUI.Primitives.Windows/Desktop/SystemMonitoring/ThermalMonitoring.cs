@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #nullable enable
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
@@ -20,6 +22,7 @@ public static class ThermalMonitoring
 
     /// <summary>Captures available ACPI thermal zones.</summary>
     /// <returns>Thermal zone readings and provider availability.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ThermalSnapshot Capture() => Capture(null);
 
     /// <summary>Captures available ACPI thermal zones and optional provider readings.</summary>
@@ -54,12 +57,14 @@ public static class ThermalMonitoring
     /// <summary>Observes ACPI thermal zones.</summary>
     /// <param name="interval">The positive sampling interval.</param>
     /// <returns>A stream of thermal zone readings and availability.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ThermalSnapshot> Observe(TimeSpan interval) => Observe(interval, null);
 
     /// <summary>Observes thermal zones and a caller-owned provider. Firmware may expose no thermal zones.</summary>
     /// <param name="interval">The positive sampling interval.</param>
     /// <param name="provider">An optional provider that remains owned by the caller.</param>
     /// <returns>A stream of readings with independent sampling state.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ThermalSnapshot> Observe(TimeSpan interval, IThermalSensorProvider? provider) =>
         SystemPolling.Observe(() => new ThermalSampler(provider), interval);
 
@@ -77,6 +82,7 @@ public static class ThermalMonitoring
     {
         /// <summary>Initializes or reads Capture state.</summary>
         /// <returns>The captured or projected value.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ThermalSnapshot Capture() => ThermalMonitoring.Capture(provider);
 
         /// <summary>Initializes or reads Dispose state.</summary>

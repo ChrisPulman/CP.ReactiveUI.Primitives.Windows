@@ -28,19 +28,14 @@ internal readonly struct SidAndAttributes : IEquatable<SidAndAttributes>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><see langword="true" /> when both values are equal.</returns>
-    public static bool operator ==(SidAndAttributes left, SidAndAttributes right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(SidAndAttributes left, SidAndAttributes right) => left.Equals(right);
 
     /// <summary>Compares two SID-and-attribute values for inequality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><see langword="true" /> when the values differ.</returns>
-    public static bool operator !=(SidAndAttributes left, SidAndAttributes right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(SidAndAttributes left, SidAndAttributes right) => !left.Equals(right);
 
     /// <inheritdoc />
     public bool Equals(SidAndAttributes other) =>

@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>An explicit process control target bound to its creation time.</summary>
+[System.Diagnostics.DebuggerDisplay("ProcessTarget: {_processId}")]
 public sealed class ProcessTarget
 {
     /// <summary>The process identifier.</summary>
@@ -49,12 +50,17 @@ public sealed class ProcessTarget
     /// <summary>Immediately sets the process affinity mask within its processor group.</summary>
     /// <param name="affinity">The nonzero processor mask supported by the process.</param>
     /// <returns>This target.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>affinity == IntPtr.Zero</c>.</exception>
     public ProcessTarget WithAffinity(IntPtr affinity)
     {
+#if NET8_0_OR_GREATER
+        ArgumentOutOfRangeException.ThrowIfEqual(affinity, IntPtr.Zero);
+#else
         if (affinity == IntPtr.Zero)
         {
             throw new ArgumentOutOfRangeException(nameof(affinity));
         }
+#endif
 
         using var process = Open();
         process.Process.ProcessorAffinity = affinity;
@@ -78,6 +84,7 @@ public sealed class ProcessTarget
 
     /// <summary>Opens and validates the original process identity.</summary>
     /// <returns>The validated process, owned by the caller.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>process.StartTime.ToUniversalTime() != _startTime</c>.</exception>
     private ProcessLease Open()
     {
         var process = Process.GetProcessById(_processId);

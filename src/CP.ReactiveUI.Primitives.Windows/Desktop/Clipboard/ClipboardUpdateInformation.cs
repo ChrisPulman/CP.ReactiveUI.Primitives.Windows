@@ -2,12 +2,15 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard;
 #else
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
 #endif
 /// <summary>Information about what the clipboard contained at the most recent clipboard update.</summary>
+[System.Diagnostics.DebuggerDisplay("ClipboardUpdateInformation: {Id}")]
 public class ClipboardUpdateInformation
 {
     /// <summary>Gets the default clipboard-owner window handle.</summary>
@@ -52,6 +55,7 @@ public class ClipboardUpdateInformation
 
     /// <summary>Creates clipboard update information.</summary>
     /// <returns>The clipboard update information.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ClipboardUpdateInformation Create() => Create(_getSharedMessageWindowHandle());
 
     /// <summary>Creates clipboard update information.</summary>

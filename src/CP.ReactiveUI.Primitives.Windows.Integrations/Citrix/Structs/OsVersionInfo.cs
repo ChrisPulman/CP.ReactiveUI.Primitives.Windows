@@ -2,10 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs;
 
 /// <summary>This structure is returned when WFQuerySessionInformation is called with WFInfoClasses.Version.</summary>
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+[System.Diagnostics.DebuggerDisplay("{MajorVersion}.{MinorVersion}.{BuildNumber}")]
 public readonly struct OsVersionInfo : IEquatable<OsVersionInfo>
 {
     /// <summary>The size of this data structure, in bytes. Set this member to sizeof(OSVERSIONINFO).</summary>
@@ -84,6 +87,7 @@ public readonly struct OsVersionInfo : IEquatable<OsVersionInfo>
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns><see langword="true"/> when the values are equal.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(OsVersionInfo left, OsVersionInfo right) => left.Equals(right);
 
     /// <summary>Determines whether two values are not equal.</summary>

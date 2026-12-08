@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.SafeHandles;
 
 /// <summary>Wraps a non-owned monitor handle returned by User32 monitor enumeration.</summary>
@@ -21,6 +23,7 @@ public sealed class SafeMonitorHandle : SafeHandleZeroOrMinusOneIsInvalid
 
     /// <summary>Invokes the non-owning release path for deterministic verification.</summary>
     /// <returns>True because monitor handles are not owned by this wrapper.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool ReleaseForTesting() => ReleaseHandle();
 
     /// <inheritdoc />

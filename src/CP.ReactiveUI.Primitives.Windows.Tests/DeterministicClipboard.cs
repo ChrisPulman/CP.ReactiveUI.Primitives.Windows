@@ -68,7 +68,7 @@ internal sealed class DeterministicClipboard : IDisposable
     private uint _sequence;
 
     /// <summary>A value indicating whether this instance is already disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>A value indicating whether this instance owns the process-wide override gate.</summary>
     private bool _ownsOverrideGate;
@@ -106,12 +106,11 @@ internal sealed class DeterministicClipboard : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         ClipboardNative.ResetObservablesForTesting();
         _ = ClearCore(publishUpdate: false);
         for (int i = _scopes.Count - 1; i >= 0; i--)
@@ -123,15 +122,18 @@ internal sealed class DeterministicClipboard : IDisposable
         _messages.Dispose();
         _handles.Dispose();
         ClipboardNative.ResetObservablesForTesting();
-        if (_ownsOverrideGate)
+        if (!_ownsOverrideGate)
         {
-            _ownsOverrideGate = false;
-            _ = OverrideGate.Release();
+            return;
         }
+
+        _ownsOverrideGate = false;
+        _ = OverrideGate.Release();
     }
 
     /// <summary>Empties deterministic clipboard content.</summary>
     /// <returns><see langword="true" />.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private bool Clear() => ClearCore(publishUpdate: false);
 
     /// <summary>Empties deterministic clipboard content.</summary>
@@ -141,7 +143,7 @@ internal sealed class DeterministicClipboard : IDisposable
     {
         lock (_syncRoot)
         {
-            foreach (IntPtr handle in _formatHandles.Values)
+            foreach (var handle in _formatHandles.Values)
             {
                 if (handle != IntPtr.Zero)
                 {
@@ -175,8 +177,8 @@ internal sealed class DeterministicClipboard : IDisposable
                 return formats.Count == 0 ? 0U : formats[0];
             }
 
-            int previousIndex = formats.IndexOf(previousFormatId);
-            int nextIndex = checked(previousIndex + 1);
+            var previousIndex = formats.IndexOf(previousFormatId);
+            var nextIndex = checked(previousIndex + 1);
             return previousIndex >= 0 && nextIndex < formats.Count ? formats[nextIndex] : 0U;
         }
     }
@@ -239,6 +241,7 @@ internal sealed class DeterministicClipboard : IDisposable
     }
 
     /// <summary>Publishes a deterministic clipboard update message.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void PublishClipboardUpdate() =>
         _messages.OnNext(new(WindowHandle, WindowsMessages.WM_CLIPBOARDUPDATE, IntPtr.Zero, IntPtr.Zero));
 
@@ -284,7 +287,7 @@ internal sealed class DeterministicClipboard : IDisposable
                 return existingFormatId;
             }
 
-            uint formatId = _nextFormatId;
+            var formatId = _nextFormatId;
             _nextFormatId = checked(_nextFormatId + 1U);
             _formatIds[format] = formatId;
             _formatNames[formatId] = format;

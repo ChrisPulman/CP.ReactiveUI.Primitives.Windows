@@ -329,6 +329,7 @@ public class InputCoverageAdditionalTests
     /// <typeparam name="TEnum">The enum type.</typeparam>
     /// <param name="value">The enum value.</param>
     /// <returns>The native integer value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static int GetEnumValue<TEnum>(TEnum value)
         where TEnum : struct, Enum => Convert.ToInt32(value, CultureInfo.InvariantCulture);
 }

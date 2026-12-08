@@ -5,23 +5,23 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 
 /// <summary>Identifies the state entries inside a native scroll bar information structure.</summary>
-public enum ScrollBarStateIndexes : uint
+public enum ScrollBarStateIndexes
 {
     /// <summary>The scroll bar itself.</summary>
-    Scrollbar,
+    Scrollbar = 0,
 
     /// <summary>The top or right arrow button.</summary>
-    TopOrRightArrow,
+    TopOrRightArrow = 1,
 
     /// <summary>The page up or page right region.</summary>
-    PageUpOrRightRegion,
+    PageUpOrRightRegion = 2,
 
     /// <summary>The scroll box (thumb).</summary>
-    ScrollBox,
+    ScrollBox = 3,
 
     /// <summary>The page down or page left region.</summary>
-    PageDownOrLeftRegion,
+    PageDownOrLeftRegion = 4,
 
     /// <summary>The bottom or left arrow button.</summary>
-    ButtonOrLeftArrow,
+    ButtonOrLeftArrow = 5,
 }

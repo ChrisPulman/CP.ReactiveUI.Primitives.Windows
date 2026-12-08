@@ -13,6 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>An explicit local service control target. Creating a target performs no operation.</summary>
+[System.Diagnostics.DebuggerDisplay("ServiceTarget: {Name}")]
 public sealed class ServiceTarget
 {
     /// <summary>The provider operation timeout in seconds.</summary>
@@ -24,6 +25,7 @@ public sealed class ServiceTarget
     /// <summary>Initializes a new instance of the <see cref="ServiceTarget"/> class.</summary>
     /// <param name="name">The service name.</param>
     /// <param name="invoke">The provider invocation.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>char.IsControl(character)</c>.</exception>
     internal ServiceTarget(string name, Func<string, string, string?, uint?> invoke)
     {
         Throw.IfNullOrWhiteSpace(name);
@@ -50,23 +52,28 @@ public sealed class ServiceTarget
 
     /// <summary>Explicitly requests service startup. Observe state to determine completion.</summary>
     /// <returns>The unmodified provider result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public ServiceControlResult Start() => Execute("StartService", null);
 
     /// <summary>Explicitly requests service shutdown. Observe state to determine completion.</summary>
     /// <returns>The unmodified provider result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public ServiceControlResult Stop() => Execute("StopService", null);
 
     /// <summary>Explicitly requests that the service pause.</summary>
     /// <returns>The unmodified provider result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public ServiceControlResult Pause() => Execute("PauseService", null);
 
     /// <summary>Explicitly requests that a paused service resume.</summary>
     /// <returns>The unmodified provider result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public ServiceControlResult Resume() => Execute("ResumeService", null);
 
     /// <summary>Immediately submits a startup configuration change. Boot and System apply only to drivers.</summary>
     /// <param name="mode">The documented provider startup mode.</param>
     /// <returns>The result; its Target property permits another explicit operation.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The startup mode is not supported.</exception>
     public ServiceControlResult WithStartMode(ServiceStartMode mode)
     {
         var value = mode switch

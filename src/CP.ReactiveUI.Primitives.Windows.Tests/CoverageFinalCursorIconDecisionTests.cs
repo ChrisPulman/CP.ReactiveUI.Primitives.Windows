@@ -22,18 +22,18 @@ public sealed class CoverageFinalCursorIconDecisionTests
     public async Task CursorHelper_RawBitmapCompletionHandlesAllOutcomesAsync()
     {
         var failedBitmap = new Bitmap(One, One, PixelFormat.Format32bppPArgb);
-        BitmapData failedBitmapData = failedBitmap.LockBits(new(Zero, Zero, One, One), ImageLockMode.ReadWrite, PixelFormat.Format32bppPArgb);
-        Bitmap failedResult = Icons.CursorHelper.CreateRawColorBitmap(Zero, failedBitmap, failedBitmapData, One, One, out var failedHasAlpha);
+        var failedBitmapData = failedBitmap.LockBits(new(Zero, Zero, One, One), ImageLockMode.ReadWrite, PixelFormat.Format32bppPArgb);
+        var failedResult = Icons.CursorHelper.CreateRawColorBitmap(Zero, failedBitmap, failedBitmapData, One, One, out var failedHasAlpha);
 
         using var alphaBitmap = new Bitmap(One, One, PixelFormat.Format32bppPArgb);
         alphaBitmap.SetPixel(Zero, Zero, Color.FromArgb(OneHundredTwentyEight, Color.Red));
-        BitmapData alphaBitmapData = alphaBitmap.LockBits(new(Zero, Zero, One, One), ImageLockMode.ReadWrite, PixelFormat.Format32bppPArgb);
-        Bitmap alphaResult = Icons.CursorHelper.CreateRawColorBitmap(One, alphaBitmap, alphaBitmapData, One, One, out var alphaHasAlpha);
+        var alphaBitmapData = alphaBitmap.LockBits(new(Zero, Zero, One, One), ImageLockMode.ReadWrite, PixelFormat.Format32bppPArgb);
+        var alphaResult = Icons.CursorHelper.CreateRawColorBitmap(One, alphaBitmap, alphaBitmapData, One, One, out var alphaHasAlpha);
 
         using var opaqueBitmap = new Bitmap(One, One, PixelFormat.Format32bppPArgb);
         opaqueBitmap.SetPixel(Zero, Zero, Color.FromArgb(Zero, Color.Blue));
-        BitmapData opaqueBitmapData = opaqueBitmap.LockBits(new(Zero, Zero, One, One), ImageLockMode.ReadWrite, PixelFormat.Format32bppPArgb);
-        Bitmap opaqueResult = Icons.CursorHelper.CreateRawColorBitmap(One, opaqueBitmap, opaqueBitmapData, One, One, out var opaqueHasAlpha);
+        var opaqueBitmapData = opaqueBitmap.LockBits(new(Zero, Zero, One, One), ImageLockMode.ReadWrite, PixelFormat.Format32bppPArgb);
+        var opaqueResult = Icons.CursorHelper.CreateRawColorBitmap(One, opaqueBitmap, opaqueBitmapData, One, One, out var opaqueHasAlpha);
 
         await Assert.That(failedResult).IsNull();
         await Assert.That(failedHasAlpha).IsFalse();
@@ -55,12 +55,12 @@ public sealed class CoverageFinalCursorIconDecisionTests
         Icons.CursorHelper.ThrowIfObjectSelectionFailed(selectionFailed: false, Zero);
         Icons.CursorHelper.ThrowIfRasterOperationFailed(operationSucceeded: true, Zero);
 
-        CursorMaskLayerProvider previousMaskLayerProvider = Icons.CursorHelper.SetCursorMaskLayerProviderForTesting(
+        var previousMaskLayerProvider = Icons.CursorHelper.SetCursorMaskLayerProviderForTesting(
             static (_, width, height) => new Bitmap(width, height, PixelFormat.Format24bppRgb));
         try
         {
-            Bitmap alphaMaskLayer = Icons.CursorHelper.CreateMaskLayer(hasAlpha: true, cursorHandle: IntPtr.Zero, targetSize: new(One, One));
-            using Bitmap opaqueMaskLayer = Icons.CursorHelper.CreateMaskLayer(hasAlpha: false, cursorHandle: IntPtr.Zero, targetSize: new(One, One));
+            var alphaMaskLayer = Icons.CursorHelper.CreateMaskLayer(hasAlpha: true, cursorHandle: IntPtr.Zero, targetSize: new(One, One));
+            using var opaqueMaskLayer = Icons.CursorHelper.CreateMaskLayer(hasAlpha: false, cursorHandle: IntPtr.Zero, targetSize: new(One, One));
 
             await Assert.That(alphaMaskLayer).IsNull();
             await Assert.That(opaqueMaskLayer).IsNotNull();
@@ -70,17 +70,17 @@ public sealed class CoverageFinalCursorIconDecisionTests
             _ = Icons.CursorHelper.SetCursorMaskLayerProviderForTesting(previousMaskLayerProvider);
         }
 
-        CursorBitmapRenderer previousRenderer = Icons.CursorHelper.SetCursorBitmapRendererForTesting(
+        var previousRenderer = Icons.CursorHelper.SetCursorBitmapRendererForTesting(
             static (_, width, height, flags) =>
             {
                 var bitmap = new Bitmap(width, height, PixelFormat.Format24bppRgb);
-                using Graphics graphics = Graphics.FromImage(bitmap);
+                using var graphics = Graphics.FromImage(bitmap);
                 graphics.Clear(flags == DrawIconExFlags.DI_MASK ? Color.White : Color.Black);
                 return bitmap;
             });
         try
         {
-            using Bitmap defaultMaskLayer = Icons.CursorHelper.CreateMaskLayer(
+            using var defaultMaskLayer = Icons.CursorHelper.CreateMaskLayer(
                 hasAlpha: false,
                 cursorHandle: IntPtr.Zero,
                 targetSize: new(Two, Two));

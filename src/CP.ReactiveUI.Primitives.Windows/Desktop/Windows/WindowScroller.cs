@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 #endif
 /// <summary>The is a container class to help to scroll a window.</summary>
+[System.Diagnostics.DebuggerDisplay("WindowScroller: {InitialScrollInfo}")]
 public class WindowScroller
 {
     /// <summary>Default number of lines scrolled for one mouse wheel detent.</summary>
@@ -32,9 +33,6 @@ public class WindowScroller
 
     /// <summary>Bit shift used by WM_VSCROLL thumb positioning.</summary>
     private const int VerticalThumbPositionShift = 16;
-
-    /// <summary>Offset from the last visible scroll position.</summary>
-    private const int LastVisibleScrollItemOffset = 1;
 
     /// <summary>Error message used for unsupported scroll modes.</summary>
     private const string UnsupportedScrollModeMessage = "Unsupported scroll mode.";
@@ -117,6 +115,7 @@ public class WindowScroller
 
     /// <summary>Move to the end.</summary>
     /// <returns>bool if this worked.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The scroll mode is unsupported.</exception>
     public bool End() => ScrollMode switch
     {
         ScrollModes.KeyboardPageUpDown => SendControlKey(VirtualKeyCode.End),
@@ -137,6 +136,7 @@ public class WindowScroller
 
     /// <summary>Method to set the ScrollbarInfo, if we can get it.</summary>
     /// <returns>ScrollBarInfo?</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ScrollBarInfo? GetScrollbarInfo() => GetScrollbarInfo(forceUpdate: false);
 
     /// <summary>Method to set the ScrollbarInfo, if we can get it.</summary>
@@ -150,7 +150,7 @@ public class WindowScroller
         }
 
         var objectId = GetObjectIdentifier();
-        ScrollBarInfo scrollbarInfo = ScrollBarInfo.Create();
+        var scrollbarInfo = ScrollBarInfo.Create();
         if (!Volatile.Read(ref _operations).GetScrollBarInfo(ScrollBarWindow.Handle, objectId, ref scrollbarInfo))
         {
             var error = Win32.GetLastErrorCode();
@@ -172,6 +172,7 @@ public class WindowScroller
 
     /// <summary>Go to the next "page".</summary>
     /// <returns>bool if this worked.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The scroll mode is unsupported.</exception>
     public bool Next() => ScrollMode switch
     {
         ScrollModes.KeyboardPageUpDown => Volatile.Read(ref _operations).KeyPresses(VirtualKeyCode.Next) == KeyboardPageKeyPressCount,
@@ -183,6 +184,7 @@ public class WindowScroller
 
     /// <summary>Go to the previous "page".</summary>
     /// <returns>bool if this worked.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The scroll mode is unsupported.</exception>
     public bool Previous() => ScrollMode switch
     {
         ScrollModes.KeyboardPageUpDown => Volatile.Read(ref _operations).KeyPresses(VirtualKeyCode.Prior) == KeyboardPageKeyPressCount,
@@ -202,6 +204,7 @@ public class WindowScroller
 
     /// <summary>Move to the start.</summary>
     /// <returns>bool if this worked.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The scroll mode is unsupported.</exception>
     public bool Start() => ScrollMode switch
     {
         ScrollModes.KeyboardPageUpDown => SendControlKey(VirtualKeyCode.Home),
@@ -235,6 +238,7 @@ public class WindowScroller
     /// <summary>Apply position from the scrollInfo.</summary>
     /// <param name="scrollInfo">SCROLLINFO ref.</param>
     /// <returns>bool.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>ScrollBarType != ScrollBarTypes.Both</c>.</exception>
     private bool ApplyPosition(ref ScrollInfo scrollInfo)
     {
         if (ShowChanges)
@@ -251,8 +255,7 @@ public class WindowScroller
                 return true;
             }
 
-            var scrollBarType = ScrollBarType;
-            if (unchecked((uint)(scrollBarType - 1)) <= 1U)
+            if (unchecked((uint)(ScrollBarType - 1)) <= 1U)
             {
                 var position = unchecked(HorizontalThumbPositionBase + (scrollInfo.Position << VerticalThumbPositionShift));
                 _ = Volatile.Read(ref _operations).SendIntegerMessage(ScrollingWindow.Handle, WindowsMessages.WM_VSCROLL, position, 0);
@@ -270,6 +273,7 @@ public class WindowScroller
 
     /// <summary>Gets the scroll bar object identifier.</summary>
     /// <returns>The matching object identifier.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The scroll bar type is unsupported.</exception>
     private ObjectIdentifiers GetObjectIdentifier() => ScrollBarType switch
         {
             ScrollBarTypes.Control or ScrollBarTypes.Both => ObjectIdentifiers.Client,
@@ -343,8 +347,7 @@ public class WindowScroller
     /// <returns>true if this was possible.</returns>
     private bool SendScrollMessage(ScrollBarCommands scrollBarCommand)
     {
-        var scrollBarType = ScrollBarType;
-        if ((uint)scrollBarType > 1U)
+        if ((uint)ScrollBarType > 1U)
         {
             return false;
         }
@@ -412,6 +415,7 @@ public class WindowScroller
 
         /// <summary>Initializes a new instance of the <see cref="WindowScrollerOperations" /> class with supplied input generation.</summary>
         /// <param name="moveMouseWheel">Function used to generate a mouse-wheel input event.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <c>moveMouseWheel</c> is <see langword="null"/>.</exception>
         internal WindowScrollerOperations(Func<int, NativePoint?, uint> moveMouseWheel) =>
             _moveMouseWheel = moveMouseWheel ?? throw new ArgumentNullException(nameof(moveMouseWheel));
 

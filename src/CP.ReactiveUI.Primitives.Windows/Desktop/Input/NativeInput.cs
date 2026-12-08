@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input;
 #else
@@ -18,7 +20,7 @@ public static class NativeInput
     {
         get
         {
-            LastInputInfo lastInputInfo = LastInputInfo.Create();
+            var lastInputInfo = LastInputInfo.Create();
             return GetCurrentApi().GetLastInputInfo(ref lastInputInfo) ? lastInputInfo.LastInputDateTime : DateTimeOffset.MinValue;
         }
     }
@@ -28,7 +30,7 @@ public static class NativeInput
     {
         get
         {
-            LastInputInfo lastInputInfo = LastInputInfo.Create();
+            var lastInputInfo = LastInputInfo.Create();
             return GetCurrentApi().GetLastInputInfo(ref lastInputInfo) ? lastInputInfo.LastInputTimeSpan : TimeSpan.MaxValue;
         }
     }
@@ -36,6 +38,7 @@ public static class NativeInput
     /// <summary>Wrapper to simplify sending of inputs.</summary>
     /// <param name="inputs">Input array.</param>
     /// <returns>inputs send.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static uint SendInput(DesktopInput[] inputs) => GetCurrentApi().SendInput(inputs);
 
     /// <summary>Replaces the native input API for deterministic tests.</summary>

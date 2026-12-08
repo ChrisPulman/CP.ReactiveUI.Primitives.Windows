@@ -12,41 +12,41 @@ public enum RegistryKeySecurityAccessRights
     None = 0,
 
     /// <summary>Required to query the values of a registry key.</summary>
-    QueryValue = 1,
+    QueryValue = 1 << 0,
 
     /// <summary>Required to create, delete, or set a registry value.</summary>
-    SetValue = 2,
+    SetValue = 1 << 1,
 
     /// <summary>Required to create a subkey of a registry key.</summary>
-    CreateSubKey = 4,
+    CreateSubKey = 1 << 2,
 
     /// <summary>Required to enumerate the subkeys of a registry key.</summary>
-    EnumerateSubKeys = 8,
+    EnumerateSubKeys = 1 << 3,
 
     /// <summary>Required to request change notifications for a registry key or for subkeys of a registry key.</summary>
-    Notify = 0x10,
+    Notify = 1 << 4,
 
     /// <summary>Reserved for system use.</summary>
-    CreateLink = 0x20,
+    CreateLink = 1 << 5,
 
     /// <summary>Required to delete an object.</summary>
-    Delete = 0x10000,
+    Delete = 1 << 16,
 
     /// <summary>Indicates that an application on 64-bit Windows should operate on the 32-bit registry view.</summary>
-    WoW6432 = 0x200,
+    WoW6432 = 1 << 9,
 
     /// <summary>Indicates that an application on 64-bit Windows should operate on the 64-bit registry view.</summary>
-    Wow6464 = 0x100,
+    Wow6464 = 1 << 8,
 
     /// <summary>Required to read security descriptor information.</summary>
-    ReadControl = 0x20000,
+    ReadControl = 1 << 17,
 
     /// <summary>Required to modify the discretionary access control list.</summary>
-    WriteDac = 0x40000,
+    WriteDac = 1 << 18,
 
     /// <summary>Required to modify the owner in the security descriptor.</summary>
-    WriteOwner = 0x80000,
+    WriteOwner = 1 << 19,
 
     /// <summary>Required to use the object for synchronization.</summary>
-    Synchronize = 0x100000,
+    Synchronize = 1 << 20,
 }

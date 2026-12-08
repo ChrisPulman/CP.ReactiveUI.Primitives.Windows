@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Native.Extensions;
 
 /// <summary>Helper method for the NativePoint struct.</summary>
@@ -29,11 +31,13 @@ public static class NativePointExtensions
 
         /// <summary>Create a new NativePoint using no nullable offset values.</summary>
         /// <returns>A native point at the previous default offset result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativePoint Offset() => point.Offset(null, null);
 
         /// <summary>Create a new NativePoint using the specified nullable X offset.</summary>
         /// <param name="offsetX">The nullable X offset.</param>
         /// <returns>The offset native point.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativePoint Offset(int? offsetX) => point.Offset(offsetX, null);
 
         /// <summary>Create a new NativePoint by applying nullable coordinate offsets.</summary>

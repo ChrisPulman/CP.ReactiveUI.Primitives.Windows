@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel.Structs;
 
@@ -27,6 +28,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Kernel;
 ///     }
 ///     </code>
 /// </example>
+[System.Diagnostics.DebuggerDisplay("RestartManager: {SessionKey}")]
 public sealed class RestartManager : IDisposable
 {
     /// <summary>The Win32 error code returned when more data is available.</summary>
@@ -42,7 +44,7 @@ public sealed class RestartManager : IDisposable
     private int _sessionHandle = RestartManagerApi.InvalidSession;
 
     /// <summary>The value indicating whether this instance has been disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the RestartManager class.</summary>
     /// <param name="sessionHandle">Restart Manager session handle.</param>
@@ -64,116 +66,126 @@ public sealed class RestartManager : IDisposable
 
     /// <summary>Creates a new Restart Manager session.</summary>
     /// <returns>A new RestartManager instance.</returns>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the session could not be started.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the session could not be started.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static RestartManager CreateSession() =>
         CreateSession(NativeRestartManagerSessionApi.Instance);
 
     /// <summary>Ends the Restart Manager session and releases resources.</summary>
     public void Dispose()
     {
-        if (!_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
-            if (_sessionHandle != RestartManagerApi.InvalidSession)
-            {
-                _ = _sessionApi.EndSession(_sessionHandle);
-                _sessionHandle = RestartManagerApi.InvalidSession;
-            }
-
-            _disposed = true;
+            return;
         }
+
+        if (_sessionHandle == RestartManagerApi.InvalidSession)
+        {
+            return;
+        }
+
+        _ = _sessionApi.EndSession(_sessionHandle);
+        _sessionHandle = RestartManagerApi.InvalidSession;
     }
 
     /// <summary>Registers one or more files with the Restart Manager session.</summary>
     /// <param name="filenames">Full paths to the files to register.</param>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the resources could not be registered.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the resources could not be registered.</exception>
     public void RegisterFiles(params string[] filenames)
     {
         ThrowIfDisposed();
-        if (filenames is not null && filenames.Length != 0)
+        if (filenames is null || filenames.Length == 0)
         {
-            int result = _sessionApi.RegisterResources(
-                _sessionHandle,
-                checked((uint)filenames.Length),
-                filenames,
-                0U,
-                null,
-                0U,
-                null);
-            if (result != 0)
-            {
-                throw new Win32Exception(result, "Failed to register files with Restart Manager");
-            }
+            return;
+        }
+
+        var result = _sessionApi.RegisterResources(
+            _sessionHandle,
+            checked((uint)filenames.Length),
+            filenames,
+            0U,
+            null,
+            0U,
+            null);
+        if (result != 0)
+        {
+            throw new Win32Exception(result, "Failed to register files with Restart Manager");
         }
     }
 
     /// <summary>Registers a single file with the Restart Manager session.</summary>
     /// <param name="filename">Full path to the file to register.</param>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the resource could not be registered.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the resource could not be registered.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void RegisterFile(string filename) => RegisterFiles(filename);
 
     /// <summary>Registers one or more processes with the Restart Manager session.</summary>
     /// <param name="processes">Array of RmUniqueProcess structures identifying the processes.</param>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the resources could not be registered.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the resources could not be registered.</exception>
     public void RegisterProcesses(params RmUniqueProcess[] processes)
     {
         ThrowIfDisposed();
-        if (processes is not null && processes.Length != 0)
+        if (processes is null || processes.Length == 0)
         {
-            int result = _sessionApi.RegisterResources(
-                _sessionHandle,
-                0U,
-                null,
-                checked((uint)processes.Length),
-                processes,
-                0U,
-                null);
-            if (result != 0)
-            {
-                throw new Win32Exception(
-                    result,
-                    "Failed to register processes with Restart Manager");
-            }
+            return;
+        }
+
+        var result = _sessionApi.RegisterResources(
+            _sessionHandle,
+            0U,
+            null,
+            checked((uint)processes.Length),
+            processes,
+            0U,
+            null);
+        if (result != 0)
+        {
+            throw new Win32Exception(
+                result,
+                "Failed to register processes with Restart Manager");
         }
     }
 
     /// <summary>Registers one or more Windows services with the Restart Manager session.</summary>
     /// <param name="serviceNames">Short names of the services to register.</param>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the resources could not be registered.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the resources could not be registered.</exception>
     public void RegisterServices(params string[] serviceNames)
     {
         ThrowIfDisposed();
-        if (serviceNames is not null && serviceNames.Length != 0)
+        if (serviceNames is null || serviceNames.Length == 0)
         {
-            int result = _sessionApi.RegisterResources(
-                _sessionHandle,
-                0U,
-                null,
-                0U,
-                null,
-                checked((uint)serviceNames.Length),
-                serviceNames);
-            if (result != 0)
-            {
-                throw new Win32Exception(
-                    result,
-                    "Failed to register services with Restart Manager");
-            }
+            return;
+        }
+
+        var result = _sessionApi.RegisterResources(
+            _sessionHandle,
+            0U,
+            null,
+            0U,
+            null,
+            checked((uint)serviceNames.Length),
+            serviceNames);
+        if (result != 0)
+        {
+            throw new Win32Exception(
+                result,
+                "Failed to register services with Restart Manager");
         }
     }
 
     /// <summary>Gets a list of all applications and services using the registered resources.</summary>
     /// <returns>A list of RmProcessInfo structures describing the affected applications.</returns>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the list could not be retrieved.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the list could not be retrieved.</exception>
     public IReadOnlyList<RmProcessInfo> GetProcessesUsingResources()
     {
         ThrowIfDisposed();
-        uint processInfoCount = 0U;
-        int result = _sessionApi.GetList(
+        var processInfoCount = 0U;
+        var result = _sessionApi.GetList(
             _sessionHandle,
             out var processInfoNeeded,
             ref processInfoCount,
@@ -189,7 +201,7 @@ public sealed class RestartManager : IDisposable
             return [];
         }
 
-        RmProcessInfo[] processInfo = new RmProcessInfo[processInfoNeeded];
+        var processInfo = new RmProcessInfo[processInfoNeeded];
         processInfoCount = processInfoNeeded;
         result = _sessionApi.GetList(
             _sessionHandle,
@@ -208,13 +220,13 @@ public sealed class RestartManager : IDisposable
     /// <summary>Gets a list of all applications and services using the registered resources, along with the reboot reason.</summary>
     /// <param name="rebootReason">Receives flags indicating why a reboot might be necessary.</param>
     /// <returns>A list of RmProcessInfo structures describing the affected applications.</returns>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the list could not be retrieved.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the list could not be retrieved.</exception>
     public IReadOnlyList<RmProcessInfo> GetProcessesUsingResources(out RmRebootReason rebootReason)
     {
         ThrowIfDisposed();
-        uint processInfoCount = 0U;
-        int result = _sessionApi.GetList(
+        var processInfoCount = 0U;
+        var result = _sessionApi.GetList(
             _sessionHandle,
             out var processInfoNeeded,
             ref processInfoCount,
@@ -230,7 +242,7 @@ public sealed class RestartManager : IDisposable
             return [];
         }
 
-        RmProcessInfo[] processInfo = new RmProcessInfo[processInfoNeeded];
+        var processInfo = new RmProcessInfo[processInfoNeeded];
         processInfoCount = processInfoNeeded;
         result = _sessionApi.GetList(
             _sessionHandle,
@@ -247,28 +259,31 @@ public sealed class RestartManager : IDisposable
     }
 
     /// <summary>Shuts down the applications and services using the registered resources.</summary>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the shutdown failed.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the shutdown failed.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Shutdown() => Shutdown(RmShutdownType.RmForceShutdown, null);
 
     /// <summary>Shuts down the applications and services using the registered resources.</summary>
     /// <param name="shutdownType">Flags controlling the shutdown behavior.</param>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the shutdown failed.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the shutdown failed.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Shutdown(RmShutdownType shutdownType) => Shutdown(shutdownType, null);
 
     /// <summary>Shuts down the applications and services using the registered resources.</summary>
     /// <param name="statusCallback">Callback to receive progress updates (0-100).</param>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the shutdown failed.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the shutdown failed.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Shutdown(Action<uint> statusCallback) =>
         Shutdown(RmShutdownType.RmForceShutdown, statusCallback);
 
     /// <summary>Shuts down the applications and services using the registered resources.</summary>
     /// <param name="shutdownType">Flags controlling the shutdown behavior.</param>
     /// <param name="statusCallback">Callback to receive progress updates (0-100).</param>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the shutdown failed.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the shutdown failed.</exception>
     public void Shutdown(RmShutdownType shutdownType, Action<uint> statusCallback)
     {
         ThrowIfDisposed();
@@ -278,7 +293,7 @@ public sealed class RestartManager : IDisposable
             callback = statusCallback.Invoke;
         }
 
-        int result = _sessionApi.Shutdown(_sessionHandle, shutdownType, callback);
+        var result = _sessionApi.Shutdown(_sessionHandle, shutdownType, callback);
         if (result != 0)
         {
             throw new Win32Exception(result, "Failed to shutdown applications via Restart Manager");
@@ -287,12 +302,14 @@ public sealed class RestartManager : IDisposable
 
     /// <summary>Observes shutdown progress while shutting down applications and services using the registered resources.</summary>
     /// <returns>An observable sequence of native Restart Manager progress values from 0 to 100.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<uint> ObserveShutdownProgress() =>
         ObserveShutdownProgress(RmShutdownType.RmForceShutdown);
 
     /// <summary>Observes shutdown progress while shutting down applications and services using the registered resources.</summary>
     /// <param name="shutdownType">Flags controlling the shutdown behavior.</param>
     /// <returns>An observable sequence of native Restart Manager progress values from 0 to 100.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<uint> ObserveShutdownProgress(RmShutdownType shutdownType) =>
         Signal.Create<uint>(
             observer =>
@@ -311,14 +328,15 @@ public sealed class RestartManager : IDisposable
             });
 
     /// <summary>Restarts applications and services that were shut down by the Shutdown method.</summary>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the restart failed.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the restart failed.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Restart() => Restart(null);
 
     /// <summary>Restarts applications and services that were shut down by the Shutdown method.</summary>
     /// <param name="statusCallback">Callback to receive progress updates (0-100).</param>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the restart failed.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the restart failed.</exception>
     public void Restart(Action<uint> statusCallback)
     {
         ThrowIfDisposed();
@@ -328,7 +346,7 @@ public sealed class RestartManager : IDisposable
             callback = statusCallback.Invoke;
         }
 
-        int result = _sessionApi.Restart(_sessionHandle, 0, callback);
+        var result = _sessionApi.Restart(_sessionHandle, 0, callback);
         if (result != 0)
         {
             throw new Win32Exception(result, "Failed to restart applications via Restart Manager");
@@ -337,6 +355,7 @@ public sealed class RestartManager : IDisposable
 
     /// <summary>Observes restart progress while restarting applications and services that were shut down by Restart Manager.</summary>
     /// <returns>An observable sequence of native Restart Manager progress values from 0 to 100.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<uint> ObserveRestartProgress() =>
         Signal.Create<uint>(
             observer =>
@@ -356,8 +375,8 @@ public sealed class RestartManager : IDisposable
 
     /// <summary>Checks if a reboot would be required to complete the operation.</summary>
     /// <returns>True if a reboot is required, false otherwise.</returns>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the check failed.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the check failed.</exception>
     public bool IsRebootRequired()
     {
         _ = GetProcessesUsingResources(out var rebootReason);
@@ -366,8 +385,8 @@ public sealed class RestartManager : IDisposable
 
     /// <summary>Gets the reason why a reboot would be required.</summary>
     /// <returns>Flags indicating the reboot reason.</returns>
-    /// <exception cref="T:System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the check failed.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the check failed.</exception>
     public RmRebootReason GetRebootReason()
     {
         _ = GetProcessesUsingResources(out var rebootReason);
@@ -377,12 +396,12 @@ public sealed class RestartManager : IDisposable
     /// <summary>Creates a new Restart Manager session.</summary>
     /// <param name="sessionApi">Restart Manager API implementation.</param>
     /// <returns>A new RestartManager instance.</returns>
-    /// <exception cref="T:System.ComponentModel.Win32Exception">Thrown when the session could not be started.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the session could not be started.</exception>
     internal static RestartManager CreateSession(IRestartManagerSessionApi sessionApi)
     {
         Throw.IfNull(sessionApi);
         StringBuilder sessionKey = new(checked(RestartManagerApi.SessionKeyLength + 1));
-        int result = sessionApi.StartSession(out var sessionHandle, 0, sessionKey);
+        var result = sessionApi.StartSession(out var sessionHandle, 0, sessionKey);
         if (result != 0)
         {
             throw new Win32Exception(result, "Failed to start Restart Manager session");
@@ -401,7 +420,7 @@ public sealed class RestartManager : IDisposable
     {
         checked
         {
-            int length = Math.Min((int)count, processInfo.Length);
+            var length = Math.Min((int)count, processInfo.Length);
             List<RmProcessInfo> processes = [with(capacity: length)];
             for (int i = 0; i < length; i++)
             {
@@ -413,5 +432,6 @@ public sealed class RestartManager : IDisposable
     }
 
     /// <summary>Throws if this instance has been disposed.</summary>
-    private void ThrowIfDisposed() => Throw.IfDisposed(_disposed, this);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ThrowIfDisposed() => Throw.IfDisposed(Volatile.Read(ref _disposed) != 0, this);
 }

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard;
 #else
@@ -20,34 +22,40 @@ public static class ClipboardStreamExtensions
         /// <summary>Set the content for the specified format.</summary>
         /// <param name="format">StandardClipboardFormats with the format to set the content for.</param>
         /// <param name="stream">MemoryStream with the content.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAsStream(StandardClipboardFormats format, Stream stream) => clipboardAccessToken.SetAsStream((uint)format, stream);
 
         /// <summary>Set the content for the specified format.</summary>
         /// <param name="format">StandardClipboardFormats with the format to set the content for.</param>
         /// <param name="stream">MemoryStream with the content.</param>
         /// <param name="size">long with the size, if the stream is not seekable.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAsStream(StandardClipboardFormats format, Stream stream, long size) => clipboardAccessToken.SetAsStream((uint)format, stream, size);
 
         /// <summary>Set the content for the specified format.</summary>
         /// <param name="format">string with the format to set the content for.</param>
         /// <param name="stream">MemoryStream with the content.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAsStream(string format, Stream stream) => clipboardAccessToken.SetAsStream(ClipboardFormatExtensions.MapFormatToId(format), stream);
 
         /// <summary>Set the content for the specified format.</summary>
         /// <param name="format">string with the format to set the content for.</param>
         /// <param name="stream">MemoryStream with the content.</param>
         /// <param name="size">long with the size, if the stream is not seekable.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAsStream(string format, Stream stream, long size) => clipboardAccessToken.SetAsStream(ClipboardFormatExtensions.MapFormatToId(format), stream, size);
 
         /// <summary>Set the content for the specified format.</summary>
         /// <param name="formatId">uint with the format to set the content for.</param>
         /// <param name="stream">MemoryStream with the content.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAsStream(uint formatId, Stream stream) => SetAsStreamCore(clipboardAccessToken, formatId, stream, null);
 
         /// <summary>Set the content for the specified format.</summary>
         /// <param name="formatId">uint with the format to set the content for.</param>
         /// <param name="stream">MemoryStream with the content.</param>
         /// <param name="size">long with the size, if the stream is not seekable.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAsStream(uint formatId, Stream stream, long size) => SetAsStreamCore(clipboardAccessToken, formatId, stream, size);
 
         /// <summary>
@@ -57,6 +65,7 @@ public static class ClipboardStreamExtensions
         /// <param name="format">StandardClipboardFormats with the format to retrieve the content for.</param>
         /// <param name="stream">Stream output parameter.</param>
         /// <returns>true if the format can be read as a stream, false otherwise.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool TryGetAsStream(StandardClipboardFormats format, out Stream stream) => clipboardAccessToken.TryGetAsStream((uint)format, out stream);
 
         /// <summary>
@@ -66,6 +75,7 @@ public static class ClipboardStreamExtensions
         /// <param name="format">string with the format to retrieve the content for.</param>
         /// <param name="stream">Stream output parameter.</param>
         /// <returns>true if the format can be read as a stream, false otherwise.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool TryGetAsStream(string format, out Stream stream) => clipboardAccessToken.TryGetAsStream(ClipboardFormatExtensions.MapFormatToId(format), out stream);
 
         /// <summary>
@@ -96,6 +106,7 @@ public static class ClipboardStreamExtensions
         /// </summary>
         /// <param name="format">StandardClipboardFormats with the format to retrieve the content for.</param>
         /// <returns>MemoryStream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Stream GetAsStream(StandardClipboardFormats format) => clipboardAccessToken.GetAsStream((uint)format);
 
         /// <summary>
@@ -104,6 +115,7 @@ public static class ClipboardStreamExtensions
         /// </summary>
         /// <param name="format">string with the format to retrieve the content for.</param>
         /// <returns>MemoryStream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Stream GetAsStream(string format) => clipboardAccessToken.GetAsStream(ClipboardFormatExtensions.MapFormatToId(format));
 
         /// <summary>
@@ -147,6 +159,7 @@ public static class ClipboardStreamExtensions
     /// <param name="formatId">The format identifier.</param>
     /// <param name="stream">The stream containing clipboard data.</param>
     /// <param name="size">The stream size when it cannot be determined from the stream.</param>
+    /// <exception cref="NotSupportedException">Thrown when <c>!stream.CanRead</c>.</exception>
     private static void SetAsStreamCore(IClipboardAccessToken clipboardAccessToken, uint formatId, Stream stream, long? size)
     {
         clipboardAccessToken.ThrowWhenNoAccess();
@@ -206,6 +219,7 @@ public static class ClipboardStreamExtensions
         /// <param name="formatId">The clipboard format identifier.</param>
         /// <param name="stream">The stream to copy.</param>
         /// <param name="length">The number of bytes to copy.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void CopyToClipboard(
             IClipboardAccessToken clipboardAccessToken,
             uint formatId,
@@ -216,6 +230,7 @@ public static class ClipboardStreamExtensions
         /// <summary>Gets the readable clipboard data size.</summary>
         /// <param name="readInfo">The clipboard native memory information.</param>
         /// <returns>The readable byte count.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetSize(ClipboardNativeInfo readInfo) => getSize(readInfo);
     }
 }

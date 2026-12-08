@@ -152,6 +152,7 @@ public sealed class CoverageWave3CoreKernelUser32Tests
         await Assert.That(cursor.IsShowing).IsFalse();
         using var createdCursorHandle = cursor.CursorHandle;
         await Assert.That(createdCursorHandle.IsInvalid).IsTrue();
+        await Assert.That(createdCursorHandle.IsClosed).IsFalse();
         await Assert.That(cursor.Equals((object)cursor)).IsTrue();
         await Assert.That(cursorHandle.UseNativeHandle(static handle => handle)).IsEqualTo((IntPtr)CursorHandleValue);
         await Assert.That(() => emptyCursorHandle.UseNativeHandle<int>(null!)).Throws<ArgumentNullException>();

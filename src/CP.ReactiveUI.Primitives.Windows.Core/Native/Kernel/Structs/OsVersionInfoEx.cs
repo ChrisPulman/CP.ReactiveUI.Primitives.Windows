@@ -7,13 +7,11 @@ using CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums;
 namespace CP.ReactiveUI.Primitives.Windows.Native.Kernel.Structs;
 
 /// <summary>See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms724833(v=vs.85).aspx">OSVERSIONINFOEX structure</a>.</summary>
+[System.Diagnostics.DebuggerDisplay("OsVersionInfoEx: {MajorVersion}")]
 public readonly struct OsVersionInfoEx : IEquatable<OsVersionInfoEx>
 {
     /// <summary>Initializes a new instance of the <see cref="OsVersionInfoEx" /> struct.</summary>
-    public OsVersionInfoEx()
-    {
-        ServicePackVersion = string.Empty;
-    }
+    public OsVersionInfoEx() => ServicePackVersion = string.Empty;
 
     /// <summary>Gets the major version number of the operating system.</summary>
     public int MajorVersion { get; internal init; }
@@ -50,19 +48,14 @@ public readonly struct OsVersionInfoEx : IEquatable<OsVersionInfoEx>
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns>True if the values are equal; otherwise, false.</returns>
-    public static bool operator ==(OsVersionInfoEx left, OsVersionInfoEx right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(OsVersionInfoEx left, OsVersionInfoEx right) => left.Equals(right);
 
     /// <summary>Checks whether two values are different.</summary>
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns>True if the values are different; otherwise, false.</returns>
-    public static bool operator !=(OsVersionInfoEx left, OsVersionInfoEx right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(OsVersionInfoEx left, OsVersionInfoEx right) => !left.Equals(right);
 
     /// <inheritdoc />
     public bool Equals(OsVersionInfoEx other) =>

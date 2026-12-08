@@ -13,8 +13,14 @@ public enum SysCommands
     /// <summary>No system command.</summary>
     None = 0,
 
+    /// <summary>Indicates whether the screen saver is secure.</summary>
+    SCF_ISSECURE = 1,
+
     /// <summary>Sizes the window.</summary>
     SC_SIZE = 61_440,
+
+    /// <summary>Separates system command menu items.</summary>
+    SC_SEPARATOR = 61_455,
 
     /// <summary>Moves the window.</summary>
     SC_MOVE = 61_456,
@@ -22,8 +28,14 @@ public enum SysCommands
     /// <summary>Minimizes the window.</summary>
     SC_MINIMIZE = 61_472,
 
+    /// <summary>Same as SC_MINIMIZE.</summary>
+    SC_ICON = SC_MINIMIZE,
+
     /// <summary>Maximizes the window.</summary>
     SC_MAXIMIZE = 61_488,
+
+    /// <summary>Same as SC_MAXIMIZE.</summary>
+    SC_ZOOM = SC_MAXIMIZE,
 
     /// <summary>Moves to the next window.</summary>
     SC_NEXTWINDOW = 61_504,
@@ -76,16 +88,4 @@ public enum SysCommands
 
     /// <summary>Changes the cursor to a question mark with a pointer. If the user then clicks a control in the dialog box, the control receives a WM_HELP message.</summary>
     SC_CONTEXTHELP = 61_824,
-
-    /// <summary>Separates system command menu items.</summary>
-    SC_SEPARATOR = 61_455,
-
-    /// <summary>Indicates whether the screen saver is secure.</summary>
-    SCF_ISSECURE = 1,
-
-    /// <summary>Same as SC_MINIMIZE.</summary>
-    SC_ICON = SC_MINIMIZE,
-
-    /// <summary>Same as SC_MAXIMIZE.</summary>
-    SC_ZOOM = SC_MAXIMIZE,
 }

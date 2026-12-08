@@ -59,6 +59,7 @@ internal sealed class NativeFilterSpecs : IDisposable
     /// <param name="method">The native SetFileTypes method.</param>
     /// <param name="dialogHandle">The dialog interface pointer.</param>
     /// <returns>The native HRESULT.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal unsafe int SetFileTypes(
         delegate* unmanaged[Stdcall]<IntPtr, uint, IntPtr, int> method,
         IntPtr dialogHandle) =>
@@ -67,6 +68,7 @@ internal sealed class NativeFilterSpecs : IDisposable
     /// <summary>Calls a managed SetFileTypes shim with the owned native buffer.</summary>
     /// <param name="method">The deterministic method to invoke.</param>
     /// <returns>The method result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal int SetFileTypes(Func<uint, IntPtr, int> method) =>
         _handle.UseHandle(buffer => method(checked((uint)Count), buffer));
 

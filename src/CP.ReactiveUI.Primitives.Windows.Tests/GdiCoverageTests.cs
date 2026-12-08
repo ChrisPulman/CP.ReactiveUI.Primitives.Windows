@@ -303,6 +303,7 @@ public sealed class GdiCoverageTests
         await Assert.That(gdiBitmap.Width).IsEqualTo(BitmapWidth);
         await Assert.That(gdiBitmap.Height).IsEqualTo(BitmapHeight);
         var sameBitmap = gdiBitmap;
+        await Assert.That(sameBitmap.Width).IsEqualTo(BitmapWidth);
         await Assert.That(gdiBitmap == sameBitmap).IsTrue();
         await Assert.That(gdiBitmap != default).IsTrue();
         await Assert.That(gdiBitmap.Equals((object)gdiBitmap)).IsTrue();

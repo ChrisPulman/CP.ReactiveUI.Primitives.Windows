@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Microsoft.Win32;
 
 #if REACTIVE_SHIM
@@ -90,6 +91,7 @@ public static class InstallationInformation
     /// <param name="subkeyName">string.</param>
     /// <param name="subKey">Registry key reader.</param>
     /// <returns>SoftwareDetails.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static SoftwareDetails MapFromRegistryKey(string subkeyName, IInstalledSoftwareRegistryKey subKey) =>
         MapFromRegistryValues(subkeyName, subKey.GetValueNames(), subKey.GetValue, subKey.GetValueKind);
 
@@ -98,7 +100,7 @@ public static class InstallationInformation
     /// <returns>The initialized software details.</returns>
     private static SoftwareDetails CreateSoftwareDetails(string subkeyName)
     {
-        SoftwareDetails softwareDetails = new SoftwareDetails { DisplayName = subkeyName };
+        var softwareDetails = new SoftwareDetails { DisplayName = subkeyName };
         if (Guid.TryParse(subkeyName, out var id))
         {
             softwareDetails.Id = id;
@@ -200,9 +202,11 @@ public static class InstallationInformation
     private sealed class WindowsInstalledSoftwareRegistryKey(RegistryKey registryKey) : IInstalledSoftwareRegistryKey
     {
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Dispose() => registryKey.Dispose();
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string[] GetSubKeyNames() => registryKey.GetSubKeyNames();
 
         /// <inheritdoc />
@@ -213,12 +217,15 @@ public static class InstallationInformation
         }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public object GetValue(string valueName) => registryKey.GetValue(valueName);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public RegistryValueKind GetValueKind(string valueName) => registryKey.GetValueKind(valueName);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string[] GetValueNames() => registryKey.GetValueNames();
     }
 }

@@ -10,14 +10,12 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 #endif
 /// <summary>Wrapper of the HwndSourceHook for the WinProcHandler, to allow to specify a disposable.</summary>
+[System.Diagnostics.DebuggerDisplay("Hook = {Hook}")]
 public class WinProcHandlerHook
 {
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WinProcHandlerHook" /> class.</summary>
     /// <param name="hook">HwndSourceHook.</param>
-    public WinProcHandlerHook(HwndSourceHook hook)
-    {
-        Hook = hook;
-    }
+    public WinProcHandlerHook(HwndSourceHook hook) => Hook = hook;
 
     /// <summary>Gets the actual HwndSourceHook.</summary>
     public HwndSourceHook Hook { get; }

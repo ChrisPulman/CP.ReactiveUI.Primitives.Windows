@@ -16,17 +16,17 @@ public enum PowerBatteryFlags
     None = 0,
 
     /// <summary>Battery capacity exceeds 66 percent.</summary>
-    High = 1,
+    High = 1 << 0,
 
     /// <summary>Battery capacity is below 33 percent.</summary>
-    Low = 2,
+    Low = 1 << 1,
 
     /// <summary>Battery capacity is below five percent.</summary>
-    Critical = 4,
+    Critical = 1 << 2,
 
     /// <summary>The battery is charging.</summary>
-    Charging = 8,
+    Charging = 1 << 3,
 
     /// <summary>No system battery is present.</summary>
-    NoBattery = 128,
+    NoBattery = 1 << 7,
 }

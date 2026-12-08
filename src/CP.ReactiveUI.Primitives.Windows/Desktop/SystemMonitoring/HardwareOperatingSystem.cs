@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Detached hardware operating system properties; null means the provider did not report a value.</summary>
+[System.Diagnostics.DebuggerDisplay("HardwareOperatingSystem: {Name}")]
 public sealed class HardwareOperatingSystem
 {
     /// <summary>Initializes a new instance of the <see cref="HardwareOperatingSystem"/> class.</summary>

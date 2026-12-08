@@ -11,6 +11,7 @@ internal static class NativeLibrary
     /// <summary>Loads a native library.</summary>
     /// <param name="libraryPath">The library path or name.</param>
     /// <returns>The loaded module handle.</returns>
+    /// <exception cref="NativeWin32Exception">The native library could not be loaded.</exception>
     internal static IntPtr Load(string libraryPath)
     {
         var handle = NativeMethods.LoadLibrary(libraryPath);
@@ -38,6 +39,7 @@ internal static class NativeLibrary
     /// <param name="handle">The module handle.</param>
     /// <param name="name">The export name.</param>
     /// <returns>The export address.</returns>
+    /// <exception cref="EntryPointNotFoundException">The requested export does not exist.</exception>
     internal static IntPtr GetExport(IntPtr handle, string name)
     {
         var export = GetProcAddress(handle, name);

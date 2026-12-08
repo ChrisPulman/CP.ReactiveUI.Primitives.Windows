@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Structs;
 #else
@@ -13,6 +15,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs;
 /// Specifies Desktop Window Manager (DWM) blur-behind properties.
 /// Used by the DwmEnableBlurBehindWindow function.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("DwmBlurBehind: {Enable}")]
 public struct DwmBlurBehind : IEquatable<DwmBlurBehind>
 {
     /// <summary>A bitwise combination of DWM blur-behind values indicating which members have been set.</summary>
@@ -53,6 +56,7 @@ public struct DwmBlurBehind : IEquatable<DwmBlurBehind>
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns><see langword="true" /> when both values are equal.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool operator ==(DwmBlurBehind left, DwmBlurBehind right) => left.Equals(right);
 
     /// <summary>Determines whether two values are not equal.</summary>

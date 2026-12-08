@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
@@ -486,6 +487,7 @@ public partial class CitrixTests
     /// <param name="task">The task to await.</param>
     /// <param name="timeout">The timeout.</param>
     /// <returns>The task result.</returns>
+    /// <exception cref="TimeoutException">The task does not complete within the timeout.</exception>
     private static async Task<T> AwaitWithTimeoutAsync<T>(Task<T> task, TimeSpan timeout)
     {
         var completedTask = await Task.WhenAny(task, Task.Delay(timeout));
@@ -561,10 +563,12 @@ public partial class CitrixTests
 
         /// <summary>Publishes incoming data.</summary>
         /// <param name="data">The data to publish.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void PublishData(CitrixVirtualChannelData data) => _incomingData.OnNext(data);
 
         /// <summary>Publishes a driver event.</summary>
         /// <param name="driverEvent">The event to publish.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void PublishEvent(CitrixVirtualChannelEvent driverEvent) => _events.OnNext(driverEvent);
     }
 
@@ -696,12 +700,15 @@ public partial class CitrixTests
         internal int NextCount => Volatile.Read(ref _nextCount);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => Interlocked.Increment(ref _completedCount);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => Interlocked.Increment(ref _errorCount);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Interlocked.Increment(ref _nextCount);
     }
 
@@ -729,6 +736,7 @@ public partial class CitrixTests
     private sealed class TestWtsSessionNotificationApi(bool registerResult, int lastError, Action onUnregister) : IWtsSessionNotificationApi
     {
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool WTSRegisterSessionNotification(IntPtr windowHandle, WtsSessionNotificationScope scope) => registerResult;
 
         /// <inheritdoc />
@@ -739,6 +747,7 @@ public partial class CitrixTests
         }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetLastError() => lastError;
     }
 
@@ -753,9 +762,11 @@ public partial class CitrixTests
         }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => completionSource.TrySetException(error);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => completionSource.TrySetResult(value);
     }
 

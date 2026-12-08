@@ -188,6 +188,7 @@ public sealed class WindowsOperationTests
         public int Completions { get; private set; }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
 
         /// <inheritdoc/>

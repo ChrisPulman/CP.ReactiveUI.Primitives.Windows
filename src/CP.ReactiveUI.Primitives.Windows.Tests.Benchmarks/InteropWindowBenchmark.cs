@@ -3,11 +3,13 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests.Benchmarks;
 
 /// <summary>Benchmarks operations on an interop window.</summary>
+[DebuggerDisplay("Target process: {_processForTest}")]
 [MinColumn]
 [MaxColumn]
 [MemoryDiagnoser]
@@ -20,6 +22,7 @@ public class InteropWindowBenchmark
     private Process _processForTest;
 
     /// <summary>Starts the process used by the benchmark.</summary>
+    /// <exception cref="NotSupportedException">The target process could not start or did not become ready.</exception>
     [GlobalSetup]
     public void Setup()
     {
@@ -35,6 +38,7 @@ public class InteropWindowBenchmark
     }
 
     /// <summary>Measures filling the target window.</summary>
+    /// <exception cref="NotSupportedException">The target window could not be found.</exception>
     [Benchmark]
     [STAThread]
     public void Fill()
@@ -50,5 +54,6 @@ public class InteropWindowBenchmark
 
     /// <summary>Stops the process used by the benchmark.</summary>
     [GlobalCleanup]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Cleanup() => _processForTest.Kill();
 }

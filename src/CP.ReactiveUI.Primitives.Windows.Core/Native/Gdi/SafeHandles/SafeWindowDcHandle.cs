@@ -2,11 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
 
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles;
 
 /// <summary>Provides a safe handle for a window device context.</summary>
+[System.Diagnostics.DebuggerDisplay("SafeWindowDcHandle: {_windowHandle}")]
 public class SafeWindowDcHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
     /// <summary>Stores the active window device-context implementation.</summary>
@@ -43,7 +45,7 @@ public class SafeWindowDcHandle : SafeHandleZeroOrMinusOneIsInvalid
             return null;
         }
 
-        IntPtr deviceContext = Volatile.Read(ref _api).GetWindowDc(windowHandle);
+        var deviceContext = Volatile.Read(ref _api).GetWindowDc(windowHandle);
         return new(windowHandle, deviceContext);
     }
 
@@ -52,12 +54,13 @@ public class SafeWindowDcHandle : SafeHandleZeroOrMinusOneIsInvalid
     /// <returns>A safe handle for the window client area's device context.</returns>
     public static SafeWindowDcHandle FromWindowClientArea(IntPtr windowHandle)
     {
-        IntPtr deviceContext = Volatile.Read(ref _api).GetDc(windowHandle);
+        var deviceContext = Volatile.Read(ref _api).GetDc(windowHandle);
         return new(windowHandle, deviceContext);
     }
 
     /// <summary>Creates a safe device-context handle for the desktop.</summary>
     /// <returns>A safe handle for the desktop device context.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static SafeWindowDcHandle FromDesktop() =>
         FromWindow(Volatile.Read(ref _api).GetDesktopWindow());
 

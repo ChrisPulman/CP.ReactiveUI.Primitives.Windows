@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Deterministic coverage for raw-input native composition, structs, and reactive monitors.</summary>
@@ -686,10 +688,12 @@ public sealed class CoverageFinalRawInputTests
         public IObservable<WindowMessage> Messages => _messages;
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<long> ObserveHandleChanges() => _handles;
 
         /// <summary>Publishes a handle change.</summary>
         /// <param name="windowHandle">The message-window handle.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void PublishHandle(IntPtr windowHandle) => _handles.OnNext(windowHandle.ToInt64());
 
         /// <summary>Publishes a raw-input window message.</summary>
@@ -740,16 +744,17 @@ public sealed class CoverageFinalRawInputTests
         private sealed class Subscription(ManualObservable<T> owner, IObserver<T> observer) : IDisposable
         {
             /// <summary>Tracks disposal.</summary>
-            private bool _disposed;
+            private int _disposed;
 
             /// <inheritdoc />
             public void Dispose()
             {
-                if (!_disposed)
+                if (Interlocked.Exchange(ref _disposed, 1) != 0)
                 {
-                    _disposed = true;
-                    owner.Unsubscribe(observer);
+                    return;
                 }
+
+                owner.Unsubscribe(observer);
             }
         }
     }

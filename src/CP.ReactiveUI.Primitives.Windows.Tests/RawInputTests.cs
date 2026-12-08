@@ -15,6 +15,7 @@ public class RawInputTests
 
     /// <summary>Test RawInput.GetAllDevices.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">A native device reports an unsupported type.</exception>
     [Test]
     public async Task Test_RawInput_AllDevicesAsync()
     {
@@ -107,7 +108,7 @@ public class RawInputTests
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(WindowReadyTimeoutSeconds));
 #if NET8_0_OR_GREATER
-            await using var cancellation = timeout.Token.Register(static state => ((TaskCompletionSource<long>)state).TrySetCanceled(), ready);
+            await using var cancellation = timeout.Token.UnsafeRegister(static state => ((TaskCompletionSource<long>)state).TrySetCanceled(), ready);
 #else
             using var cancellation = timeout.Token.Register(static state => ((TaskCompletionSource<long>)state).TrySetCanceled(), ready);
 #endif

@@ -17,24 +17,31 @@ internal sealed class WindowsNativeDpiApi : INativeDpiApi
     internal static WindowsNativeDpiApi Instance { get; } = new();
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IDisposable DefaultScopedThreadDpiAwarenessContext() => _operations.DefaultScopedThreadDpiAwarenessContext();
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public HResult EnableNonClientDpiScaling(IntPtr windowHandle) => _operations.EnableNonClientDpiScaling(windowHandle);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public int GetDpi(IntPtr windowHandle) => _operations.GetDpi(windowHandle);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public int GetDpi(NativePoint location) => _operations.GetDpi(location);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public uint GetDpiForSystem() => _operations.GetDpiForSystem();
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public int GetSystemMetricsForDpi(SystemMetric index, uint dpi) => _operations.GetSystemMetricsForDpi(index, dpi);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public bool AdjustWindowRectExForDpi(
         ref NativeRect rect,
         WindowStyleFlags style,
@@ -44,6 +51,7 @@ internal sealed class WindowsNativeDpiApi : INativeDpiApi
         _operations.AdjustWindowRectExForDpi(ref rect, style, hasMenu, extendedStyle, dpi);
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public bool SystemParametersInfoForDpi(
         SystemParametersInfoActions action,
         uint uiParameter,
@@ -70,27 +78,34 @@ internal sealed class WindowsNativeDpiApi : INativeDpiApi
         internal static NativeDpiOperations Shared { get; } = new();
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IDisposable DefaultScopedThreadDpiAwarenessContext() =>
             NativeDpiMethods.DefaultScopedThreadDpiAwarenessContextCore();
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public HResult EnableNonClientDpiScaling(IntPtr windowHandle) =>
             NativeDpiMethods.EnableNonClientDpiScalingCore(windowHandle);
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public int GetDpi(IntPtr windowHandle) => NativeDpiMethods.GetDpiCore(windowHandle);
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public int GetDpi(NativePoint location) => NativeDpiMethods.GetDpiCore(location);
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public uint GetDpiForSystem() => NativeDpiMethods.NativeMethods.GetDpiForSystem();
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public int GetSystemMetricsForDpi(SystemMetric index, uint dpi) =>
             NativeDpiMethods.NativeMethods.GetSystemMetricsForDpi(index, dpi);
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public bool AdjustWindowRectExForDpi(
             ref NativeRect rect,
             WindowStyleFlags style,
@@ -100,6 +115,7 @@ internal sealed class WindowsNativeDpiApi : INativeDpiApi
             NativeDpiMethods.AdjustWindowRectExForDpiCore(ref rect, style, hasMenu, extendedStyle, dpi);
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public bool SystemParametersInfoForDpi(
             SystemParametersInfoActions action,
             uint uiParameter,

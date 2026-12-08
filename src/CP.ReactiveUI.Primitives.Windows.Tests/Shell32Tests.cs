@@ -12,9 +12,6 @@ public class Shell32Tests
     /// <summary>Test AppBarr.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task TestAppBarAsync()
-    {
-        var appBarData = Shell32Api.TaskbarPosition;
-        await Assert.That(appBarData.Bounds.IsEmpty).IsFalse();
-    }
+    public async Task TestAppBarAsync() =>
+        await Assert.That(Shell32Api.TaskbarPosition.Bounds.IsEmpty).IsFalse();
 }

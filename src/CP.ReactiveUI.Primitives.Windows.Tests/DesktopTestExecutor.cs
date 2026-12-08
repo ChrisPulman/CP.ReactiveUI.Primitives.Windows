@@ -7,12 +7,14 @@ using TUnit.Core.Interfaces;
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Runs desktop tests on an STA thread and shuts down its WPF dispatcher before the thread exits.</summary>
+[System.Diagnostics.DebuggerDisplay("STA executor = {_staExecutor}")]
 public sealed class DesktopTestExecutor : ITestExecutor
 {
     /// <summary>The STA test executor.</summary>
     private readonly STAThreadExecutor _staExecutor = new();
 
     /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public ValueTask ExecuteTest(TestContext context, Func<ValueTask> action) =>
         _staExecutor.ExecuteTest(context, async () =>
         {

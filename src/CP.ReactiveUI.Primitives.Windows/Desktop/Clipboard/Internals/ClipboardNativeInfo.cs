@@ -31,20 +31,24 @@ internal sealed class ClipboardNativeInfo : IDisposable
     /// <summary>Cleanup this native info by unlocking the global handle.</summary>
     public void Dispose()
     {
-        if (GlobalHandle != IntPtr.Zero)
+        if (GlobalHandle == IntPtr.Zero)
         {
-            if (MemoryPtr != IntPtr.Zero)
-            {
-                _ = _globalUnlock(GlobalHandle);
-                MemoryPtr = IntPtr.Zero;
-            }
-
-            if (NeedsWrite)
-            {
-                NativeMethods.SetClipboardDataWithErrorHandling(FormatId, GlobalHandle);
-                GlobalHandle = IntPtr.Zero;
-            }
+            return;
         }
+
+        if (MemoryPtr != IntPtr.Zero)
+        {
+            _ = _globalUnlock(GlobalHandle);
+            MemoryPtr = IntPtr.Zero;
+        }
+
+        if (!NeedsWrite)
+        {
+            return;
+        }
+
+        NativeMethods.SetClipboardDataWithErrorHandling(FormatId, GlobalHandle);
+        GlobalHandle = IntPtr.Zero;
     }
 
     /// <summary>Overrides global memory unlocking for deterministic tests.</summary>

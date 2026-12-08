@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
 /// </summary>
 /// <remarks>This structure is used to define the dimensions of a bitmap image. The width and height can be set to
 /// modify the bitmap's size.</remarks>
+[System.Diagnostics.DebuggerDisplay("GdiBitmap: {Width}")]
 public readonly struct GdiBitmap : IEquatable<GdiBitmap>
 {
     /// <summary>The bitmap type.</summary>
@@ -55,19 +56,14 @@ public readonly struct GdiBitmap : IEquatable<GdiBitmap>
     /// <param name="left">The first bitmap.</param>
     /// <param name="right">The second bitmap.</param>
     /// <returns><see langword="true" /> when the bitmaps are equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator ==(GdiBitmap left, GdiBitmap right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(GdiBitmap left, GdiBitmap right) => left.Equals(right);
 
     /// <summary>Determines whether two bitmaps are not equal.</summary>
     /// <param name="left">The first bitmap.</param>
     /// <param name="right">The second bitmap.</param>
     /// <returns><see langword="true" /> when the bitmaps are not equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator !=(GdiBitmap left, GdiBitmap right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(GdiBitmap left, GdiBitmap right) => !left.Equals(right);
 
     /// <inheritdoc />
     public bool Equals(GdiBitmap other) =>

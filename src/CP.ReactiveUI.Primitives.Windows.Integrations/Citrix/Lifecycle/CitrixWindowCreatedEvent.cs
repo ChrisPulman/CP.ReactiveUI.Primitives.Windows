@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 
 /// <summary>Represents a Citrix client window creation event.</summary>
+[System.Diagnostics.DebuggerDisplay("Created window {Window.WindowHandle} at {Timestamp}")]
 public sealed class CitrixWindowCreatedEvent : CitrixLifecycleEvent
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixWindowCreatedEvent" /> class.</summary>

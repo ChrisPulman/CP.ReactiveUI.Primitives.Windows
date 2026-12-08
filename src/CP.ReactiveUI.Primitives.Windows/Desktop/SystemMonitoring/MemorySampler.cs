@@ -17,6 +17,8 @@ class MemorySampler : ISystemSampler<MemorySample>
 {
     /// <summary>Captures system memory information.</summary>
     /// <returns>The current memory snapshot.</returns>
+    /// <exception cref="NativeWin32Exception">Thrown when <c>NativeMethods.GetPerformanceInfo(out var information, size) == 0</c>.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when <c>information.Size != size</c>.</exception>
     public MemorySample Capture()
     {
         var size = (uint)Marshal.SizeOf<PerformanceInformation>();

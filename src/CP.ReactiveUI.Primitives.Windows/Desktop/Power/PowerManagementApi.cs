@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power;
 #else
@@ -33,6 +35,7 @@ public static partial class PowerManagementApi
     /// If <c>true</c>, the system disables all wake events. If <c>false</c>, enabled wake events remain enabled.
     /// </param>
     /// <returns><c>true</c> if the function succeeds, otherwise <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool SetSuspendState(
         [MarshalAs(UnmanagedType.Bool)] bool hibernate,
         [MarshalAs(UnmanagedType.Bool)] bool forceCritical,
@@ -50,6 +53,7 @@ public static partial class PowerManagementApi
     /// action is to create an "unplanned" shutdown.
     /// </param>
     /// <returns><c>true</c> if the function succeeds, otherwise <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool ExitWindowsEx(ExitWindowsFlags flags, uint reason) => _operations.ExitWindows(flags, reason);
 
     /// <summary>
@@ -58,28 +62,34 @@ public static partial class PowerManagementApi
     /// </summary>
     /// <param name="flags">The shutdown type. One or more <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums.ExitWindowsFlags" /> values.</param>
     /// <returns><c>true</c> if the function succeeds, otherwise <c>false</c>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool ExitWindowsEx(ExitWindowsFlags flags) => ExitWindowsEx(flags, 0U);
 
     /// <summary>Suspends the system (puts it to sleep).</summary>
     /// <returns><c>true</c> if the system was suspended successfully.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Sleep() => Sleep(disableWakeEvent: false);
 
     /// <summary>Suspends the system (puts it to sleep).</summary>
     /// <param name="disableWakeEvent">If <c>true</c>, disables all wake events.</param>
     /// <returns><c>true</c> if the system was suspended successfully.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Sleep(bool disableWakeEvent) => SetSuspendState(hibernate: false, forceCritical: false, disableWakeEvent);
 
     /// <summary>Hibernates the system.</summary>
     /// <returns><c>true</c> if the system was hibernated successfully.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Hibernate() => Hibernate(disableWakeEvent: false);
 
     /// <summary>Hibernates the system.</summary>
     /// <param name="disableWakeEvent">If <c>true</c>, disables all wake events.</param>
     /// <returns><c>true</c> if the system was hibernated successfully.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Hibernate(bool disableWakeEvent) => SetSuspendState(hibernate: true, forceCritical: false, disableWakeEvent);
 
     /// <summary>Shuts down the system. The calling process must have the SE_SHUTDOWN_NAME privilege.</summary>
     /// <returns><c>true</c> if the operation was initiated successfully.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Shutdown() => Shutdown(force: false);
 
     /// <summary>Shuts down the system. The calling process must have the SE_SHUTDOWN_NAME privilege.</summary>
@@ -98,6 +108,7 @@ public static partial class PowerManagementApi
 
     /// <summary>Restarts the system. The calling process must have the SE_SHUTDOWN_NAME privilege.</summary>
     /// <returns><c>true</c> if the operation was initiated successfully.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Restart() => Restart(force: false);
 
     /// <summary>Restarts the system. The calling process must have the SE_SHUTDOWN_NAME privilege.</summary>
@@ -116,6 +127,7 @@ public static partial class PowerManagementApi
 
     /// <summary>Logs off the current user.</summary>
     /// <returns><c>true</c> if the operation was initiated successfully.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool LogOff() => LogOff(force: false);
 
     /// <summary>Logs off the current user.</summary>
@@ -212,6 +224,7 @@ public static partial class PowerManagementApi
         /// <param name="flags">The exit flags.</param>
         /// <param name="reason">The exit reason.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool ExitWindows(ExitWindowsFlags flags, uint reason) => exitWindows(flags, reason);
 
         /// <summary>Invokes the configured suspend-state operation.</summary>
@@ -219,6 +232,7 @@ public static partial class PowerManagementApi
         /// <param name="forceCritical">A value indicating whether the transition is forced.</param>
         /// <param name="disableWakeEvent">A value indicating whether wake events are disabled.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool SetSuspendState(bool hibernate, bool forceCritical, bool disableWakeEvent) =>
             setSuspendState(hibernate, forceCritical, disableWakeEvent);
     }

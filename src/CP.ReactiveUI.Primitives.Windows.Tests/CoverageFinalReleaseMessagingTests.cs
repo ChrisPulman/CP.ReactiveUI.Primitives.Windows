@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Final deterministic coverage tests for the Windows messaging composition boundaries.</summary>
@@ -210,7 +212,7 @@ public sealed class CoverageFinalReleaseMessagingTests
         /// <param name="value">The value to publish.</param>
         public void Publish(T value)
         {
-            foreach (IObserver<T> observer in _observers.ToArray())
+            foreach (var observer in _observers.ToArray())
             {
                 observer.OnNext(value);
             }
@@ -252,6 +254,7 @@ public sealed class CoverageFinalReleaseMessagingTests
         }
 
         /// <summary>Publishes the deterministic disposal event.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void PublishDisposed() => Disposed?.Invoke(this, EventArgs.Empty);
 
         /// <inheritdoc/>
@@ -276,9 +279,11 @@ public sealed class CoverageFinalReleaseMessagingTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => GC.KeepAlive(error);
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => onNext(value);
     }
 

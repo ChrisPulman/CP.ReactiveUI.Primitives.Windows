@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -75,6 +76,7 @@ public static class CitrixVirtualChannelIpc
     /// <summary>Gets incoming virtual-channel data from the injected adapter.</summary>
     /// <param name="adapter">The injected virtual-driver adapter.</param>
     /// <returns>The incoming data stream.</returns>
+    /// <exception cref="InvalidOperationException">The adapter does not supply a data stream.</exception>
     public static IObservable<CitrixVirtualChannelData> ObserveIncomingData(ICitrixVirtualDriverAdapter adapter)
     {
         Throw.IfNull(adapter);
@@ -85,6 +87,7 @@ public static class CitrixVirtualChannelIpc
     /// <param name="adapter">The injected virtual-driver adapter.</param>
     /// <param name="channel">The channel to observe.</param>
     /// <returns>The incoming data stream for the channel.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<CitrixVirtualChannelData> ObserveIncomingData(
         ICitrixVirtualDriverAdapter adapter,
         CitrixVirtualChannelHandle channel) =>
@@ -95,6 +98,7 @@ public static class CitrixVirtualChannelIpc
     /// <summary>Gets virtual-channel lifecycle and diagnostic events from the injected adapter.</summary>
     /// <param name="adapter">The injected virtual-driver adapter.</param>
     /// <returns>The event stream.</returns>
+    /// <exception cref="InvalidOperationException">The adapter does not supply an event stream.</exception>
     public static IObservable<CitrixVirtualChannelEvent> ObserveEvents(ICitrixVirtualDriverAdapter adapter)
     {
         Throw.IfNull(adapter);
@@ -105,6 +109,7 @@ public static class CitrixVirtualChannelIpc
     /// <param name="adapter">The injected virtual-driver adapter.</param>
     /// <param name="channel">The channel to observe.</param>
     /// <returns>The event stream for the channel.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<CitrixVirtualChannelEvent> ObserveEvents(
         ICitrixVirtualDriverAdapter adapter,
         CitrixVirtualChannelHandle channel) =>
@@ -272,9 +277,11 @@ public static class CitrixVirtualChannelIpc
             }
 
             /// <inheritdoc />
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public void OnCompleted() => _observer.OnCompleted();
 
             /// <inheritdoc />
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public void OnError(Exception error) => _observer.OnError(error);
 
             /// <inheritdoc />

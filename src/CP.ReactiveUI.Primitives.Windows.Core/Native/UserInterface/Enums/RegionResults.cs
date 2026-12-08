@@ -8,14 +8,14 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 public enum RegionResults
 {
     /// <summary>The specified window does not have a region, or an error occurred while attempting to return the region.</summary>
-    Error,
+    Error = 0,
 
     /// <summary>The region is empty.</summary>
-    NullRegion,
+    NullRegion = 1,
 
     /// <summary>The region is a single rectangle.</summary>
-    SimpleRegion,
+    SimpleRegion = 2,
 
     /// <summary>The region is more than one rectangle.</summary>
-    ComplexRegion,
+    ComplexRegion = 3,
 }

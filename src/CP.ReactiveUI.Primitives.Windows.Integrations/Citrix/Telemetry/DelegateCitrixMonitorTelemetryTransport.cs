@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry;
 
 /// <summary>Function-backed Citrix Monitor Service telemetry transport.</summary>
+[System.Diagnostics.DebuggerDisplay("Transport: {_getJsonAsync.Method.Name,nq}")]
 public sealed class DelegateCitrixMonitorTelemetryTransport : ICitrixMonitorTelemetryTransport
 {
     /// <summary>The source function used to get telemetry JSON.</summary>

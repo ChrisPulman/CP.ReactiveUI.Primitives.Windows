@@ -17,6 +17,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Kernel.Structs;
 /// <param name="applicationStatus">The application status.</param>
 /// <param name="terminalServicesSessionId">The Terminal Services session identifier.</param>
 /// <param name="restartable">A value indicating whether the application can be restarted.</param>
+[System.Diagnostics.DebuggerDisplay("RmProcessInfo: {Process}")]
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
 public readonly struct RmProcessInfo(
     RmUniqueProcess process,
@@ -64,19 +65,14 @@ public readonly struct RmProcessInfo(
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns>True if the values are equal; otherwise, false.</returns>
-    public static bool operator ==(RmProcessInfo left, RmProcessInfo right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(RmProcessInfo left, RmProcessInfo right) => left.Equals(right);
 
     /// <summary>Checks whether two values are different.</summary>
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns>True if the values are different; otherwise, false.</returns>
-    public static bool operator !=(RmProcessInfo left, RmProcessInfo right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(RmProcessInfo left, RmProcessInfo right) => !left.Equals(right);
 
     /// <inheritdoc />
     public bool Equals(RmProcessInfo other) =>

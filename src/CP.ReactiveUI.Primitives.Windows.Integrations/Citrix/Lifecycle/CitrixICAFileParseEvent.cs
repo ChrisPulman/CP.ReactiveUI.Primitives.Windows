@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 
 /// <summary>Represents a Citrix ICA file parse event.</summary>
+[System.Diagnostics.DebuggerDisplay("ICA file {ICAFile.FilePath,nq} at {Timestamp}")]
 public sealed class CitrixICAFileParseEvent : CitrixLifecycleEvent
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixICAFileParseEvent" /> class.</summary>

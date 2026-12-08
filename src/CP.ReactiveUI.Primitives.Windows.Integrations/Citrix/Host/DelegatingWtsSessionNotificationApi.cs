@@ -2,9 +2,12 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
 
 /// <summary>Delegate-backed WTS session-notification adapter.</summary>
+[System.Diagnostics.DebuggerDisplay("Registration: {_registerSessionNotification.Method.Name,nq}")]
 public sealed class DelegatingWtsSessionNotificationApi : IWtsSessionNotificationApi
 {
     /// <summary>The WTSRegisterSessionNotification delegate.</summary>
@@ -34,6 +37,7 @@ public sealed class DelegatingWtsSessionNotificationApi : IWtsSessionNotificatio
     }
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool WTSRegisterSessionNotification(
         IntPtr windowHandle,
         WtsSessionNotificationScope scope) =>
@@ -42,10 +46,12 @@ public sealed class DelegatingWtsSessionNotificationApi : IWtsSessionNotificatio
             scope);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool WTSUnRegisterSessionNotification(
         IntPtr windowHandle) =>
         _unregisterSessionNotification(windowHandle);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int GetLastError() => _getLastError();
 }

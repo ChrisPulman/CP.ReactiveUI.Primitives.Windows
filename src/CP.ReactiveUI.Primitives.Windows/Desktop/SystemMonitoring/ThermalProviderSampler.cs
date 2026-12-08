@@ -16,6 +16,7 @@ internal sealed class ThermalProviderSampler : ISystemSampler<ThermalSnapshot>
 
     /// <summary>Initializes a new instance of the <see cref="ThermalProviderSampler"/> class.</summary>
     /// <param name="createProvider">Creates an independent vendor provider.</param>
+    /// <exception cref="InvalidOperationException">Thrown when <c>createProvider()</c> is <see langword="null"/>.</exception>
     internal ThermalProviderSampler(Func<IThermalSensorProvider> createProvider) =>
         _provider = createProvider() ?? throw new InvalidOperationException("The sensor provider factory returned null.");
 

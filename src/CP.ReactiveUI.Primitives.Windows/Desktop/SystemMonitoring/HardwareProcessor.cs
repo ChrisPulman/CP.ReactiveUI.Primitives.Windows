@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Detached hardware processor properties; null means the provider did not report a value.</summary>
+[System.Diagnostics.DebuggerDisplay("HardwareProcessor: {DeviceId}")]
 public sealed class HardwareProcessor
 {
     /// <summary>Initializes a new instance of the <see cref="HardwareProcessor"/> class.</summary>

@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>A formatted Windows performance counter value and its native status.</summary>
+[System.Diagnostics.DebuggerDisplay("PerformanceCounterSample: {CounterPath}")]
 public sealed class PerformanceCounterSample
 {
     /// <summary>Gets the requested English counter path.</summary>

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Native.Kernel;
 
 /// <summary>Provides access to Process Status API functions.</summary>
@@ -23,7 +25,7 @@ public static partial class PsApi
     /// <summary>Removes as many pages as possible from the current process.</summary>
     public static void EmptyWorkingSet()
     {
-        using Process currentProcess = Process.GetCurrentProcess();
+        using var currentProcess = Process.GetCurrentProcess();
         _ = EmptyWorkingSet(currentProcess.Handle);
     }
 
@@ -34,7 +36,7 @@ public static partial class PsApi
     public static unsafe string GetModuleFilename(IntPtr processHandle, IntPtr moduleHandle)
     {
         char* pathBuffer = stackalloc char[PathBufferCapacity];
-        int characterCount = _operations.GetModuleFileNameEx(
+        var characterCount = _operations.GetModuleFileNameEx(
             processHandle,
             moduleHandle,
             pathBuffer,
@@ -48,7 +50,7 @@ public static partial class PsApi
     public static unsafe string GetProcessImageFileName(IntPtr processHandle)
     {
         char* pathBuffer = stackalloc char[PathBufferCapacity];
-        int characterCount = GetProcessImageFileName(
+        var characterCount = GetProcessImageFileName(
             processHandle,
             pathBuffer,
             PathBufferCapacity);
@@ -60,6 +62,7 @@ public static partial class PsApi
     /// <param name="imageFileName">Receives the executable image file name.</param>
     /// <param name="size">The capacity of <paramref name="imageFileName"/> in characters.</param>
     /// <returns>The number of copied characters, or zero when the function fails.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static unsafe int GetProcessImageFileName(
         IntPtr processHandle,
         [Out] char* imageFileName,
@@ -78,7 +81,7 @@ public static partial class PsApi
         Throw.IfNull(emptyWorkingSet);
         Throw.IfNull(getModuleFileName);
         Throw.IfNull(getProcessImageFileName);
-        PsApiOperations operations = _operations;
+        var operations = _operations;
         _operations = new(emptyWorkingSet, getModuleFileName, getProcessImageFileName);
         return Scope.Create(operations, static previous => _operations = previous);
     }
@@ -86,6 +89,7 @@ public static partial class PsApi
     /// <summary>Removes as many pages as possible from the working set of the specified process.</summary>
     /// <param name="processHandle">A handle to the process.</param>
     /// <returns>Nonzero if the working set was emptied; otherwise, zero.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int EmptyWorkingSet(IntPtr processHandle) => _operations.EmptyWorkingSet(processHandle);
 
     /// <summary>Native PSAPI entry points.</summary>
@@ -101,7 +105,7 @@ public static partial class PsApi
         /// <summary>Removes as many pages as possible from a process working set.</summary>
         /// <param name="processHandle">Process handle.</param>
         /// <returns>Nonzero on success; otherwise, zero.</returns>
-#if NET462 || NET472 || NET48 || NET481
+#if NETFRAMEWORK
         [DllImport(PsApiDll, SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern int EmptyWorkingSet(IntPtr processHandle);
@@ -117,7 +121,7 @@ public static partial class PsApi
         /// <param name="filename">Output file name buffer.</param>
         /// <param name="size">Output buffer size.</param>
         /// <returns>Number of copied characters.</returns>
-#if NET462 || NET472 || NET48 || NET481
+#if NETFRAMEWORK
         [DllImport(PsApiDll, EntryPoint = "GetModuleFileNameExW", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern unsafe int GetModuleFileNameEx(
@@ -140,7 +144,7 @@ public static partial class PsApi
         /// <param name="imageFileName">Output image file name buffer.</param>
         /// <param name="size">Output buffer size.</param>
         /// <returns>Number of copied characters.</returns>
-#if NET462 || NET472 || NET48 || NET481
+#if NETFRAMEWORK
         [DllImport(PsApiDll, EntryPoint = "GetProcessImageFileNameW", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern unsafe int GetProcessImageFileName(
@@ -169,6 +173,7 @@ public static partial class PsApi
         /// <summary>Invokes the configured empty-working-set operation.</summary>
         /// <param name="processHandle">The process handle.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int EmptyWorkingSet(IntPtr processHandle) => emptyWorkingSet(processHandle);
 
         /// <summary>Invokes the configured module-file-name operation.</summary>
@@ -177,6 +182,7 @@ public static partial class PsApi
         /// <param name="filename">The output filename buffer.</param>
         /// <param name="size">The output buffer size.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public unsafe int GetModuleFileNameEx(
             IntPtr processHandle,
             IntPtr moduleHandle,
@@ -188,6 +194,7 @@ public static partial class PsApi
         /// <param name="imageFileName">The output image filename buffer.</param>
         /// <param name="size">The output buffer size.</param>
         /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public unsafe int GetProcessImageFileName(
             IntPtr processHandle,
             char* imageFileName,

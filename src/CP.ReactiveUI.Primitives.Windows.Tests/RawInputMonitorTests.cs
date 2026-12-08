@@ -218,6 +218,7 @@ public sealed class RawInputMonitorTests
         internal CallbackSource<long> Handles { get; } = new();
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<long> ObserveHandleChanges() => Handles;
     }
 

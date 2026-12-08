@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Structs;
 #else
@@ -11,6 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs;
 /// Contains information about a file system handle.
 /// See <a href="https://docs.microsoft.com/en-us/windows/win32/api/dbt/ns-dbt-_dev_broadcast_handle">DEV_BROADCAST_HANDLE structure</a>.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("DevBroadcastHandle: {_size}")]
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
 public readonly struct DevBroadcastHandle : IEquatable<DevBroadcastHandle>
 {
@@ -58,19 +61,14 @@ public readonly struct DevBroadcastHandle : IEquatable<DevBroadcastHandle>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><c>true</c> if the values are equal; otherwise <c>false</c>.</returns>
-    public static bool operator ==(DevBroadcastHandle left, DevBroadcastHandle right)
-    {
-        return left.Equals(right);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(DevBroadcastHandle left, DevBroadcastHandle right) => left.Equals(right);
 
     /// <summary>Compares two values for inequality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><c>true</c> if the values are not equal; otherwise <c>false</c>.</returns>
-    public static bool operator !=(DevBroadcastHandle left, DevBroadcastHandle right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(DevBroadcastHandle left, DevBroadcastHandle right) => !left.Equals(right);
 
     /// <summary>Factory for an empty DevBroadcastHandle.</summary>
     /// <returns>A DevBroadcastHandle value.</returns>

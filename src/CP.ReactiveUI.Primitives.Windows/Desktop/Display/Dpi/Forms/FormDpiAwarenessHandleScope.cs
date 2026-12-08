@@ -25,7 +25,7 @@ internal sealed class FormDpiAwarenessHandleScope : IDisposable
     private IDisposable _dpiAwarenessContextScope;
 
     /// <summary>Tracks whether this scope has been disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Forms.FormDpiAwarenessHandleScope" /> class.</summary>
     /// <param name="form">The form whose handle should be created.</param>
@@ -42,11 +42,12 @@ internal sealed class FormDpiAwarenessHandleScope : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        if (!_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
-            _disposed = true;
-            ClearScope();
+            return;
         }
+
+        ClearScope();
     }
 
     /// <summary>Creates the form handle inside the configured DPI awareness scope when needed.</summary>
@@ -77,5 +78,6 @@ internal sealed class FormDpiAwarenessHandleScope : IDisposable
     }
 
     /// <summary>Throws when this scope has been disposed.</summary>
-    private void ThrowIfDisposed() => Throw.IfDisposed(_disposed, this);
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private void ThrowIfDisposed() => Throw.IfDisposed(Volatile.Read(ref _disposed) != 0, this);
 }

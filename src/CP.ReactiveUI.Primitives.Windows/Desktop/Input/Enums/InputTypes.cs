@@ -12,12 +12,12 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
 ///     This specifies which structure type of the union supplied to SendInput is used.
 ///     See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms646270(v=vs.85).aspx">INPUT structure</a>
 /// </summary>
-public enum InputTypes : uint
+public enum InputTypes
 {
     /// <summary>The event is a mouse event.</summary>
-    Mouse,
+    Mouse = 0,
     /// <summary>The event is a keyboard event.</summary>
-    Keyboard,
+    Keyboard = 1,
     /// <summary>The event is a hardware event.</summary>
-    Hardware,
+    Hardware = 2,
 }

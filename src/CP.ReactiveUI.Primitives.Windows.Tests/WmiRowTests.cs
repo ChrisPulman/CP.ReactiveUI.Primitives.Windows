@@ -33,10 +33,7 @@ public class WmiRowTests
     {
         const ulong Capacity = 68_719_476_736;
         const string CapacityProperty = "Capacity";
-        var row = new WmiRow(new(StringComparer.OrdinalIgnoreCase)
-        {
-            [CapacityProperty] = Capacity,
-        });
+        var row = new WmiRow(new(StringComparer.OrdinalIgnoreCase) { [CapacityProperty] = Capacity });
         await Assert.That(row.TryGet<ulong>(CapacityProperty.ToLowerInvariant(), out var value)).IsTrue();
         await Assert.That(value).IsEqualTo(Capacity);
         await Assert.That(row.TryGet<string>(CapacityProperty, out _)).IsFalse();
@@ -49,10 +46,7 @@ public class WmiRowTests
     public async Task ProjectionConvertsCimUnsignedWidths()
     {
         const ushort MemoryType = 34;
-        var row = new WmiRow(new(StringComparer.OrdinalIgnoreCase)
-        {
-            ["SMBIOSMemoryType"] = MemoryType,
-        });
+        var row = new WmiRow(new(StringComparer.OrdinalIgnoreCase) { ["SMBIOSMemoryType"] = MemoryType });
         await Assert.That(new HardwareMemoryModule(row).MemoryTypeCode).IsEqualTo((uint)MemoryType);
     }
 }

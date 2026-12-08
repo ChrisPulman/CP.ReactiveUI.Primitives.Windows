@@ -15,7 +15,7 @@ public static class HResultExtensions
     {
         /// <summary>Test if the HResult represents a fail.</summary>
         /// <returns>bool.</returns>
-        public bool Failed() => unchecked((int)result) < 0;
+        public bool Failed() => (int)result < 0;
 
         /// <summary>Test if the HResult represents a success.</summary>
         /// <returns>bool.</returns>
@@ -26,7 +26,7 @@ public static class HResultExtensions
         {
             if (result.Failed())
             {
-                throw Marshal.GetExceptionForHR(unchecked((int)result));
+                throw Marshal.GetExceptionForHR((int)result);
             }
         }
     }

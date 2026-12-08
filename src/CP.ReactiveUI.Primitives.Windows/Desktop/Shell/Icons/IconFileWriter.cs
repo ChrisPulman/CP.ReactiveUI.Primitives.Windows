@@ -16,6 +16,7 @@ public static class IconFileWriter
     /// <summary>Writes icon images to a stream using the ICO file format with proper structures.</summary>
     /// <param name="stream">Stream to write to.</param>
     /// <param name="images">Collection of images to include in the icon.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>imageList.Count == 0</c>.</exception>
     public static void WriteIconFile(Stream stream, IEnumerable<Image> images)
     {
         Throw.IfNull(stream);
@@ -44,7 +45,7 @@ public static class IconFileWriter
                 var offset = (uint)(IconDir.Size + (encodedImages.Count * IconDirEntry.Size));
                 foreach (var encodedImage in encodedImages)
                 {
-                    IconDirEntry entry = IconDirEntry.CreateForIcon(
+                    var entry = IconDirEntry.CreateForIcon(
                         encodedImage.Size.Width,
                         encodedImage.Size.Height,
                         PngIconBitCount,
@@ -79,6 +80,7 @@ public static class IconFileWriter
     /// <summary>Writes cursor images to a stream using the CUR file format.</summary>
     /// <param name="stream">Stream to write to.</param>
     /// <param name="images">Collection of images with hotspot information.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>imageList.Count == 0</c>.</exception>
     public static void WriteCursorFile(Stream stream, IEnumerable<(Image Image, Point Hotspot)> images)
     {
         Throw.IfNull(stream);
@@ -107,7 +109,7 @@ public static class IconFileWriter
                 var offset = (uint)(IconDir.Size + (encodedImages.Count * IconDirEntry.Size));
                 foreach (var encodedImage in encodedImages)
                 {
-                    IconDirEntry entry = IconDirEntry.CreateForCursor(
+                    var entry = IconDirEntry.CreateForCursor(
                         encodedImage.Size.Width,
                         encodedImage.Size.Height,
                         (ushort)encodedImage.Hotspot.X,

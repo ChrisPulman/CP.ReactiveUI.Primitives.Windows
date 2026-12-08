@@ -2,9 +2,12 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
 
 /// <summary>Describes a DriverWrite request.</summary>
+[System.Diagnostics.DebuggerDisplay("Channel {Channel.Value}, {PayloadLength} bytes")]
 public sealed class CitrixVirtualChannelWriteRequest
 {
     /// <summary>The immutable payload snapshot.</summary>
@@ -41,6 +44,7 @@ public sealed class CitrixVirtualChannelWriteRequest
 
     /// <summary>Copies the immutable payload snapshot.</summary>
     /// <returns>A copy of the payload.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte[] CopyPayload() => Copy(_payload);
 
     /// <summary>Copies a byte array.</summary>

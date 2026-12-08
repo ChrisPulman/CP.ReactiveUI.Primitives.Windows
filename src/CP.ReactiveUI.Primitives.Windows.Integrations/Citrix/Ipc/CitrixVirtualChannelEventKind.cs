@@ -8,23 +8,23 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
 public enum CitrixVirtualChannelEventKind
 {
     /// <summary>A channel was opened.</summary>
-    Opened,
+    Opened = 0,
 
     /// <summary>A channel was closed.</summary>
-    Closed,
+    Closed = 1,
 
     /// <summary>A write operation completed or changed state.</summary>
-    WriteCompleted,
+    WriteCompleted = 2,
 
     /// <summary>A feature was registered.</summary>
-    FeatureRegistered,
+    FeatureRegistered = 3,
 
     /// <summary>Incoming data was received.</summary>
-    DataReceived,
+    DataReceived = 4,
 
     /// <summary>The adapter reported a state transition.</summary>
-    StateChanged,
+    StateChanged = 5,
 
     /// <summary>The adapter reported an error.</summary>
-    AdapterError,
+    AdapterError = 6,
 }

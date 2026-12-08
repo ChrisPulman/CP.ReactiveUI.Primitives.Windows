@@ -13,6 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 /// Remarks:
 /// For the mouse, the Usage Page is 1 and the Usage is 2.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("RawInputDeviceInfoMouse: {Id}")]
 public readonly record struct RawInputDeviceInfoMouse
 {
     /// <summary>Gets the identifier of the mouse device.</summary>

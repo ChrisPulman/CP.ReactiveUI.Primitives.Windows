@@ -7,6 +7,7 @@ using CP.ReactiveUI.Primitives.Windows.Native.TypeConverters;
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.TypeConverters;
 
 /// <summary>This implements a TypeConverter for the WindowPlacement structur.</summary>
+[System.Diagnostics.DebuggerDisplay("WindowPlacementTypeConverter: {_nativePointTypeConverter}")]
 public class WindowPlacementTypeConverter : TypeConverter
 {
     /// <summary>Stores the native point type converter value.</summary>
@@ -33,7 +34,7 @@ public class WindowPlacementTypeConverter : TypeConverter
     {
         if (value is string windowPlacementString)
         {
-            string[] cmdMinMaxNormal = windowPlacementString.Split('|');
+            var cmdMinMaxNormal = windowPlacementString.Split('|');
             if (
                 cmdMinMaxNormal.Length == 4
                 && Enum.TryParse<ShowWindowCommands>(
@@ -41,7 +42,7 @@ public class WindowPlacementTypeConverter : TypeConverter
                     ignoreCase: true,
                     out var showCommand))
             {
-                WindowPlacement windowPlacement = WindowPlacement.Create();
+                var windowPlacement = WindowPlacement.Create();
                 windowPlacement.ShowCmd = showCommand;
                 windowPlacement.MinPosition =
                     (
@@ -71,11 +72,11 @@ public class WindowPlacementTypeConverter : TypeConverter
     {
         if (destinationType == typeof(string) && value is WindowPlacement windowPlacement)
         {
-            string minimum = _nativePointTypeConverter.ConvertToInvariantString(
+            var minimum = _nativePointTypeConverter.ConvertToInvariantString(
                 windowPlacement.MinPosition);
-            string maximum = _nativePointTypeConverter.ConvertToInvariantString(
+            var maximum = _nativePointTypeConverter.ConvertToInvariantString(
                 windowPlacement.MaxPosition);
-            string normal = _nativeRectTypeConverter.ConvertToInvariantString(
+            var normal = _nativeRectTypeConverter.ConvertToInvariantString(
                 windowPlacement.NormalPosition);
             return $"{windowPlacement.ShowCmd}|{minimum}|{maximum}|{normal}";
         }

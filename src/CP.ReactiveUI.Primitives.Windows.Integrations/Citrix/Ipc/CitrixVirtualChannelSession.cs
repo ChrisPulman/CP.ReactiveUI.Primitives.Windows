@@ -2,11 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Threading;
 
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
 
 /// <summary>Represents an explicitly disposable Citrix virtual-channel lifetime.</summary>
+[System.Diagnostics.DebuggerDisplay("Channel {Channel.Value}, open: {IsOpen}")]
 public sealed class CitrixVirtualChannelSession : IDisposable
 {
     /// <summary>The adapter that owns the channel callbacks.</summary>
@@ -51,6 +53,7 @@ public sealed class CitrixVirtualChannelSession : IDisposable
 
     /// <summary>Closes this channel once through the injected DriverClose callback.</summary>
     /// <returns>The close result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CitrixVirtualChannelCloseResult Close() => Close(CancellationToken.None);
 
     /// <summary>Closes this channel once through the injected DriverClose callback.</summary>

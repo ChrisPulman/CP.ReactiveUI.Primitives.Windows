@@ -45,10 +45,10 @@ public static partial class NativeDpiMethods
         {
             fixed (DpiAwareness* valuePointer = &value)
             {
-                delegate* unmanaged[Stdcall]<IntPtr, DpiAwareness*, uint> method =
-                    (delegate* unmanaged[Stdcall]<IntPtr, DpiAwareness*, uint>)(void*)GetShcoreExport(
+                var method =
+                    (delegate* unmanaged[Stdcall]<IntPtr, DpiAwareness*, HResult>)(void*)GetShcoreExport(
                         nameof(GetProcessDpiAwareness));
-                return (HResult)method(processHandle, valuePointer);
+                return method(processHandle, valuePointer);
             }
         }
 
@@ -57,7 +57,7 @@ public static partial class NativeDpiMethods
         /// <returns>The HRESULT returned by the native API.</returns>
         internal static unsafe HResult SetProcessDpiAwareness(DpiAwareness dpiAwareness)
         {
-            delegate* unmanaged[Stdcall]<DpiAwareness, HResult> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<DpiAwareness, HResult>)(void*)GetShcoreExport(
                     nameof(SetProcessDpiAwareness));
             return method(dpiAwareness);
@@ -68,7 +68,7 @@ public static partial class NativeDpiMethods
         /// <returns><see langword="true" /> when the native call succeeds.</returns>
         internal static unsafe bool SetProcessDpiAwarenessContext(DpiAwarenessContext dpiAwarenessContext)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, int> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<IntPtr, int>)(void*)GetUser32Export(
                     nameof(SetProcessDpiAwarenessContext));
             return method(ToDpiAwarenessContextHandle(dpiAwarenessContext)) != 0;
@@ -79,7 +79,7 @@ public static partial class NativeDpiMethods
         /// <returns>The window DPI.</returns>
         internal static unsafe uint GetDpiForWindow(IntPtr windowHandle)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, uint> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<IntPtr, uint>)(void*)GetUser32Export(nameof(GetDpiForWindow));
             return method(windowHandle);
         }
@@ -96,10 +96,10 @@ public static partial class NativeDpiMethods
             {
                 fixed (uint* dpiYPointer = &dpiY)
                 {
-                    delegate* unmanaged[Stdcall]<IntPtr, MonitorDpiType, uint*, uint*, uint> method =
-                        (delegate* unmanaged[Stdcall]<IntPtr, MonitorDpiType, uint*, uint*, uint>)
+                    var method =
+                        (delegate* unmanaged[Stdcall]<IntPtr, MonitorDpiType, uint*, uint*, HResult>)
                             (void*)GetShcoreExport(nameof(GetDpiForMonitor));
-                    return (HResult)method(monitorHandle, dpiType, dpiXPointer, dpiYPointer);
+                    return method(monitorHandle, dpiType, dpiXPointer, dpiYPointer);
                 }
             }
         }
@@ -109,7 +109,7 @@ public static partial class NativeDpiMethods
         /// <returns><see langword="true" /> when the native call succeeds.</returns>
         internal static unsafe bool EnableNonClientDpiScaling(IntPtr windowHandle)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, int> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<IntPtr, int>)(void*)GetUser32Export(
                     nameof(EnableNonClientDpiScaling));
             return method(windowHandle) != 0;
@@ -119,7 +119,7 @@ public static partial class NativeDpiMethods
         /// <returns>The system DPI.</returns>
         internal static unsafe uint GetDpiForSystem()
         {
-            delegate* unmanaged[Stdcall]<uint> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<uint>)(void*)GetUser32Export(nameof(GetDpiForSystem));
             return method();
         }
@@ -138,13 +138,7 @@ public static partial class NativeDpiMethods
             SystemParametersInfoBehaviors updateProfileFlags,
             uint dpi)
         {
-            delegate* unmanaged[Stdcall]<
-                SystemParametersInfoActions,
-                uint,
-                IntPtr,
-                SystemParametersInfoBehaviors,
-                uint,
-                int> method =
+            var method =
                     (delegate* unmanaged[Stdcall]<
                         SystemParametersInfoActions,
                         uint,
@@ -159,7 +153,7 @@ public static partial class NativeDpiMethods
         /// <returns>The current thread DPI awareness context.</returns>
         internal static unsafe DpiAwarenessContext GetThreadDpiAwarenessContext()
         {
-            delegate* unmanaged[Stdcall]<IntPtr> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<IntPtr>)(void*)GetUser32Export(
                     nameof(GetThreadDpiAwarenessContext));
             return FromDpiAwarenessContextHandle(method());
@@ -170,7 +164,7 @@ public static partial class NativeDpiMethods
         /// <returns>The previous DPI awareness context.</returns>
         internal static unsafe DpiAwarenessContext SetThreadDpiAwarenessContext(DpiAwarenessContext dpiAwarenessContext)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, IntPtr> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<IntPtr, IntPtr>)(void*)GetUser32Export(
                     nameof(SetThreadDpiAwarenessContext));
             return FromDpiAwarenessContextHandle(method(ToDpiAwarenessContextHandle(dpiAwarenessContext)));
@@ -182,7 +176,7 @@ public static partial class NativeDpiMethods
         internal static unsafe DpiAwareness GetAwarenessFromDpiAwarenessContext(
             DpiAwarenessContext dpiAwarenessContext)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, DpiAwareness> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<IntPtr, DpiAwareness>)(void*)GetUser32Export(
                     nameof(GetAwarenessFromDpiAwarenessContext));
             return method(ToDpiAwarenessContextHandle(dpiAwarenessContext));
@@ -193,7 +187,7 @@ public static partial class NativeDpiMethods
         /// <returns>The DPI value.</returns>
         internal static unsafe uint GetDpiFromDpiAwarenessContext(DpiAwarenessContext dpiAwarenessContext)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, uint> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<IntPtr, uint>)(void*)GetUser32Export(
                     nameof(GetDpiFromDpiAwarenessContext));
             return method(ToDpiAwarenessContextHandle(dpiAwarenessContext));
@@ -204,7 +198,7 @@ public static partial class NativeDpiMethods
         /// <returns><see langword="true" /> when the context is valid.</returns>
         internal static unsafe bool IsValidDpiAwarenessContext(DpiAwarenessContext dpiAwarenessContext)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, int> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<IntPtr, int>)(void*)GetUser32Export(
                     nameof(IsValidDpiAwarenessContext));
             return method(ToDpiAwarenessContextHandle(dpiAwarenessContext)) != 0;
@@ -215,7 +209,7 @@ public static partial class NativeDpiMethods
         /// <returns>The DPI hosting behavior.</returns>
         internal static unsafe DpiHostingBehavior GetWindowDpiHostingBehavior(IntPtr windowHandle)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, DpiHostingBehavior> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<IntPtr, DpiHostingBehavior>)(void*)GetUser32Export(
                     nameof(GetWindowDpiHostingBehavior));
             return method(windowHandle);
@@ -226,7 +220,7 @@ public static partial class NativeDpiMethods
         /// <returns>The previous DPI hosting behavior.</returns>
         internal static unsafe DpiHostingBehavior SetThreadDpiHostingBehavior(DpiHostingBehavior dpiHostingBehavior)
         {
-            delegate* unmanaged[Stdcall]<DpiHostingBehavior, DpiHostingBehavior> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<DpiHostingBehavior, DpiHostingBehavior>)(void*)GetUser32Export(
                     nameof(SetThreadDpiHostingBehavior));
             return method(dpiHostingBehavior);
@@ -236,7 +230,7 @@ public static partial class NativeDpiMethods
         /// <returns>The current thread DPI hosting behavior.</returns>
         internal static unsafe DpiHostingBehavior GetThreadDpiHostingBehavior()
         {
-            delegate* unmanaged[Stdcall]<DpiHostingBehavior> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<DpiHostingBehavior>)(void*)GetUser32Export(
                     nameof(GetThreadDpiHostingBehavior));
             return method();
@@ -252,7 +246,7 @@ public static partial class NativeDpiMethods
             DialogScalingBehaviors mask,
             DialogScalingBehaviors values)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, DialogScalingBehaviors, DialogScalingBehaviors, int> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<IntPtr, DialogScalingBehaviors, DialogScalingBehaviors, int>)
                     (void*)GetUser32Export(nameof(SetDialogControlDpiChangeBehavior));
             return method(windowHandle, mask, values) != 0;
@@ -263,7 +257,7 @@ public static partial class NativeDpiMethods
         /// <returns>The dialog scaling behavior.</returns>
         internal static unsafe DialogScalingBehaviors GetDialogControlDpiChangeBehavior(IntPtr windowHandle)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, DialogScalingBehaviors> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<IntPtr, DialogScalingBehaviors>)(void*)GetUser32Export(
                     nameof(GetDialogControlDpiChangeBehavior));
             return method(windowHandle);
@@ -275,7 +269,7 @@ public static partial class NativeDpiMethods
         /// <returns>The requested system metric or configuration setting.</returns>
         internal static unsafe int GetSystemMetricsForDpi(SystemMetric index, uint dpi)
         {
-            delegate* unmanaged[Stdcall]<SystemMetric, uint, int> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<SystemMetric, uint, int>)(void*)GetUser32Export(
                     nameof(GetSystemMetricsForDpi));
             return method(index, dpi);
@@ -295,13 +289,7 @@ public static partial class NativeDpiMethods
             ExtendedWindowStyleFlags extendedStyle,
             uint dpi)
         {
-            delegate* unmanaged[Stdcall]<
-                NativeRect*,
-                WindowStyleFlags,
-                int,
-                ExtendedWindowStyleFlags,
-                uint,
-                int> method =
+            var method =
                     (delegate* unmanaged[Stdcall]<
                         NativeRect*,
                         WindowStyleFlags,
@@ -320,7 +308,7 @@ public static partial class NativeDpiMethods
             IntPtr windowHandle,
             NativePoint* point)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, NativePoint*, int> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<IntPtr, NativePoint*, int>)(void*)GetUser32Export(
                     nameof(LogicalToPhysicalPointForPerMonitorDPI));
             return method(windowHandle, point) != 0;
@@ -334,7 +322,7 @@ public static partial class NativeDpiMethods
             IntPtr windowHandle,
             NativePoint* point)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, NativePoint*, int> method =
+            var method =
                 (delegate* unmanaged[Stdcall]<IntPtr, NativePoint*, int>)(void*)GetUser32Export(
                     nameof(PhysicalToLogicalPointForPerMonitorDPI));
             return method(windowHandle, point) != 0;
@@ -369,11 +357,13 @@ public static partial class NativeDpiMethods
         /// <summary>Retrieves a Shcore export pointer.</summary>
         /// <param name="exportName">The export name.</param>
         /// <returns>The export pointer.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         private static IntPtr GetShcoreExport(string exportName) => _shcoreExportProvider(exportName);
 
         /// <summary>Retrieves a User32 export pointer.</summary>
         /// <param name="exportName">The export name.</param>
         /// <returns>The export pointer.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         private static IntPtr GetUser32Export(string exportName) => _user32ExportProvider(exportName);
 
         /// <summary>Converts a managed DPI awareness context to a native pointer-sized handle.</summary>
@@ -421,7 +411,7 @@ public static partial class NativeDpiMethods
                 return false;
             }
 
-            using Process process = Process.GetCurrentProcess();
+            using var process = Process.GetCurrentProcess();
             _ = GetProcessDpiAwareness(process.Handle, out var dpiAwareness);
             if (Log.IsDebugEnabled)
             {
@@ -454,21 +444,25 @@ public static partial class NativeDpiMethods
     /// <summary>Retrieve the DPI value for the supplied window handle.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The DPI value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static int GetDpi(IntPtr windowHandle) => _api.GetDpi(windowHandle);
 
     /// <summary>Return the DPI for the screen which the location is located on.</summary>
     /// <param name="location">The location to inspect.</param>
     /// <returns>The DPI value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static int GetDpi(NativePoint location) => _api.GetDpi(location);
 
     /// <summary>Create a scope which enables the default DPI-aware context.</summary>
     /// <returns>A disposable scope that restores the previous context.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IDisposable DefaultScopedThreadDpiAwarenessContext() =>
         _api.DefaultScopedThreadDpiAwarenessContext();
 
     /// <summary>Create a scope for the DpiAwarenessContext.</summary>
     /// <param name="dpiAwarenessContext">The primary DPI awareness context.</param>
     /// <returns>A disposable scope that restores the previous context.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IDisposable ScopedThreadDpiAwarenessContext(DpiAwarenessContext dpiAwarenessContext) =>
         ScopedThreadDpiAwarenessContext(dpiAwarenessContext, null);
 
@@ -507,23 +501,27 @@ public static partial class NativeDpiMethods
     /// <param name="processHandle">The process handle to query, or zero for the current process.</param>
     /// <param name="value">The process DPI awareness value.</param>
     /// <returns>The HRESULT returned by the Win32 API.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static HResult GetProcessDpiAwareness(IntPtr processHandle, out DpiAwareness value) =>
         NativeMethods.GetProcessDpiAwareness(processHandle, out value);
 
     /// <summary>Sets the current process to a specified dots per inch awareness level.</summary>
     /// <param name="dpiAwareness">The DPI awareness value.</param>
     /// <returns>The HRESULT returned by the Win32 API.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static HResult SetProcessDpiAwareness(DpiAwareness dpiAwareness) => NativeMethods.SetProcessDpiAwareness(dpiAwareness);
 
     /// <summary>Sets the current process to a specified DPI awareness context.</summary>
     /// <param name="dpiAwarenessContext">The DPI awareness context.</param>
     /// <returns><see langword="true" /> when the function succeeds.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static bool SetProcessDpiAwarenessContext(DpiAwarenessContext dpiAwarenessContext) =>
         NativeMethods.SetProcessDpiAwarenessContext(dpiAwarenessContext);
 
     /// <summary>Returns the DPI value for the associated window.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The DPI value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static uint GetDpiForWindow(IntPtr windowHandle) => NativeMethods.GetDpiForWindow(windowHandle);
 
     /// <summary>Queries the dots per inch of a display.</summary>
@@ -532,6 +530,7 @@ public static partial class NativeDpiMethods
     /// <param name="dpiX">The horizontal DPI.</param>
     /// <param name="dpiY">The vertical DPI.</param>
     /// <returns>The HRESULT returned by the Win32 API.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static HResult GetDpiForMonitor(
         IntPtr monitorHandle,
         MonitorDpiType dpiType,
@@ -544,10 +543,12 @@ public static partial class NativeDpiMethods
     /// <returns>
     /// <see cref="HResult.Ok" /> when the function succeeds; otherwise <see cref="HResult.Fail" />.
     /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static HResult EnableNonClientDpiScaling(IntPtr windowHandle) => _api.EnableNonClientDpiScaling(windowHandle);
 
     /// <summary>Returns the system DPI.</summary>
     /// <returns>The system DPI.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static uint GetDpiForSystem() => _api.GetDpiForSystem();
 
     /// <summary>Converts a point in a window from logical coordinates into physical coordinates.</summary>
@@ -581,6 +582,7 @@ public static partial class NativeDpiMethods
     /// <param name="updateProfileFlags">Flags that control profile update behavior.</param>
     /// <param name="dpi">The DPI value.</param>
     /// <returns><see langword="true" /> when the function succeeds.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static bool SystemParametersInfoForDpi(
         SystemParametersInfoActions action,
         uint uiParameter,
@@ -591,46 +593,54 @@ public static partial class NativeDpiMethods
 
     /// <summary>Gets the DPI awareness context for the current thread.</summary>
     /// <returns>The DPI awareness context.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static DpiAwarenessContext GetThreadDpiAwarenessContext() => NativeMethods.GetThreadDpiAwarenessContext();
 
     /// <summary>Set the DPI awareness for the current thread to the provided value.</summary>
     /// <param name="dpiAwarenessContext">The new value for the current thread.</param>
     /// <returns>The previous DPI awareness context.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static DpiAwarenessContext SetThreadDpiAwarenessContext(DpiAwarenessContext dpiAwarenessContext) =>
         NativeMethods.SetThreadDpiAwarenessContext(dpiAwarenessContext);
 
     /// <summary>Retrieves the DpiAwareness value from a DpiAwarenessContext.</summary>
     /// <param name="dpiAwarenessContext">The DPI awareness context.</param>
     /// <returns>The DPI awareness value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static DpiAwareness GetAwarenessFromDpiAwarenessContext(DpiAwarenessContext dpiAwarenessContext) =>
         NativeMethods.GetAwarenessFromDpiAwarenessContext(dpiAwarenessContext);
 
     /// <summary>Retrieves the DPI from a given DPI awareness context handle.</summary>
     /// <param name="dpiAwarenessContext">The DPI awareness context.</param>
     /// <returns>The DPI value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static uint GetDpiFromDpiAwarenessContext(DpiAwarenessContext dpiAwarenessContext) =>
         NativeMethods.GetDpiFromDpiAwarenessContext(dpiAwarenessContext);
 
     /// <summary>Determines if a specified DPI awareness context is valid and supported.</summary>
     /// <param name="dpiAwarenessContext">The context to test.</param>
     /// <returns><see langword="true" /> when the context is supported.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static bool IsValidDpiAwarenessContext(DpiAwarenessContext dpiAwarenessContext) =>
         NativeMethods.IsValidDpiAwarenessContext(dpiAwarenessContext);
 
     /// <summary>Returns the DPI hosting behavior of the specified window.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The DPI hosting behavior.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static DpiHostingBehavior GetWindowDpiHostingBehavior(IntPtr windowHandle) =>
         NativeMethods.GetWindowDpiHostingBehavior(windowHandle);
 
     /// <summary>Sets the thread's DPI hosting behavior.</summary>
     /// <param name="dpiHostingBehavior">The new DPI hosting behavior.</param>
     /// <returns>The previous DPI hosting behavior.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static DpiHostingBehavior SetThreadDpiHostingBehavior(DpiHostingBehavior dpiHostingBehavior) =>
         NativeMethods.SetThreadDpiHostingBehavior(dpiHostingBehavior);
 
     /// <summary>Retrieves the DPI hosting behavior from the current thread.</summary>
     /// <returns>The DPI hosting behavior.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static DpiHostingBehavior GetThreadDpiHostingBehavior() =>
         NativeMethods.GetThreadDpiHostingBehavior();
 
@@ -639,6 +649,7 @@ public static partial class NativeDpiMethods
     /// <param name="mask">A mask specifying the subset of flags to change.</param>
     /// <param name="values">The desired value for the specified subset of flags.</param>
     /// <returns><see langword="true" /> when the function succeeds.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static bool SetDialogControlDpiChangeBehavior(
         IntPtr windowHandle,
         DialogScalingBehaviors mask,
@@ -648,6 +659,7 @@ public static partial class NativeDpiMethods
     /// <summary>Retrieves per-monitor DPI scaling behavior overrides of a child window in a dialog.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The dialog scaling behavior.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static DialogScalingBehaviors GetDialogControlDpiChangeBehavior(IntPtr windowHandle) =>
         NativeMethods.GetDialogControlDpiChangeBehavior(windowHandle);
 
@@ -655,6 +667,7 @@ public static partial class NativeDpiMethods
     /// <param name="index">The system metric or configuration setting to retrieve.</param>
     /// <param name="dpi">The DPI to use for scaling.</param>
     /// <returns>The requested system metric or configuration setting.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static int GetSystemMetricsForDpi(SystemMetric index, uint dpi) => _api.GetSystemMetricsForDpi(index, dpi);
 
     /// <summary>Calculates the required size of a window rectangle for the provided DPI.</summary>
@@ -664,6 +677,7 @@ public static partial class NativeDpiMethods
     /// <param name="extendedStyle">The extended window style.</param>
     /// <param name="dpi">The DPI to use for scaling.</param>
     /// <returns><see langword="true" /> when the function succeeds.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static bool AdjustWindowRectExForDpi(
         ref NativeRect rect,
         WindowStyleFlags style,
@@ -778,6 +792,7 @@ public static partial class NativeDpiMethods
 
     /// <summary>Create a scope which enables the default DPI-aware context.</summary>
     /// <returns>A disposable scope that restores the previous context.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static IDisposable DefaultScopedThreadDpiAwarenessContextCore() =>
         ScopedThreadDpiAwarenessContext(DpiAwarenessContext.PerMonitorAwareV2, DpiAwarenessContext.PerMonitorAware);
 

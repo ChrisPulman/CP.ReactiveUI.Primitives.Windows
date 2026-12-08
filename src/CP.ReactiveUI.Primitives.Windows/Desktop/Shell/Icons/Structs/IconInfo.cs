@@ -2,12 +2,15 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Structs;
 #else
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs;
 #endif
 /// <summary>Contains information about an icon or a cursor.</summary>
+[DebuggerDisplay("IsIcon = {IsIcon}, Hotspot = {Hotspot}")]
 public readonly struct IconInfo : IEquatable<IconInfo>
 {
     /// <summary>Stores whether this structure describes an icon.</summary>
@@ -43,29 +46,32 @@ public readonly struct IconInfo : IEquatable<IconInfo>
         }
     }
 
-    /// <summary>Gets the icon bitmask bitmap handle.</summary>
-    public SafeHBitmapHandle BitmaskBitmapHandle => new(_maskBitmapHandle);
+    /// <summary>Gets a new owning icon bitmask bitmap handle that the caller must dispose.</summary>
+    public SafeHBitmapHandle BitmaskBitmapHandle => CreateBitmaskBitmapHandle();
 
-    /// <summary>Gets the icon color bitmap handle.</summary>
-    public SafeHBitmapHandle ColorBitmapHandle => new(_colorBitmapHandle);
+    /// <summary>Gets a new owning icon color bitmap handle that the caller must dispose.</summary>
+    public SafeHBitmapHandle ColorBitmapHandle => CreateColorBitmapHandle();
 
     /// <summary>Determines whether two icon information values are equal.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>A value indicating whether the values are equal.</returns>
-    public static bool operator ==(IconInfo left, IconInfo right)
-    {
-        return left.Equals(right);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(IconInfo left, IconInfo right) => left.Equals(right);
 
     /// <summary>Determines whether two icon information values are not equal.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>A value indicating whether the values are not equal.</returns>
-    public static bool operator !=(IconInfo left, IconInfo right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(IconInfo left, IconInfo right) => !left.Equals(right);
+
+    /// <summary>Creates an owning bitmask bitmap handle that the caller must dispose.</summary>
+    /// <returns>A new owning handle for the native bitmap.</returns>
+    public SafeHBitmapHandle CreateBitmaskBitmapHandle() => new(_maskBitmapHandle);
+
+    /// <summary>Creates an owning color bitmap handle that the caller must dispose.</summary>
+    /// <returns>A new owning handle for the native bitmap.</returns>
+    public SafeHBitmapHandle CreateColorBitmapHandle() => new(_colorBitmapHandle);
 
     /// <inheritdoc />
     public bool Equals(IconInfo other) =>

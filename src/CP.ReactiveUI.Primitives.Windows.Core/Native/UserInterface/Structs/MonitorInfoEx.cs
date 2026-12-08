@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs;
 /// MONITORINFO structure. The MONITORINFOEX structure is a superset of the MONITORINFO structure. The MONITORINFOEX structure adds a string member to contain a
 /// name for the display monitor.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("MonitorInfoEx: {Size}")]
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
 public readonly struct MonitorInfoEx : IEquatable<MonitorInfoEx>
 {
@@ -78,19 +79,14 @@ public readonly struct MonitorInfoEx : IEquatable<MonitorInfoEx>
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns><see langword="true" /> when both values are equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator ==(MonitorInfoEx left, MonitorInfoEx right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(MonitorInfoEx left, MonitorInfoEx right) => left.Equals(right);
 
     /// <summary>Determines whether two monitor information values are not equal.</summary>
     /// <param name="left">The first value.</param>
     /// <param name="right">The second value.</param>
     /// <returns><see langword="true" /> when both values are not equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator !=(MonitorInfoEx left, MonitorInfoEx right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(MonitorInfoEx left, MonitorInfoEx right) => !left.Equals(right);
 
     /// <inheritdoc />
     public bool Equals(MonitorInfoEx other) =>

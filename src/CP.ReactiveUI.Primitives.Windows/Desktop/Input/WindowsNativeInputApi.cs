@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input;
 #else
@@ -33,9 +35,11 @@ internal sealed partial class WindowsNativeInputApi : INativeInputApi
     internal delegate uint SendInputOperation(uint numberOfInputs, DesktopInput[] inputs, int inputSize);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool GetLastInputInfo(ref LastInputInfo lastInputInfo) => _operations.GetLastInputInfo(ref lastInputInfo);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public uint SendInput(DesktopInput[] inputs) => _operations.SendInput(checked((uint)inputs.Length), inputs, DesktopInput.Size);
 
     /// <summary>Overrides the native input operations for deterministic tests.</summary>
@@ -100,6 +104,7 @@ internal sealed partial class WindowsNativeInputApi : INativeInputApi
         /// <summary>Gets the last input information.</summary>
         /// <param name="lastInputInfo">Last input information.</param>
         /// <returns><see langword="true" /> when the native call succeeds.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool GetLastInputInfo(ref LastInputInfo lastInputInfo) => getLastInputInfo(ref lastInputInfo);
 
         /// <summary>Synthesizes keyboard and mouse input events.</summary>
@@ -107,6 +112,7 @@ internal sealed partial class WindowsNativeInputApi : INativeInputApi
         /// <param name="inputs">The input records.</param>
         /// <param name="inputSize">The native input record size.</param>
         /// <returns>The number of input records successfully inserted into the input stream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public uint SendInput(uint numberOfInputs, DesktopInput[] inputs, int inputSize) => sendInput(numberOfInputs, inputs, inputSize);
     }
 }

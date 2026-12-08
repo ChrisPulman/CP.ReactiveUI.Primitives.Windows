@@ -18,6 +18,7 @@ public static class BitmapScaleHandler
     /// <param name="dpiHandler">The DPI handler that supplies change notifications.</param>
     /// <param name="bitmapProvider">The function that provides a requested bitmap.</param>
     /// <returns>A bitmap scale handler.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static BitmapScaleHandler<TKey, TValue> Create<TKey, TValue>(DpiHandler dpiHandler, Func<TKey, int, TValue> bitmapProvider)
         where TValue : IDisposable => Create(dpiHandler, bitmapProvider, null);
 
@@ -42,6 +43,7 @@ public static class BitmapScaleHandler
     /// <param name="resourceType">The type used to create the component resource manager.</param>
     /// <param name="bitmapScaler">The function that provides a newly scaled bitmap.</param>
     /// <returns>A bitmap scale handler.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static BitmapScaleHandler<string, TValue> WithComponentResourceManager<TValue>(DpiHandler dpiHandler, Type resourceType, Func<TValue, int, TValue> bitmapScaler)
         where TValue : IDisposable => Create(dpiHandler, (string imageName, int _) => (TValue)new ComponentResourceManager(resourceType).GetObject(imageName), bitmapScaler);
 
@@ -59,7 +61,7 @@ public static class BitmapScaleHandler
 
         var newSize = DpiCalculator.ScaleWithDpi(bitmap.Size, dpi);
         Bitmap result = new(newSize.Width, newSize.Height, bitmap.PixelFormat);
-        using Graphics graphics = Graphics.FromImage(result);
+        using var graphics = Graphics.FromImage(result);
         graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
         graphics.DrawImage(bitmap, new Rectangle(0, 0, newSize.Width, newSize.Height), new(0, 0, bitmap.Width, bitmap.Height), GraphicsUnit.Pixel);
         return result;

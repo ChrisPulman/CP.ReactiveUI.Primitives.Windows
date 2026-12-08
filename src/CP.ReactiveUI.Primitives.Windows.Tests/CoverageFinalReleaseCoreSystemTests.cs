@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Provides deterministic release coverage for Core system, messaging, shell, and COM composition.</summary>
@@ -269,6 +271,7 @@ public sealed class CoverageFinalReleaseCoreSystemTests
     /// <param name="path">The output path buffer.</param>
     /// <param name="size">The path buffer size.</param>
     /// <returns>Zero.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static unsafe int NoProcessImageFileName(nint processHandle, char* path, int size) =>
         WriteProcessImagePath(processHandle, path, size, string.Empty);
 
@@ -277,6 +280,7 @@ public sealed class CoverageFinalReleaseCoreSystemTests
     /// <param name="path">The output path buffer.</param>
     /// <param name="size">The path buffer size.</param>
     /// <returns>The number of written characters.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static unsafe int WriteUnmatchedDosProcessPath(nint processHandle, char* path, int size) =>
         WriteProcessImagePath(processHandle, path, size, @"\Device\OtherVolume\process.exe");
 
@@ -285,6 +289,7 @@ public sealed class CoverageFinalReleaseCoreSystemTests
     /// <param name="path">The output path buffer.</param>
     /// <param name="size">The path buffer size.</param>
     /// <returns>The number of written characters.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static unsafe int WriteMatchedDosProcessPath(nint processHandle, char* path, int size) =>
         WriteProcessImagePath(processHandle, path, size, DosProcessPath);
 
@@ -297,7 +302,7 @@ public sealed class CoverageFinalReleaseCoreSystemTests
     private static unsafe int WriteProcessImagePath(nint processHandle, char* path, int size, string value)
     {
         GC.KeepAlive(processHandle);
-        int length = Math.Min(size, value.Length);
+        var length = Math.Min(size, value.Length);
         value.AsSpan(0, length).CopyTo(new(path, length));
         return length;
     }

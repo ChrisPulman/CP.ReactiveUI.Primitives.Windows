@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel.Structs;
 
@@ -65,13 +66,16 @@ internal sealed class NativeRestartManagerSessionApi : IRestartManagerSessionApi
     internal static NativeRestartManagerSessionApi Instance { get; } = new();
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int StartSession(out int sessionHandle, int sessionFlags, StringBuilder sessionKey) =>
         _startSession(out sessionHandle, sessionFlags, sessionKey);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int EndSession(int sessionHandle) => _endSession(sessionHandle);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int RegisterResources(
         int sessionHandle,
         uint fileCount,
@@ -90,6 +94,7 @@ internal sealed class NativeRestartManagerSessionApi : IRestartManagerSessionApi
             serviceNames);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int GetList(
         int sessionHandle,
         out uint processInfoNeeded,
@@ -104,12 +109,14 @@ internal sealed class NativeRestartManagerSessionApi : IRestartManagerSessionApi
             out rebootReasons);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int Shutdown(
         int sessionHandle,
         RmShutdownType shutdownType,
         RmStatusCallback statusCallback) => _shutdown(sessionHandle, shutdownType, statusCallback);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int Restart(int sessionHandle, int restartFlags, RmStatusCallback statusCallback) =>
         _restart(sessionHandle, restartFlags, statusCallback);
 }

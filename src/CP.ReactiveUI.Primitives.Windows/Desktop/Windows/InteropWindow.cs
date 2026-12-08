@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 ///     Information about a native window
 ///     Note: This is a dumb container, and doesn't retrieve anything about the window itself.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("InteropWindow: {Handle}")]
 public class InteropWindow : IEquatable<IInteropWindow>, IInteropWindow
 {
     /// <summary>The native window handle value used by the compatibility interface bridge.</summary>
@@ -85,12 +86,15 @@ public class InteropWindow : IEquatable<IInteropWindow>, IInteropWindow
     public bool? CanScroll { get; set; }
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public StringBuilder Dump() => Dump(InteropWindowRetrieveSettings.CacheAll, new(), string.Empty);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public StringBuilder Dump(InteropWindowRetrieveSettings retrieveSettings) => Dump(retrieveSettings, new(), string.Empty);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public StringBuilder Dump(InteropWindowRetrieveSettings retrieveSettings, StringBuilder dump) => Dump(retrieveSettings, dump, string.Empty);
 
     /// <inheritdoc />

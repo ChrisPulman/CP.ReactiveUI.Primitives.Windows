@@ -12,6 +12,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi;
 /// <summary>Provides disposable bitmap values scaled for the current DPI.</summary>
 /// <typeparam name="TKey">The bitmap key type.</typeparam>
 /// <typeparam name="TValue">The disposable bitmap value type.</typeparam>
+[System.Diagnostics.DebuggerDisplay("DPI = {_dpi}, Disposing = {_isDisposing}")]
 public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
     where TValue : IDisposable
 {
@@ -51,6 +52,7 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
     /// <param name="apply">Action which assigns a bitmap.</param>
     /// <param name="imageKey">Key of the image.</param>
     /// <returns>The current bitmap scale handler.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public BitmapScaleHandler<TKey, TValue> AddApplyAction(Action<TValue> apply, TKey imageKey) => AddApplyAction(apply, imageKey, execute: false);
 
     /// <summary>Add an action which applies a bitmap.</summary>
@@ -84,6 +86,7 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
     /// <param name="imageKey">Key of the image.</param>
     /// <param name="valueConverter">Function that converts the value to a bitmap.</param>
     /// <returns>The current bitmap scale handler.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public BitmapScaleHandler<TKey, TValue> AddTarget(Button button, TKey imageKey, Func<TValue, Bitmap> valueConverter) => AddTarget(button, imageKey, valueConverter, execute: false);
 
     /// <summary>Add a button as a bitmap target.</summary>
@@ -103,6 +106,7 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
     /// <param name="imageKey">Key of the image.</param>
     /// <param name="valueConverter">Function that converts the value to a bitmap.</param>
     /// <returns>The current bitmap scale handler.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public BitmapScaleHandler<TKey, TValue> AddTarget(
         ToolStripItem toolStripItem,
         TKey imageKey,

@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using ReactiveUI.Primitives.Disposables;
@@ -10,6 +11,7 @@ using ReactiveSignal = ReactiveUI.Primitives.Signals.Signal;
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry;
 
 /// <summary>Reactive Citrix Monitor Service telemetry streams.</summary>
+[System.Diagnostics.DebuggerDisplay("Polling interval: {_options.PollingInterval}")]
 public sealed class CitrixMonitorTelemetry
 {
     /// <summary>The public sessions stream name.</summary>
@@ -129,6 +131,7 @@ public sealed class CitrixMonitorTelemetry
     /// <summary>Gets the Monitor Service entity used for machine resource utilization telemetry.</summary>
     /// <param name="entity">The configured entity.</param>
     /// <returns>The Monitor Service entity name.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The requested machine resource entity is unsupported.</exception>
     public static string GetMachineResourceUtilizationEntity(CitrixMachineResourceUtilizationTelemetryEntity entity) =>
         entity switch
         {
@@ -140,6 +143,7 @@ public sealed class CitrixMonitorTelemetry
     /// <summary>Gets the Monitor Service entity used for application failure telemetry.</summary>
     /// <param name="entity">The configured entity.</param>
     /// <returns>The Monitor Service entity name.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The requested application failure entity is unsupported.</exception>
     public static string GetApplicationFailureEntity(CitrixApplicationFailureTelemetryEntity entity) =>
         entity switch
         {
@@ -150,6 +154,7 @@ public sealed class CitrixMonitorTelemetry
 
     /// <summary>Validates a polling interval.</summary>
     /// <param name="pollingInterval">The polling interval.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The polling interval is zero or negative.</exception>
     private static void ValidatePollingInterval(TimeSpan pollingInterval)
     {
         if (pollingInterval <= TimeSpan.Zero)
@@ -161,6 +166,7 @@ public sealed class CitrixMonitorTelemetry
     /// <summary>Creates a polling stream for one telemetry request.</summary>
     /// <param name="request">The telemetry request.</param>
     /// <returns>The polling stream.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private IObservable<CitrixMonitorTelemetrySnapshot> CreatePollingStream(CitrixMonitorTelemetryRequest request) =>
         ReactiveSignal.CreateSafe<CitrixMonitorTelemetrySnapshot>(observer =>
         {
@@ -209,5 +215,6 @@ public sealed class CitrixMonitorTelemetry
     /// <summary>Waits for the configured polling interval.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The delay task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private Task DelayPollingIntervalAsync(CancellationToken cancellationToken) => Task.Delay(_options.PollingInterval, cancellationToken);
 }

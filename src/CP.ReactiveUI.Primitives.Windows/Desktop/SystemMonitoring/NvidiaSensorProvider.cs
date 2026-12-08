@@ -11,8 +11,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 
 /// <summary>Reads optional NVIDIA GPU sensors through the installed System32 NVML library.</summary>
 #if NETFRAMEWORK
+[System.Diagnostics.DebuggerDisplay("NvidiaSensorProvider: {_gate}")]
 public sealed class NvidiaSensorProvider : IThermalSensorProvider, IDisposable
 #else
+[System.Diagnostics.DebuggerDisplay("NvidiaSensorProvider: {_gate}")]
 public sealed partial class NvidiaSensorProvider : IThermalSensorProvider, IDisposable
 #endif
 {
@@ -66,6 +68,7 @@ public sealed partial class NvidiaSensorProvider : IThermalSensorProvider, IDisp
 
     /// <summary>Reads GPU measurements, retaining unavailable measurements and native error codes.</summary>
     /// <returns>GPU sensor measurements with explicit units and availability.</returns>
+    /// <exception cref="ObjectDisposedException">Thrown when <c>_disposed</c>.</exception>
     public IReadOnlyList<ThermalSensorSample> Capture()
     {
         lock (_gate)
@@ -158,7 +161,7 @@ public sealed partial class NvidiaSensorProvider : IThermalSensorProvider, IDisp
             1 or NotSupported or NotFound or DriverNotLoaded or LibraryNotFound or FunctionNotFound => WmiQueryStatus.Unavailable,
             _ => WmiQueryStatus.Failed,
         },
-        Error = result == 0 ? null : error ?? FormattableString.Invariant($"NVML error {result}"),
+        Error = result == 0 ? null : error ?? ($"NVML error {result.ToString(System.Globalization.CultureInfo.InvariantCulture)}"),
     };
 
     /// <summary>Converts NVML milliwatts into Watts.</summary>
@@ -192,8 +195,8 @@ public sealed partial class NvidiaSensorProvider : IThermalSensorProvider, IDisp
     /// <param name="index">The index value.</param>
     private static unsafe void CaptureDevice(List<ThermalSensorSample> samples, uint index)
     {
-        var identity = FormattableString.Invariant($"index-{index}");
-        var name = FormattableString.Invariant($"NVIDIA GPU {index}");
+        var identity = $"index-{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+        var name = $"NVIDIA GPU {index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
         var result = NativeMethods.GetHandle(index, out var device);
         if (result != 0)
         {

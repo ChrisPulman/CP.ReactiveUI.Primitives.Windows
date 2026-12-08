@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.Internals;
 #else
@@ -131,6 +133,7 @@ internal static unsafe partial class NativeMethods
     /// <param name="fileName">The output filename buffer.</param>
     /// <param name="characterCount">The output buffer character count.</param>
     /// <returns>The copied character count or file count.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int DragQueryFile(IntPtr dropHandle, uint fileIndex, char* fileName, int characterCount) =>
         _dragQueryFile(dropHandle, fileIndex, fileName, characterCount);
 
@@ -150,6 +153,7 @@ internal static unsafe partial class NativeMethods
     /// <summary>Places data on the clipboard in the specified format.</summary>
     /// <param name="format">The clipboard format.</param>
     /// <param name="memory">The global memory handle.</param>
+    /// <exception cref="Win32Exception">Thrown when <c>_setClipboardData(format, memory) == IntPtr.Zero &amp;&amp; memory != IntPtr.Zero</c>.</exception>
     internal static void SetClipboardDataWithErrorHandling(uint format, IntPtr memory)
     {
         if (_setClipboardData(format, memory) == IntPtr.Zero && memory != IntPtr.Zero)
@@ -160,16 +164,19 @@ internal static unsafe partial class NativeMethods
 
     /// <summary>Empties the clipboard and frees handles to data in the clipboard.</summary>
     /// <returns><see langword="true" /> if the clipboard was emptied.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool EmptyClipboard() => _emptyClipboard();
 
     /// <summary>Adds a window as a clipboard format listener.</summary>
     /// <param name="windowHandle">The listener window handle.</param>
     /// <returns><see langword="true" /> if the listener was added.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool AddClipboardFormatListener(IntPtr windowHandle) => _addClipboardFormatListener(windowHandle);
 
     /// <summary>Removes a window as a clipboard format listener.</summary>
     /// <param name="windowHandle">The listener window handle.</param>
     /// <returns><see langword="true" /> if the listener was removed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool RemoveClipboardFormatListener(IntPtr windowHandle) => _removeClipboardFormatListener(windowHandle);
 
     /// <summary>Overrides clipboard listener operations for deterministic tests.</summary>
@@ -302,7 +309,7 @@ internal static unsafe partial class NativeMethods
         int characterCount)
     {
         var export = NativeLibrary.GetExport(Shell32Module.Value, "DragQueryFileW");
-        delegate* unmanaged[Stdcall]<IntPtr, uint, char*, int, int> dragQueryFile =
+        var dragQueryFile =
             (delegate* unmanaged[Stdcall]<IntPtr, uint, char*, int, int>)(void*)export;
         return dragQueryFile(dropHandle, fileIndex, fileName, characterCount);
     }

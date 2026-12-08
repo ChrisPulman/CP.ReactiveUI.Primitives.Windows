@@ -27,8 +27,7 @@ public class InputTests
         {
             var initialLastInputTimeSpan = NativeInput.LastInputTimeSpan;
             await Task.Delay(TestValue100, CancellationToken.None);
-            var laterLastInputTimeSpan = NativeInput.LastInputTimeSpan;
-            await Assert.That(laterLastInputTimeSpan > initialLastInputTimeSpan).IsTrue();
+            await Assert.That(NativeInput.LastInputTimeSpan > initialLastInputTimeSpan).IsTrue();
         }
         finally
         {
@@ -47,8 +46,7 @@ public class InputTests
         {
             var initialLastInput = NativeInput.LastInputDateTime;
             await Task.Delay(TestValue50, CancellationToken.None);
-            var laterLastInput = NativeInput.LastInputDateTime;
-            var deviation = laterLastInput.Subtract(initialLastInput);
+            var deviation = NativeInput.LastInputDateTime.Subtract(initialLastInput);
             await Assert.That(deviation < TimeSpan.FromMilliseconds(TestValue100)).IsTrue();
         }
         finally

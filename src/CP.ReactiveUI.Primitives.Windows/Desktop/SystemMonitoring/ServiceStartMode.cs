@@ -13,13 +13,13 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 public enum ServiceStartMode
 {
     /// <summary>A driver started by the operating system loader.</summary>
-    Boot,
+    Boot = 0,
     /// <summary>A driver started during operating system initialization.</summary>
-    System,
+    System = 1,
     /// <summary>A service started automatically during system startup.</summary>
-    Automatic,
+    Automatic = 2,
     /// <summary>A service started explicitly on demand.</summary>
-    Manual,
+    Manual = 3,
     /// <summary>A service prevented from starting.</summary>
-    Disabled,
+    Disabled = 4,
 }

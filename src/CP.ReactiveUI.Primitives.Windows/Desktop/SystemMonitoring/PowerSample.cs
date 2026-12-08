@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Battery and power scheme state reported by Windows.</summary>
+[System.Diagnostics.DebuggerDisplay("PowerSample: {Timestamp}")]
 public sealed class PowerSample
 {
     /// <summary>Gets the capture time.</summary>

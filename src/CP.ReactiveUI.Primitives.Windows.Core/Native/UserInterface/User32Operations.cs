@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
 
 /// <summary>Composes the native operations used by testable User32 wrappers.</summary>
@@ -93,6 +95,7 @@ internal sealed class User32Operations
     /// <param name="value">The mutable UTF-16 buffer.</param>
     /// <param name="behavior">The update behavior.</param>
     /// <returns>True when the operation succeeded.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static unsafe bool InvokeSystemParametersInfoBuffer(
         SystemParametersInfoActions action,
         uint parameterValue,

@@ -27,21 +27,24 @@ internal sealed class DiagnosticLog : IDisposable
     private readonly object _syncRoot = new();
     private readonly Queue<DiagnosticLogEntry> _history = new();
     private readonly ISubject<DiagnosticLogEntry> _entries = Subject.Synchronize(new Subject<DiagnosticLogEntry>());
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Gets the live event stream.</summary>
     public IObservable<DiagnosticLogEntry> Entries => _entries.AsObservable();
 
     /// <summary>Adds an informational event.</summary>
     /// <param name="message">The message.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Info(string message) => Write("INFO", message);
 
     /// <summary>Adds a warning event.</summary>
     /// <param name="message">The message.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Warning(string message) => Write("WARN", message);
 
     /// <summary>Adds an error event.</summary>
     /// <param name="message">The message.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Error(string message) => Write("ERROR", message);
 
     /// <summary>Returns the newest log entries.</summary>
@@ -59,24 +62,23 @@ internal sealed class DiagnosticLog : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         _entries.OnCompleted();
         (_entries as IDisposable)?.Dispose();
     }
 
     private void Write(string level, string message)
     {
-        if (_disposed)
+        if (Volatile.Read(ref _disposed) != 0)
         {
             return;
         }
 
-        DiagnosticLogEntry entry = new()
+        var entry = new DiagnosticLogEntry
         {
             Timestamp = TimeProvider.System.GetLocalNow(),
             Level = level,

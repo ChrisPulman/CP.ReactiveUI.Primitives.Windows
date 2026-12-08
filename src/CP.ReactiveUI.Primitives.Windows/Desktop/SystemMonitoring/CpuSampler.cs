@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 #else
@@ -65,6 +67,7 @@ internal sealed class CpuSampler : ISystemSampler<CpuSample>
     }
 
     /// <summary>Releases native counter resources.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => _query.Dispose();
 
     /// <summary>Bounds valid percentage values and preserves unavailable data.</summary>
@@ -117,11 +120,13 @@ internal sealed class CpuSampler : ISystemSampler<CpuSample>
 
             for (var index = 0; index < CounterPaths.Length; index++)
             {
-                if (string.Equals(counter.CounterPath, CounterPaths[index], StringComparison.Ordinal))
+                if (!string.Equals(counter.CounterPath, CounterPaths[index], StringComparison.Ordinal))
                 {
-                    values.Assign(index, counter.Value);
-                    break;
+                    continue;
                 }
+
+                values.Assign(index, counter.Value);
+                break;
             }
         }
 

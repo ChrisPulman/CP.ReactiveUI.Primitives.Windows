@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Physical disk activity from Windows performance counters; null values are unavailable.</summary>
+[System.Diagnostics.DebuggerDisplay("StorageDiskSnapshot: {InstanceName}")]
 public sealed class StorageDiskSnapshot
 {
     /// <summary>Gets the Windows performance counter instance name.</summary>

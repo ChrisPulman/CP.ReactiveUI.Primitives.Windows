@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Interop.Com;
 
 /// <summary>Implementation of IDisposableCom for internal COM lifetime management.</summary>
@@ -44,22 +46,25 @@ internal sealed class DisposableComImplementation<T> : IDisposableCom<T>
     public T ComObject { get; private set; }
 
     /// <summary>Cleans up the COM object.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => Dispose(disposing: true);
 
     /// <summary>Releases the COM reference.</summary>
     /// <param name="disposing"><see langword="true" /> if this was called from the<see cref="T:System.IDisposable" /> interface.</param>
     internal void Dispose(bool disposing)
     {
-        if (disposing)
+        if (!disposing)
         {
-            if (
-                !EqualityComparer<T>.Default.Equals(ComObject, default(T))
-                && _isComObject(ComObject))
-            {
-                _ = _releaseComObject(ComObject);
-            }
-
-            ComObject = default;
+            return;
         }
+
+        if (
+            !EqualityComparer<T>.Default.Equals(ComObject, default(T))
+            && _isComObject(ComObject))
+        {
+            _ = _releaseComObject(ComObject);
+        }
+
+        ComObject = default;
     }
 }

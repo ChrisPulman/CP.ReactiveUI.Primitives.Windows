@@ -11,16 +11,17 @@ namespace CP.ReactiveUI.Primitives.Windows.Example.WpfExample;
 public enum WindowGuardMode
 {
     /// <summary>Allows normal interactive movement and resizing.</summary>
-    None,
+    None = 0,
 
     /// <summary>Blocks interactive movement only.</summary>
-    Move,
+    Move = 1,
 
     /// <summary>Blocks interactive movement and resizing.</summary>
-    MoveAndResize,
+    MoveAndResize = 2,
 }
 
 /// <summary>One timestamped item displayed by the reactive event console.</summary>
+[System.Diagnostics.DebuggerDisplay("{Source,nq}: {Message,nq}")]
 public sealed class LabEvent
 {
     /// <summary>Initializes a new event item.</summary>
@@ -47,6 +48,7 @@ public sealed class LabEvent
 }
 
 /// <summary>Read-only native top-level window snapshot.</summary>
+[System.Diagnostics.DebuggerDisplay("{HandleText,nq}: {Caption,nq}")]
 public sealed class WindowSnapshot
 {
     /// <summary>Initializes a native window snapshot.</summary>
@@ -84,6 +86,7 @@ public sealed class WindowSnapshot
 }
 
 /// <summary>Display topology item projected from the local Core display primitive.</summary>
+[System.Diagnostics.DebuggerDisplay("{Name,nq}: {Role,nq}")]
 public sealed class DisplaySnapshot
 {
     /// <summary>Initializes a display snapshot.</summary>
@@ -108,6 +111,7 @@ public sealed class DisplaySnapshot
 }
 
 /// <summary>Current laboratory window and display metrics.</summary>
+[System.Diagnostics.DebuggerDisplay("{WindowSummary,nq}")]
 public sealed class EnvironmentSnapshot
 {
     /// <summary>Gets or sets the window summary.</summary>
@@ -124,6 +128,7 @@ public sealed class EnvironmentSnapshot
 }
 
 /// <summary>Result returned by the local cursor visual helper.</summary>
+[System.Diagnostics.DebuggerDisplay("{Description,nq}")]
 public sealed class CursorSnapshot
 {
     /// <summary>Gets or sets the WPF cursor image.</summary>

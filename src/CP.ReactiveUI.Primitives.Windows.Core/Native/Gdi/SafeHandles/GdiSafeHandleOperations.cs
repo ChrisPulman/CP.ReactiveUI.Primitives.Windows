@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles;
 
 /// <summary>Composes GDI safe-handle operations from supplied functions.</summary>
@@ -34,13 +36,16 @@ internal sealed class GdiSafeHandleOperations : IGdiSafeHandleApi
     }
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool DeleteObject(IntPtr objectHandle) => _deleteObject(objectHandle);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IntPtr SelectObject(SafeHandle deviceContext, SafeHandle objectHandle) =>
         _selectObject(deviceContext, objectHandle);
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IntPtr RestoreObject(SafeHandle deviceContext, IntPtr objectHandle) =>
         _restoreObject(deviceContext, objectHandle);
 }

@@ -7,6 +7,7 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Forms;
 using ReactiveUI;
+using ReactiveUI.Binding.Reactive;
 using ReactiveUI.Reactive;
 
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Example.FormsExample;
@@ -22,37 +23,39 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
     private static readonly Color SecondaryText = Color.FromArgb(151, 166, 188);
     private static readonly Color Border = Color.FromArgb(44, 59, 82);
 
-    private readonly Label _statusLabel = CreateLabel("Ready", 10F, FontStyle.Bold, Accent);
-    private readonly Label _lastRefreshLabel = CreateLabel("Not refreshed", 9F, FontStyle.Regular, SecondaryText);
-    private readonly Label _windowCountLabel = CreateMetricValue();
-    private readonly Label _processCountLabel = CreateMetricValue();
-    private readonly Label _displayCountLabel = CreateMetricValue();
-    private readonly Label _eventCountLabel = CreateMetricValue();
-    private readonly Label _inputIdleLabel = CreateLabel("Unknown", 22F, FontStyle.Bold, AccentBlue);
-    private readonly Label _clipboardSummaryLabel = CreateLabel(string.Empty, 10F, FontStyle.Regular, PrimaryText);
-    private readonly Label _windowDetailsLabel = CreateLabel("Select a window to inspect its native state.", 10F, FontStyle.Regular, SecondaryText);
-    private readonly Button _refreshAllButton = CreateButton("REFRESH ALL", AccentBlue);
-    private readonly Button _refreshWindowsButton = CreateButton("Refresh windows", AccentBlue);
-    private readonly Button _refreshProcessesButton = CreateButton("Refresh processes", AccentBlue);
-    private readonly Button _refreshDisplaysButton = CreateButton("Refresh displays", AccentBlue);
-    private readonly Button _refreshClipboardButton = CreateButton("Sample clipboard", AccentBlue);
-    private readonly Button _bringToFrontButton = CreateButton("Bring to front", Accent);
-    private readonly Button _restoreWindowButton = CreateButton("Restore", SurfaceRaised);
-    private readonly Button _writeClipboardButton = CreateButton("Write text to clipboard", Accent);
-    private readonly Button _copyReportButton = CreateButton("Copy diagnostic report", AccentBlue);
-    private readonly Button _clearEventsButton = CreateButton("Clear stream", SurfaceRaised);
-    private readonly Button _playSoundButton = CreateButton("Play safe notification", SurfaceRaised);
-    private readonly CheckBox _inputCaptureCheckBox = CreateCheckBox("Enable global keyboard/mouse diagnostics (opt-in)");
-    private readonly CheckBox _pauseEventsCheckBox = CreateCheckBox("Pause event capture");
-    private readonly CheckBox _keepAwakeCheckBox = CreateCheckBox("Temporarily prevent system sleep while this view is active");
-    private readonly TextBox _clipboardDraftTextBox = CreateTextBox(multiline: true);
-    private readonly TextBox _eventSearchTextBox = CreateTextBox(multiline: false);
-    private readonly ComboBox _eventCategoryComboBox = new ComboBox();
-    private readonly DataGridView _windowsGrid = CreateGrid();
-    private readonly DataGridView _processesGrid = CreateGrid();
-    private readonly DataGridView _displaysGrid = CreateGrid();
-    private readonly DataGridView _capabilitiesGrid = CreateGrid();
-    private readonly DataGridView _eventsGrid = CreateGrid();
+    internal Label StatusLabel { get; } = CreateLabel("Ready", 10F, FontStyle.Bold, Accent);
+    internal Label LastRefreshLabel { get; } = CreateLabel("Not refreshed", 9F, FontStyle.Regular, SecondaryText);
+    internal Label WindowCountLabel { get; } = CreateMetricValue();
+    internal Label ProcessCountLabel { get; } = CreateMetricValue();
+    internal Label DisplayCountLabel { get; } = CreateMetricValue();
+    internal Label EventCountLabel { get; } = CreateMetricValue();
+    internal Label InputIdleLabel { get; } = CreateLabel("Unknown", 22F, FontStyle.Bold, AccentBlue);
+    internal Label ClipboardSummaryLabel { get; } = CreateLabel(string.Empty, 10F, FontStyle.Regular, PrimaryText);
+    internal Label WindowDetailsLabel { get; } = CreateLabel("Select a window to inspect its native state.", 10F, FontStyle.Regular, SecondaryText);
+    internal Button RefreshAllButton { get; } = CreateButton("REFRESH ALL", AccentBlue);
+    internal Button RefreshWindowsButton { get; } = CreateButton("Refresh windows", AccentBlue);
+    internal Button RefreshProcessesButton { get; } = CreateButton("Refresh processes", AccentBlue);
+    internal Button RefreshDisplaysButton { get; } = CreateButton("Refresh displays", AccentBlue);
+    internal Button RefreshClipboardButton { get; } = CreateButton("Sample clipboard", AccentBlue);
+    internal Button BringToFrontButton { get; } = CreateButton("Bring to front", Accent);
+    internal Button RestoreWindowButton { get; } = CreateButton("Restore", SurfaceRaised);
+    internal Button WriteClipboardButton { get; } = CreateButton("Write text to clipboard", Accent);
+    internal Button CopyReportButton { get; } = CreateButton("Copy diagnostic report", AccentBlue);
+    internal Button ClearEventsButton { get; } = CreateButton("Clear stream", SurfaceRaised);
+    internal Button PlaySoundButton { get; } = CreateButton("Play safe notification", SurfaceRaised);
+    internal CheckBox InputCaptureCheckBox { get; } = CreateCheckBox("Enable global keyboard/mouse diagnostics (opt-in)");
+    internal CheckBox PauseEventsCheckBox { get; } = CreateCheckBox("Pause event capture");
+    internal CheckBox KeepAwakeCheckBox { get; } = CreateCheckBox("Temporarily prevent system sleep while this view is active");
+    internal TextBox ClipboardDraftTextBox { get; } = CreateTextBox(multiline: true);
+    internal TextBox EventSearchTextBox { get; } = CreateTextBox(multiline: false);
+    internal ComboBox EventCategoryComboBox { get; } = new ComboBox();
+    internal DataGridView WindowsGrid { get; } = CreateGrid();
+    internal DataGridView ProcessesGrid { get; } = CreateGrid();
+    internal DataGridView DisplaysGrid { get; } = CreateGrid();
+    internal DataGridView CapabilitiesGrid { get; } = CreateGrid();
+    internal DataGridView EventsGrid { get; } = CreateGrid();
+
+    private IDisposable _activation;
 
     public OperationsCenterForm(OperationsCenterViewModel viewModel)
     {
@@ -79,6 +82,15 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         set => ViewModel = value as OperationsCenterViewModel;
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _activation?.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
     private static Button CreateButton(string text, Color backColor)
     {
         return new Button
@@ -236,86 +248,86 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
 
     private void ConfigureBindings()
     {
-        _windowsGrid.DataSource = ViewModel.Windows;
-        _processesGrid.DataSource = ViewModel.Processes;
-        _displaysGrid.DataSource = ViewModel.Displays;
-        _capabilitiesGrid.DataSource = ViewModel.Capabilities;
-        _eventsGrid.DataSource = ViewModel.FilteredEvents;
-        _eventCategoryComboBox.DataSource = ViewModel.EventCategories;
+        WindowsGrid.DataSource = ViewModel.Windows;
+        ProcessesGrid.DataSource = ViewModel.Processes;
+        DisplaysGrid.DataSource = ViewModel.Displays;
+        CapabilitiesGrid.DataSource = ViewModel.Capabilities;
+        EventsGrid.DataSource = ViewModel.FilteredEvents;
+        EventCategoryComboBox.DataSource = ViewModel.EventCategories;
 
-        _ = this.WhenActivated((Action<Action<IDisposable>>)(dispose =>
+        _activation = this.WhenActivated((Action<Action<IDisposable>>)(dispose =>
         {
             dispose(ViewModel.Activate());
 
-            dispose(this.Bind(ViewModel, viewModel => viewModel.EventSearch, view => view._eventSearchTextBox.Text));
-            dispose(this.Bind(ViewModel, viewModel => viewModel.EventCategory, view => view._eventCategoryComboBox.Text));
-            dispose(this.Bind(ViewModel, viewModel => viewModel.ClipboardDraft, view => view._clipboardDraftTextBox.Text));
-            dispose(this.Bind(ViewModel, viewModel => viewModel.InputCaptureEnabled, view => view._inputCaptureCheckBox.Checked));
-            dispose(this.Bind(ViewModel, viewModel => viewModel.EventCapturePaused, view => view._pauseEventsCheckBox.Checked));
-            dispose(this.Bind(ViewModel, viewModel => viewModel.KeepAwake, view => view._keepAwakeCheckBox.Checked));
+            dispose(this.Bind(ViewModel, viewModel => viewModel.EventSearch, view => view.EventSearchTextBox.Text));
+            dispose(this.Bind(ViewModel, viewModel => viewModel.EventCategory, view => view.EventCategoryComboBox.Text));
+            dispose(this.Bind(ViewModel, viewModel => viewModel.ClipboardDraft, view => view.ClipboardDraftTextBox.Text));
+            dispose(this.Bind(ViewModel, viewModel => viewModel.InputCaptureEnabled, view => view.InputCaptureCheckBox.Checked));
+            dispose(this.Bind(ViewModel, viewModel => viewModel.EventCapturePaused, view => view.PauseEventsCheckBox.Checked));
+            dispose(this.Bind(ViewModel, viewModel => viewModel.KeepAwake, view => view.KeepAwakeCheckBox.Checked));
 
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshAllCommand, view => view._refreshAllButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshWindowsCommand, view => view._refreshWindowsButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshProcessesCommand, view => view._refreshProcessesButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshDisplaysCommand, view => view._refreshDisplaysButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshClipboardCommand, view => view._refreshClipboardButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.BringToFrontCommand, view => view._bringToFrontButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RestoreWindowCommand, view => view._restoreWindowButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.WriteClipboardCommand, view => view._writeClipboardButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.CopyReportCommand, view => view._copyReportButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.ClearEventsCommand, view => view._clearEventsButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.PlayNotificationCommand, view => view._playSoundButton));
+            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshAllCommand, view => view.RefreshAllButton));
+            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshWindowsCommand, view => view.RefreshWindowsButton));
+            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshProcessesCommand, view => view.RefreshProcessesButton));
+            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshDisplaysCommand, view => view.RefreshDisplaysButton));
+            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshClipboardCommand, view => view.RefreshClipboardButton));
+            dispose(this.BindCommand(ViewModel, viewModel => viewModel.BringToFrontCommand, view => view.BringToFrontButton));
+            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RestoreWindowCommand, view => view.RestoreWindowButton));
+            dispose(this.BindCommand(ViewModel, viewModel => viewModel.WriteClipboardCommand, view => view.WriteClipboardButton));
+            dispose(this.BindCommand(ViewModel, viewModel => viewModel.CopyReportCommand, view => view.CopyReportButton));
+            dispose(this.BindCommand(ViewModel, viewModel => viewModel.ClearEventsCommand, view => view.ClearEventsButton));
+            dispose(this.BindCommand(ViewModel, viewModel => viewModel.PlayNotificationCommand, view => view.PlaySoundButton));
 
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.Status).Subscribe(value => _statusLabel.Text = value));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.LastRefresh).Subscribe(value => _lastRefreshLabel.Text = value));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.WindowCount).Subscribe(value => _windowCountLabel.Text = value.ToString("N0")));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.ProcessCount).Subscribe(value => _processCountLabel.Text = value.ToString("N0")));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.DisplayCount).Subscribe(value => _displayCountLabel.Text = value.ToString("N0")));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.EventCount).Subscribe(value => _eventCountLabel.Text = value.ToString("N0")));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.InputIdle).Subscribe(value => _inputIdleLabel.Text = value));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.ClipboardSummary).Subscribe(value => _clipboardSummaryLabel.Text = value));
+            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.Status).Subscribe(value => StatusLabel.Text = value));
+            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.LastRefresh).Subscribe(value => LastRefreshLabel.Text = value));
+            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.WindowCount).Subscribe(value => WindowCountLabel.Text = value.ToString("N0")));
+            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.ProcessCount).Subscribe(value => ProcessCountLabel.Text = value.ToString("N0")));
+            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.DisplayCount).Subscribe(value => DisplayCountLabel.Text = value.ToString("N0")));
+            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.EventCount).Subscribe(value => EventCountLabel.Text = value.ToString("N0")));
+            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.InputIdle).Subscribe(value => InputIdleLabel.Text = value));
+            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.ClipboardSummary).Subscribe(value => ClipboardSummaryLabel.Text = value));
             dispose(ViewModel.WhenAnyValue(viewModel => viewModel.SelectedWindow).Subscribe(UpdateWindowDetails));
 
             dispose(Observable.FromEventPattern<EventHandler, EventArgs>(
-                    handler => _windowsGrid.SelectionChanged += handler,
-                    handler => _windowsGrid.SelectionChanged -= handler)
-                .Subscribe(_ => ViewModel.SelectedWindow = _windowsGrid.CurrentRow?.DataBoundItem as WindowSnapshot));
+                    handler => WindowsGrid.SelectionChanged += handler,
+                    handler => WindowsGrid.SelectionChanged -= handler)
+                .Subscribe(_ => ViewModel.SelectedWindow = WindowsGrid.CurrentRow?.DataBoundItem as WindowSnapshot));
         }));
     }
 
     private void ConfigureGrids()
     {
-        AddColumn(_windowsGrid, nameof(WindowSnapshot.HandleHex), "HANDLE", 22F, 100);
-        AddColumn(_windowsGrid, nameof(WindowSnapshot.ProcessName), "PROCESS", 25F, 110);
-        AddColumn(_windowsGrid, nameof(WindowSnapshot.Caption), "CAPTION", 70F, 180);
-        AddColumn(_windowsGrid, nameof(WindowSnapshot.ClassName), "CLASS", 36F, 120);
-        AddColumn(_windowsGrid, nameof(WindowSnapshot.Bounds), "BOUNDS", 32F, 140);
-        AddColumn(_windowsGrid, nameof(WindowSnapshot.Visible), "VISIBLE", 16F, 70);
+        AddColumn(WindowsGrid, nameof(WindowSnapshot.HandleHex), "HANDLE", 22F, 100);
+        AddColumn(WindowsGrid, nameof(WindowSnapshot.ProcessName), "PROCESS", 25F, 110);
+        AddColumn(WindowsGrid, nameof(WindowSnapshot.Caption), "CAPTION", 70F, 180);
+        AddColumn(WindowsGrid, nameof(WindowSnapshot.ClassName), "CLASS", 36F, 120);
+        AddColumn(WindowsGrid, nameof(WindowSnapshot.Bounds), "BOUNDS", 32F, 140);
+        AddColumn(WindowsGrid, nameof(WindowSnapshot.Visible), "VISIBLE", 16F, 70);
 
-        AddColumn(_processesGrid, nameof(ProcessSnapshot.Id), "PID", 15F, 70);
-        AddColumn(_processesGrid, nameof(ProcessSnapshot.Name), "PROCESS", 35F, 120);
-        AddColumn(_processesGrid, nameof(ProcessSnapshot.WorkingSetText), "WORKING SET", 22F, 100);
-        AddColumn(_processesGrid, nameof(ProcessSnapshot.ThreadCount), "THREADS", 16F, 75);
-        AddColumn(_processesGrid, nameof(ProcessSnapshot.MainWindowTitle), "MAIN WINDOW", 65F, 180);
+        AddColumn(ProcessesGrid, nameof(ProcessSnapshot.Id), "PID", 15F, 70);
+        AddColumn(ProcessesGrid, nameof(ProcessSnapshot.Name), "PROCESS", 35F, 120);
+        AddColumn(ProcessesGrid, nameof(ProcessSnapshot.WorkingSetText), "WORKING SET", 22F, 100);
+        AddColumn(ProcessesGrid, nameof(ProcessSnapshot.ThreadCount), "THREADS", 16F, 75);
+        AddColumn(ProcessesGrid, nameof(ProcessSnapshot.MainWindowTitle), "MAIN WINDOW", 65F, 180);
 
-        AddColumn(_displaysGrid, nameof(DisplaySnapshot.Name), "DEVICE", 30F, 130);
-        AddColumn(_displaysGrid, nameof(DisplaySnapshot.Resolution), "RESOLUTION", 24F, 110);
-        AddColumn(_displaysGrid, nameof(DisplaySnapshot.Bounds), "VIRTUAL BOUNDS", 32F, 150);
-        AddColumn(_displaysGrid, nameof(DisplaySnapshot.WorkingArea), "WORKING AREA", 32F, 150);
-        AddColumn(_displaysGrid, nameof(DisplaySnapshot.Primary), "PRIMARY", 16F, 75);
+        AddColumn(DisplaysGrid, nameof(DisplaySnapshot.Name), "DEVICE", 30F, 130);
+        AddColumn(DisplaysGrid, nameof(DisplaySnapshot.Resolution), "RESOLUTION", 24F, 110);
+        AddColumn(DisplaysGrid, nameof(DisplaySnapshot.Bounds), "VIRTUAL BOUNDS", 32F, 150);
+        AddColumn(DisplaysGrid, nameof(DisplaySnapshot.WorkingArea), "WORKING AREA", 32F, 150);
+        AddColumn(DisplaysGrid, nameof(DisplaySnapshot.Primary), "PRIMARY", 16F, 75);
 
-        AddColumn(_capabilitiesGrid, nameof(CapabilitySnapshot.Capability), "CAPABILITY", 28F, 160);
-        AddColumn(_capabilitiesGrid, nameof(CapabilitySnapshot.State), "STATE", 18F, 95);
-        AddColumn(_capabilitiesGrid, nameof(CapabilitySnapshot.Detail), "OBSERVATION", 65F, 250);
+        AddColumn(CapabilitiesGrid, nameof(CapabilitySnapshot.Capability), "CAPABILITY", 28F, 160);
+        AddColumn(CapabilitiesGrid, nameof(CapabilitySnapshot.State), "STATE", 18F, 95);
+        AddColumn(CapabilitiesGrid, nameof(CapabilitySnapshot.Detail), "OBSERVATION", 65F, 250);
 
-        AddColumn(_eventsGrid, nameof(OperationsEvent.Time), "TIME", 17F, 100);
-        AddColumn(_eventsGrid, nameof(OperationsEvent.Category), "CATEGORY", 18F, 100);
-        AddColumn(_eventsGrid, nameof(OperationsEvent.Severity), "LEVEL", 16F, 90);
-        AddColumn(_eventsGrid, nameof(OperationsEvent.Message), "EVENT", 80F, 300);
+        AddColumn(EventsGrid, nameof(OperationsEvent.Time), "TIME", 17F, 100);
+        AddColumn(EventsGrid, nameof(OperationsEvent.Category), "CATEGORY", 18F, 100);
+        AddColumn(EventsGrid, nameof(OperationsEvent.Severity), "LEVEL", 16F, 90);
+        AddColumn(EventsGrid, nameof(OperationsEvent.Message), "EVENT", 80F, 300);
 
-        _eventsGrid.CellFormatting += (_, eventArgs) =>
+        EventsGrid.CellFormatting += (_, eventArgs) =>
         {
-            if (eventArgs.RowIndex < 0 || _eventsGrid.Rows[eventArgs.RowIndex].DataBoundItem is not OperationsEvent item)
+            if (eventArgs.RowIndex < 0 || EventsGrid.Rows[eventArgs.RowIndex].DataBoundItem is not OperationsEvent item)
             {
                 return;
             }
@@ -395,9 +407,9 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
             SplitterWidth = 10,
         };
 
-        _clipboardSummaryLabel.AutoSize = false;
-        _clipboardSummaryLabel.Dock = DockStyle.Fill;
-        _clipboardSummaryLabel.Padding = new Padding(6);
+        ClipboardSummaryLabel.AutoSize = false;
+        ClipboardSummaryLabel.Dock = DockStyle.Fill;
+        ClipboardSummaryLabel.Padding = new Padding(6);
         var left = new TableLayoutPanel { BackColor = Surface, ColumnCount = 1, Dock = DockStyle.Fill, Padding = new Padding(18), RowCount = 5 };
         left.RowStyles.Add(new RowStyle(SizeType.Absolute, 38F));
         left.RowStyles.Add(new RowStyle(SizeType.Percent, 48F));
@@ -405,14 +417,14 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         left.RowStyles.Add(new RowStyle(SizeType.Percent, 52F));
         left.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
         left.Controls.Add(CreateLabel("Clipboard diagnostics", 14F, FontStyle.Bold, PrimaryText), 0, 0);
-        left.Controls.Add(_clipboardSummaryLabel, 0, 1);
+        left.Controls.Add(ClipboardSummaryLabel, 0, 1);
         left.Controls.Add(CreateLabel("Explicit write payload", 9F, FontStyle.Bold, SecondaryText), 0, 2);
-        _clipboardDraftTextBox.Dock = DockStyle.Fill;
-        left.Controls.Add(_clipboardDraftTextBox, 0, 3);
+        ClipboardDraftTextBox.Dock = DockStyle.Fill;
+        left.Controls.Add(ClipboardDraftTextBox, 0, 3);
         var clipboardActions = new FlowLayoutPanel { Dock = DockStyle.Fill };
-        clipboardActions.Controls.Add(_refreshClipboardButton);
-        clipboardActions.Controls.Add(_writeClipboardButton);
-        clipboardActions.Controls.Add(_copyReportButton);
+        clipboardActions.Controls.Add(RefreshClipboardButton);
+        clipboardActions.Controls.Add(WriteClipboardButton);
+        clipboardActions.Controls.Add(CopyReportButton);
         left.Controls.Add(clipboardActions, 0, 4);
 
         var right = new TableLayoutPanel { BackColor = Surface, ColumnCount = 1, Dock = DockStyle.Fill, Padding = new Padding(20), RowCount = 7 };
@@ -425,10 +437,10 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         right.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         right.Controls.Add(CreateLabel("Input & power guardrails", 14F, FontStyle.Bold, PrimaryText), 0, 0);
         right.Controls.Add(CreateLabel("Last user input idle", 9F, FontStyle.Bold, SecondaryText), 0, 1);
-        right.Controls.Add(_inputIdleLabel, 0, 2);
-        right.Controls.Add(_inputCaptureCheckBox, 0, 3);
-        right.Controls.Add(_keepAwakeCheckBox, 0, 4);
-        right.Controls.Add(_playSoundButton, 0, 5);
+        right.Controls.Add(InputIdleLabel, 0, 2);
+        right.Controls.Add(InputCaptureCheckBox, 0, 3);
+        right.Controls.Add(KeepAwakeCheckBox, 0, 4);
+        right.Controls.Add(PlaySoundButton, 0, 5);
         var privacy = CreateLabel("Input hooks are off by default, never mark events handled, and are disposed with view activation. Keep-awake is temporary and is reset on deactivation.", 9F, FontStyle.Regular, SecondaryText);
         privacy.MaximumSize = new Size(510, 0);
         right.Controls.Add(privacy, 0, 6);
@@ -444,10 +456,10 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 58F));
         panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         var actions = new FlowLayoutPanel { BackColor = Surface, Dock = DockStyle.Fill, Padding = new Padding(8) };
-        actions.Controls.Add(_refreshDisplaysButton);
+        actions.Controls.Add(RefreshDisplaysButton);
         actions.Controls.Add(CreateLabel("Reactive WM_DISPLAYCHANGE stream + fresh User32 display snapshots", 9F, FontStyle.Regular, SecondaryText));
         panel.Controls.Add(actions, 0, 0);
-        panel.Controls.Add(_displaysGrid, 0, 1);
+        panel.Controls.Add(DisplaysGrid, 0, 1);
         return panel;
     }
 
@@ -458,18 +470,18 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         var filters = new FlowLayoutPanel { BackColor = Surface, Dock = DockStyle.Fill, Padding = new Padding(8), WrapContents = false };
         filters.Controls.Add(CreateLabel("Category", 9F, FontStyle.Bold, SecondaryText));
-        _eventCategoryComboBox.BackColor = Color.FromArgb(12, 22, 38);
-        _eventCategoryComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
-        _eventCategoryComboBox.ForeColor = PrimaryText;
-        _eventCategoryComboBox.Width = 150;
-        filters.Controls.Add(_eventCategoryComboBox);
+        EventCategoryComboBox.BackColor = Color.FromArgb(12, 22, 38);
+        EventCategoryComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
+        EventCategoryComboBox.ForeColor = PrimaryText;
+        EventCategoryComboBox.Width = 150;
+        filters.Controls.Add(EventCategoryComboBox);
         filters.Controls.Add(CreateLabel("Filter", 9F, FontStyle.Bold, SecondaryText));
-        _eventSearchTextBox.Width = 280;
-        filters.Controls.Add(_eventSearchTextBox);
-        filters.Controls.Add(_pauseEventsCheckBox);
-        filters.Controls.Add(_clearEventsButton);
+        EventSearchTextBox.Width = 280;
+        filters.Controls.Add(EventSearchTextBox);
+        filters.Controls.Add(PauseEventsCheckBox);
+        filters.Controls.Add(ClearEventsButton);
         panel.Controls.Add(filters, 0, 0);
-        panel.Controls.Add(_eventsGrid, 0, 1);
+        panel.Controls.Add(EventsGrid, 0, 1);
         return panel;
     }
 
@@ -489,15 +501,15 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
 
         var brand = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
         brand.Controls.Add(CreateLabel("WINDOWS OPERATIONS CENTER", 17F, FontStyle.Bold, PrimaryText));
-        brand.Controls.Add(CreateLabel("ReactiveUI 24 .Reactive • System.Reactive interoperability • safe operator controls", 9F, FontStyle.Regular, SecondaryText));
+        brand.Controls.Add(CreateLabel("ReactiveUI 28 .Reactive • System.Reactive interoperability • safe operator controls", 9F, FontStyle.Regular, SecondaryText));
         header.Controls.Add(brand, 0, 0);
 
         var state = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
-        state.Controls.Add(_statusLabel);
-        state.Controls.Add(_lastRefreshLabel);
+        state.Controls.Add(StatusLabel);
+        state.Controls.Add(LastRefreshLabel);
         header.Controls.Add(state, 1, 0);
-        _refreshAllButton.Anchor = AnchorStyles.Right | AnchorStyles.Top;
-        header.Controls.Add(_refreshAllButton, 2, 0);
+        RefreshAllButton.Anchor = AnchorStyles.Right | AnchorStyles.Top;
+        header.Controls.Add(RefreshAllButton, 2, 0);
         return header;
     }
 
@@ -509,12 +521,12 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 86F));
 
         var metrics = new FlowLayoutPanel { BackColor = Canvas, Dock = DockStyle.Fill, Padding = new Padding(0, 4, 0, 4), WrapContents = false };
-        metrics.Controls.Add(CreateMetricCard("Windows", _windowCountLabel, "InteropWindow snapshot", AccentBlue));
-        metrics.Controls.Add(CreateMetricCard("Processes", _processCountLabel, "Local process inventory", Color.FromArgb(160, 113, 247)));
-        metrics.Controls.Add(CreateMetricCard("Displays", _displayCountLabel, "Live display topology", Accent));
-        metrics.Controls.Add(CreateMetricCard("Events", _eventCountLabel, "Bounded reactive stream", Color.FromArgb(245, 166, 35)));
+        metrics.Controls.Add(CreateMetricCard("Windows", WindowCountLabel, "InteropWindow snapshot", AccentBlue));
+        metrics.Controls.Add(CreateMetricCard("Processes", ProcessCountLabel, "Local process inventory", Color.FromArgb(160, 113, 247)));
+        metrics.Controls.Add(CreateMetricCard("Displays", DisplayCountLabel, "Live display topology", Accent));
+        metrics.Controls.Add(CreateMetricCard("Events", EventCountLabel, "Bounded reactive stream", Color.FromArgb(245, 166, 35)));
         layout.Controls.Add(metrics, 0, 0);
-        layout.Controls.Add(CreateSection("Capability matrix", _capabilitiesGrid), 0, 1);
+        layout.Controls.Add(CreateSection("Capability matrix", CapabilitiesGrid), 0, 1);
 
         var safety = new Panel { BackColor = SurfaceRaised, Dock = DockStyle.Fill, Padding = new Padding(18, 13, 18, 10) };
         var safetyTitle = CreateLabel("SAFE BY DESIGN", 9F, FontStyle.Bold, Accent);
@@ -533,10 +545,10 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 58F));
         panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
         var actions = new FlowLayoutPanel { BackColor = Surface, Dock = DockStyle.Fill, Padding = new Padding(8) };
-        actions.Controls.Add(_refreshProcessesButton);
+        actions.Controls.Add(RefreshProcessesButton);
         actions.Controls.Add(CreateLabel("Read-only working set, thread count, and main-window correlation", 9F, FontStyle.Regular, SecondaryText));
         panel.Controls.Add(actions, 0, 0);
-        panel.Controls.Add(_processesGrid, 0, 1);
+        panel.Controls.Add(ProcessesGrid, 0, 1);
         return panel;
     }
 
@@ -580,21 +592,21 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
 
         var actions = new FlowLayoutPanel { BackColor = Surface, Dock = DockStyle.Fill, Padding = new Padding(8), WrapContents = false };
-        actions.Controls.Add(_refreshWindowsButton);
-        actions.Controls.Add(_bringToFrontButton);
-        actions.Controls.Add(_restoreWindowButton);
+        actions.Controls.Add(RefreshWindowsButton);
+        actions.Controls.Add(BringToFrontButton);
+        actions.Controls.Add(RestoreWindowButton);
         actions.Controls.Add(CreateLabel("Actions operate only on the selected live HWND.", 9F, FontStyle.Regular, SecondaryText));
         layout.Controls.Add(actions, 0, 0);
 
         var split = new SplitContainer { BackColor = Canvas, Dock = DockStyle.Fill, SplitterDistance = 1_000, SplitterWidth = 10 };
-        split.Panel1.Controls.Add(_windowsGrid);
+        split.Panel1.Controls.Add(WindowsGrid);
         var details = new Panel { BackColor = Surface, Dock = DockStyle.Fill, Padding = new Padding(18) };
         var title = CreateLabel("NATIVE WINDOW", 10F, FontStyle.Bold, Accent);
         title.Dock = DockStyle.Top;
-        _windowDetailsLabel.AutoSize = false;
-        _windowDetailsLabel.Dock = DockStyle.Fill;
-        _windowDetailsLabel.Padding = new Padding(0, 15, 0, 0);
-        details.Controls.Add(_windowDetailsLabel);
+        WindowDetailsLabel.AutoSize = false;
+        WindowDetailsLabel.Dock = DockStyle.Fill;
+        WindowDetailsLabel.Padding = new Padding(0, 15, 0, 0);
+        details.Controls.Add(WindowDetailsLabel);
         details.Controls.Add(title);
         split.Panel2.Controls.Add(details);
         layout.Controls.Add(split, 0, 1);
@@ -603,7 +615,7 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
 
     private void UpdateWindowDetails(WindowSnapshot window)
     {
-        _windowDetailsLabel.Text = window == null
+        WindowDetailsLabel.Text = window == null
             ? "Select a window to inspect its native state."
             : window.HandleHex + Environment.NewLine + Environment.NewLine
               + "Process  " + window.ProcessName + " (" + window.ProcessId + ")" + Environment.NewLine

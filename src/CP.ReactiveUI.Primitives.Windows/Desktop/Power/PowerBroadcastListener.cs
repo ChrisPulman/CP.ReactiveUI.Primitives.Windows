@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power;
 #else
@@ -20,10 +22,7 @@ public static class PowerBroadcastListener
     private static readonly IObservable<PowerBroadcastEvent> BroadcastEvents;
 
     /// <summary>Initializes static members of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerBroadcastListener" /> class.</summary>
-    static PowerBroadcastListener()
-    {
-        BroadcastEvents = CreatePowerBroadcastEvents(SharedMessageWindow.WindowMessageEvents);
-    }
+    static PowerBroadcastListener() => BroadcastEvents = CreatePowerBroadcastEvents(SharedMessageWindow.WindowMessageEvents);
 
     /// <summary>
     /// Gets an observable sequence of power broadcast events.
@@ -57,12 +56,14 @@ public static class PowerBroadcastListener
     /// <summary>Creates a power-broadcast event stream from a supplied message stream for deterministic tests.</summary>
     /// <param name="windowMessageEvents">The source Windows message stream.</param>
     /// <returns>A shared stream of power-broadcast events.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<PowerBroadcastEvent> CreatePowerBroadcastEventsForTesting(IObservable<WindowMessage> windowMessageEvents) =>
         CreatePowerBroadcastEvents(windowMessageEvents);
 
     /// <summary>Creates a shared power-broadcast event stream from Windows messages.</summary>
     /// <param name="windowMessageEvents">The source Windows message stream.</param>
     /// <returns>A shared stream of power-broadcast events.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<PowerBroadcastEvent> CreatePowerBroadcastEvents(IObservable<WindowMessage> windowMessageEvents) =>
         (from message in windowMessageEvents
          where message.Msg == WindowsMessages.WM_POWERBROADCAST

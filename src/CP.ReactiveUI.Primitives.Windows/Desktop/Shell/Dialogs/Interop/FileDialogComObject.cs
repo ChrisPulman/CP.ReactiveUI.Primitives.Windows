@@ -52,7 +52,7 @@ internal class FileDialogComObject : ComObject
     /// <returns>The HRESULT returned by the dialog.</returns>
     internal virtual unsafe int Show(IntPtr ownerHandle)
     {
-        delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int> method =
+        var method =
             (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int>)(void*)GetMethod(ShowSlot);
         return method(Handle, ownerHandle);
     }
@@ -62,7 +62,7 @@ internal class FileDialogComObject : ComObject
     internal virtual unsafe void SetFileTypes(FilterSpec[] filterSpecs)
     {
         using NativeFilterSpecs nativeFilters = new(filterSpecs);
-        delegate* unmanaged[Stdcall]<IntPtr, uint, IntPtr, int> method =
+        var method =
             (delegate* unmanaged[Stdcall]<IntPtr, uint, IntPtr, int>)(void*)GetMethod(SetFileTypesSlot);
         ThrowIfFailed(nativeFilters.SetFileTypes(method, Handle));
     }
@@ -71,7 +71,7 @@ internal class FileDialogComObject : ComObject
     /// <param name="fileTypeIndex">The one-based file type index.</param>
     internal virtual unsafe void SetFileTypeIndex(uint fileTypeIndex)
     {
-        delegate* unmanaged[Stdcall]<IntPtr, uint, int> method =
+        var method =
             (delegate* unmanaged[Stdcall]<IntPtr, uint, int>)(void*)GetMethod(SetFileTypeIndexSlot);
         ThrowIfFailed(method(Handle, fileTypeIndex));
     }
@@ -80,7 +80,7 @@ internal class FileDialogComObject : ComObject
     /// <param name="options">The options.</param>
     internal virtual unsafe void SetOptions(FileOpenOptions options)
     {
-        delegate* unmanaged[Stdcall]<IntPtr, FileOpenOptions, int> method =
+        var method =
             (delegate* unmanaged[Stdcall]<IntPtr, FileOpenOptions, int>)(void*)GetMethod(SetOptionsSlot);
         ThrowIfFailed(method(Handle, options));
     }
@@ -89,7 +89,7 @@ internal class FileDialogComObject : ComObject
     /// <param name="shellItem">The shell item.</param>
     internal virtual unsafe void SetFolder(IShellItem shellItem)
     {
-        delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int> method =
+        var method =
             (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int>)(void*)GetMethod(SetFolderSlot);
         ThrowIfFailed(method(Handle, shellItem.Handle));
     }
@@ -98,7 +98,7 @@ internal class FileDialogComObject : ComObject
     /// <param name="name">The file name.</param>
     internal virtual unsafe void SetFileName(string name)
     {
-        delegate* unmanaged[Stdcall]<IntPtr, char*, int> method =
+        var method =
             (delegate* unmanaged[Stdcall]<IntPtr, char*, int>)(void*)GetMethod(SetFileNameSlot);
         fixed (char* namePointer = name)
         {
@@ -110,7 +110,7 @@ internal class FileDialogComObject : ComObject
     /// <param name="title">The title.</param>
     internal virtual unsafe void SetTitle(string title)
     {
-        delegate* unmanaged[Stdcall]<IntPtr, char*, int> method =
+        var method =
             (delegate* unmanaged[Stdcall]<IntPtr, char*, int>)(void*)GetMethod(SetTitleSlot);
         fixed (char* titlePointer = title)
         {
@@ -123,7 +123,7 @@ internal class FileDialogComObject : ComObject
     internal virtual unsafe IShellItem GetResult()
     {
         IntPtr item = default;
-        delegate* unmanaged[Stdcall]<IntPtr, out IntPtr, int> method =
+        var method =
             (delegate* unmanaged[Stdcall]<IntPtr, out IntPtr, int>)(void*)GetMethod(GetResultSlot);
         ThrowIfFailed(method(Handle, out item));
         return new(item);
@@ -134,7 +134,7 @@ internal class FileDialogComObject : ComObject
     /// <param name="addPlaceFlags">The add-place flags.</param>
     internal virtual unsafe void AddPlace(IShellItem shellItem, FileDialogAddPlaceFlags addPlaceFlags)
     {
-        delegate* unmanaged[Stdcall]<IntPtr, IntPtr, FileDialogAddPlaceFlags, int> method =
+        var method =
             (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, FileDialogAddPlaceFlags, int>)
                 (void*)GetMethod(AddPlaceSlot);
         ThrowIfFailed(method(Handle, shellItem.Handle, addPlaceFlags));
@@ -144,7 +144,7 @@ internal class FileDialogComObject : ComObject
     /// <param name="defaultExtension">The default extension.</param>
     internal virtual unsafe void SetDefaultExtension(string defaultExtension)
     {
-        delegate* unmanaged[Stdcall]<IntPtr, char*, int> method =
+        var method =
             (delegate* unmanaged[Stdcall]<IntPtr, char*, int>)(void*)GetMethod(SetDefaultExtensionSlot);
         fixed (char* extensionPointer = defaultExtension)
         {

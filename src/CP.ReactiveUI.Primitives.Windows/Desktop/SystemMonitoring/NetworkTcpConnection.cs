@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>A TCP connection endpoint pair and current state.</summary>
+[System.Diagnostics.DebuggerDisplay("NetworkTcpConnection: {LocalEndpoint}")]
 public sealed class NetworkTcpConnection
 {
     /// <summary>Gets the local IP address and port.</summary>

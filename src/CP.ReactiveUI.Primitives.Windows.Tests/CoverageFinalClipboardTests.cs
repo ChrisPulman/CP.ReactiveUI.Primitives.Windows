@@ -279,7 +279,7 @@ public sealed class CoverageFinalClipboardTests
             TryAcquireMessageWindow);
         using var semaphore = new ClipboardSemaphore();
 
-        using (var token = semaphore.Lock(new(OwnerWindowHandle), 1, TimeSpan.Zero, TimeSpan.FromMilliseconds(1)))
+        using (var token = CoverageFinalClipboardSyncOperations.Acquire(semaphore, new(OwnerWindowHandle), 1, TimeSpan.Zero, TimeSpan.FromMilliseconds(1)))
         {
             await Assert.That(token.CanAccess).IsTrue();
             await Assert.That(openCalls).IsEqualTo(TwoItemCount);
@@ -287,15 +287,15 @@ public sealed class CoverageFinalClipboardTests
 
         await Assert.That(closeCalls).IsEqualTo(1);
 
-        using (var outerToken = semaphore.Lock(new(OwnerWindowHandle), 0, TimeSpan.Zero, TimeSpan.FromMilliseconds(1)))
+        using (var outerToken = CoverageFinalClipboardSyncOperations.Acquire(semaphore, new(OwnerWindowHandle), 0, TimeSpan.Zero, TimeSpan.FromMilliseconds(1)))
         {
-            using var lockTimeout = semaphore.Lock(new(OwnerWindowHandle), 0, TimeSpan.Zero, TimeSpan.Zero);
+            using var lockTimeout = CoverageFinalClipboardSyncOperations.Acquire(semaphore, new(OwnerWindowHandle), 0, TimeSpan.Zero, TimeSpan.Zero);
             await Assert.That(outerToken.CanAccess).IsTrue();
             await Assert.That(lockTimeout.CanAccess).IsFalse();
             await Assert.That(lockTimeout.IsLockTimeout).IsTrue();
         }
 
-        using var openTimeout = semaphore.Lock(IntPtr.Zero, 0, TimeSpan.Zero, TimeSpan.FromMilliseconds(1));
+        using var openTimeout = CoverageFinalClipboardSyncOperations.Acquire(semaphore, IntPtr.Zero, 0, TimeSpan.Zero, TimeSpan.FromMilliseconds(1));
         await Assert.That(openTimeout.CanAccess).IsFalse();
         await Assert.That(openTimeout.IsOpenTimeout).IsTrue();
 
@@ -345,10 +345,10 @@ public sealed class CoverageFinalClipboardTests
         using var semaphore = new ClipboardSemaphore();
         var ownerHandle = new IntPtr(OwnerWindowHandle);
 
-        await AssertCanAccessAsync(semaphore.Lock());
-        await AssertCanAccessAsync(semaphore.Lock(ownerHandle));
-        await AssertCanAccessAsync(semaphore.Lock(ownerHandle, 0));
-        await AssertCanAccessAsync(semaphore.Lock(ownerHandle, 0, TimeSpan.Zero));
+        await AssertCanAccessAsync(CoverageFinalClipboardSyncOperations.Acquire(semaphore));
+        await AssertCanAccessAsync(CoverageFinalClipboardSyncOperations.Acquire(semaphore, ownerHandle));
+        await AssertCanAccessAsync(CoverageFinalClipboardSyncOperations.Acquire(semaphore, ownerHandle, 0));
+        await AssertCanAccessAsync(CoverageFinalClipboardSyncOperations.Acquire(semaphore, ownerHandle, 0, TimeSpan.Zero));
         await AssertCanAccessAsync(await semaphore.LockAsync());
         await AssertCanAccessAsync(await semaphore.LockAsync(CancellationToken.None));
         await AssertCanAccessAsync(await semaphore.LockAsync(ownerHandle));
@@ -719,6 +719,8 @@ public sealed class CoverageFinalClipboardTests
     /// <param name="parameterTypes">The overload parameter types.</param>
     /// <param name="arguments">The invocation arguments.</param>
     /// <returns>The clipboard access token returned by the invoked overload.</returns>
+    /// <exception cref="MissingMethodException">Thrown when <c>typeof(ClipboardNative).GetMethod(methodName, parameterTypes)</c> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">Thrown when <c>method.Invoke(null, arguments) as IClipboardAccessToken</c> is <see langword="null"/>.</exception>
     private static IClipboardAccessToken InvokeClipboardNativeAccess(string methodName, Type[] parameterTypes, params object[] arguments)
     {
         var method = typeof(ClipboardNative).GetMethod(methodName, parameterTypes) ?? throw new MissingMethodException(nameof(ClipboardNative), methodName);

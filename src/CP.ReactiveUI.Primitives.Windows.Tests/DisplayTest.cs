@@ -7,6 +7,7 @@ using System.Windows.Forms;
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Tests display behavior.</summary>
+[System.Diagnostics.DebuggerDisplay("Screen bounds = {_screenboundsAllScreens}")]
 public class DisplayTest
 {
     /// <summary>Defines the display-change wait duration in milliseconds.</summary>
@@ -48,12 +49,8 @@ public class DisplayTest
     /// <summary>Tests Screenbounds.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task TestScreenboundsAsync()
-    {
-        var screenboundsDisplayInfo = DisplayTopology.ScreenBounds;
-
-        await Assert.That(screenboundsDisplayInfo).IsEqualTo(_screenboundsAllScreens);
-    }
+    public async Task TestScreenboundsAsync() =>
+        await Assert.That(DisplayTopology.ScreenBounds).IsEqualTo(_screenboundsAllScreens);
 
     /// <summary>Verifies the cached screen bounds remain stable without a display-change notification.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

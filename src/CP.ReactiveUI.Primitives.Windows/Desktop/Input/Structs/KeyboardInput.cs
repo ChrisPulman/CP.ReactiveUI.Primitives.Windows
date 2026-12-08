@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs;
 #else
@@ -12,6 +14,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 ///     See
 ///     <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms646271.aspx">KEYBDINPUT structure</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("KeyboardInput: {VirtualKeyCode}")]
 public readonly record struct KeyboardInput
 {
     /// <summary>Stores the native virtual-key code.</summary>
@@ -67,6 +70,7 @@ public readonly record struct KeyboardInput
     /// <summary>Create a KeyboardInput for a key press (up / down).</summary>
     /// <param name="virtualKeyCode">Value from VirtualKeyCodes.</param>
     /// <returns>KeyboardInput[].</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static KeyboardInput[] ForKeyPress(VirtualKeyCode virtualKeyCode) => ForKeyPress(virtualKeyCode, null);
 
     /// <summary>Create a KeyboardInput for a key press (up / down).</summary>
@@ -82,6 +86,7 @@ public readonly record struct KeyboardInput
     /// <summary>Create a KeyboardInput for a key down.</summary>
     /// <param name="virtualKeyCode">Value from VirtualKeyCodes.</param>
     /// <returns>KeyboardInput.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static KeyboardInput ForKeyDown(VirtualKeyCode virtualKeyCode) => ForKeyDown(virtualKeyCode, null);
 
     /// <summary>Create a KeyboardInput for a key down.</summary>
@@ -97,6 +102,7 @@ public readonly record struct KeyboardInput
     /// <summary>Create a KeyboardInput for a key up.</summary>
     /// <param name="virtualKeyCode">Value from VirtualKeyCodes.</param>
     /// <returns>KeyboardInput.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static KeyboardInput ForKeyUp(VirtualKeyCode virtualKeyCode) => ForKeyUp(virtualKeyCode, null);
 
     /// <summary>Create a KeyboardInput for a key up.</summary>

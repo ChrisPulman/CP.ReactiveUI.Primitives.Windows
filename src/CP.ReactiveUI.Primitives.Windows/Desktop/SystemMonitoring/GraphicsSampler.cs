@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #nullable enable
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
@@ -50,5 +52,6 @@ internal sealed class GraphicsSampler : ISystemSampler<GraphicsSnapshot>
     }
 
     /// <summary>Initializes or reads Dispose state.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => _query.Dispose();
 }

@@ -14,6 +14,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 #endif
 /// <summary>This is a Listener for WinProc messages.</summary>
+[System.Diagnostics.DebuggerDisplay("Disposed = {IsDisposed}, Hooks = {_hooks.Count}")]
 public sealed class WinProcListener : NativeWindow, IDisposable, IWinProcListenerState
 {
     /// <summary>The control whose native handle is observed.</summary>
@@ -167,5 +168,6 @@ public sealed class WinProcListener : NativeWindow, IDisposable, IWinProcListene
     /// <summary>Helper class to process the message.</summary>
     /// <param name="message">Message.</param>
     /// <returns>bool if the message was handled.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private bool ProcessMessage(ref Message message) => ProcessHooksForTesting(this, _hooks, ref message);
 }

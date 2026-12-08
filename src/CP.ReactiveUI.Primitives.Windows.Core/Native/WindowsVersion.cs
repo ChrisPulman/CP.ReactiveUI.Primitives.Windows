@@ -128,7 +128,7 @@ public static class WindowsVersion
     internal static IDisposable OverrideVersionProviderForTesting(Func<Version> versionProvider)
     {
         Throw.IfNull(versionProvider);
-        Func<Version> previousProvider = VersionProvider.Value;
+        var previousProvider = VersionProvider.Value;
         VersionProvider.Value = versionProvider;
         return Scope.Create(previousProvider, static previous => VersionProvider.Value = previous);
     }

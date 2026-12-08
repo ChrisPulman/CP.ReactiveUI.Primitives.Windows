@@ -31,15 +31,18 @@ public static class MessageLoop
     internal delegate void DispatchOperation(ref Msg message);
 
     /// <summary>Processes every message for the calling thread.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static void ProcessMessages() => ProcessMessagesCore(null, 0, 0U, 0U);
 
     /// <summary>Processes every message for the calling thread.</summary>
     /// <param name="handler">The function that processes each message. Return <c>false</c> to stop handling.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static void ProcessMessages(MessageProc handler) => ProcessMessagesCore(handler, 0, 0U, 0U);
 
     /// <summary>Processes messages for a window handle value.</summary>
     /// <param name="handler">The function that processes each message. Return <c>false</c> to stop handling.</param>
     /// <param name="windowHandle">The window handle value whose messages are retrieved.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static void ProcessMessages(MessageProc handler, long windowHandle) => ProcessMessagesCore(handler, checked((nint)windowHandle), 0U, 0U);
 
     /// <summary>Processes messages for a window handle value and message range.</summary>
@@ -47,6 +50,7 @@ public static class MessageLoop
     /// <param name="windowHandle">The window handle value whose messages are retrieved.</param>
     /// <param name="minimumMessage">The lowest message value to retrieve.</param>
     /// <param name="maximumMessage">The highest message value to retrieve.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static void ProcessMessages(
         MessageProc handler,
         long windowHandle,
@@ -61,6 +65,7 @@ public static class MessageLoop
 
     /// <summary>Translates and dispatches a native message.</summary>
     /// <param name="message">The message to dispatch.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static void Dispatch(ref Msg message) => _operations.Dispatch(ref message);
 
     /// <summary>Overrides message retrieval and dispatch for deterministic tests.</summary>
@@ -144,6 +149,7 @@ public static class MessageLoop
 
         /// <summary>Dispatches a message to its window procedure.</summary>
         /// <param name="message">The message to dispatch.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal static unsafe void DispatchMessage(Msg* message) =>
             ((delegate* unmanaged[Stdcall]<Msg*, IntPtr>)checked((nuint)DispatchMessageExport))(message);
 
@@ -153,6 +159,7 @@ public static class MessageLoop
         /// <param name="minimumFilter">The lowest message value to retrieve.</param>
         /// <param name="maximumFilter">The highest message value to retrieve.</param>
         /// <returns>A value greater than zero for a message, zero for WM_QUIT, or -1 for an error.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal static unsafe sbyte GetMessage(
             Msg* message,
             nint windowHandle,
@@ -178,6 +185,7 @@ public static class MessageLoop
     {
         /// <summary>Dispatches a message.</summary>
         /// <param name="message">The message to dispatch.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispatch(ref Msg message) => dispatch(ref message);
 
         /// <summary>Retrieves a message.</summary>
@@ -186,6 +194,7 @@ public static class MessageLoop
         /// <param name="minimumMessage">The minimum message value.</param>
         /// <param name="maximumMessage">The maximum message value.</param>
         /// <returns>The configured operation result.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public sbyte GetMessage(out Msg message, nint windowHandle, uint minimumMessage, uint maximumMessage) =>
             getMessage(out message, windowHandle, minimumMessage, maximumMessage);
     }

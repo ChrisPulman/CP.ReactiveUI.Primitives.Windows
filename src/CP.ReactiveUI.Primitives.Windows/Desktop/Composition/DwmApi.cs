@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using Microsoft.Win32;
 
 #if REACTIVE_SHIM
@@ -12,12 +13,6 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Composition;
 /// <summary>DwmApi Utils class.</summary>
 public static partial class DwmApi
 {
-    /// <summary>The composition action value that disables composition.</summary>
-    private const uint DwmEcDisableComposition = 0U;
-
-    /// <summary>The composition action value that enables composition.</summary>
-    private const uint DwmEcEnableComposition = 1U;
-
     /// <summary>The size, in bytes, of a DWORD DWM window attribute value.</summary>
     private const int DwordSize = sizeof(uint);
 
@@ -119,6 +114,7 @@ public static partial class DwmApi
         /// <summary>Enables or disables DWM composition.</summary>
         /// <param name="compositionAction">The composition action.</param>
         /// <returns>The operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static unsafe HResult DwmEnableComposition(uint compositionAction) =>
             ((delegate* unmanaged[Stdcall]<uint, HResult>)(void*)_dwmEnableCompositionExport)(
                 compositionAction);
@@ -131,7 +127,7 @@ public static partial class DwmApi
         /// <returns>The operation result.</returns>
         internal static unsafe HResult DwmGetWindowAttribute(IntPtr windowHandle, DwmWindowAttributes attribute, out NativeRect rectangle, int size)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, DwmWindowAttributes, void*, int, HResult>
+            var
                 getWindowAttribute =
                     (delegate* unmanaged[Stdcall]<IntPtr, DwmWindowAttributes, void*, int, HResult>)
                     (void*)DwmGetWindowAttributeExport;
@@ -212,7 +208,7 @@ public static partial class DwmApi
         /// <returns>The operation result.</returns>
         internal static unsafe HResult DwmQueryThumbnailSourceSize(IntPtr thumbnailHandle, out NativeSize size)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, NativeSize*, HResult>
+            var
                 queryThumbnailSourceSize =
                     (delegate* unmanaged[Stdcall]<IntPtr, NativeSize*, HResult>)
                     (void*)DwmQueryThumbnailSourceSizeExport;
@@ -252,7 +248,7 @@ public static partial class DwmApi
             ref NativePoint clientPoint,
             DwmSetIconicLivePreviewFlags setIconicLivePreviewFlags)
         {
-            delegate* unmanaged[Stdcall]<IntPtr, IntPtr, NativePoint*, DwmSetIconicLivePreviewFlags, HResult>
+            var
                 setIconicLivePreviewBitmap =
                     (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, NativePoint*, DwmSetIconicLivePreviewFlags, HResult>)
                     (void*)DwmSetIconicLivePreviewBitmapExport;
@@ -268,6 +264,7 @@ public static partial class DwmApi
         /// <param name="attributeValue">The attribute value pointer.</param>
         /// <param name="attributeSize">The attribute size.</param>
         /// <returns>The operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static unsafe HResult DwmSetWindowAttribute(
             IntPtr windowHandle,
             DwmWindowAttributes attribute,
@@ -279,6 +276,7 @@ public static partial class DwmApi
         /// <summary>Unregisters a DWM thumbnail relationship.</summary>
         /// <param name="thumbnailId">The thumbnail identifier.</param>
         /// <returns>The operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static unsafe HResult DwmUnregisterThumbnail(IntPtr thumbnailId) =>
             ((delegate* unmanaged[Stdcall]<IntPtr, HResult>)(void*)DwmUnregisterThumbnailExport)(thumbnailId);
 
@@ -410,6 +408,7 @@ public static partial class DwmApi
         private sealed class OptionalExportsOverride(OptionalExports previous) : IDisposable
         {
             /// <inheritdoc/>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
             public void Dispose() => previous.Restore();
         }
     }
@@ -486,6 +485,7 @@ public static partial class DwmApi
 
     /// <summary>Disables DWM composition.</summary>
     /// <returns><see langword="true" /> when composition is disabled.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool DisableComposition() => DwmEnableComposition(0U).Succeeded();
 
     /// <summary>
@@ -499,6 +499,7 @@ public static partial class DwmApi
     /// <param name="windowHandle">The handle to the window on which the blur behind data is applied.</param>
     /// <param name="blurBehind">The blur-behind configuration.</param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static HResult DwmEnableBlurBehindWindow(
         IntPtr windowHandle,
         ref DwmBlurBehind blurBehind) =>
@@ -518,6 +519,7 @@ public static partial class DwmApi
     /// disable composition.
     /// </param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static HResult DwmEnableComposition(uint compositionAction) => _enableCompositionOperation(compositionAction);
 
     /// <summary>
@@ -533,6 +535,7 @@ public static partial class DwmApi
     /// </param>
     /// <param name="size">The size value.</param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static HResult DwmGetWindowAttribute(
         IntPtr windowHandle,
         DwmWindowAttributes attribute,
@@ -551,6 +554,7 @@ public static partial class DwmApi
     /// </param>
     /// <param name="size">The size value.</param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static HResult DwmGetWindowAttribute(
         IntPtr windowHandle,
         DwmWindowAttributes attribute,
@@ -569,6 +573,7 @@ public static partial class DwmApi
     /// </param>
     /// <param name="size">The size value.</param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static HResult DwmGetWindowAttribute(
         IntPtr windowHandle,
         DwmWindowAttributes attribute,
@@ -578,12 +583,14 @@ public static partial class DwmApi
 
     /// <summary>Activates the Windows+Tab effect.</summary>
     /// <returns><see langword="true" /> when the native call succeeds.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool DwmpStartOrStopFlip3D() => _startOrStopFlip3DOperation();
 
     /// <summary>Retrieves the source size of the Desktop Window Manager (DWM) thumbnail.</summary>
     /// <param name="thumbnailHandle">A handle to the thumbnail to retrieve the source window size from.</param>
     /// <param name="size">A NativeSize structure that receives the size of the source thumbnail.</param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static HResult DwmQueryThumbnailSourceSize(IntPtr thumbnailHandle, out NativeSize size) => DwmNativeMethods.DwmQueryThumbnailSourceSize(thumbnailHandle, out size);
 
     /// <summary>Creates a Desktop Window Manager (DWM) thumbnail relationship between the destination and source windows.</summary>
@@ -597,6 +604,7 @@ public static partial class DwmApi
     /// </param>
     /// <param name="thumbnailId">A handle representing the DWM thumbnail registration.</param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static HResult DwmRegisterThumbnail(
         IntPtr destinationWindowHandle,
         IntPtr sourceWindowHandle,
@@ -622,6 +630,7 @@ public static partial class DwmApi
     /// </param>
     /// <param name="attributeSize">The size, in bytes, of the value type pointed to by the attribute value parameter.</param>
     /// <returns>The result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static HResult DwmSetWindowAttribute(
         IntPtr windowHandle,
         DwmWindowAttributes attributeToSet,
@@ -635,6 +644,7 @@ public static partial class DwmApi
     /// of E_INVALIDARG.
     /// </param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static HResult DwmUnregisterThumbnail(IntPtr thumbnailId) => DwmNativeMethods.DwmUnregisterThumbnail(thumbnailId);
 
     /// <summary>Updates the properties for a Desktop Window Manager (DWM) thumbnail.</summary>
@@ -644,10 +654,12 @@ public static partial class DwmApi
     /// </param>
     /// <param name="props">A pointer to a DwmThumbnailProperties structure that contains the new thumbnail properties.</param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static HResult DwmUpdateThumbnailProperties(IntPtr thumbnailId, ref DwmThumbnailProperties props) => DwmNativeMethods.DwmUpdateThumbnailProperties(thumbnailId, ref props);
 
     /// <summary>Enables DWM composition.</summary>
     /// <returns><see langword="true" /> when composition is enabled.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool EnableComposition() => DwmEnableComposition(1U).Succeeded();
 
     /// <summary>Gets the window size for DWM windows.</summary>
@@ -738,6 +750,7 @@ public static partial class DwmApi
     /// <param name="sharedHandle">The shared handle.</param>
     /// <param name="unknown">The unknown value.</param>
     /// <returns>The result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetSharedSurface(
         IntPtr windowHandle,
         long adapterLuid,
@@ -763,6 +776,7 @@ public static partial class DwmApi
     /// <param name="monitorHandle">The monitor handle.</param>
     /// <param name="unknown">The unknown value.</param>
     /// <returns>The result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int UpdateWindowShared(
         IntPtr windowHandle,
         int one,
@@ -778,6 +792,7 @@ public static partial class DwmApi
     /// <param name="onTopHandle">The topmost window handle.</param>
     /// <param name="unknown">The undocumented option value.</param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static HResult DwmpActivateLivePreview(
         uint active,
         IntPtr windowHandle,
@@ -803,6 +818,7 @@ public static partial class DwmApi
     /// </param>
     /// <param name="setIconicLivePreviewFlags">The display options for the live preview.</param>
     /// <returns>The operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static HResult DwmSetIconicLivePreviewBitmap(
         IntPtr windowHandle,
         IntPtr bitmapHandle,
@@ -849,6 +865,7 @@ public static partial class DwmApi
     /// <param name="updateWindowSharedExport">The UpdateWindowShared export.</param>
     /// <param name="activateLivePreviewExport">The DwmpActivateLivePreview export.</param>
     /// <returns>A scope that restores the original exports.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IDisposable OverrideOptionalExportsForTesting(
         IntPtr enableCompositionExport,
         IntPtr flip3DExport,
@@ -872,6 +889,7 @@ public static partial class DwmApi
     /// <summary>Gets the colorization value from an optional DWM registry key.</summary>
     /// <param name="key">The optional DWM registry key.</param>
     /// <returns>The colorization value, or <see langword="null" /> when the key is unavailable.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static object GetColorizationValue(RegistryKey key) => key?.GetValue(nameof(ColorizationColor));
 
     /// <summary>Overrides optional DWM operations while the returned scope is alive.</summary>
@@ -935,6 +953,7 @@ public static partial class DwmApi
     /// </summary>
     /// <param name="enabled">The current composition state.</param>
     /// <returns>If this function succeeds, it returns S_OK. Otherwise, it returns an HRESULT error code.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static HResult DwmIsCompositionEnabled(out bool enabled) => DwmNativeMethods.DwmIsCompositionEnabled(out enabled);
 
     /// <summary>Reads the colorization value from the current-user DWM registry key.</summary>
@@ -948,6 +967,7 @@ public static partial class DwmApi
     /// <summary>Converts a drawing color to a WPF media color.</summary>
     /// <param name="color">The drawing color to convert.</param>
     /// <returns>The equivalent media color.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static MediaColor ToMediaColor(DrawingColor color) =>
         MediaColor.FromArgb(color.A, color.R, color.G, color.B);
 

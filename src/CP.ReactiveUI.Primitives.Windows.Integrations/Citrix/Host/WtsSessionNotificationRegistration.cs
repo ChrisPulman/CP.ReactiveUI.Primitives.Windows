@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
 /// <param name="Scope">The notification scope requested for the window.</param>
 /// <param name="Succeeded">A value indicating whether the registration succeeded.</param>
 /// <param name="LastError">The last Win32 error captured after a failed registration.</param>
+[System.Diagnostics.DebuggerDisplay("Window {WindowHandleValue}, {Scope}, registered: {Succeeded}")]
 public readonly record struct WtsSessionNotificationRegistration(
     long WindowHandleValue,
     WtsSessionNotificationScope Scope,

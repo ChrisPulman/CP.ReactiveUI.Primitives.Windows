@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power;
 #else
@@ -11,6 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Power;
 /// A managed wrapper around a Windows waitable timer that can optionally wake the system from sleep or hibernation.
 /// See <a href="https://learn.microsoft.com/en-us/windows/win32/sync/waitable-timer-objects">Waitable Timer Objects</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("WaitableTimer: {IsValid}")]
 public sealed class WaitableTimer : IDisposable
 {
     /// <summary>The native wait result for a signaled object.</summary>
@@ -38,7 +41,7 @@ public sealed class WaitableTimer : IDisposable
     private SafeWaitHandle _handle;
 
     /// <summary>A value indicating whether this instance has been disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer" /> class.</summary>
     public WaitableTimer()
@@ -51,10 +54,7 @@ public sealed class WaitableTimer : IDisposable
     /// If <c>true</c>, creates a manual-reset notification timer.
     /// If <c>false</c>, creates a synchronization timer.
     /// </param>
-    public WaitableTimer(bool manualReset)
-    {
-        _handle = SystemStateApi.CreateWaitableTimer(IntPtr.Zero, manualReset, null);
-    }
+    public WaitableTimer(bool manualReset) => _handle = SystemStateApi.CreateWaitableTimer(IntPtr.Zero, manualReset, null);
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer" /> class.</summary>
     /// <param name="name">The name of the timer.</param>
@@ -85,6 +85,7 @@ public sealed class WaitableTimer : IDisposable
     /// <summary>Sets the timer to fire once after the specified delay.</summary>
     /// <param name="delay">The delay before the timer fires.</param>
     /// <returns><c>true</c> if the timer was set successfully.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool SetOnce(TimeSpan delay) => SetOnce(delay, wakeSystem: false);
 
     /// <summary>Sets the timer to fire once after the specified delay.</summary>
@@ -104,6 +105,7 @@ public sealed class WaitableTimer : IDisposable
     /// <summary>Sets the timer to fire at the specified absolute UTC time.</summary>
     /// <param name="dueTime">The UTC time at which the timer should fire.</param>
     /// <returns><c>true</c> if the timer was set successfully.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool SetAt(DateTimeOffset dueTime) => SetAt(dueTime, wakeSystem: false);
 
     /// <summary>Sets the timer to fire at the specified absolute UTC time.</summary>
@@ -124,6 +126,7 @@ public sealed class WaitableTimer : IDisposable
     /// <param name="initialDelay">The delay before the first firing.</param>
     /// <param name="period">The period between subsequent firings, in milliseconds.</param>
     /// <returns><c>true</c> if the timer was set successfully.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool SetPeriodic(TimeSpan initialDelay, int period) => SetPeriodic(initialDelay, period, wakeSystem: false);
 
     /// <summary>Sets the timer to fire periodically.</summary>
@@ -159,20 +162,24 @@ public sealed class WaitableTimer : IDisposable
     }
 
     /// <summary>Waits indefinitely for the timer to be signaled.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Wait() => Wait(Timeout.InfiniteTimeSpan);
 
     /// <summary>Asynchronously waits indefinitely for the timer to be signaled.</summary>
     /// <returns>A task that yields <see langword="true" /> when the timer is signaled.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ValueTask<bool> WaitAsync() => WaitAsync(Timeout.InfiniteTimeSpan, CancellationToken.None);
 
     /// <summary>Asynchronously waits indefinitely for the timer to be signaled.</summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that yields <see langword="true" /> when the timer is signaled.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ValueTask<bool> WaitAsync(CancellationToken cancellationToken) => WaitAsync(Timeout.InfiniteTimeSpan, cancellationToken);
 
     /// <summary>Asynchronously waits for the timer to be signaled.</summary>
     /// <param name="timeout">Maximum time to wait. Use <see cref="F:System.Threading.Timeout.InfiniteTimeSpan" /> to wait indefinitely.</param>
     /// <returns>A task that yields <see langword="true" /> when the timer is signaled; otherwise <see langword="false" />.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ValueTask<bool> WaitAsync(TimeSpan timeout) => WaitAsync(timeout, CancellationToken.None);
 
     /// <summary>Asynchronously waits for the timer to be signaled.</summary>
@@ -187,11 +194,13 @@ public sealed class WaitableTimer : IDisposable
 
     /// <summary>Observes each waitable timer signal until the subscription is disposed.</summary>
     /// <returns>An observable sequence of signal timestamps.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<DateTimeOffset> ObserveSignals() => ObserveSignals(Timeout.InfiniteTimeSpan);
 
     /// <summary>Observes each waitable timer signal until the subscription is disposed or a wait times out.</summary>
     /// <param name="timeout">Maximum time to wait between timer signals.</param>
     /// <returns>An observable sequence of signal timestamps.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<DateTimeOffset> ObserveSignals(TimeSpan timeout) => ReactiveSignal.Create<DateTimeOffset>(observer =>
         {
             CancellationTokenSource cancellationTokenSource = new();
@@ -233,12 +242,13 @@ public sealed class WaitableTimer : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        if (!_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
-            _disposed = true;
-            _handle?.Dispose();
-            _handle = null;
+            return;
         }
+
+        _handle?.Dispose();
+        _handle = null;
     }
 
     /// <summary>Overrides the wait operation for deterministic tests.</summary>
@@ -271,6 +281,7 @@ public sealed class WaitableTimer : IDisposable
     /// <summary>Converts a relative delay into a native waitable timer due time.</summary>
     /// <param name="delay">The relative delay.</param>
     /// <returns>The native due time.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>delay &lt; TimeSpan.Zero</c>.</exception>
     private static long ToRelativeFileTime(TimeSpan delay)
     {
         if (delay < TimeSpan.Zero)
@@ -284,6 +295,7 @@ public sealed class WaitableTimer : IDisposable
     /// <summary>Converts a timeout to milliseconds.</summary>
     /// <param name="timeout">The timeout value.</param>
     /// <returns>The timeout in milliseconds.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>totalMilliseconds &lt; 0.0 || totalMilliseconds &gt; MaximumUInt32Milliseconds</c>.</exception>
     private static uint ToMilliseconds(TimeSpan timeout)
     {
         if (timeout == Timeout.InfiniteTimeSpan)
@@ -301,12 +313,14 @@ public sealed class WaitableTimer : IDisposable
     }
 
     /// <summary>Throws when this instance has been disposed.</summary>
-    private void ThrowIfDisposed() => Throw.IfDisposed(_disposed, this);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ThrowIfDisposed() => Throw.IfDisposed(Volatile.Read(ref _disposed) != 0, this);
 
     /// <summary>Waits for the timer with cancellation support.</summary>
     /// <param name="timeout">The timeout.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns><see langword="true" /> when signaled; otherwise <see langword="false" />.</returns>
+    /// <exception cref="InvalidOperationException">The native timer wait fails.</exception>
     private bool WaitCore(TimeSpan timeout, CancellationToken cancellationToken)
     {
         var remainingMilliseconds = ToMilliseconds(timeout);
@@ -323,8 +337,7 @@ public sealed class WaitableTimer : IDisposable
                     return true;
                 case WaitTimeout:
                     {
-                        var hasFiniteTimeout = remainingMilliseconds != InfiniteTimeout;
-                        if (hasFiniteTimeout)
+                        if ((remainingMilliseconds != InfiniteTimeout))
                         {
                             if (remainingMilliseconds <= waitMilliseconds)
                             {

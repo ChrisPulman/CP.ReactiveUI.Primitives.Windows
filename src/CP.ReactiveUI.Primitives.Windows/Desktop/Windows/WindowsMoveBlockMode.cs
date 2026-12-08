@@ -11,8 +11,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 public enum WindowsMoveBlockMode
 {
     /// <summary>Blocks interactive movement while leaving resizing available.</summary>
-    MoveOnly,
+    MoveOnly = 0,
 
     /// <summary>Blocks both interactive movement and resizing.</summary>
-    MoveAndResize,
+    MoveAndResize = 1,
 }

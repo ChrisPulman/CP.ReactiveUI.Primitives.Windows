@@ -15,19 +15,19 @@ public enum ScrollInfoMask
     None = 0,
 
     /// <summary>Copies the scroll range to the Minimum and Maximum members of the SCROLLINFO structure pointed to by lpsi.</summary>
-    Range = 1,
+    Range = 1 << 0,
 
     /// <summary>Copies the scroll page to the PageSize member of the SCROLLINFO structure pointed to by lpsi.</summary>
-    Page = 2,
+    Page = 1 << 1,
 
     /// <summary>Copies the scroll position to the Position member of the SCROLLINFO structure pointed to by lpsi.</summary>
-    Pos = 4,
+    Pos = 1 << 2,
 
     /// <summary>Disables the scroll bar instead of removing it.</summary>
-    DisableNoScroll = 8,
+    DisableNoScroll = 1 << 3,
 
     /// <summary>Copies the current scroll box tracking position to the TrackingPosition member of the SCROLLINFO structure pointed to by lpsi.</summary>
-    Trackpos = 0x10,
+    Trackpos = 1 << 4,
 
     /// <summary>All of the above.</summary>
     All = Range | Page | Pos | Trackpos,

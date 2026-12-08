@@ -56,6 +56,9 @@ public sealed class CoverageReleaseNativeDpiTests
 
         await Assert.That(processResult).IsEqualTo(HResult.Ok);
         await Assert.That(processAwareness).IsEqualTo(DpiAwarenessValue.PerMonitorAware);
+        exports.ProcessResult = HResult.AccessDenied;
+        var denied = NativeDpiMethods.GetProcessDpiAwareness(new(One), out _);
+        await Assert.That(denied).IsEqualTo(HResult.AccessDenied);
         await Assert.That(setProcessResult).IsEqualTo(HResult.Ok);
         await Assert.That(setContext).IsTrue();
         await Assert.That(noContext).IsFalse();
@@ -233,6 +236,7 @@ public sealed class CoverageReleaseNativeDpiTests
     /// <summary>Gets DPI for a window handle through the handle overload.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The DPI for the supplied handle.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static int GetDpiForWindow(IntPtr windowHandle) => NativeDpiMethods.GetDpiCore(windowHandle);
 
     /// <summary>Provides managed StdCall callback pointers for the native DPI export seams.</summary>
@@ -299,6 +303,9 @@ public sealed class CoverageReleaseNativeDpiTests
         /// <summary>Gets or sets the process awareness returned by the process-awareness export.</summary>
         public DpiAwarenessValue ProcessAwareness { get; set; } = DpiAwarenessValue.PerMonitorAware;
 
+        /// <summary>Gets or sets the process-awareness export result.</summary>
+        public HResult ProcessResult { get; set; } = HResult.Ok;
+
         /// <summary>Gets or sets the monitor DPI export result.</summary>
         public HResult MonitorResult { get; set; } = HResult.Ok;
 
@@ -308,11 +315,13 @@ public sealed class CoverageReleaseNativeDpiTests
         /// <summary>Gets a deterministic Shcore export pointer.</summary>
         /// <param name="name">The requested export name.</param>
         /// <returns>The managed callback pointer.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IntPtr GetShcore(string name) => Marshal.GetFunctionPointerForDelegate(_shcore[name]);
 
         /// <summary>Gets a deterministic User32 export pointer.</summary>
         /// <param name="name">The requested export name.</param>
         /// <returns>The managed callback pointer.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IntPtr GetUser32(string name) => Marshal.GetFunctionPointerForDelegate(_user32[name]);
 
         /// <inheritdoc />
@@ -326,11 +335,11 @@ public sealed class CoverageReleaseNativeDpiTests
         /// <param name="process">The process handle.</param>
         /// <param name="awareness">The returned awareness.</param>
         /// <returns>The operation result.</returns>
-        private uint GetProcessAwareness(IntPtr process, out DpiAwarenessValue awareness)
+        private HResult GetProcessAwareness(IntPtr process, out DpiAwarenessValue awareness)
         {
             _ = process;
             awareness = ProcessAwareness;
-            return (uint)HResult.Ok;
+            return ProcessResult;
         }
 
         /// <summary>Accepts deterministic process awareness.</summary>
@@ -349,13 +358,13 @@ public sealed class CoverageReleaseNativeDpiTests
         /// <param name="x">The horizontal DPI.</param>
         /// <param name="y">The vertical DPI.</param>
         /// <returns>The operation result.</returns>
-        private uint GetMonitorDpi(IntPtr monitor, DpiMonitorType type, out uint x, out uint y)
+        private HResult GetMonitorDpi(IntPtr monitor, DpiMonitorType type, out uint x, out uint y)
         {
             _ = monitor;
             _ = type;
             x = TestDpiX;
             y = TestDpiY;
-            return (uint)MonitorResult;
+            return MonitorResult;
         }
 
         /// <summary>Returns success when a process context is non-zero.</summary>
@@ -542,7 +551,7 @@ public sealed class CoverageReleaseNativeDpiTests
         /// <param name="awareness">The returned awareness.</param>
         /// <returns>The native operation result.</returns>
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-        private delegate uint ProcessAwarenessDelegate(IntPtr process, out DpiAwarenessValue awareness);
+        private delegate HResult ProcessAwarenessDelegate(IntPtr process, out DpiAwarenessValue awareness);
 
         /// <summary>Sets process DPI awareness.</summary>
         /// <param name="awareness">The requested awareness.</param>
@@ -557,7 +566,7 @@ public sealed class CoverageReleaseNativeDpiTests
         /// <param name="y">The returned vertical DPI.</param>
         /// <returns>The native operation result.</returns>
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-        private delegate uint MonitorDpiDelegate(IntPtr monitor, DpiMonitorType type, out uint x, out uint y);
+        private delegate HResult MonitorDpiDelegate(IntPtr monitor, DpiMonitorType type, out uint x, out uint y);
 
         /// <summary>Tests whether a DPI context is valid.</summary>
         /// <param name="context">The DPI context.</param>
@@ -726,6 +735,7 @@ public sealed class CoverageReleaseNativeDpiTests
     private sealed class NativeDpiApiProbe : INativeDpiApi, IDisposable
     {
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IDisposable DefaultScopedThreadDpiAwarenessContext() => global::ReactiveUI.Primitives.Disposables.Scope.Empty;
 
         /// <inheritdoc />
@@ -750,6 +760,7 @@ public sealed class CoverageReleaseNativeDpiTests
         }
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public uint GetDpiForSystem() => TestDpiX;
 
         /// <inheritdoc />

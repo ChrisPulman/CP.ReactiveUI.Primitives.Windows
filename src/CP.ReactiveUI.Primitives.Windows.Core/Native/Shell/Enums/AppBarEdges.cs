@@ -5,17 +5,17 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums;
 
 /// <summary>A value that specifies an edge of the screen.</summary>
-public enum AppBarEdges : uint
+public enum AppBarEdges
 {
     /// <summary>Left edge.</summary>
-    Left,
+    Left = 0,
 
     /// <summary>Top edge.</summary>
-    Top,
+    Top = 1,
 
     /// <summary>Right edge.</summary>
-    Right,
+    Right = 2,
 
     /// <summary>Bottom edge.</summary>
-    Bottom,
+    Bottom = 3,
 }

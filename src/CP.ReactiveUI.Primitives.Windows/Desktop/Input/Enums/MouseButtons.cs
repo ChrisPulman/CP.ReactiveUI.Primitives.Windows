@@ -14,13 +14,13 @@ public enum MouseButtons
     /// <summary>No button.</summary>
     None = 0,
     /// <summary>Left mouse button.</summary>
-    Left = 0x100000,
+    Left = 1 << 20,
     /// <summary>Right mouse button.</summary>
-    Right = 0x200000,
+    Right = 1 << 21,
     /// <summary>Middle mouse button.</summary>
-    Middle = 0x400000,
+    Middle = 1 << 22,
     /// <summary>Extra button 1.</summary>
-    XButton1 = 0x800000,
+    XButton1 = 1 << 23,
     /// <summary>Extra button 2.</summary>
-    XButton2 = 0x1000000,
+    XButton2 = 1 << 24,
 }

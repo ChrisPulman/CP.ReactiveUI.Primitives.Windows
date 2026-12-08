@@ -12,8 +12,8 @@ public enum AppBarStates
     None = 0,
 
     /// <summary>ABS_AUTOHIDE - Autohides the AppBar.</summary>
-    AutoHide = 1,
+    AutoHide = 1 << 0,
 
     /// <summary>ABS_ALWAYSONTOP - Make sure the AppBar is always on top.</summary>
-    AllwaysOnTop = 2,
+    AllwaysOnTop = 1 << 1,
 }

@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 #endif
 /// <summary>Provides event arguments for session change events.</summary>
+[System.Diagnostics.DebuggerDisplay("{EventType}, SessionId = {SessionId}")]
 public class SessionChangeEventArgs : EventArgs
 {
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.SessionChangeEventArgs" /> class.</summary>

@@ -14,13 +14,13 @@ public enum DwmThumbnailPropertyFlags
     /// <summary>No thumbnail properties are set.</summary>
     None = 0,
     /// <summary>A value for the destination rectangle member has been specified.</summary>
-    Destination = 1,
+    Destination = 1 << 0,
     /// <summary>A value for the source rectangle member has been specified.</summary>
-    Source = 2,
+    Source = 1 << 1,
     /// <summary>A value for the opacity member has been specified.</summary>
-    Opacity = 4,
+    Opacity = 1 << 2,
     /// <summary>A value for the visible member has been specified.</summary>
-    Visible = 8,
+    Visible = 1 << 3,
     /// <summary>A value for the source-client-area-only member has been specified.</summary>
-    SourceClientAreaOnly = 0x10,
+    SourceClientAreaOnly = 1 << 4,
 }

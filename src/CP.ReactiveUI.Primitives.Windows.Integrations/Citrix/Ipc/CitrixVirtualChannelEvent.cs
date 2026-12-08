@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
 
 /// <summary>Describes a Citrix virtual-channel lifecycle or diagnostic event.</summary>
+[System.Diagnostics.DebuggerDisplay("{Kind} on channel {Channel.Value}: {Status}")]
 public sealed class CitrixVirtualChannelEvent
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixVirtualChannelEvent"/> class.</summary>

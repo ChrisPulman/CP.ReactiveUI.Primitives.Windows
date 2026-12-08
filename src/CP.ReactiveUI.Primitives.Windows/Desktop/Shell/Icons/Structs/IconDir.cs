@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs;
 #endif
 /// <summary>Represents the ICONDIR structure in an ICO file.</summary>
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
+[DebuggerDisplay("Type = {Type}, Count = {Count}")]
 public readonly record struct IconDir
 {
     /// <summary>Defines the cursor resource type value.</summary>
@@ -35,10 +36,12 @@ public readonly record struct IconDir
     /// <summary>Creates a new ICONDIR structure for an icon file.</summary>
     /// <param name="count">Number of icon entries.</param>
     /// <returns>The initialized ICONDIR structure.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IconDir CreateIcon(ushort count) => new IconDir { Type = IconResourceType, Count = count };
 
     /// <summary>Creates a new ICONDIR structure for a cursor file.</summary>
     /// <param name="count">Number of cursor entries.</param>
     /// <returns>The initialized ICONDIR structure.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IconDir CreateCursor(ushort count) => new IconDir { Type = CursorResourceType, Count = count };
 }

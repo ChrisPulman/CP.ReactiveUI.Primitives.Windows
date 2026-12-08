@@ -20,10 +20,8 @@ internal sealed class ClipboardAccessToken : IClipboardAccessToken
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard.Internals.ClipboardAccessToken" /> class.</summary>
     /// <param name="disposeAction">The action that releases the native clipboard lock.</param>
-    internal ClipboardAccessToken(Action disposeAction)
-    {
-        _disposeAction = disposeAction ?? throw new ArgumentNullException(nameof(disposeAction));
-    }
+    /// <exception cref="ArgumentNullException">Thrown when <c>disposeAction</c> is <see langword="null"/>.</exception>
+    internal ClipboardAccessToken(Action disposeAction) => _disposeAction = disposeAction ?? throw new ArgumentNullException(nameof(disposeAction));
 
     /// <inheritdoc />
     public bool CanAccess { get; internal set; } = true;

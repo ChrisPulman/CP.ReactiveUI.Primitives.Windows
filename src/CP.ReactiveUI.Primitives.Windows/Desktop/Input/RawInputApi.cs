@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using Microsoft.Win32;
 
 #if REACTIVE_SHIM
@@ -28,18 +29,21 @@ public static class RawInputApi
     /// <param name="windowHandle">The window handle which handles the messages.</param>
     /// <param name="device">The raw input device.</param>
     /// <returns>The raw input device registration data.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static RawInputDevice CreateRawInputDevice(IntPtr windowHandle, RawInputDevices device) => CreateRawInputDevice(windowHandle, device, RawInputDeviceFlags.InputSink);
 
     /// <summary>Creates a generic raw input device with the default input sink flag.</summary>
     /// <param name="windowHandle">The window handle which handles the messages.</param>
     /// <param name="usage">The generic raw input usage.</param>
     /// <returns>The raw input device registration data.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static RawInputDevice CreateRawInputDevice(IntPtr windowHandle, HidUsagesGeneric usage) => CreateRawInputDevice(windowHandle, usage, RawInputDeviceFlags.InputSink);
 
     /// <summary>Creates a consumer raw input device with the default input sink flag.</summary>
     /// <param name="windowHandle">The window handle which handles the messages.</param>
     /// <param name="usage">The consumer raw input usage.</param>
     /// <returns>The raw input device registration data.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static RawInputDevice CreateRawInputDevice(IntPtr windowHandle, HidUsagesConsumer usage) => CreateRawInputDevice(windowHandle, usage, RawInputDeviceFlags.InputSink);
 
     /// <summary>Create RawInputDevice.</summary>
@@ -47,6 +51,7 @@ public static class RawInputApi
     /// <param name="device">RawInputDevices.</param>
     /// <param name="flags">RawInputDeviceFlags.</param>
     /// <returns>RawInputDevice filled.</returns>
+    /// <exception cref="NotSupportedException">The raw input device type is not supported.</exception>
     public static RawInputDevice CreateRawInputDevice(IntPtr windowHandle, RawInputDevices device, RawInputDeviceFlags flags) => device switch
     {
         RawInputDevices.Pointer => CreateRawInputDevice(windowHandle, HidUsagesGeneric.Pointer, flags),
@@ -65,6 +70,7 @@ public static class RawInputApi
     /// <param name="usage">Generic Usage for the raw input device.</param>
     /// <param name="flags">RawInputDeviceFlags.</param>
     /// <returns>RawInputDevice filled.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static RawInputDevice CreateRawInputDevice(IntPtr windowHandle, HidUsagesGeneric usage, RawInputDeviceFlags flags) => new RawInputDevice
     {
         TargetHwnd = windowHandle,
@@ -78,6 +84,7 @@ public static class RawInputApi
     /// <param name="usage">Consumer Usage for the raw input device.</param>
     /// <param name="flags">RawInputDeviceFlags.</param>
     /// <returns>RawInputDevice filled.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static RawInputDevice CreateRawInputDevice(IntPtr windowHandle, HidUsagesConsumer usage, RawInputDeviceFlags flags) => new RawInputDevice
     {
         TargetHwnd = windowHandle,
@@ -92,7 +99,7 @@ public static class RawInputApi
     /// <param name="devices">one or more RawInputDevices.</param>
     public static void RegisterRawInput(IntPtr windowHandle, RawInputDeviceFlags flags, params RawInputDevices[] devices)
     {
-        RawInputDevice[] rawInputDevices = new RawInputDevice[devices.Length];
+        var rawInputDevices = new RawInputDevice[devices.Length];
         for (var index = 0; index < devices.Length; index = checked(index + 1))
         {
             var targetWindowHandle = (((flags & RawInputDeviceFlags.Remove) == RawInputDeviceFlags.Remove) ? IntPtr.Zero : windowHandle);
@@ -109,6 +116,7 @@ public static class RawInputApi
     /// </summary>
     /// <param name="rawInputDevices">RawInputDevice(s) specifying what to register.</param>
     /// <exception cref="T:System.ComponentModel.Win32Exception">Win32Exception when the registration failed.</exception>
+    /// <exception cref="Win32Exception">Thrown when <c>!_nativeApi.RegisterRawInputDevices(rawInputDevices, rawInputDevices.Length, Marshal.SizeOf&lt;RawInputDevice&gt;())</c>.</exception>
     public static void RegisterRawInput(params RawInputDevice[] rawInputDevices)
     {
         if (!_nativeApi.RegisterRawInputDevices(rawInputDevices, rawInputDevices.Length, Marshal.SizeOf<RawInputDevice>()))
@@ -123,9 +131,10 @@ public static class RawInputApi
     /// </summary>
     /// <param name="handle">IntPtr handle to the raw input device.</param>
     /// <returns>RawInputDeviceInformation.</returns>
+    /// <exception cref="Win32Exception">Thrown when <c>_nativeApi.GetRawInputDeviceInfo(handle, RawInputDeviceInfoCommands.DeviceName, IntPtr.Zero, ref pcbSize) == uint.MaxValue</c>.</exception>
     public static RawInputDeviceInformation GetDeviceInformation(IntPtr handle)
     {
-        RawInputDeviceInformation result = new RawInputDeviceInformation { Handle = handle };
+        var result = new RawInputDeviceInformation { Handle = handle };
         var pcbSize = 0U;
         if (_nativeApi.GetRawInputDeviceInfo(handle, RawInputDeviceInfoCommands.DeviceName, IntPtr.Zero, ref pcbSize) == uint.MaxValue)
         {
@@ -182,20 +191,20 @@ public static class RawInputApi
     /// For remote desktop and any other device driver that's registered as such a device.
     /// </summary>
     /// <returns>The currently registered raw input devices.</returns>
+    /// <exception cref="Win32Exception">Thrown when <c>_nativeApi.GetRawInputDeviceList(deviceList, ref deviceCount, deviceListSize) == uint.MaxValue</c>.</exception>
     public static IEnumerable<RawInputDeviceInformation> GetAllDevices()
     {
         var deviceCount = 0U;
         var deviceListSize = checked((uint)Marshal.SizeOf<RawInputDeviceList>());
         if (_nativeApi.GetRawInputDeviceList(null, ref deviceCount, deviceListSize) == 0 && deviceCount != 0)
         {
-            RawInputDeviceList[] deviceList = new RawInputDeviceList[deviceCount];
+            var deviceList = new RawInputDeviceList[deviceCount];
             if (_nativeApi.GetRawInputDeviceList(deviceList, ref deviceCount, deviceListSize) == uint.MaxValue)
             {
                 throw new Win32Exception("Exception when calling GetRawInputDeviceList");
             }
 
-            var array = deviceList;
-            foreach (var rawInputDeviceList in array)
+            foreach (var rawInputDeviceList in deviceList)
             {
                 yield return GetDeviceInformation(rawInputDeviceList.Handle);
             }

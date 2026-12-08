@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 using CP.ReactiveUI.Primitives.Windows.Native.Structs;
 
@@ -15,6 +16,7 @@ public class ScreenboundsBenchmark
 {
     /// <summary>Warms up display-bound discovery.</summary>
     [GlobalSetup]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Setup() => ScreenBoundsPInvoke();
 
     /// <summary>Measures native display-bound discovery.</summary>
@@ -23,6 +25,7 @@ public class ScreenboundsBenchmark
 
     /// <summary>Measures WinForms screen-bound discovery.</summary>
     [Benchmark]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void ScreenBoundsPInvoke() => WarmUpScreenBounds();
 
     /// <summary>Measures cached WinForms screen-bound access.</summary>
@@ -35,10 +38,10 @@ public class ScreenboundsBenchmark
     /// <returns>The bounds of the complete screen.</returns>
     public NativeRect GetAllScreenBounds()
     {
-        int left = 0;
-        int top = 0;
-        int bottom = 0;
-        int right = 0;
+        var left = 0;
+        var top = 0;
+        var bottom = 0;
+        var right = 0;
         foreach (var display in DisplayTopology.GetSnapshot())
         {
             var currentBounds = display.Bounds;
@@ -57,10 +60,10 @@ public class ScreenboundsBenchmark
     /// <returns>A NativeRect of the bounds of the entire display area.</returns>
     public NativeRect GetScreenBounds()
     {
-        int left = 0;
-        int top = 0;
-        int bottom = 0;
-        int right = 0;
+        var left = 0;
+        var top = 0;
+        var bottom = 0;
+        var right = 0;
         foreach (var screen in Screen.AllScreens)
         {
             left = Math.Min(left, screen.Bounds.X);

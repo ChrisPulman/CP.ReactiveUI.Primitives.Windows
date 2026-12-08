@@ -28,6 +28,7 @@ public static class DpiCalculator
     /// <param name="someNumber">float with e.g. the width 16 for 16x16 images.</param>
     /// <param name="dpi">current dpi, normal is 96.</param>
     /// <returns>float with the scaled number.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static float ScaleWithDpi(float someNumber, int dpi) => ScaleWithDpi(someNumber, dpi, null);
 
     /// <summary>Scale the supplied number according to the supplied dpi.</summary>
@@ -41,6 +42,7 @@ public static class DpiCalculator
     /// <param name="someNumber">double with e.g. the width 16 for 16x16 images.</param>
     /// <param name="dpi">current dpi, normal is 96.</param>
     /// <returns>double with the scaled number.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double ScaleWithDpi(double someNumber, int dpi) => ScaleWithDpi(someNumber, dpi, null);
 
     /// <summary>Scale the supplied number according to the supplied dpi.</summary>
@@ -54,6 +56,7 @@ public static class DpiCalculator
     /// <param name="number">int with e.g. 16 for 16x16 images.</param>
     /// <param name="dpi">current dpi, normal is 96.</param>
     /// <returns>Scaled width.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static int ScaleWithDpi(int number, int dpi) => ScaleWithDpi(number, dpi, null);
 
     /// <summary>Scale the supplied number according to the supplied dpi.</summary>
@@ -67,6 +70,7 @@ public static class DpiCalculator
     /// <param name="size">NativeSize to resize.</param>
     /// <param name="dpi">current dpi, normal is 96.</param>
     /// <returns>NativeSize scaled.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static NativeSize ScaleWithDpi(NativeSize size, int dpi) => ScaleWithDpi(size, dpi, null);
 
     /// <summary>Scale the supplied NativeSize according to the supplied dpi.</summary>
@@ -84,6 +88,7 @@ public static class DpiCalculator
     /// <param name="size">NativePoint to resize.</param>
     /// <param name="dpi">current dpi, normal is 96.</param>
     /// <returns>NativePoint scaled.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static NativePoint ScaleWithDpi(NativePoint size, int dpi) => ScaleWithDpi(size, dpi, null);
 
     /// <summary>Scale the supplied NativePoint according to the supplied dpi.</summary>
@@ -101,6 +106,7 @@ public static class DpiCalculator
     /// <param name="size">NativeSizeFloat to resize.</param>
     /// <param name="dpi">current dpi, normal is 96.</param>
     /// <returns>NativeSize scaled.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static NativeSizeFloat ScaleWithDpi(NativeSizeFloat size, int dpi) => ScaleWithDpi(size, dpi, null);
 
     /// <summary>Scale the supplied NativeSizeFloat according to the supplied dpi.</summary>
@@ -118,6 +124,7 @@ public static class DpiCalculator
     /// <param name="point">NativePointFloat to resize.</param>
     /// <param name="dpi">current dpi, normal is 96.</param>
     /// <returns>NativePointFloat scaled.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static NativePointFloat ScaleWithDpi(NativePointFloat point, int dpi) => ScaleWithDpi(point, dpi, null);
 
     /// <summary>Scale the supplied NativePointFloat according to the supplied dpi.</summary>
@@ -140,12 +147,14 @@ public static class DpiCalculator
     /// <summary>Calculate a DPI unscale factor against the default screen DPI.</summary>
     /// <param name="dpi">int.</param>
     /// <returns>float with the unscale factor.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static float DpiUnscaleFactor(int dpi) => DpiUnscaleFactor(DefaultScreenDpi, dpi);
 
     /// <summary>Unscale the supplied number according to the supplied dpi.</summary>
     /// <param name="someNumber">double with e.g. the scaled width.</param>
     /// <param name="dpi">current dpi, normal is 96.</param>
     /// <returns>float with the unscaled number.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static double UnscaleWithDpi(double someNumber, int dpi) => UnscaleWithDpi(someNumber, dpi, null);
 
     /// <summary>Unscale the supplied number according to the supplied dpi.</summary>
@@ -168,6 +177,7 @@ public static class DpiCalculator
     /// <param name="number">int with a scaled width.</param>
     /// <param name="dpi">current dpi, normal is 96.</param>
     /// <returns>Unscaled width.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static int UnscaleWithDpi(int number, int dpi) => UnscaleWithDpi(number, dpi, null);
 
     /// <summary>Unscale the supplied number according to the supplied dpi.</summary>
@@ -190,6 +200,7 @@ public static class DpiCalculator
     /// <param name="size">NativeSize to unscale.</param>
     /// <param name="dpi">current dpi, normal is 96.</param>
     /// <returns>NativeSize unscaled.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static NativeSize UnscaleWithDpi(NativeSize size, int dpi) => UnscaleWithDpi(size, dpi, null);
 
     /// <summary>Unscale the supplied NativeSize according to the supplied dpi.</summary>
@@ -212,6 +223,7 @@ public static class DpiCalculator
     /// <param name="size">NativePoint to unscale.</param>
     /// <param name="dpi">current dpi, normal is 96.</param>
     /// <returns>NativePoint unscaled.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static NativePoint UnscaleWithDpi(NativePoint size, int dpi) => UnscaleWithDpi(size, dpi, null);
 
     /// <summary>Unscale the supplied NativePoint according to the supplied dpi.</summary>
@@ -234,6 +246,7 @@ public static class DpiCalculator
     /// <param name="size">NativeSizeFloat to resize.</param>
     /// <param name="dpi">current dpi, normal is 96.</param>
     /// <returns>NativeSize unscaled.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static NativeSizeFloat UnscaleWithDpi(NativeSizeFloat size, int dpi) => UnscaleWithDpi(size, dpi, null);
 
     /// <summary>Unscale the supplied NativeSizeFloat according to the supplied dpi.</summary>
@@ -251,6 +264,7 @@ public static class DpiCalculator
     /// <param name="point">NativePointFloat to resize.</param>
     /// <param name="dpi">current dpi, normal is 96.</param>
     /// <returns>NativePointFloat unscaled.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static NativePointFloat UnscaleWithDpi(NativePointFloat point, int dpi) => UnscaleWithDpi(point, dpi, null);
 
     /// <summary>Unscale the supplied NativePointFloat according to the supplied dpi.</summary>
@@ -268,12 +282,14 @@ public static class DpiCalculator
     /// <param name="dpi">The DPI to scale for.</param>
     /// <param name="scaleModifier">An optional scale-factor modifier.</param>
     /// <returns>The effective scale factor.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static float ScaleFactor(int dpi, Func<float, float> scaleModifier) => ApplyScaleModifier(DpiScaleFactor(dpi), scaleModifier);
 
     /// <summary>Calculates the effective unscale factor for the supplied DPI.</summary>
     /// <param name="dpi">The DPI to unscale for.</param>
     /// <param name="scaleModifier">An optional scale-factor modifier.</param>
     /// <returns>The effective unscale factor.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static float UnscaleFactor(int dpi, Func<float, float> scaleModifier) => ApplyScaleModifier(DpiUnscaleFactor(dpi), scaleModifier);
 
     /// <summary>Applies a modifier to a scale factor when one is supplied.</summary>

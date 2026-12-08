@@ -120,6 +120,7 @@ public sealed class IntegrationOperationTests
         public CcmHostOperationResult DisconnectSession(int sessionId) => new(sessionId, 0);
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public CcmHostOperationResult LogoffSession(int sessionId) => DisconnectSession(sessionId);
 
         /// <inheritdoc />

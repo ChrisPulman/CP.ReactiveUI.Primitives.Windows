@@ -42,9 +42,7 @@ public class WindowsManagementTests
     /// <summary>Verifies invalid query durations fail before native provider activation.</summary>
     /// <returns>The assertion task.</returns>
     [Test]
-    public async Task QueryRejectsUnboundedTimeout()
-    {
+    public async Task QueryRejectsUnboundedTimeout() =>
         await Assert.That(static () => WindowsManagement.Query(CimNamespace, "SELECT * FROM Win32_OperatingSystem", TimeSpan.Zero))
             .Throws<ArgumentOutOfRangeException>();
-    }
 }

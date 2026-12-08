@@ -39,6 +39,7 @@ internal sealed class IconWindowOperations
 
     /// <summary>Creates the native operations implementation.</summary>
     /// <returns>The native operations implementation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IconWindowOperations CreateNative() => new IconWindowOperations
     {
         CreateWindow = InteropWindowFactory.CreateFor,

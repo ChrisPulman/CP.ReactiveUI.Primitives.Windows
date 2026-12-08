@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Capacity and availability of one logical drive.</summary>
+[System.Diagnostics.DebuggerDisplay("StorageDriveSnapshot: {Name}")]
 public sealed class StorageDriveSnapshot
 {
     /// <summary>Gets the drive root path.</summary>

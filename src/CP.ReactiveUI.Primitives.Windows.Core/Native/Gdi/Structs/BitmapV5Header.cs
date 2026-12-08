@@ -2,11 +2,13 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums;
 
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
 
 /// <summary>Represents a BITMAPV5HEADER structure.</summary>
+[System.Diagnostics.DebuggerDisplay("BitmapV5Header: {Size}")]
 [StructLayout(LayoutKind.Explicit)]
 public struct BitmapV5Header : IEquatable<BitmapV5Header>
 {
@@ -18,9 +20,6 @@ public struct BitmapV5Header : IEquatable<BitmapV5Header>
 
     /// <summary>Number of bytes used by all bitfield color masks.</summary>
     private const uint BitfieldColorMaskByteCount = BitfieldColorMaskCount * BitfieldColorMaskSize;
-
-    /// <summary>Number of bits to shift to convert bits per pixel to bytes per pixel.</summary>
-    private const int BitsPerByteShift = 3;
 
     /// <summary>Required device plane count.</summary>
     private const ushort DevicePlaneCount = 1;
@@ -48,9 +47,6 @@ public struct BitmapV5Header : IEquatable<BitmapV5Header>
 
     /// <summary>Default alpha channel mask.</summary>
     private const uint DefaultAlphaMask = ColorChannelMask << AlphaMaskShift;
-
-    /// <summary>Stable hash code for a mutable native header.</summary>
-    private const int StableMutableHashCode = 0;
 
     /// <summary>Gets or sets the number of bytes required by the structure.</summary>
     [field: FieldOffset(0)]
@@ -199,19 +195,14 @@ public struct BitmapV5Header : IEquatable<BitmapV5Header>
     /// <param name="left">The left header.</param>
     /// <param name="right">The right header.</param>
     /// <returns><see langword="true" /> when both headers are equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator ==(BitmapV5Header left, BitmapV5Header right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(BitmapV5Header left, BitmapV5Header right) => left.Equals(right);
 
     /// <summary>Determines whether two bitmap V5 headers are not equal.</summary>
     /// <param name="left">The left header.</param>
     /// <param name="right">The right header.</param>
     /// <returns><see langword="true" /> when the headers are not equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator !=(BitmapV5Header left, BitmapV5Header right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(BitmapV5Header left, BitmapV5Header right) => !left.Equals(right);
 
     /// <inheritdoc />
     public readonly bool Equals(BitmapV5Header other) =>
@@ -246,6 +237,7 @@ public struct BitmapV5Header : IEquatable<BitmapV5Header>
     /// <summary>Compares the bitfield color masks.</summary>
     /// <param name="other">The header to compare with this instance.</param>
     /// <returns><see langword="true" /> when the fields are equal; otherwise, <see langword="false" />.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private readonly bool EqualsColorMasks(BitmapV5Header other) =>
         (RedMask, GreenMask, BlueMask, AlphaMask).Equals(
             (other.RedMask, other.GreenMask, other.BlueMask, other.AlphaMask));
@@ -253,6 +245,7 @@ public struct BitmapV5Header : IEquatable<BitmapV5Header>
     /// <summary>Compares the bitmap color-space fields.</summary>
     /// <param name="other">The header to compare with this instance.</param>
     /// <returns><see langword="true" /> when the fields are equal; otherwise, <see langword="false" />.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private readonly bool EqualsColorSpace(BitmapV5Header other) =>
         (ColorSpace, Endpoints, GammaRed, GammaGreen, GammaBlue, Intent).Equals(
             (
@@ -266,6 +259,7 @@ public struct BitmapV5Header : IEquatable<BitmapV5Header>
     /// <summary>Compares the bitmap profile fields.</summary>
     /// <param name="other">The header to compare with this instance.</param>
     /// <returns><see langword="true" /> when the fields are equal; otherwise, <see langword="false" />.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private readonly bool EqualsProfile(BitmapV5Header other) =>
         (ProfileData, ProfileSize, Reserved).Equals(
             (other.ProfileData, other.ProfileSize, other.Reserved));

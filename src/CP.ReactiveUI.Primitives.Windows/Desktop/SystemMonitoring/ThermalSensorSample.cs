@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>A provider-specific temperature, power, or fan reading with explicit availability and unit.</summary>
+[System.Diagnostics.DebuggerDisplay("ThermalSensorSample: {SensorId}")]
 public sealed class ThermalSensorSample
 {
     /// <summary>Gets the provider's stable sensor identity.</summary>

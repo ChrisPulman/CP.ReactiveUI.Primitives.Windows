@@ -14,7 +14,7 @@ public enum IconMetricSize
     ///     Use the system small icon size (SM_CXSMICON, SM_CYSMICON).
     ///     These metrics are used for icons in window captions and small icon view.
     /// </summary>
-    SmallIcon,
+    SmallIcon = 0,
     /// <summary>Use the system standard icon size.</summary>
-    StandardIcon,
+    StandardIcon = 1,
 }

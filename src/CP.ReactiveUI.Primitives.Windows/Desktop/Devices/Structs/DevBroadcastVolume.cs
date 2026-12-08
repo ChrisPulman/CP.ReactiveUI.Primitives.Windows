@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Structs;
 #else
@@ -16,6 +18,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs;
 /// For example, applications will not see media-related volume messages for floppy disks.
 /// Messages for network drive arrival and removal are not sent whenever network commands are issued, but rather when network connections will disappear as the result of a hardware event.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("DevBroadcastVolume: {Drives}")]
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
 public readonly struct DevBroadcastVolume : IEquatable<DevBroadcastVolume>
 {
@@ -54,8 +57,7 @@ public readonly struct DevBroadcastVolume : IEquatable<DevBroadcastVolume>
             StringBuilder drives = new();
             for (var letter = 0; letter < DriveLetterCount; letter = checked(letter + 1))
             {
-                var bit = (uint)(1 << letter);
-                if ((_unitMask & bit) != 0)
+                if ((_unitMask & ((uint)(1 << letter))) != 0)
                 {
                     _ = drives.Append((char)checked((ushort)(FirstDriveLetter + letter)));
                 }
@@ -75,19 +77,14 @@ public readonly struct DevBroadcastVolume : IEquatable<DevBroadcastVolume>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><c>true</c> if the values are equal; otherwise <c>false</c>.</returns>
-    public static bool operator ==(DevBroadcastVolume left, DevBroadcastVolume right)
-    {
-        return left.Equals(right);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(DevBroadcastVolume left, DevBroadcastVolume right) => left.Equals(right);
 
     /// <summary>Compares two values for inequality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><c>true</c> if the values are not equal; otherwise <c>false</c>.</returns>
-    public static bool operator !=(DevBroadcastVolume left, DevBroadcastVolume right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(DevBroadcastVolume left, DevBroadcastVolume right) => !left.Equals(right);
 
     /// <inheritdoc />
     public override bool Equals(object obj) => obj is DevBroadcastVolume other && Equals(other);

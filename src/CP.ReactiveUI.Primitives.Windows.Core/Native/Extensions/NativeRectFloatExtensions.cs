@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Windows.Media;
 using CP.ReactiveUI.Primitives.Windows.Native.Enums;
 
@@ -17,6 +18,7 @@ public static class NativeRectFloatExtensions
         /// <summary>Create a new NativeRectFloat, from the supplied one, using the specified X coordinate.</summary>
         /// <param name="x">float</param>
         /// <returns>NativeRectFloat.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat ChangeX(float x) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.ChangeX(NativeRectangleConversions.ToBounds(rect), x));
@@ -24,6 +26,7 @@ public static class NativeRectFloatExtensions
         /// <summary>Create a new NativeRectFloat, from the supplied one, using the specified Y coordinate.</summary>
         /// <param name="y">float</param>
         /// <returns>NativeRectFloat.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat ChangeY(float y) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.ChangeY(NativeRectangleConversions.ToBounds(rect), y));
@@ -31,6 +34,7 @@ public static class NativeRectFloatExtensions
         /// <summary>Create a new NativeRectFloat, from the supplied one, using the specified width.</summary>
         /// <param name="width">float</param>
         /// <returns>NativeRectFloat.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat ChangeWidth(float width) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.ChangeWidth(
@@ -40,6 +44,7 @@ public static class NativeRectFloatExtensions
         /// <summary>Create a new NativeRectFloat, from the supplied one, using the specified height.</summary>
         /// <param name="height">float</param>
         /// <returns>NativeRectFloat.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat ChangeHeight(float height) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.ChangeHeight(
@@ -50,6 +55,7 @@ public static class NativeRectFloatExtensions
         /// <param name="x">The horizontal coordinate to test.</param>
         /// <param name="y">The vertical coordinate to test.</param>
         /// <returns>true when the floating-point coordinate pair is inside the rectangle.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(float x, float y) =>
             NativeRectangleGeometry<float>.Contains(
                 NativeRectangleConversions.ToBounds(rect),
@@ -59,6 +65,7 @@ public static class NativeRectFloatExtensions
         /// <summary>True if small NativeRectFloat is entirely contained within the larger NativeRectFloat.</summary>
         /// <param name="smallerRectangle">NativeRectFloat, the smaller rectangle</param>
         /// <returns>True if small rectangle is entirely contained within the larger rectangle, false otherwise.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Contains(NativeRectFloat smallerRectangle) =>
             NativeRectangleGeometry<float>.Contains(
                 NativeRectangleConversions.ToBounds(rect),
@@ -67,6 +74,7 @@ public static class NativeRectFloatExtensions
         /// <summary>Check that two rectangles overlap with each other.</summary>
         /// <param name="rect2">The second rectangle</param>
         /// <returns>The rectangles overlap.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool HasOverlap(NativeRectFloat rect2) =>
             NativeRectangleGeometry<float>.HasOverlap(
                 NativeRectangleConversions.ToBounds(rect),
@@ -75,6 +83,7 @@ public static class NativeRectFloatExtensions
         /// <summary>True if either rectangle is adjacent to the other rectangle.</summary>
         /// <param name="rect2">The second rectangle</param>
         /// <returns>At least one rectangle is adjacent to the other rectangle.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public AdjacentTo IsAdjacent(NativeRectFloat rect2) =>
             NativeRectangleGeometry<float>.IsAdjacent(
                 NativeRectangleConversions.ToBounds(rect),
@@ -99,6 +108,7 @@ public static class NativeRectFloatExtensions
         /// <summary>Creates a new NativeRectFloat which is the union of rect and rect2.</summary>
         /// <param name="rect2">NativeRectFloat</param>
         /// <returns>NativeRectFloat which is the union of rect and rect2.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Union(NativeRectFloat rect2) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.Union(
@@ -108,6 +118,7 @@ public static class NativeRectFloatExtensions
         /// <summary>Creates the normalized floating-point rectangle shared by both rectangles.</summary>
         /// <param name="rect2">NativeRectFloat</param>
         /// <returns>NativeRectFloat which is the intersection of rect and rect2.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Intersect(NativeRectFloat rect2) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.Intersect(
@@ -118,6 +129,7 @@ public static class NativeRectFloatExtensions
         /// <param name="width">The integer horizontal inflation amount.</param>
         /// <param name="height">The integer vertical inflation amount.</param>
         /// <returns>A floating-point rectangle inflated by integer dimensions.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Inflate(int width, int height) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.Inflate(
@@ -129,6 +141,7 @@ public static class NativeRectFloatExtensions
         /// <param name="width">The floating-point horizontal inflation amount.</param>
         /// <param name="height">The floating-point vertical inflation amount.</param>
         /// <returns>A floating-point rectangle inflated by floating-point dimensions.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Inflate(float width, float height) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.Inflate(
@@ -139,6 +152,7 @@ public static class NativeRectFloatExtensions
         /// <summary>Creates a new NativeRect which is rect but inflated with the specified size.</summary>
         /// <param name="size">NativeSizeFloat</param>
         /// <returns>NativeRectFloat.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Inflate(NativeSizeFloat size) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.Inflate(
@@ -149,6 +163,7 @@ public static class NativeRectFloatExtensions
         /// <summary>Test if the current NativeRectFloat intersects with the specified.</summary>
         /// <param name="rect2">NativeRectFloat</param>
         /// <returns>bool.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IntersectsWith(NativeRectFloat rect2) =>
             NativeRectangleGeometry<float>.IntersectsWith(
                 NativeRectangleConversions.ToBounds(rect),
@@ -157,6 +172,7 @@ public static class NativeRectFloatExtensions
         /// <summary>Create a new NativeRect by offsetting the specified one.</summary>
         /// <param name="offset">NativePointFloat</param>
         /// <returns>NativeRectFloat.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Offset(NativePointFloat offset) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.Offset(
@@ -166,17 +182,20 @@ public static class NativeRectFloatExtensions
 
         /// <summary>Create a new NativeRectFloat by applying no nullable offset values.</summary>
         /// <returns>A rectangle offset by the previous nullable defaults.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Offset() => rect.Offset(null, null);
 
         /// <summary>Create a new NativeRectFloat by applying a nullable X offset.</summary>
         /// <param name="offsetX">The nullable X offset.</param>
         /// <returns>The offset rectangle.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Offset(float? offsetX) => rect.Offset(offsetX, null);
 
         /// <summary>Create a new NativeRectFloat by applying nullable coordinate offsets.</summary>
         /// <param name="offsetX">The nullable horizontal offset.</param>
         /// <param name="offsetY">The nullable vertical offset.</param>
         /// <returns>A floating-point rectangle offset by nullable coordinates.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Offset(float? offsetX, float? offsetY) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.Offset(
@@ -187,6 +206,7 @@ public static class NativeRectFloatExtensions
         /// <summary>Create a new NativeRectFloat at nullable coordinates while preserving unspecified axes.</summary>
         /// <param name="location">NativePointFloat</param>
         /// <returns>NativeRectFloat.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat MoveTo(NativePointFloat location) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.MoveTo(
@@ -196,17 +216,20 @@ public static class NativeRectFloatExtensions
 
         /// <summary>Create a new NativeRectFloat at the current location.</summary>
         /// <returns>A rectangle with the same location and size.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat MoveTo() => rect.MoveTo(null, null);
 
         /// <summary>Create a new NativeRectFloat at a nullable X coordinate.</summary>
         /// <param name="x">The nullable X coordinate.</param>
         /// <returns>The moved rectangle.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat MoveTo(float? x) => rect.MoveTo(x, null);
 
         /// <summary>Create a new NativeRectFloat from the specified one, but on a different location.</summary>
         /// <param name="x">The nullable horizontal destination.</param>
         /// <param name="y">The nullable vertical destination.</param>
         /// <returns>A floating-point rectangle moved to nullable coordinates.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat MoveTo(float? x, float? y) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.MoveTo(
@@ -217,6 +240,7 @@ public static class NativeRectFloatExtensions
         /// <summary>Create a new NativeRectFloat with nullable dimensions while preserving unspecified dimensions.</summary>
         /// <param name="size">NativeSizeFloat</param>
         /// <returns>NativeRectFloat.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Resize(NativeSizeFloat size) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.Resize(
@@ -226,17 +250,20 @@ public static class NativeRectFloatExtensions
 
         /// <summary>Create a new NativeRectFloat with the current size.</summary>
         /// <returns>A rectangle with the same location and size.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Resize() => rect.Resize(null, null);
 
         /// <summary>Create a new NativeRectFloat with a nullable width.</summary>
         /// <param name="width">The nullable width.</param>
         /// <returns>The resized rectangle.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Resize(float? width) => rect.Resize(width, null);
 
         /// <summary>Create a new NativeRectFloat from the specified one, but with a different size.</summary>
         /// <param name="width">The nullable destination width.</param>
         /// <param name="height">The nullable destination height.</param>
         /// <returns>A floating-point rectangle resized to nullable dimensions.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Resize(float? width, float? height) =>
             rect.Resize(new NativeSizeFloat(width ?? rect.Width, height ?? rect.Height));
 
@@ -253,6 +280,7 @@ public static class NativeRectFloatExtensions
         /// <summary>Transform the specified NativeRectFloat.</summary>
         /// <param name="matrix">Matrix</param>
         /// <returns>NativeRectFloat.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Transform(Matrix matrix) =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.Transform(
@@ -261,6 +289,7 @@ public static class NativeRectFloatExtensions
 
         /// <summary>Normalize the NativeRectFloat by making a negative width and or height absolute.</summary>
         /// <returns>NativeRectFloat.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativeRectFloat Normalize() =>
             NativeRectangleConversions.ToNativeRectFloat(
                 NativeRectangleGeometry<float>.Normalize(NativeRectangleConversions.ToBounds(rect)));

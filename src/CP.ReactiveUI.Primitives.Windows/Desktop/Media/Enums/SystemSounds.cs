@@ -11,19 +11,19 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Media.Enums;
 public enum SystemSounds
 {
     /// <summary>Sound/event that is associated with the Windows "Information" alert type.</summary>
-    SystemAsterisk,
+    SystemAsterisk = 0,
     /// <summary>Sound/event that is associated with the Windows "default" alert type.</summary>
-    SystemDefault,
+    SystemDefault = 1,
     /// <summary>Sound/event that is associated with the Windows "Exclamation" alert type.</summary>
-    SystemExclamation,
+    SystemExclamation = 2,
     /// <summary>Sound/event that is associated with the Windows "Exit" alert type.</summary>
-    SystemExit,
+    SystemExit = 3,
     /// <summary>Sound/event that is associated with the Windows "Hand" alert type.</summary>
-    SystemHand,
+    SystemHand = 4,
     /// <summary>Sound/event that is associated with the Windows "Question" alert type.</summary>
-    SystemQuestion,
+    SystemQuestion = 5,
     /// <summary>Sound/event that is associated with the Windows "Start".</summary>
-    SystemStart,
+    SystemStart = 6,
     /// <summary>Sound/event that is associated with the Windows "Welcome".</summary>
-    SystemWelcome,
+    SystemWelcome = 7,
 }

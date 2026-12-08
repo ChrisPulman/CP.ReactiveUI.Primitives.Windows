@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input;
 #else
@@ -19,6 +21,7 @@ internal static partial class RawInputNativeMethods
     /// <param name="numDevices">The number of devices.</param>
     /// <param name="size">The size of each list item.</param>
     /// <returns>The number of copied devices.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static uint GetRawInputDeviceList(RawInputDeviceList[] rawInputDeviceList, ref uint numDevices, uint size) =>
         NativeMethods.GetRawInputDeviceList(rawInputDeviceList, ref numDevices, size);
 
@@ -28,6 +31,7 @@ internal static partial class RawInputNativeMethods
     /// <param name="deviceName">The destination data pointer.</param>
     /// <param name="dataSize">The destination data size.</param>
     /// <returns>The number of copied bytes, or uint.MaxValue on failure.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static uint GetRawInputDeviceInfo(
         IntPtr deviceHandle,
         RawInputDeviceInfoCommands command,
@@ -40,6 +44,7 @@ internal static partial class RawInputNativeMethods
     /// <param name="numberOfDevices">The number of devices.</param>
     /// <param name="size">The size of each device registration.</param>
     /// <returns><see langword="true" /> when registration succeeds.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool RegisterRawInputDevices(NativeRawInputDevice[] rawInputDevices, int numberOfDevices, int size) =>
         NativeMethods.RegisterRawInputDevices(rawInputDevices, numberOfDevices, size);
 
@@ -50,6 +55,7 @@ internal static partial class RawInputNativeMethods
     /// <param name="size">The destination size pointer.</param>
     /// <param name="headerSize">The raw input header size.</param>
     /// <returns>The number of copied bytes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static unsafe int GetRawInputData(
         IntPtr rawInputHandle,
         RawInputDataCommands command,

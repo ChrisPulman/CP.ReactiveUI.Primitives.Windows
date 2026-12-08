@@ -8,23 +8,23 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums;
 public enum GpUnit
 {
     /// <summary>Specifies a nonphysical world-coordinate unit.</summary>
-    UnitWorld,
+    UnitWorld = 0,
 
     /// <summary>Specifies a variable unit used only for page transforms.</summary>
-    UnitDisplay,
+    UnitDisplay = 1,
 
     /// <summary>Specifies a device pixel.</summary>
-    UnitPixel,
+    UnitPixel = 2,
 
     /// <summary>Specifies one printer point, or one seventy-second of an inch.</summary>
-    UnitPoint,
+    UnitPoint = 3,
 
     /// <summary>Specifies one inch.</summary>
-    UnitInch,
+    UnitInch = 4,
 
     /// <summary>Specifies one three-hundredth of an inch.</summary>
-    UnitDocument,
+    UnitDocument = 5,
 
     /// <summary>Specifies one millimeter.</summary>
-    UnitMillimeter,
+    UnitMillimeter = 6,
 }

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Drawing.Imaging;
+using System.Runtime.CompilerServices;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
@@ -29,9 +30,6 @@ public sealed class CoverageFinalCursorTests
 
     /// <summary>The test cursor resource identifier.</summary>
     private const ushort TestCursorResourceId = 1;
-
-    /// <summary>The private to native pointer method name.</summary>
-    private const string ToIntPtrMethodName = "ToIntPtr";
 
     /// <summary>Validates replaceable cursor base size branches.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -279,6 +277,7 @@ public sealed class CoverageFinalCursorTests
     /// <param name="height">The bitmap height.</param>
     /// <param name="color">The fill color.</param>
     /// <returns>The created bitmap.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Bitmap CreateSolidBitmap(int width, int height, Color color) =>
         CreateSolidBitmap(width, height, PixelFormat.Format32bppArgb, color);
 
@@ -341,6 +340,7 @@ public sealed class CoverageFinalCursorTests
     private sealed class CapturedCursorProbe : CapturedCursor
     {
         /// <summary>Invokes the protected non-disposing branch.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void DisposeWithoutManagedCleanup() => Dispose(disposing: false);
     }
 

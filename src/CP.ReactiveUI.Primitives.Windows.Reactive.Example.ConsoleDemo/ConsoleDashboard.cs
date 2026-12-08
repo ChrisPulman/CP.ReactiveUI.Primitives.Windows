@@ -14,13 +14,14 @@ internal sealed class ConsoleDashboard : IDisposable
 {
     private const int DefaultListCount = 10;
     private static readonly object ConsoleSync = new();
+    private static readonly char[] CommandSeparators = [' '];
     private readonly DiagnosticsViewModel _viewModel;
     private readonly DiagnosticLog _log;
     private readonly List<string> _history = new();
     private readonly IDisposable _liveLogSubscription;
     private CancellationTokenSource _activeCommand;
     private bool _exitRequested;
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="ConsoleDashboard"/> class.</summary>
     /// <param name="viewModel">The reactive dashboard state.</param>
@@ -101,12 +102,11 @@ internal sealed class ConsoleDashboard : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         _activeCommand?.Cancel();
         _activeCommand?.Dispose();
         _activeCommand = null;
@@ -115,7 +115,7 @@ internal sealed class ConsoleDashboard : IDisposable
 
     private async Task DispatchAsync(string input, CancellationToken cancellationToken)
     {
-        var parts = input.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        var parts = input.Split(CommandSeparators, StringSplitOptions.RemoveEmptyEntries);
         var command = parts[0].ToLowerInvariant();
         switch (command)
         {
@@ -194,7 +194,7 @@ internal sealed class ConsoleDashboard : IDisposable
         RenderSnapshot(snapshot);
     }
 
-    private async Task RenderProcessesAsync(int count, CancellationToken cancellationToken)
+    private static async Task RenderProcessesAsync(int count, CancellationToken cancellationToken)
     {
         var rows = await DiagnosticsService.GetProcessesAsync(count, cancellationToken).ConfigureAwait(false);
         WriteLine("PID     WORKING SET  PROCESS                   WINDOW", ConsoleColor.Cyan);
@@ -204,7 +204,7 @@ internal sealed class ConsoleDashboard : IDisposable
         }
     }
 
-    private async Task RenderWindowsAsync(int count, CancellationToken cancellationToken)
+    private static async Task RenderWindowsAsync(int count, CancellationToken cancellationToken)
     {
         var rows = await DiagnosticsService.GetWindowsAsync(count, cancellationToken).ConfigureAwait(false);
         WriteLine($"Visible top-level windows ({rows.Count} shown)", ConsoleColor.Cyan);
@@ -214,7 +214,7 @@ internal sealed class ConsoleDashboard : IDisposable
         }
     }
 
-    private async Task RenderReactiveShimAsync(int count, CancellationToken cancellationToken)
+    private static async Task RenderReactiveShimAsync(int count, CancellationToken cancellationToken)
     {
         var rows = await DiagnosticsService.GetReactiveShimHandlesAsync(count, cancellationToken).ConfigureAwait(false);
         WriteLine("Handles streamed by CP.ReactiveUI.Primitives.Windows.Reactive:", ConsoleColor.Cyan);
@@ -272,7 +272,7 @@ internal sealed class ConsoleDashboard : IDisposable
 
     private static void RenderAbout()
     {
-        WriteLine("ReactiveUI 24 console architecture", ConsoleColor.Cyan);
+        WriteLine("ReactiveUI 28 console architecture", ConsoleColor.Cyan);
         WriteLine("  ReactiveObject + RaiseAndSetIfChanged reactive state");
         WriteLine("  ReactiveCommand sync/async commands, IsExecuting, ThrownExceptions, cancellation");
         WriteLine("  IActivatableViewModel + ViewModelActivator + WhenActivated/DisposeWith lifetimes");
@@ -348,7 +348,7 @@ internal sealed class ConsoleDashboard : IDisposable
 
     private void RenderLiveEvent(DiagnosticLogEntry entry)
     {
-        if (_disposed)
+        if (Volatile.Read(ref _disposed) != 0)
         {
             return;
         }
@@ -412,6 +412,7 @@ internal sealed class ConsoleDashboard : IDisposable
         return value.Length <= length ? value : $"{value.Substring(0, length - 3)}...";
     }
 
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static void WriteKeyValue(string key, string value) => WriteLine($"  {key,-14} {value}");
 
     private static void WritePrompt()

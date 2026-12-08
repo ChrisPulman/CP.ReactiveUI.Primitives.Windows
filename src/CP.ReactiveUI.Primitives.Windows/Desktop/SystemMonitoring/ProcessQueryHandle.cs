@@ -16,6 +16,7 @@ internal static class ProcessQueryHandle
     /// <summary>Opens a process without requesting mutation or virtual-memory-write access.</summary>
     /// <param name="processId">The process identifier.</param>
     /// <returns>An owned process handle.</returns>
+    /// <exception cref="NativeWin32Exception">Thrown when <c>handle == IntPtr.Zero</c>.</exception>
     internal static SafeProcessHandle Open(int processId)
     {
         var handle = Kernel32Api.OpenProcess(ProcessAccessRights.QueryLimitedInformation, false, processId);

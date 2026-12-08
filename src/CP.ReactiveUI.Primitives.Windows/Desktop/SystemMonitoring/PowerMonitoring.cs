@@ -1,6 +1,8 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
+using System.Runtime.CompilerServices;
+
 #nullable enable
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
@@ -16,6 +18,7 @@ public static class PowerMonitoring
 
     /// <summary>Captures current power status.</summary>
     /// <returns>The current status.</returns>
+    /// <exception cref="NativeWin32Exception">Thrown when <c>PowerNativeMethods.NativeMethods.GetSystemPowerStatus(out var status) == 0</c>.</exception>
     public static PowerSample Capture()
     {
         if (PowerNativeMethods.NativeMethods.GetSystemPowerStatus(out var status) == 0)
@@ -29,6 +32,7 @@ public static class PowerMonitoring
     /// <summary>Observes power status with an independent sampler per subscriber.</summary>
     /// <param name="interval">The positive sampling interval.</param>
     /// <returns>The sampled status stream.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<PowerSample> Observe(TimeSpan interval) => SystemPolling.Observe(static () => new PowerSampler(), interval);
 
     /// <summary>Provides Convert operations.</summary>
@@ -52,6 +56,7 @@ public static class PowerMonitoring
     {
         /// <summary>Provides Capture operations.</summary>
         /// <returns>The operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public PowerSample Capture() => PowerMonitoring.Capture();
 
         /// <summary>Provides Dispose operations.</summary>

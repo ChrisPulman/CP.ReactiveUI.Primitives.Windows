@@ -13,6 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Structs;
 /// </summary>
 /// <param name="x">The horizontal coordinate.</param>
 /// <param name="y">The vertical coordinate.</param>
+[System.Diagnostics.DebuggerDisplay("NativePointFloat: {X}")]
 [Serializable]
 [TypeConverter(typeof(NativePointFloatTypeConverter))]
 public readonly struct NativePointFloat(float x, float y) : IEquatable<NativePointFloat>
@@ -28,70 +29,44 @@ public readonly struct NativePointFloat(float x, float y) : IEquatable<NativePoi
 
     /// <summary>Converts a floating-point native point to a Windows point.</summary>
     /// <param name="point">NativePointFloat</param>
-    public static implicit operator System.Windows.Point(NativePointFloat point)
-    {
-        return new(point.X, point.Y);
-    }
+    public static implicit operator System.Windows.Point(NativePointFloat point) => new(point.X, point.Y);
 
     /// <summary>Converts a Windows point to a floating-point native point.</summary>
     /// <param name="point">Point</param>
-    public static implicit operator NativePointFloat(System.Windows.Point point)
-    {
-        return new((float)point.X, (float)point.Y);
-    }
+    public static implicit operator NativePointFloat(System.Windows.Point point) => new((float)point.X, (float)point.Y);
 
     /// <summary>Converts a floating-point native point to an integer drawing point.</summary>
     /// <param name="point">NativePointFloat</param>
-    public static implicit operator Point(NativePointFloat point)
-    {
-        return checked(new Point((int)point.X, (int)point.Y));
-    }
+    public static implicit operator Point(NativePointFloat point) => checked(new Point((int)point.X, (int)point.Y));
 
     /// <summary>Converts a floating-point native point to a drawing point.</summary>
     /// <param name="point">NativePointFloat</param>
-    public static implicit operator PointF(NativePointFloat point)
-    {
-        return new(point.X, point.Y);
-    }
+    public static implicit operator PointF(NativePointFloat point) => new(point.X, point.Y);
 
     /// <summary>Converts an integer native point to a floating-point native point.</summary>
     /// <param name="point">NativePoint</param>
-    public static implicit operator NativePointFloat(NativePoint point)
-    {
-        return new(point.X, point.Y);
-    }
+    public static implicit operator NativePointFloat(NativePoint point) => new(point.X, point.Y);
 
     /// <summary>Converts an integer drawing point to a floating-point native point.</summary>
     /// <param name="point">System.Drawing.Point</param>
-    public static implicit operator NativePointFloat(Point point)
-    {
-        return new(point.X, point.Y);
-    }
+    public static implicit operator NativePointFloat(Point point) => new(point.X, point.Y);
 
     /// <summary>Converts a drawing point to a floating-point native point.</summary>
     /// <param name="point">System.Drawing.PointF</param>
-    public static implicit operator NativePointFloat(PointF point)
-    {
-        return new(point.X, point.Y);
-    }
+    public static implicit operator NativePointFloat(PointF point) => new(point.X, point.Y);
 
     /// <summary>Returns true when both floating-point native points use equivalent coordinates.</summary>
     /// <param name="lhs">NativePointFloat left hand side</param>
     /// <param name="rhs">NativePointFloat right hand side</param>
     /// <returns>bool true if the values are equal</returns>
-    public static bool operator ==(NativePointFloat lhs, NativePointFloat rhs)
-    {
-        return lhs.Equals(rhs);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(NativePointFloat lhs, NativePointFloat rhs) => lhs.Equals(rhs);
 
     /// <summary>Returns true when either floating-point native point coordinate differs.</summary>
     /// <param name="lhs">NativePointFloat left hand side</param>
     /// <param name="rhs">NativePointFloat right hand side</param>
     /// <returns>bool true if the values are not equal</returns>
-    public static bool operator !=(NativePointFloat lhs, NativePointFloat rhs)
-    {
-        return !lhs.Equals(rhs);
-    }
+    public static bool operator !=(NativePointFloat lhs, NativePointFloat rhs) => !lhs.Equals(rhs);
 
     /// <inheritdoc />
     public override bool Equals(object obj)
@@ -134,7 +109,7 @@ public readonly struct NativePointFloat(float x, float y) : IEquatable<NativePoi
     /// <returns>A Windows point with the same coordinates.</returns>
     public System.Windows.Point ToPoint()
     {
-        PointF point = ToPointF();
+        var point = ToPointF();
         return new(point.X, point.Y);
     }
 

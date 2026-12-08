@@ -19,6 +19,7 @@ public static class FileDialogOperationExtensions
     {
         /// <summary>Defers the open-file dialog until capture or subscription on the caller's STA thread.</summary>
         /// <returns>An operation preserving selection and cancellation results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowsOperation<FileDialogResult> AsOperation() => builder.AsOperation(IntPtr.Zero);
 
         /// <summary>Defers the open-file dialog until capture or subscription on the caller's STA thread.</summary>
@@ -48,6 +49,7 @@ public static class FileDialogOperationExtensions
     {
         /// <summary>Defers the save-file dialog until capture or subscription on the caller's STA thread.</summary>
         /// <returns>An operation preserving selection and cancellation results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowsOperation<FileDialogResult> AsOperation() => builder.AsOperation(IntPtr.Zero);
 
         /// <summary>Defers the save-file dialog until capture or subscription on the caller's STA thread.</summary>
@@ -77,6 +79,7 @@ public static class FileDialogOperationExtensions
     {
         /// <summary>Defers the folder picker until capture or subscription on the caller's STA thread.</summary>
         /// <returns>An operation preserving selection and cancellation results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowsOperation<FileDialogResult> AsOperation() => builder.AsOperation(IntPtr.Zero);
 
         /// <summary>Defers the folder picker until capture or subscription on the caller's STA thread.</summary>

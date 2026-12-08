@@ -42,7 +42,7 @@ internal sealed class ManualObservable<T>(T initialValue = default, bool emitIni
             _observers.Clear();
         }
 
-        foreach (IObserver<T> observer in observers)
+        foreach (var observer in observers)
         {
             observer.OnCompleted();
         }
@@ -58,7 +58,7 @@ internal sealed class ManualObservable<T>(T initialValue = default, bool emitIni
             observers = new(_observers);
         }
 
-        foreach (IObserver<T> observer in observers)
+        foreach (var observer in observers)
         {
             observer.OnNext(value);
         }
@@ -85,7 +85,7 @@ internal sealed class ManualObservable<T>(T initialValue = default, bool emitIni
         /// <inheritdoc />
         public void Dispose()
         {
-            IObserver<T> currentObserver = Interlocked.Exchange(ref _observer, null);
+            var currentObserver = Interlocked.Exchange(ref _observer, null);
             if (currentObserver is not null)
             {
                 owner.Unsubscribe(currentObserver);

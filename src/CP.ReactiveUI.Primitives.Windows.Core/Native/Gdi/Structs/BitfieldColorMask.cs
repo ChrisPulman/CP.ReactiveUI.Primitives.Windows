@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
 
 /// <summary>Specifies the color masks used by a bitfield bitmap.</summary>
+[System.Diagnostics.DebuggerDisplay("BitfieldColorMask: {Blue}")]
 public readonly struct BitfieldColorMask : IEquatable<BitfieldColorMask>
 {
     /// <summary>Stores the blue mask.</summary>
@@ -77,19 +78,14 @@ public readonly struct BitfieldColorMask : IEquatable<BitfieldColorMask>
     /// <param name="left">The first mask.</param>
     /// <param name="right">The second mask.</param>
     /// <returns><see langword="true" /> when the masks are equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator ==(BitfieldColorMask left, BitfieldColorMask right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(BitfieldColorMask left, BitfieldColorMask right) => left.Equals(right);
 
     /// <summary>Determines whether two masks are unequal.</summary>
     /// <param name="left">The first mask.</param>
     /// <param name="right">The second mask.</param>
     /// <returns><see langword="true" /> when the masks are unequal; otherwise, <see langword="false" />.</returns>
-    public static bool operator !=(BitfieldColorMask left, BitfieldColorMask right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(BitfieldColorMask left, BitfieldColorMask right) => !left.Equals(right);
 
     /// <inheritdoc />
     public bool Equals(BitfieldColorMask other) =>

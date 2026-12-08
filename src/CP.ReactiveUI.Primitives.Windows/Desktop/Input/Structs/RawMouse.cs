@@ -11,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 ///     Contains information about the state of the mouse.
 ///     See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms645578.aspx">RAWMOUSE structure</a>
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("RawMouse: {State}")]
 [StructLayout(LayoutKind.Explicit)]
 public readonly record struct RawMouse
 {

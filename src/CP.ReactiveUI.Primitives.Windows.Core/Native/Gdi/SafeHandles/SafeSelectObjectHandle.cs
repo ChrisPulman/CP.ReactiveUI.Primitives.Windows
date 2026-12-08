@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles;
 
 /// <summary>Provides a safe handle that restores a GDI object's previous selection.</summary>
+[System.Diagnostics.DebuggerDisplay("SafeSelectObjectHandle: {_deviceContext}")]
 public class SafeSelectObjectHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
     /// <summary>Stores the device context whose selected object is restored on release.</summary>

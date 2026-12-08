@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Enums;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
@@ -219,6 +220,7 @@ public sealed class CoverageFinalReleaseDwmTests
 
         /// <summary>Overrides optional native exports with the managed delegates.</summary>
         /// <returns>A scope that restores the prior export addresses.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal IDisposable OverrideExports() => DwmApi.OverrideOptionalExportsForTesting(
             Marshal.GetFunctionPointerForDelegate(_enableComposition),
             Marshal.GetFunctionPointerForDelegate(_flip3D),

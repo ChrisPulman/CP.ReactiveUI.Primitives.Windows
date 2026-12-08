@@ -18,7 +18,7 @@ public sealed class ClipboardObservationTests
         using var updates = new Signal<int>();
         var token = new FakeToken();
         var notifications = 0;
-        string observed = "previous";
+        var observed = "previous";
         using var subscription = System.ObservableExtensions.Subscribe(
             ClipboardObservation.Observe<int, string>(updates, static _ => null, () => token),
             value =>
@@ -158,6 +158,7 @@ public sealed class ClipboardObservationTests
         public bool IsOpenTimeout => false;
 
         /// <summary>Rejects access after token disposal.</summary>
+        /// <exception cref="InvalidOperationException">The token has already been disposed.</exception>
         public void ThrowWhenNoAccess()
         {
             if (IsDisposed)

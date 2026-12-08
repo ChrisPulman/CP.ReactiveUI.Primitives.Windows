@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using GdiPlusApi = global::CP.ReactiveUI.Primitives.Windows.Native.Gdi.GdiPlusApi;
 using GdiPlusBlurOperations = global::CP.ReactiveUI.Primitives.Windows.Native.Gdi.GdiPlusBlurOperations;
 using GdiPlusBlurState = global::CP.ReactiveUI.Primitives.Windows.Native.Gdi.GdiPlusBlurState;
@@ -212,6 +213,7 @@ public sealed class CoverageFinalGdiPlusTests
     /// <param name="recording">The recording operations.</param>
     /// <param name="isBlurEnabled">Whether blur should start enabled.</param>
     /// <returns>The ApplyBlur result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool RunApplyBlur(RecordingOperations recording, bool isBlurEnabled = true) =>
         RunApplyBlur(recording, isBlurEnabled, out _);
 
@@ -263,6 +265,7 @@ public sealed class CoverageFinalGdiPlusTests
     /// <param name="recording">The recording operations.</param>
     /// <param name="isBlurEnabled">Whether blur should start enabled.</param>
     /// <returns>The previous state.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static GdiPlusBlurState ReplaceState(RecordingOperations recording, bool isBlurEnabled) =>
         GdiPlusApi.ReplaceStateForTesting(recording.ToOperations(), isBlurEnabled);
 
@@ -362,6 +365,7 @@ public sealed class CoverageFinalGdiPlusTests
         /// <summary>Writes deterministic blur parameters.</summary>
         /// <param name="parameters">The parameters to write.</param>
         /// <param name="memory">The target pointer.</param>
+        /// <exception cref="InvalidOperationException">Thrown when <c>ThrowOnStructure</c>.</exception>
         private void StructureToPtr(BlurParams parameters, IntPtr memory)
         {
             _ = parameters;
@@ -375,6 +379,7 @@ public sealed class CoverageFinalGdiPlusTests
 
         /// <summary>Frees deterministic unmanaged memory.</summary>
         /// <param name="memory">The target pointer.</param>
+        /// <exception cref="InvalidOperationException">Thrown when <c>ThrowOnFree</c>.</exception>
         private void FreeHGlobal(IntPtr memory)
         {
             _ = memory;
@@ -429,6 +434,7 @@ public sealed class CoverageFinalGdiPlusTests
         /// <param name="auxData">The auxiliary data pointer.</param>
         /// <param name="auxDataSize">The auxiliary data size.</param>
         /// <returns>The configured status.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when <c>ThrowOnApply</c>.</exception>
         private GdiPlusStatus ApplyEffect(
             IntPtr bitmap,
             IntPtr effect,
@@ -461,6 +467,7 @@ public sealed class CoverageFinalGdiPlusTests
         /// <param name="imageAttributes">The image-attributes pointer.</param>
         /// <param name="sourceUnit">The source unit.</param>
         /// <returns>The configured status.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when <c>ThrowOnDraw</c>.</exception>
         private GdiPlusStatus DrawImageFx(
             IntPtr graphics,
             IntPtr bitmap,

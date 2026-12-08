@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using RawInputSubscriptionSlot = global::ReactiveUI.Primitives.Disposables.AssignmentSlot;
 
 #if REACTIVE_SHIM
@@ -29,16 +30,14 @@ public static class RawInputMonitor
             return _rawInputObservable;
         }
 
-        _rawInputObservable = ReactiveSignal.CreateSafe<RawInputEventArgs>(observer =>
-        {
-            var source = Infrastructure.MessageSource;
-            return CreateObservation(
-                source,
+        IDisposable Subscribe(IObserver<RawInputEventArgs> observer) => CreateObservation(
+                Infrastructure.MessageSource,
                 WindowsMessages.WM_INPUT,
                 handle => RawInputApi.RegisterRawInput((nint)handle, RawInputDeviceFlags.InputSink | RawInputDeviceFlags.DeviceNotify, devices),
                 ReadInput,
                 static () => _rawInputObservable = null).Subscribe(observer);
-        }).Publish().RefCount();
+
+        _rawInputObservable = ReactiveSignal.CreateSafe<RawInputEventArgs>(Subscribe).Publish().RefCount();
         return _rawInputObservable;
     }
 
@@ -53,6 +52,7 @@ public static class RawInputMonitor
     /// <param name="read">Reads one input message.</param>
     /// <param name="onStopped">Releases the cached stream on termination.</param>
     /// <returns>The owned input observation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<T> CreateObservation<T>(
         IRawInputMessageSource source,
         WindowsMessages messageKind,
@@ -303,6 +303,7 @@ public static class RawInputMonitor
         public IObservable<WindowMessage> Messages => SharedMessageWindow.WindowMessageEvents;
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<long> ObserveHandleChanges() => SharedMessageWindow.ObserveHandleChanges();
     }
 }

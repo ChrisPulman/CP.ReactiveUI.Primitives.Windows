@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry;
 
 /// <summary>Configures Citrix Monitor Service telemetry polling.</summary>
+[System.Diagnostics.DebuggerDisplay("Polling interval: {PollingInterval}, immediate: {PollImmediately}")]
 public sealed class CitrixMonitorTelemetryOptions
 {
     /// <summary>The default polling interval.</summary>

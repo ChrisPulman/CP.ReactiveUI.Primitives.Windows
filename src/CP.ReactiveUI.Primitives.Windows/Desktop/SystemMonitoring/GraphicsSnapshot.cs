@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>GPU inventory and engine/memory counters. WMI adapter indices are never used to infer LUID identity.</summary>
+[System.Diagnostics.DebuggerDisplay("GraphicsSnapshot: {Timestamp}")]
 public sealed class GraphicsSnapshot
 {
     /// <summary>Initializes a new instance of the <see cref="GraphicsSnapshot"/> class.</summary>

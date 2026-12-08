@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Hardware inventory with independent provider availability for each category.</summary>
+[System.Diagnostics.DebuggerDisplay("HardwareSnapshot: {Timestamp}")]
 public sealed class HardwareSnapshot
 {
     /// <summary>Initializes a new instance of the <see cref="HardwareSnapshot"/> class.</summary>

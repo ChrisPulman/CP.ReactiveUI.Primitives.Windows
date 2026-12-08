@@ -11,9 +11,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Apps;
 internal enum MonitorAppVisibility
 {
     /// <summary>Represents the MAV_UNKNOWN value.</summary>
-    MAV_UNKNOWN,
+    MAV_UNKNOWN = 0,
     /// <summary>Represents the MAV_NO_APP_VISIBLE value.</summary>
-    MAV_NO_APP_VISIBLE,
+    MAV_NO_APP_VISIBLE = 1,
     /// <summary>Represents the MAV_APP_VISIBLE value.</summary>
-    MAV_APP_VISIBLE,
+    MAV_APP_VISIBLE = 2,
 }

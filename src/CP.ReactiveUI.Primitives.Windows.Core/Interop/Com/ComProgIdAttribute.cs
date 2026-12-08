@@ -5,15 +5,13 @@
 namespace CP.ReactiveUI.Primitives.Windows.Interop.Com;
 
 /// <summary>An attribute to specify the ProgID of the COM class to create.</summary>
+[System.Diagnostics.DebuggerDisplay("ComProgIdAttribute: {Value}")]
 [AttributeUsage(AttributeTargets.Interface, AllowMultiple = false, Inherited = true)]
 public sealed class ComProgIdAttribute : Attribute
 {
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Interop.Com.ComProgIdAttribute" /> class.</summary>
     /// <param name="value">The COM ProgID.</param>
-    public ComProgIdAttribute(string value)
-    {
-        Value = value;
-    }
+    public ComProgIdAttribute(string value) => Value = value;
 
     /// <summary>Gets the COM ProgID.</summary>
     public string Value { get; }
@@ -31,11 +29,11 @@ public sealed class ComProgIdAttribute : Attribute
     public static ComProgIdAttribute GetAttribute(Type interfaceType)
     {
         Throw.IfNull(interfaceType);
-        Type attributeType = typeof(ComProgIdAttribute);
-        object[] attributes = interfaceType.GetCustomAttributes(attributeType, inherit: false);
+        var attributeType = typeof(ComProgIdAttribute);
+        var attributes = interfaceType.GetCustomAttributes(attributeType, inherit: false);
         if (attributes.Length == 0)
         {
-            Type[] interfaces = interfaceType.GetInterfaces();
+            var interfaces = interfaceType.GetInterfaces();
             for (int i = 0; i < interfaces.Length; i++)
             {
                 interfaceType = interfaces[i];

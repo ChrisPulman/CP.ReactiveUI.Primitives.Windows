@@ -124,13 +124,15 @@ public sealed class CoverageReleaseWindowInteropTests
         await Assert.That(windows).Contains(app);
         await Assert.That(windows).Contains(gutter);
         var containsOrdinaryWindow = false;
-        foreach (IInteropWindow window in windows)
+        foreach (var window in windows)
         {
-            if (ReferenceEquals(window, ordinaryWindow))
+            if (!ReferenceEquals(window, ordinaryWindow))
             {
-                containsOrdinaryWindow = true;
-                break;
+                continue;
             }
+
+            containsOrdinaryWindow = true;
+            break;
         }
 
         await Assert.That(containsOrdinaryWindow).IsFalse();

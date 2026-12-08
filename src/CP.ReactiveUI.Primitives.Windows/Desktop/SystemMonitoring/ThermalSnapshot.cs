@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>ACPI thermal-zone readings and optional vendor sensors. Thermal zones are not CPU core temperatures.</summary>
+[System.Diagnostics.DebuggerDisplay("ThermalSnapshot: {Timestamp}")]
 public sealed class ThermalSnapshot
 {
     /// <summary>Initializes a new instance of the <see cref="ThermalSnapshot"/> class.</summary>

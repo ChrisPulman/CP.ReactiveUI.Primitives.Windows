@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Software;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Software;
 #endif
 /// <summary>Contains known fields that describe installed software.</summary>
+[System.Diagnostics.DebuggerDisplay("SoftwareDetails: {Id}")]
 public class SoftwareDetails
 {
     /// <summary>Gets or sets the application's product code GUID.</summary>

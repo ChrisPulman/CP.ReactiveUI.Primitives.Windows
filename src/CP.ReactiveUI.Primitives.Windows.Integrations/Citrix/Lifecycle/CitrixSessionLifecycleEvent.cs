@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 
 /// <summary>Base class for Citrix session lifecycle events.</summary>
+[System.Diagnostics.DebuggerDisplay("Session {Session.SessionId}: {EventMask}")]
 public class CitrixSessionLifecycleEvent : CitrixLifecycleEvent
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixSessionLifecycleEvent" /> class.</summary>

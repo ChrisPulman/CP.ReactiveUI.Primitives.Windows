@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using Microsoft.Win32;
 
 #if REACTIVE_SHIM
@@ -16,5 +17,6 @@ internal static class RegistryValueReader
     /// <param name="key">The optional registry key.</param>
     /// <param name="valueName">The registry value name.</param>
     /// <returns>The registry value, or <see langword="null" /> when the key or value is unavailable.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static object GetValue(RegistryKey key, string valueName) => key?.GetValue(valueName);
 }

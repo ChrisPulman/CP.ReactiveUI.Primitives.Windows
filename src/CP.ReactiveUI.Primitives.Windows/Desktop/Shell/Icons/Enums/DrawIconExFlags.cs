@@ -12,20 +12,20 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums;
 ///     color data for the destination rectangle to achieve the final color.
 /// </summary>
 [Flags]
-public enum DrawIconExFlags : uint
+public enum DrawIconExFlags
 {
     /// <summary>No draw-icon flags are enabled.</summary>
-    None = 0U,
+    None = 0,
     /// <summary>Draws the icon or cursor using the mask.</summary>
-    DI_MASK = 1U,
+    DI_MASK = 1 << 0,
     /// <summary>Draws the icon or cursor using the image.</summary>
-    DI_IMAGE = 2U,
+    DI_IMAGE = 1 << 1,
     /// <summary>Combines DI_IMAGE and DI_MASK.</summary>
     DI_NORMAL = DI_MASK | DI_IMAGE,
     /// <summary>This flag is ignored.</summary>
-    DI_COMPAT = 4U,
+    DI_COMPAT = 1 << 2,
     /// <summary>Uses system metric icon values when width and height are zero.</summary>
-    DI_DEFAULTSIZE = 8U,
+    DI_DEFAULTSIZE = 1 << 3,
     /// <summary>Draws the icon as an unmirrored icon.</summary>
-    DI_NOMIRROR = 0x10U,
+    DI_NOMIRROR = 1 << 4,
 }

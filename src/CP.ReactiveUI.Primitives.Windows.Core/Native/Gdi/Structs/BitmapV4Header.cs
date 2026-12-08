@@ -7,6 +7,7 @@ using CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums;
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
 
 /// <summary>Represents a BITMAPV4HEADER structure.</summary>
+[System.Diagnostics.DebuggerDisplay("BitmapV4Header: {Size}")]
 [StructLayout(LayoutKind.Explicit)]
 public struct BitmapV4Header : IEquatable<BitmapV4Header>
 {
@@ -18,9 +19,6 @@ public struct BitmapV4Header : IEquatable<BitmapV4Header>
 
     /// <summary>Number of bytes used by all bitfield color masks.</summary>
     private const uint BitfieldColorMaskByteCount = BitfieldColorMaskCount * BitfieldColorMaskSize;
-
-    /// <summary>Number of bits to shift to convert bits per pixel to bytes per pixel.</summary>
-    private const int BitsPerByteShift = 3;
 
     /// <summary>Required device plane count.</summary>
     private const ushort DevicePlaneCount = 1;
@@ -48,9 +46,6 @@ public struct BitmapV4Header : IEquatable<BitmapV4Header>
 
     /// <summary>Default alpha channel mask.</summary>
     private const uint DefaultAlphaMask = ColorChannelMask << AlphaMaskShift;
-
-    /// <summary>Hash code used for mutable value instances.</summary>
-    private const int MutableValueHashCode = 0;
 
     /// <summary>Stores the number of bytes required by the structure.</summary>
     [FieldOffset(0)]
@@ -319,19 +314,14 @@ public struct BitmapV4Header : IEquatable<BitmapV4Header>
     /// <param name="left">The left header.</param>
     /// <param name="right">The right header.</param>
     /// <returns><see langword="true" /> when both headers are equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator ==(BitmapV4Header left, BitmapV4Header right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(BitmapV4Header left, BitmapV4Header right) => left.Equals(right);
 
     /// <summary>Determines whether two bitmap V4 headers are not equal.</summary>
     /// <param name="left">The left header.</param>
     /// <param name="right">The right header.</param>
     /// <returns><see langword="true" /> when the headers are not equal; otherwise, <see langword="false" />.</returns>
-    public static bool operator !=(BitmapV4Header left, BitmapV4Header right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(BitmapV4Header left, BitmapV4Header right) => !left.Equals(right);
 
     /// <inheritdoc />
     public readonly bool Equals(BitmapV4Header other) =>

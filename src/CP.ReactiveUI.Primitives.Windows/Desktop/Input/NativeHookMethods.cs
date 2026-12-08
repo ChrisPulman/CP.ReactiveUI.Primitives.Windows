@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input;
 #else
@@ -23,16 +25,19 @@ internal static partial class NativeHookMethods
     /// <param name="parameter">The hook message parameter.</param>
     /// <param name="data">The hook data pointer.</param>
     /// <returns>The hook result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IntPtr CallNextHookEx(IntPtr hookHandle, int code, IntPtr parameter, IntPtr data) => _api.CallNextHookEx(hookHandle, code, parameter, data);
 
     /// <summary>Retrieves the asynchronous state of a key.</summary>
     /// <param name="keyCode">The virtual key code.</param>
     /// <returns>The key state.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static short GetAsyncKeyState(VirtualKeyCode keyCode) => _api.GetAsyncKeyState(keyCode);
 
     /// <summary>Retrieves the state of a key.</summary>
     /// <param name="keyCode">The virtual key code.</param>
     /// <returns>The key state.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static short GetKeyState(VirtualKeyCode keyCode) => _api.GetKeyState(keyCode);
 
     /// <summary>Registers a Windows hook.</summary>
@@ -41,11 +46,13 @@ internal static partial class NativeHookMethods
     /// <param name="moduleHandle">The module handle.</param>
     /// <param name="threadId">The target thread id, or 0 for all threads.</param>
     /// <returns>The hook handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IntPtr SetWindowsHookEx(HookTypes hookType, LowLevelHookProc callback, IntPtr moduleHandle, uint threadId) => _api.SetWindowsHookEx(hookType, callback, moduleHandle, threadId);
 
     /// <summary>Removes a Windows hook.</summary>
     /// <param name="hookHandle">The hook handle.</param>
     /// <returns><see langword="true" /> when the hook is removed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool UnhookWindowsHookEx(IntPtr hookHandle) => _api.UnhookWindowsHookEx(hookHandle);
 
     /// <summary>Replaces the hook API for deterministic tests.</summary>

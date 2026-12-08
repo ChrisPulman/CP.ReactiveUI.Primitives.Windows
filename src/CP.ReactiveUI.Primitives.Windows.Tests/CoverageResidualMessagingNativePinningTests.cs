@@ -161,7 +161,7 @@ public sealed class CoverageResidualMessagingNativePinningTests
             return IntPtr.Zero;
         };
 
-        IDisposable subscription = handler.Subscribe(new(hook));
+        var subscription = handler.Subscribe(new(hook));
         subscription.Dispose();
 
         await Assert.That(messageWindow.RemovedHooks).IsEqualTo(1);
@@ -263,6 +263,7 @@ public sealed class CoverageResidualMessagingNativePinningTests
 
         /// <summary>Creates an override scope that records deterministic native operations.</summary>
         /// <returns>A scope that restores the native operations.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IDisposable CreateOperations() => SharedMessageWindow.NativeMethods.OverrideStringPinningOperationsForTesting(RegisterClass, UnregisterClass, CreateWindow);
 
         /// <summary>Records native window-creation arguments.</summary>
@@ -320,9 +321,11 @@ public sealed class CoverageResidualMessagingNativePinningTests
         public void OnCompleted() => Completed = true;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => GC.KeepAlive(error);
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(WindowMessageInfo value) => Messages.Add(value);
     }
 

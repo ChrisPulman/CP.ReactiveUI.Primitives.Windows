@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Structs;
 #else
@@ -11,6 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs;
 /// Contains information about a modem, serial, or parallel port.
 /// See <a href="https://docs.microsoft.com/en-us/windows/win32/api/dbt/ns-dbt-dev_broadcast_port_w">DEV_BROADCAST_PORT_W structure</a>.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("DevBroadcastPort: {Name}")]
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
 public readonly struct DevBroadcastPort : IEquatable<DevBroadcastPort>
 {
@@ -45,19 +48,14 @@ public readonly struct DevBroadcastPort : IEquatable<DevBroadcastPort>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><c>true</c> if the values are equal; otherwise <c>false</c>.</returns>
-    public static bool operator ==(DevBroadcastPort left, DevBroadcastPort right)
-    {
-        return left.Equals(right);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(DevBroadcastPort left, DevBroadcastPort right) => left.Equals(right);
 
     /// <summary>Compares two values for inequality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns><c>true</c> if the values are not equal; otherwise <c>false</c>.</returns>
-    public static bool operator !=(DevBroadcastPort left, DevBroadcastPort right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(DevBroadcastPort left, DevBroadcastPort right) => !left.Equals(right);
 
     /// <summary>Factory for an empty DevBroadcastPort.</summary>
     /// <returns>A DevBroadcastPort value.</returns>

@@ -14,6 +14,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native;
 /// See BitmapAccessor.md for detailed documentation and examples.
 /// </summary>
 /// <typeparam name="TPixel">The pixel type (Bgra32 for 32-bit, Bgr24 for 24-bit, Indexed8 for 8-bit indexed).</typeparam>
+[System.Diagnostics.DebuggerDisplay("BitmapAccessor: {Width}")]
 public sealed class BitmapAccessor<TPixel> : IDisposable
     where TPixel : struct
 {
@@ -34,22 +35,22 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
 
     /// <summary>Initializes a new instance of the BitmapAccessor class.</summary>
     /// <param name="bitmap">The bitmap to access.</param>
-    /// <exception cref="T:System.ArgumentNullException">Thrown when bitmap is null.</exception>
-    /// <exception cref="T:System.NotSupportedException">Thrown when the bitmap's pixel format doesn't match TPixel.</exception>
+    /// <exception cref="System.ArgumentNullException">Thrown when bitmap is null.</exception>
+    /// <exception cref="System.NotSupportedException">Thrown when the bitmap's pixel format doesn't match TPixel.</exception>
     public BitmapAccessor(Bitmap bitmap)
         : this(bitmap, false) { }
 
     /// <summary>Initializes a new instance of the BitmapAccessor class.</summary>
     /// <param name="bitmap">The bitmap to access.</param>
     /// <param name="readOnly">If true, the bitmap is locked for read-only access; otherwise, it's locked for read-write access.</param>
-    /// <exception cref="T:System.ArgumentNullException">Thrown when bitmap is null.</exception>
-    /// <exception cref="T:System.NotSupportedException">Thrown when the bitmap's pixel format doesn't match TPixel.</exception>
+    /// <exception cref="System.ArgumentNullException">Thrown when bitmap is null.</exception>
+    /// <exception cref="System.NotSupportedException">Thrown when the bitmap's pixel format doesn't match TPixel.</exception>
     public BitmapAccessor(Bitmap bitmap, bool readOnly)
     {
         _bitmap = bitmap ?? throw new ArgumentNullException(nameof(bitmap));
         _readOnly = readOnly;
         PixelFormatValidator.Validate(bitmap.PixelFormat);
-        ImageLockMode flags = (readOnly ? ImageLockMode.ReadOnly : ImageLockMode.ReadWrite);
+        var flags = (readOnly ? ImageLockMode.ReadOnly : ImageLockMode.ReadWrite);
         Rectangle rect = new(ZeroCoordinate, ZeroCoordinate, bitmap.Width, bitmap.Height);
         _bitmapData = bitmap.LockBits(rect, flags, bitmap.PixelFormat);
         if (typeof(TPixel) == typeof(Indexed8))
@@ -78,13 +79,13 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
     public PixelFormat PixelFormat => _bitmapData.PixelFormat;
 
     /// <summary>Gets the indexed palette as a mutable span of BGRA colors.</summary>
-    /// <exception cref="T:System.NotSupportedException">Thrown when the pixel format is not indexed.</exception>
+    /// <exception cref="System.NotSupportedException">Thrown when the pixel format is not indexed.</exception>
     public Span<Bgra32> PaletteSpan => CreatePaletteSpan();
 
     /// <summary>Gets a span representing a single row of typed pixel data.</summary>
     /// <param name="y">The zero-based row index.</param>
     /// <returns>A span of pixels representing the specified row.</returns>
-    /// <exception cref="T:System.ArgumentOutOfRangeException">Thrown when y is outside the bounds of the bitmap.</exception>
+    /// <exception cref="System.ArgumentOutOfRangeException">Thrown when y is outside the bounds of the bitmap.</exception>
     /// <remarks>
     /// This method correctly handles both top-down and bottom-up bitmaps (negative stride).
     /// The returned span contains typed pixels, allowing direct manipulation of pixel components.
@@ -108,13 +109,13 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
 
     /// <summary>Processes all rows of the bitmap using the provided action.</summary>
     /// <param name="processRow">An action that processes each row. The action receives the row index and a span of typed pixels.</param>
-    /// <exception cref="T:System.ArgumentNullException">Thrown when processRow is null.</exception>
+    /// <exception cref="System.ArgumentNullException">Thrown when processRow is null.</exception>
     public void ProcessRows(ProcessRowDelegate<TPixel> processRow)
     {
         Throw.IfNull(processRow);
         for (int y = 0; y < Height; y = checked(y + 1))
         {
-            Span<TPixel> rowSpan = GetRowSpan(y);
+            var rowSpan = GetRowSpan(y);
             processRow(y, rowSpan);
         }
     }
@@ -129,11 +130,11 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
     /// <summary>Caches the bitmap palette for indexed pixel access.</summary>
     private void CachePalette()
     {
-        ColorPalette palette = _bitmap.Palette;
+        var palette = _bitmap.Palette;
         _paletteCache = new Bgra32[palette.Entries.Length];
         for (int i = 0; i < palette.Entries.Length; i = checked(i + 1))
         {
-            Color color = palette.Entries[i];
+            var color = palette.Entries[i];
             _paletteCache[i] = new(color.R, color.G, color.B, color.A);
         }
     }
@@ -141,24 +142,27 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
     /// <summary>Applies cached palette changes back to the bitmap.</summary>
     private void ApplyPalette()
     {
-        if (typeof(TPixel) == typeof(Indexed8) && !_readOnly)
+        if (typeof(TPixel) != typeof(Indexed8) || _readOnly)
         {
-            ColorPalette palette = _bitmap.Palette;
-            for (
-                int i = 0;
-                i < _paletteCache.Length && i < palette.Entries.Length;
-                i = checked(i + 1))
-            {
-                Bgra32 bgra = _paletteCache[i];
-                palette.Entries[i] = Color.FromArgb(bgra.A, bgra.R, bgra.G, bgra.B);
-            }
-
-            _bitmap.Palette = palette;
+            return;
         }
+
+        var palette = _bitmap.Palette;
+        for (
+            int i = 0;
+            i < _paletteCache.Length && i < palette.Entries.Length;
+            i = checked(i + 1))
+        {
+            var bgra = _paletteCache[i];
+            palette.Entries[i] = Color.FromArgb(bgra.A, bgra.R, bgra.G, bgra.B);
+        }
+
+        _bitmap.Palette = palette;
     }
 
     /// <summary>Creates a mutable span over the cached indexed palette.</summary>
     /// <returns>A span over the cached palette.</returns>
+    /// <exception cref="NotSupportedException">The pixel format is not supported.</exception>
     private Span<Bgra32> CreatePaletteSpan()
     {
         if (typeof(TPixel) != typeof(Indexed8))
@@ -175,9 +179,10 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
     {
         /// <summary>Validates that the bitmap pixel format matches the requested typed pixel.</summary>
         /// <param name="pixelFormat">The bitmap pixel format.</param>
+        /// <exception cref="NotSupportedException">The pixel format is not supported.</exception>
         public static void Validate(PixelFormat pixelFormat)
         {
-            Type pixelType = typeof(TPixel);
+            var pixelType = typeof(TPixel);
             if (pixelType == typeof(Bgra32))
             {
                 ValidateBgra32(pixelFormat);
@@ -202,6 +207,7 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
 
         /// <summary>Validates a BGRA pixel format.</summary>
         /// <param name="pixelFormat">The bitmap pixel format.</param>
+        /// <exception cref="NotSupportedException">The pixel format is not supported.</exception>
         private static void ValidateBgra32(PixelFormat pixelFormat)
         {
             if (
@@ -215,6 +221,7 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
 
         /// <summary>Validates a BGR pixel format.</summary>
         /// <param name="pixelFormat">The bitmap pixel format.</param>
+        /// <exception cref="NotSupportedException">The pixel format is not supported.</exception>
         private static void ValidateBgr24(PixelFormat pixelFormat)
         {
             if (pixelFormat != PixelFormat.Format24bppRgb)
@@ -226,6 +233,7 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
 
         /// <summary>Validates an indexed pixel format.</summary>
         /// <param name="pixelFormat">The bitmap pixel format.</param>
+        /// <exception cref="NotSupportedException">The pixel format is not supported.</exception>
         private static void ValidateIndexed8(PixelFormat pixelFormat)
         {
             if (pixelFormat != PixelFormat.Format8bppIndexed)

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
@@ -11,6 +13,7 @@ using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Structs;
 namespace CP.ReactiveUI.Primitives.Windows.Tests.Benchmarks;
 
 /// <summary>Benchmarks clipboard access.</summary>
+[DebuggerDisplay("Clipboard lock, subscription: {_subscription}")]
 [MinColumn]
 [MaxColumn]
 [MemoryDiagnoser]
@@ -20,13 +23,12 @@ public class ClipboardBenchmarks
     private readonly IDisposable _subscription;
 
     /// <summary>Initializes a new instance of the <see cref="ClipboardBenchmarks"/> class.</summary>
-    public ClipboardBenchmarks()
-    {
+    public ClipboardBenchmarks() =>
         _subscription = SharedMessageWindow.ObserveWindowMessages().Subscribe(MessageObserver.Instance);
-    }
 
     /// <summary>Releases the message-loop subscription after the benchmark completes.</summary>
     [GlobalCleanup]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Cleanup() => _subscription.Dispose();
 
     /// <summary>Measures acquisition and release of the clipboard lock.</summary>
@@ -45,14 +47,18 @@ public class ClipboardBenchmarks
         internal static readonly MessageObserver Instance = new();
 
         /// <summary>Handles the completion notification.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => GC.KeepAlive(this);
 
         /// <summary>Rethrows an error notification.</summary>
         /// <param name="error">The error received from the message stream.</param>
+        /// <exception cref="ArgumentNullException">The error is null.</exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => ExceptionDispatchInfo.Capture(error ?? throw new ArgumentNullException(nameof(error))).Throw();
 
         /// <summary>Handles a message notification.</summary>
         /// <param name="value">The message received from the message stream.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(WindowMessage value) => GC.KeepAlive(value);
     }
 }

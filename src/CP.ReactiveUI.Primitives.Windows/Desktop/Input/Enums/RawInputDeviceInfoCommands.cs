@@ -8,17 +8,17 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
 #endif
 /// <summary>See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms645597.aspx">GetRawInputDeviceInfo function</a></summary>
-public enum RawInputDeviceInfoCommands : uint
+public enum RawInputDeviceInfoCommands
 {
     /// <summary>No raw input device information command is selected.</summary>
-    None = 0U,
+    None = 0,
+    /// <summary>The data pointer points to the previously parsed data.</summary>
+    PreparsedData = 536_870_917,
     /// <summary>
     /// The data pointer points to a string that contains the device name.
     /// For this uiCommand only, the value in pcbSize is the character count (not the byte count).
     /// </summary>
-    DeviceName = 536_870_919U,
+    DeviceName = 536_870_919,
     /// <summary>The data pointer points to an RID_DEVICE_INFO structure.</summary>
-    DeviceInfo = 536_870_923U,
-    /// <summary>The data pointer points to the previously parsed data.</summary>
-    PreparsedData = 536_870_917U,
+    DeviceInfo = 536_870_923,
 }

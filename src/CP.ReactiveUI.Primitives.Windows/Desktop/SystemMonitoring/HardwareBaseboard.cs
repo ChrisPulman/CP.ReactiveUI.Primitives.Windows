@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Detached hardware baseboard properties; null means the provider did not report a value.</summary>
+[System.Diagnostics.DebuggerDisplay("HardwareBaseboard: {Manufacturer}")]
 public sealed class HardwareBaseboard
 {
     /// <summary>Initializes a new instance of the <see cref="HardwareBaseboard"/> class.</summary>

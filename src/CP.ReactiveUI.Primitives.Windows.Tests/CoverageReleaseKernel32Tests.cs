@@ -100,7 +100,7 @@ public sealed class CoverageReleaseKernel32Tests
         using (var processScope = Kernel32Api.OverrideOperationsForTesting(CreateOperations(ConfigureDosProcessPathOperations)))
         using (OverridePsApiForDosProcessPath())
         {
-            string processPath = Kernel32Api.GetProcessPath(Hundred + One);
+            var processPath = Kernel32Api.GetProcessPath(Hundred + One);
             await Assert.That(processPath).EndsWith(@"\process.exe");
         }
     }
@@ -339,7 +339,7 @@ public sealed class CoverageReleaseKernel32Tests
     /// <returns>The number of characters written.</returns>
     private static unsafe int WriteText(char* destination, int capacity, string value)
     {
-        int length = Math.Min(capacity, value.Length);
+        var length = Math.Min(capacity, value.Length);
         value.AsSpan(0, length).CopyTo(new(destination, length));
         return length;
     }

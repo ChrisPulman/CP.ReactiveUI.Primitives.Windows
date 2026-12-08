@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 #endif
 /// <summary>This is an IKeyboardHookEventHandler which can handle sequences of key combinations.</summary>
+[System.Diagnostics.DebuggerDisplay("KeySequenceHandler: {HasKeysPressed}")]
 public class KeySequenceHandler : IKeyboardHookEventHandler
 {
     /// <summary>The handlers that make up the sequence.</summary>
@@ -24,17 +25,11 @@ public class KeySequenceHandler : IKeyboardHookEventHandler
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeySequenceHandler" /> class.</summary>
     /// <param name="keyCombinations">IEnumerable with KeyCombinationHandler.</param>
-    public KeySequenceHandler(IEnumerable<IKeyboardHookEventHandler> keyCombinations)
-    {
-        Configure(keyCombinations);
-    }
+    public KeySequenceHandler(IEnumerable<IKeyboardHookEventHandler> keyCombinations) => Configure(keyCombinations);
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeySequenceHandler" /> class.</summary>
     /// <param name="keyCombinations">params with KeyCombinationHandler.</param>
-    public KeySequenceHandler(params IKeyboardHookEventHandler[] keyCombinations)
-    {
-        Configure(keyCombinations);
-    }
+    public KeySequenceHandler(params IKeyboardHookEventHandler[] keyCombinations) => Configure(keyCombinations);
 
     /// <inheritdoc />
     public bool HasKeysPressed => CurrentHandler.HasKeysPressed;

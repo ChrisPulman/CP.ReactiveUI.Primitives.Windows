@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 
 #if REACTIVE_SHIM
@@ -18,6 +19,7 @@ public static class FormsExtensions
     {
         /// <summary>Blocks interactive movement of the form.</summary>
         /// <returns>An observable whose subscription controls the movement guard lifetime.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> BlockMove() => form.BlockMove(static () => false);
 
         /// <summary>Blocks interactive movement of the form while a dynamic condition evaluates to <see langword="false" />.</summary>
@@ -26,11 +28,13 @@ public static class FormsExtensions
         /// returning <see langword="false" /> blocks it.
         /// </param>
         /// <returns>An observable whose subscription controls the movement guard lifetime.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> BlockMove(Func<bool> allowMoveCondition) =>
             CreateMovementGuard(form, allowMoveCondition, WindowsMoveBlockMode.MoveOnly);
 
         /// <summary>Blocks interactive movement and resizing of the form.</summary>
         /// <returns>An observable whose subscription controls the movement and resize guard lifetime.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> BlockMoveAndResize() => form.BlockMoveAndResize(static () => false);
 
         /// <summary>Blocks interactive movement and resizing while a dynamic condition evaluates to <see langword="false" />.</summary>
@@ -39,11 +43,13 @@ public static class FormsExtensions
         /// returning <see langword="false" /> blocks it.
         /// </param>
         /// <returns>An observable whose subscription controls the movement and resize guard lifetime.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> BlockMoveAndResize(Func<bool> allowMoveCondition) =>
             CreateMovementGuard(form, allowMoveCondition, WindowsMoveBlockMode.MoveAndResize);
 
         /// <summary>Factory method to create a InteropWindow for the supplied WindowForm.</summary>
         /// <returns>InteropWindow.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public InteropWindow AsInteropWindow() => InteropWindowFactory.CreateFor(form.Handle);
 
         /// <summary>Place the Form.</summary>
@@ -58,6 +64,7 @@ public static class FormsExtensions
 
         /// <summary>Returns the WindowPlacement.</summary>
         /// <returns>WindowPlacement.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public WindowPlacement RetrievePlacement() => form.AsInteropWindow().GetPlacement();
     }
 

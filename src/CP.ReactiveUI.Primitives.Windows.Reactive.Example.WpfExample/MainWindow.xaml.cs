@@ -5,11 +5,13 @@
 using System.Reactive.Linq;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using ReactiveUI.Binding.Reactive;
 using ReactiveUI.Reactive;
 
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Example.WpfExample;
 
 /// <summary>ReactiveUI view for the Windows Interaction Laboratory.</summary>
+[System.Diagnostics.DebuggerDisplay("{Title,nq}")]
 public partial class MainWindow : ReactiveLabWindow<MainViewModel>
 {
     /// <summary>Initializes the laboratory view and scopes all view-specific resources to activation.</summary>

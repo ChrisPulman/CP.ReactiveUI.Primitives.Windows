@@ -5,14 +5,14 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 
 /// <summary>Defines flags for the PrintWindow function.</summary>
-public enum PrintWindowFlags : uint
+public enum PrintWindowFlags
 {
     /// <summary>Copy the complete window.</summary>
-    PW_COMPLETE,
+    PW_COMPLETE = 0,
 
     /// <summary>Only the client area of the window is copied. By default, the entire window is copied.</summary>
-    PW_CLIENTONLY,
+    PW_CLIENTONLY = 1,
 
     /// <summary>Works on windows that use DirectX or DirectComposition.</summary>
-    PW_RENDERFULLCONTENT,
+    PW_RENDERFULLCONTENT = 2,
 }

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Drawing.Imaging;
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Shell.SafeHandles;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
@@ -106,6 +107,7 @@ public class IconCoverageAdditionalTests
 
         using var bitmap = CreateSolidBitmap(Sixteen, Sixteen, Color.Magenta);
         using var safeIconHandle = bitmap.SafeIconHandle;
+        await Assert.That(safeIconHandle.IsInvalid).IsFalse();
         using var copiedIconHandle = NativeIconMethods.CopyIcon(safeIconHandle);
         await Assert.That(copiedIconHandle.IsInvalid).IsFalse();
 
@@ -130,6 +132,7 @@ public class IconCoverageAdditionalTests
 
         using var bitmap = CreateSolidBitmap(Sixteen, Sixteen, Color.Cyan);
         using var iconHandle = bitmap.SafeIconHandle;
+        await Assert.That(iconHandle.IsInvalid).IsFalse();
         var gotInfo = NativeIconMethods.GetIconInfo(iconHandle, out var iconInfo);
         await Assert.That(gotInfo).IsTrue();
         await Assert.That(iconInfo.IsIcon).IsTrue();
@@ -334,6 +337,7 @@ public class IconCoverageAdditionalTests
     /// <summary>Creates a unique temporary directory.</summary>
     /// <param name="prefix">The directory name prefix.</param>
     /// <returns>The created directory.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static DirectoryInfo CreateTemporaryDirectory(string prefix) =>
         Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), prefix + Guid.NewGuid().ToString("N")));
 

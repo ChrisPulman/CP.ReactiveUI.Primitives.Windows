@@ -16,6 +16,7 @@ public static class DpiApi
     /// </summary>
     /// <param name="metric">The system metric or configuration setting to be retrieved.</param>
     /// <returns>The requested system metric or configuration setting scaled for the system DPI.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static int GetSystemMetrics(SystemMetric metric) => GetSystemMetrics(metric, NativeDpiMethods.GetDpiForSystem());
 
     /// <summary>
@@ -25,6 +26,7 @@ public static class DpiApi
     /// <param name="metric">The system metric or configuration setting to be retrieved.</param>
     /// <param name="dpi">The DPI to use for scaling the metric.</param>
     /// <returns>The requested system metric or configuration setting scaled for the specified DPI.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static int GetSystemMetrics(SystemMetric metric, uint dpi) => NativeDpiMethods.GetSystemMetricsForDpi(metric, dpi);
 
     /// <summary>
@@ -47,6 +49,7 @@ public static class DpiApi
     /// <param name="clientRect">The desired client rectangle.</param>
     /// <param name="style">The window style of the window.</param>
     /// <returns>The calculated window rectangle, or null if the function fails.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static NativeRect? AdjustWindowRect(NativeRect clientRect, WindowStyleFlags style) =>
         AdjustWindowRect(
             clientRect,
@@ -63,6 +66,7 @@ public static class DpiApi
     /// <param name="style">The window style of the window.</param>
     /// <param name="hasMenu">Indicates whether the window has a menu.</param>
     /// <returns>The calculated window rectangle, or null if the function fails.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static NativeRect? AdjustWindowRect(NativeRect clientRect, WindowStyleFlags style, bool hasMenu) =>
         AdjustWindowRect(clientRect, style, hasMenu, ExtendedWindowStyleFlags.None, NativeDpiMethods.GetDpiForSystem());
 
@@ -75,6 +79,7 @@ public static class DpiApi
     /// <param name="hasMenu">Indicates whether the window has a menu.</param>
     /// <param name="extendedStyle">The extended window style of the window.</param>
     /// <returns>The calculated window rectangle, or null if the function fails.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static NativeRect? AdjustWindowRect(
         NativeRect clientRect,
         WindowStyleFlags style,
@@ -106,6 +111,7 @@ public static class DpiApi
     /// <param name="style">The window style of the window.</param>
     /// <param name="windowHandle">Handle to the window. The DPI of this window will be used for scaling.</param>
     /// <returns>The calculated window rectangle, or null if the function fails.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static NativeRect? AdjustWindowRectForWindow(
         NativeRect clientRect,
         WindowStyleFlags style,
@@ -121,6 +127,7 @@ public static class DpiApi
     /// <param name="windowHandle">Handle to the window. The DPI of this window will be used for scaling.</param>
     /// <param name="hasMenu">Indicates whether the window has a menu.</param>
     /// <returns>The calculated window rectangle, or null if the function fails.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static NativeRect? AdjustWindowRectForWindow(
         NativeRect clientRect,
         WindowStyleFlags style,
@@ -158,6 +165,7 @@ public static class DpiApi
     /// <param name="action">The system parameter to query.</param>
     /// <param name="value">The requested system parameter when the function succeeds.</param>
     /// <returns><see langword="true" /> when the function succeeds.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static bool TryGetSystemParametersInfo<T>(SystemParametersInfoActions action, out T value)
         where T : struct => TryGetSystemParametersInfo(action, NativeDpiMethods.GetDpiForSystem(), out value);
 
@@ -170,6 +178,7 @@ public static class DpiApi
     /// <param name="dpi">The DPI to use for scaling.</param>
     /// <param name="value">The requested system parameter when the function succeeds.</param>
     /// <returns><see langword="true" /> when the function succeeds.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static bool TryGetSystemParametersInfo<T>(SystemParametersInfoActions action, uint dpi, out T value)
         where T : struct => TryGetSystemParametersInfoInternal(action, dpi, out value);
 

@@ -11,7 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums;
 public enum FolderIconType
 {
     /// <summary>Specify open folder.</summary>
-    Open,
+    Open = 0,
     /// <summary>Specify closed folder.</summary>
-    Closed,
+    Closed = 1,
 }

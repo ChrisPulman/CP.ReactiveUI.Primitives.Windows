@@ -366,6 +366,7 @@ public sealed class InputCoverage2Tests
         /// <param name="parameter">The hook parameter.</param>
         /// <param name="data">The hook payload pointer.</param>
         /// <returns>The callback result.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal IntPtr Invoke(int code, IntPtr parameter, IntPtr data) => _callback(code, parameter, data);
     }
 

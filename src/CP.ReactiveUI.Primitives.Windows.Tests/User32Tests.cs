@@ -41,11 +41,13 @@ public class User32Tests
         var foundWindow = false;
         foreach (var window in InteropWindowQueryExtensions.GetTopWindows())
         {
-            if (window.IsVisible())
+            if (!window.IsVisible())
             {
-                foundWindow = true;
-                Log.DebugFormat("{0}", window.Dump());
+                continue;
             }
+
+            foundWindow = true;
+            Log.DebugFormat("{0}", window.Dump());
         }
 
         await Assert.That(foundWindow).IsTrue();

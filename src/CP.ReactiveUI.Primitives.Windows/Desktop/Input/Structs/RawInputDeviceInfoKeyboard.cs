@@ -13,6 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 /// Remarks:
 /// For the keyboard, the Usage Page is 1 and the Usage is 6.
 /// </summary>
+[System.Diagnostics.DebuggerDisplay("RawInputDeviceInfoKeyboard: {Type}")]
 public readonly record struct RawInputDeviceInfoKeyboard
 {
     /// <summary>Gets the type of the keyboard.</summary>

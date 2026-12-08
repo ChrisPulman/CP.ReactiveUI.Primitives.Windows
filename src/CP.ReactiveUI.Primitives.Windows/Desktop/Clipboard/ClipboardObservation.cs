@@ -21,6 +21,7 @@ public static class ClipboardObservation
     /// <typeparam name="T">The fully materialized result type.</typeparam>
     /// <param name="capture">Reads a value without retaining the access token.</param>
     /// <returns>A deferred clipboard read.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static WindowsOperation<T> Read<T>(Func<IClipboardAccessToken, T> capture) => Read(capture, IntPtr.Zero);
 
     /// <summary>Creates a deferred clipboard read on the caller's thread.</summary>
@@ -37,6 +38,7 @@ public static class ClipboardObservation
     /// <summary>Creates a deferred clipboard write using the current thread's default clipboard access.</summary>
     /// <param name="write">Writes clipboard content without retaining the access token.</param>
     /// <returns>A deferred clipboard write.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static WindowsOperation<OperationVoid> Write(Action<IClipboardAccessToken> write) => Write(write, IntPtr.Zero);
 
     /// <summary>Creates a deferred clipboard write on the caller's thread.</summary>
@@ -58,6 +60,7 @@ public static class ClipboardObservation
     /// <typeparam name="T">The fully materialized result type.</typeparam>
     /// <param name="capture">Reads a value without retaining the access token.</param>
     /// <returns>An observable of captured clipboard values.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<T> Observe<T>(Func<IClipboardAccessToken, T> capture) => Observe(capture, IntPtr.Zero);
 
     /// <summary>Captures materialized values for clipboard updates on the existing message-window callback thread.</summary>
@@ -77,11 +80,13 @@ public static class ClipboardObservation
 
     /// <summary>Observes current Unicode text using default clipboard access, returning null when unavailable.</summary>
     /// <returns>An observable of clipboard text.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<string?> ObserveText() => ObserveText(IntPtr.Zero);
 
     /// <summary>Observes current Unicode text after clipboard updates, returning null when text is unavailable.</summary>
     /// <param name="windowHandle">The window handle used to open the clipboard.</param>
     /// <returns>An observable of text captured synchronously within clipboard access.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<string?> ObserveText(IntPtr windowHandle) =>
         Observe(static token => ClipboardNative.HasFormat((uint)StandardClipboardFormats.UnicodeText) ? token.GetAsUnicodeString() : null, windowHandle);
 
@@ -159,6 +164,7 @@ public static class ClipboardObservation
 
         /// <summary>Assigns the upstream subscription after source attachment.</summary>
         /// <param name="subscription">The upstream subscription.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Assign(IDisposable subscription) => _upstream.Create(subscription);
 
         /// <summary>Reads and publishes a value after releasing clipboard access.</summary>
@@ -213,6 +219,7 @@ public static class ClipboardObservation
         }
 
         /// <summary>Releases the source subscription once.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => _upstream.Dispose();
     }
 }

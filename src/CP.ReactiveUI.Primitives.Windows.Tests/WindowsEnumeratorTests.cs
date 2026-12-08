@@ -96,11 +96,13 @@ public class WindowsEnumeratorTests
             Application.DoEvents();
             foreach (var info in WindowsEnumerator.EnumerateWindows((IInteropWindow)null))
             {
-                if (info.Handle == form.Handle)
+                if (info.Handle != form.Handle)
                 {
-                    windowFound = true;
-                    break;
+                    continue;
                 }
+
+                windowFound = true;
+                break;
             }
         }
 
@@ -110,5 +112,6 @@ public class WindowsEnumeratorTests
     /// <summary>Tests Enumerate Windows Async Take10.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task EnumerateWindowsAsync_Take10Async() => EnumerateWindows_Take10Async();
 }

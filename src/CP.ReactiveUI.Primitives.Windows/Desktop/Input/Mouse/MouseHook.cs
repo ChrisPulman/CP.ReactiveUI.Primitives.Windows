@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Mouse;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse;
 #endif
 /// <summary>A global mouse hook using ReactiveUI.Primitives.Reactive.</summary>
+[System.Diagnostics.DebuggerDisplay("MouseHook: {_mouseObservable}")]
 public sealed class MouseHook
 {
     /// <summary>Shared mouse hook singleton.</summary>
@@ -36,7 +37,7 @@ public sealed class MouseHook
     private static MouseHookEventArgs CreateMouseEventArgs(IntPtr parameter, IntPtr data)
     {
         var mouseLowLevelHookStruct = Marshal.PtrToStructure<MouseLowLevelHookStruct>(data);
-        return new MouseHookEventArgs { WindowsMessage = (WindowsMessages)checked((uint)parameter.ToInt32()), Point = mouseLowLevelHookStruct.Pt };
+        return new MouseHookEventArgs { WindowsMessage = (WindowsMessages)parameter.ToInt32(), Point = mouseLowLevelHookStruct.Pt };
     }
 
     /// <summary>Creates a subscription that owns a low-level mouse hook.</summary>

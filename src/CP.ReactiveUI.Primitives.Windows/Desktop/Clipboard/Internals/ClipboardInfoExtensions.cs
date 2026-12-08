@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums;
 
 #if REACTIVE_SHIM
@@ -55,6 +56,7 @@ internal static class ClipboardInfoExtensions
         /// <summary>Creates clipboard native information for reading.</summary>
         /// <param name="formatId">The clipboard format identifier.</param>
         /// <returns>The clipboard native information.</returns>
+        /// <exception cref="Win32Exception">Thrown when <c>_operations.IsFormatAvailable(formatId)</c>.</exception>
         internal ClipboardNativeInfo ReadInfo(uint formatId)
         {
             clipboardAccessToken.ThrowWhenNoAccess();
@@ -83,6 +85,7 @@ internal static class ClipboardInfoExtensions
         /// <param name="formatId">The clipboard format identifier.</param>
         /// <param name="size">The clipboard area size.</param>
         /// <returns>The clipboard native information.</returns>
+        /// <exception cref="Win32Exception">Thrown when <c>globalHandle == IntPtr.Zero</c>.</exception>
         internal ClipboardNativeInfo WriteInfo(uint formatId, long size)
         {
             clipboardAccessToken.ThrowWhenNoAccess();
@@ -111,6 +114,7 @@ internal static class ClipboardInfoExtensions
     /// <param name="globalAlloc">The replacement global allocation operation.</param>
     /// <param name="globalLock">The replacement global lock operation.</param>
     /// <returns>A scope that restores the previous operations.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IDisposable OverrideOperationsForTesting(
         Func<uint, IntPtr> getClipboardData,
         Func<uint, bool> isFormatAvailable,
@@ -164,26 +168,31 @@ internal static class ClipboardInfoExtensions
         /// <param name="settings">The global memory settings.</param>
         /// <param name="size">The allocation size.</param>
         /// <returns>The allocated memory handle.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IntPtr GlobalAlloc(GlobalMemorySettings settings, UIntPtr size) => globalAlloc(settings, size);
 
         /// <summary>Frees global memory.</summary>
         /// <param name="globalHandle">The global memory handle.</param>
         /// <returns><see cref="F:System.IntPtr.Zero" /> when the memory was released.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IntPtr GlobalFree(IntPtr globalHandle) => globalFree(globalHandle);
 
         /// <summary>Locks global memory.</summary>
         /// <param name="globalHandle">The global memory handle.</param>
         /// <returns>The locked memory pointer.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IntPtr GlobalLock(IntPtr globalHandle) => globalLock(globalHandle);
 
         /// <summary>Gets clipboard data for a format.</summary>
         /// <param name="formatId">The clipboard format identifier.</param>
         /// <returns>The clipboard data handle.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IntPtr GetClipboardData(uint formatId) => getClipboardData(formatId);
 
         /// <summary>Determines whether a format is available.</summary>
         /// <param name="formatId">The clipboard format identifier.</param>
         /// <returns><see langword="true" /> when the format is available.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsFormatAvailable(uint formatId) => isFormatAvailable(formatId);
     }
 }

@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs;
 
 /// <summary>See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms648381(v=vs.85).aspx"></a>.</summary>
+[System.Diagnostics.DebuggerDisplay("CursorInfo: {Flags}")]
 [StructLayout(LayoutKind.Sequential)]
 public readonly struct CursorInfo : IEquatable<CursorInfo>
 {
@@ -34,7 +35,7 @@ public readonly struct CursorInfo : IEquatable<CursorInfo>
     public CursorInfoFlags Flags => _nativeFlags;
 
     /// <summary>Gets a non-owning handle to the cursor.</summary>
-    public SafeCursorReferenceHandle CursorHandle => new(_nativeCursorHandle);
+    public SafeCursorReferenceHandle CursorHandle => CreateCursorHandle();
 
     /// <summary>Gets the screen coordinates of the cursor.</summary>
     public NativePoint Location => _nativeScreenPosition;
@@ -51,19 +52,18 @@ public readonly struct CursorInfo : IEquatable<CursorInfo>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>True when both values are equal.</returns>
-    public static bool operator ==(CursorInfo left, CursorInfo right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(CursorInfo left, CursorInfo right) => left.Equals(right);
 
     /// <summary>Compares two CursorInfo values for inequality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>True when the values are not equal.</returns>
-    public static bool operator !=(CursorInfo left, CursorInfo right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(CursorInfo left, CursorInfo right) => !left.Equals(right);
+
+    /// <summary>Creates a non-owning wrapper for the native cursor handle.</summary>
+    /// <returns>The newly allocated cursor handle wrapper.</returns>
+    public SafeCursorReferenceHandle CreateCursorHandle() => new(_nativeCursorHandle);
 
     /// <inheritdoc />
     public bool Equals(CursorInfo other) =>

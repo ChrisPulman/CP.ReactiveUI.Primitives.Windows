@@ -86,10 +86,12 @@ public static class SharedMessageWindow
 
     /// <summary>Gets an observable sequence of message-window handle value changes.</summary>
     /// <returns>An observable sequence containing the current handle value and subsequent changes.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<long> ObserveHandleChanges() => ObserveNativeHandleChanges().Select(static windowHandle => (long)windowHandle);
 
     /// <summary>Gets the shared message loop.</summary>
     /// <returns>An observable sequence of Windows messages.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<WindowMessage> ObserveWindowMessages() => WindowMessageEvents;
 
     /// <summary>Subscribes to the shared message loop with lifecycle callbacks.</summary>
@@ -98,10 +100,12 @@ public static class SharedMessageWindow
     /// Invoked with the window handle value when the window is destroyed or when the subscription is disposed.
     /// </param>
     /// <returns>An observable sequence of Windows messages.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<WindowMessage> ObserveWindowMessages(Action<long> onSetup, Action<long> onTeardown) =>
         ListenCore(windowHandle => onSetup(windowHandle), windowHandle => onTeardown(windowHandle));
 
     /// <summary>Posts a quit message to the current thread for deterministic message-loop tests.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static void PostQuitMessageForTesting() => NativeMethods.PostQuitMessage(0);
 
     /// <summary>Overrides message and handle streams for deterministic tests.</summary>
@@ -114,7 +118,7 @@ public static class SharedMessageWindow
         Throw.IfNull(messages);
         Throw.IfNull(handleChanges);
         var previousMessages = _messageStreamOverride;
-        IObservable<IntPtr> previousHandleChanges = _handleChangesOverride;
+        var previousHandleChanges = _handleChangesOverride;
         var previousHandle = _handleOverride;
         lock (SyncRoot)
         {
@@ -159,6 +163,7 @@ public static class SharedMessageWindow
     /// <param name="wordParam">The word parameter.</param>
     /// <param name="longParam">The long parameter.</param>
     /// <returns>The message result.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static nuint ProcessWindowMessageForTesting(
         IObserver<WindowMessage> observer,
         nint windowHandle,
@@ -175,6 +180,7 @@ public static class SharedMessageWindow
     /// <param name="onSetup">The setup callback.</param>
     /// <param name="onTeardown">The teardown callback.</param>
     /// <returns>An observable sequence of Windows messages.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IObservable<WindowMessage> ListenCore(Action<nint> onSetup, Action<nint> onTeardown) => ReactiveSignal.Create<WindowMessage>(observer =>
         {
             ListenState state = new(onSetup, onTeardown);
@@ -192,6 +198,7 @@ public static class SharedMessageWindow
 
     /// <summary>Creates the base observable sequence.</summary>
     /// <returns>An observable sequence of Windows messages.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IObservable<WindowMessage> CreateBaseStream() => ReactiveSignal.Create((Func<IObserver<WindowMessage>, IDisposable>)CreateMessageSubscription);
 
     /// <summary>Creates a subscription that owns the message-loop thread.</summary>
@@ -221,7 +228,7 @@ public static class SharedMessageWindow
         var observer = state.Observer;
         var className = state.ClassName;
         WndProc windowProcedure = (windowHandle2, message2, wordParam, longParam) => ProcessWindowMessage(observer, windowHandle2, message2, wordParam, longParam);
-        nint instanceHandle = Kernel32Api.GetModuleHandle(null);
+        var instanceHandle = Kernel32Api.GetModuleHandle(null);
         _ = NativeMethods.RegisterClassEx(windowProcedure, instanceHandle, className);
         var windowHandle = NativeMethods.CreateWindowEx(new()
         {
@@ -377,7 +384,7 @@ public static class SharedMessageWindow
         private const string User32Dll = "user32.dll";
 
         /// <summary>The User32 module handle.</summary>
-        private static readonly Lazy<nint> User32Module = new(static () => NativeLibrary.Load(Path.Combine(Environment.SystemDirectory, "user32.dll")));
+        private static readonly Lazy<nint> User32Module = new(static () => NativeLibrary.Load(Path.Combine(Environment.SystemDirectory, User32Dll)));
 
         /// <summary>The RegisterClassExW export pointer.</summary>
         private static readonly Lazy<nint> RegisterClassExExport = new(static () => NativeLibrary.GetExport(User32Module.Value, "RegisterClassExW"));
@@ -491,6 +498,7 @@ public static class SharedMessageWindow
         /// <param name="wordParam">The word parameter.</param>
         /// <param name="longParam">The long parameter.</param>
         /// <returns>The message result.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal static unsafe nuint DefWindowProc(nint windowHandle, WindowsMessages message, nint wordParam, nint longParam) =>
             ((delegate* unmanaged[Stdcall]<IntPtr, WindowsMessages, IntPtr, IntPtr, UIntPtr>)checked((nuint)DefWindowProcExport.Value))(
                 windowHandle,
@@ -500,6 +508,7 @@ public static class SharedMessageWindow
 
         /// <summary>Posts a quit message.</summary>
         /// <param name="exitCode">The exit code.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         internal static unsafe void PostQuitMessage(int exitCode) => ((delegate* unmanaged[Stdcall]<int, void>)checked((nuint)PostQuitMessageExport.Value))(exitCode);
 
         /// <summary>Posts a message to a window.</summary>
@@ -514,6 +523,7 @@ public static class SharedMessageWindow
         /// <summary>Invokes the native class-registration operation.</summary>
         /// <param name="windowClassPointer">The native class structure pointer.</param>
         /// <returns>The registered class atom.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         private static unsafe ushort InvokeRegisterClassEx(nint windowClassPointer) =>
             ((delegate* unmanaged[Stdcall]<WindowClassEx*, ushort>)checked((nuint)RegisterClassExExport.Value))((WindowClassEx*)windowClassPointer);
 
@@ -527,6 +537,7 @@ public static class SharedMessageWindow
         /// <summary>Invokes the native window-creation operation.</summary>
         /// <param name="arguments">The pinned native window-creation arguments.</param>
         /// <returns>The created window handle.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         private static unsafe nint InvokeCreateWindowEx(CreateWindowArguments arguments) =>
             ((delegate* unmanaged[Stdcall]<uint, char*, char*, uint, int, int, int, int, nint, nint, nint, nint, nint>)checked((nuint)CreateWindowExExport.Value))(
                 arguments.ExtendedStyle,

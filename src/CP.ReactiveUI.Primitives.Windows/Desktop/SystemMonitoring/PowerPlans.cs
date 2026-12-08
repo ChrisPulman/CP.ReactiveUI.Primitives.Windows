@@ -1,6 +1,8 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
+using System.Runtime.CompilerServices;
+
 #nullable enable
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
@@ -24,7 +26,7 @@ public static class PowerPlans
         var plans = new List<PowerPlan>();
         for (uint index = 0;; index++)
         {
-            uint size = SchemeAccess;
+            var size = SchemeAccess;
             var buffer = new byte[size];
             var result = PowerNativeMethods.NativeMethods.PowerEnumerate(IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, SchemeAccess, index, buffer, ref size);
             if (result == NoMoreItems)
@@ -54,5 +56,6 @@ public static class PowerPlans
 
     /// <summary>Activates a scheme.</summary>
     /// <param name="id">The installed scheme identifier.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void SetActive(Guid id) => PowerPlan.ForId(id).Activate();
 }

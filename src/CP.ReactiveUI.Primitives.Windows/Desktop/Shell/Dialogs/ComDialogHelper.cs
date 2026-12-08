@@ -48,11 +48,11 @@ internal static partial class ComDialogHelper
     internal static CreateShellItemOperation CreateShellItem { get; set; } = NativeMethods.SHCreateItemFromParsingName;
 
     /// <summary>Creates a COM dialog coclass instance and casts it to <typeparamref name="T" />.</summary>
-    /// <exception cref="T:System.PlatformNotSupportedException">Called on a non-Windows platform.</exception>
-    /// <exception cref="T:System.InvalidOperationException">The COM object could not be instantiated.</exception>
     /// <typeparam name="T">The COM dialog interface type.</typeparam>
     /// <param name="clsid">The clsid value.</param>
     /// <returns>The current builder or result value.</returns>
+    /// <exception cref="T:System.PlatformNotSupportedException">Called on a non-Windows platform.</exception>
+    /// <exception cref="T:System.InvalidOperationException">The COM object could not be instantiated.</exception>
     internal static T CreateDialog<T>(Guid clsid)
         where T : ComObject
     {
@@ -79,7 +79,7 @@ internal static partial class ComDialogHelper
             return;
         }
 
-        FilterSpec[] specs = new FilterSpec[filters.Count];
+        var specs = new FilterSpec[filters.Count];
         for (var i = 0; i < filters.Count; i = checked(i + 1))
         {
             specs[i] = new(filters[i].Name, filters[i].Pattern);
@@ -141,6 +141,7 @@ internal static partial class ComDialogHelper
     /// </summary>
     /// <param name="item">The shell item.</param>
     /// <returns>The file-system path.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static string GetFileSysPath(IShellItem item) => item.GetDisplayName(ShellItemDisplayName.FileSysPath);
 
     /// <summary>
@@ -173,8 +174,7 @@ internal static partial class ComDialogHelper
     /// <returns>The created shell item.</returns>
     internal static IShellItem ShellItemFromPath(string path)
     {
-        var iid = IidIShellItem;
-        var (resultCode, item) = CreateShellItemInstance(path, iid);
+        var (resultCode, item) = CreateShellItemInstance(path, IidIShellItem);
         Marshal.ThrowExceptionForHR(resultCode);
         return WrapShellItem(item);
     }
@@ -194,6 +194,7 @@ internal static partial class ComDialogHelper
     /// <summary>Gets the COM interface identifier for a wrapper type.</summary>
     /// <typeparam name="T">The dialog wrapper type.</typeparam>
     /// <returns>The COM interface identifier.</returns>
+    /// <exception cref="PlatformNotSupportedException">The wrapper type is not a supported file dialog.</exception>
     private static Guid GetInterfaceId<T>()
         where T : ComObject
     {
@@ -214,6 +215,7 @@ internal static partial class ComDialogHelper
     /// <param name="clsid">The class identifier.</param>
     /// <param name="interfaceId">The requested interface identifier.</param>
     /// <returns>The native result and interface pointer.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static (int ResultCode, IntPtr Dialog) CreateDialogInstanceCore(Guid clsid, Guid interfaceId) =>
         NativeDialogActivation(clsid, interfaceId);
 
@@ -236,6 +238,7 @@ internal static partial class ComDialogHelper
     /// <param name="path">The file-system path.</param>
     /// <param name="interfaceId">The shell item interface identifier.</param>
     /// <returns>The native result and shell item pointer.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static (int ResultCode, IntPtr Item) CreateShellItemInstanceCore(string path, Guid interfaceId) =>
         NativeShellItemCreation(path, interfaceId);
 

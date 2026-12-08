@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Structs.PixelFormats;
 /// The value is an index into a color palette.
 /// </summary>
 /// <param name="index">The palette index.</param>
+[System.Diagnostics.DebuggerDisplay("Indexed8: {Index}")]
 public readonly struct Indexed8(byte index) : IEquatable<Indexed8>
 {
     /// <summary>Gets the palette index value.</summary>
@@ -19,19 +20,14 @@ public readonly struct Indexed8(byte index) : IEquatable<Indexed8>
     /// <param name="left">The left pixel.</param>
     /// <param name="right">The right pixel.</param>
     /// <returns>true when the palette indexes are equal.</returns>
-    public static bool operator ==(Indexed8 left, Indexed8 right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(Indexed8 left, Indexed8 right) => left.Equals(right);
 
     /// <summary>Compares two <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Structs.PixelFormats.Indexed8" /> objects for inequality.</summary>
     /// <param name="left">The left pixel.</param>
     /// <param name="right">The right pixel.</param>
     /// <returns>true when the palette indexes differ.</returns>
-    public static bool operator !=(Indexed8 left, Indexed8 right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(Indexed8 left, Indexed8 right) => !left.Equals(right);
 
     /// <summary>Compares this pixel with another <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Structs.PixelFormats.Indexed8" /> for equality.</summary>
     /// <param name="other">The pixel to compare with this instance.</param>

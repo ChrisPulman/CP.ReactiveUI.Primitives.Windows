@@ -17,9 +17,9 @@ public enum MouseStates
     /// <summary>No mouse state flags are set.</summary>
     None = 0,
     /// <summary>Mouse movement data is based on absolute position.</summary>
-    MoveAbsolute = 1,
+    MoveAbsolute = 1 << 0,
     /// <summary>Mouse coordinates are mapped to the virtual desktop (for a multiple monitor system).</summary>
-    VirtualDesktop = 2,
+    VirtualDesktop = 1 << 1,
     /// <summary>The left button was released.</summary>
-    AttributesChanged = 4,
+    AttributesChanged = 1 << 2,
 }

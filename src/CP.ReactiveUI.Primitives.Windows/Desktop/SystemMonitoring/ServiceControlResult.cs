@@ -10,6 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>The result of submitting a service operation; acceptance does not establish the final service state.</summary>
+[System.Diagnostics.DebuggerDisplay("ServiceControlResult: {Target}")]
 public sealed class ServiceControlResult
 {
     /// <summary>Initializes a new instance of the <see cref="ServiceControlResult"/> class.</summary>

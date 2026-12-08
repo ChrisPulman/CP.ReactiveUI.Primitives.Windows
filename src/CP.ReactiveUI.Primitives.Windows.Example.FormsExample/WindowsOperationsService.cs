@@ -235,7 +235,7 @@ internal sealed class WindowsOperationsService : IDisposable
     public void SetKeepAwake(bool enabled)
     {
         var previous = enabled ? SystemStateApi.PreventSystemSleep() : SystemStateApi.AllowSleep();
-        Publish("Power", previous == 0 ? "Warning" : "Success", enabled
+        Publish("Power", previous == default ? "Warning" : "Success", enabled
             ? "Temporary system-sleep prevention enabled; display policy is unchanged."
             : "Normal system sleep policy restored.");
     }

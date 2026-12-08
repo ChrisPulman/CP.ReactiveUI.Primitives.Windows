@@ -79,10 +79,8 @@ public sealed class NetworkMonitoringTests
     [Arguments(-1D)]
     [Arguments(double.NaN)]
     [Arguments(double.PositiveInfinity)]
-    public async Task CalculateRate_InvalidElapsedTime_ReturnsUnavailable(double seconds)
-    {
+    public async Task CalculateRate_InvalidElapsedTime_ReturnsUnavailable(double seconds) =>
         await Assert.That(NetworkSampler.CalculateRate(CreateInterface(0, 0), CreateInterface(ReceivedCounter, SentCounter), seconds, true)).IsNull();
-    }
 
     /// <summary>Verifies native capture leaves initial rates unavailable.</summary>
     /// <returns>The assertion task.</returns>

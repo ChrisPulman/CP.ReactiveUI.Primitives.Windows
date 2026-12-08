@@ -24,6 +24,7 @@ public static class WindowsManagement
     /// <param name="namespacePath">A local WMI root namespace.</param>
     /// <param name="wql">The read-only SELECT query.</param>
     /// <returns>The detached rows and provider availability.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static WmiQueryResult Query(string namespacePath, string wql) =>
         Query(namespacePath, wql, TimeSpan.FromSeconds(DefaultTimeoutSeconds));
 
@@ -32,6 +33,7 @@ public static class WindowsManagement
     /// <param name="wql">The SELECT query. Methods and provider writes are not invoked.</param>
     /// <param name="timeout">A positive completion timeout of at most five minutes.</param>
     /// <returns>The rows and availability. WMI connection establishment uses the provider's own connection timeout.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>timeout &lt;= TimeSpan.Zero || timeout &gt; TimeSpan.FromMinutes(MaximumTimeoutMinutes)</c>.</exception>
     public static WmiQueryResult Query(string namespacePath, string wql, TimeSpan timeout)
     {
         Throw.IfNullOrWhiteSpace(namespacePath);
@@ -70,7 +72,7 @@ public static class WindowsManagement
     internal static WmiRow Detach(ManagementBaseObject item)
     {
         var properties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-        foreach (PropertyData property in item.Properties)
+        foreach (var property in item.Properties)
         {
             properties[property.Name] = DetachValue(property.Value);
         }
@@ -124,6 +126,7 @@ public static class WindowsManagement
 
     /// <summary>Rejects remote namespaces so the convenience surface cannot connect to another machine.</summary>
     /// <param name="namespacePath">The requested namespace.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>!namespacePath.Replace('/', '\\').StartsWith("root\\", StringComparison.OrdinalIgnoreCase)</c>.</exception>
     private static void ValidateNamespace(string namespacePath)
     {
         if (!namespacePath.Replace('/', '\\').StartsWith("root\\", StringComparison.OrdinalIgnoreCase))

@@ -9,16 +9,16 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums;
 #endif
 /// <summary>Flags for the RegisterApplicationRestart function.</summary>
 [Flags]
-public enum ApplicationRestartFlags : uint
+public enum ApplicationRestartFlags
 {
     /// <summary>No flags set. The application will be restarted with default behavior.</summary>
-    None = 0U,
+    None = 0,
     /// <summary>Do not restart the process if it terminates due to an unhandled exception.</summary>
-    RestartNoCrash = 1U,
+    RestartNoCrash = 1 << 0,
     /// <summary>Do not restart the process if it terminates due to the application not responding.</summary>
-    RestartNoHang = 2U,
+    RestartNoHang = 1 << 1,
     /// <summary>Do not restart the process if it terminates due to the installation of an update.</summary>
-    RestartNoPatch = 4U,
+    RestartNoPatch = 1 << 2,
     /// <summary>Do not restart the process if the computer is restarted as the result of an update.</summary>
-    RestartNoReboot = 8U,
+    RestartNoReboot = 1 << 3,
 }

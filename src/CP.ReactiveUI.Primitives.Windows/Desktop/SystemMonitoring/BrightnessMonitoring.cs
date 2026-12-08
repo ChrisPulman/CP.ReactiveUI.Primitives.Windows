@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 using System.Management;
+using System.Runtime.CompilerServices;
 
 #nullable enable
 #if REACTIVE_SHIM
@@ -45,7 +46,7 @@ public static class BrightnessMonitoring
                             IsSupported = true,
                             Current = (byte)panel["CurrentBrightness"],
                             Minimum = 0,
-                            Maximum = MaximumPercentage
+                            Maximum = MaximumPercentage,
                         });
                     }
                 }
@@ -65,21 +66,18 @@ public static class BrightnessMonitoring
         }
 
         BrightnessNativeMethods.Enumerate(samples, errors);
-        return new BrightnessSnapshot
-        {
-            Timestamp = TimeProvider.System.GetUtcNow(),
-            Displays = samples.ToArray(),
-            Errors = errors.ToArray()
-        };
+        return new BrightnessSnapshot { Timestamp = TimeProvider.System.GetUtcNow(), Displays = samples.ToArray(), Errors = errors.ToArray() };
     }
 
     /// <summary>Gets the current display inventory. Capture also exposes inventory errors.</summary>
     /// <returns>The discovered displays.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static BrightnessSample[] GetDisplays() => Capture().Displays;
 
     /// <summary>Observes brightness with an independent sampler per subscription.</summary>
     /// <param name="interval">The positive polling interval.</param>
     /// <returns>The brightness stream.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<BrightnessSnapshot> Observe(TimeSpan interval) => SystemPolling.Observe(static () => new BrightnessSampler(), interval);
 
     /// <summary>Provides BrightnessSampler operations.</summary>
@@ -87,6 +85,7 @@ public static class BrightnessMonitoring
     {
         /// <summary>Provides Capture operations.</summary>
         /// <returns>The operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public BrightnessSnapshot Capture() => BrightnessMonitoring.Capture();
 
         /// <summary>Provides Dispose operations.</summary>

@@ -48,7 +48,7 @@ public sealed class SourceIntegrityTests
             var fileInfo = new FileInfo(fullPath);
             if (fileInfo.Length < MinimumSourceBytes)
             {
-                failures.Add(FormattableString.Invariant($"Suspiciously small source file ({fileInfo.Length} bytes): {relativePath}"));
+                failures.Add($"Suspiciously small source file ({fileInfo.Length.ToString(CultureInfo.InvariantCulture)} bytes): {relativePath}");
                 continue;
             }
 
@@ -64,6 +64,7 @@ public sealed class SourceIntegrityTests
 
     /// <summary>Finds the repository root by walking up from the test assembly output directory.</summary>
     /// <returns>The repository root directory path.</returns>
+    /// <exception cref="DirectoryNotFoundException">No containing repository is found.</exception>
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

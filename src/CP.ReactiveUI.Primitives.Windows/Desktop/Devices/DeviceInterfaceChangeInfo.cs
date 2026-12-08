@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Devices;
 #endif
 /// <summary>Information on device changes.</summary>
+[System.Diagnostics.DebuggerDisplay("DeviceInterfaceChangeInfo: {EventType}")]
 public class DeviceInterfaceChangeInfo
 {
     /// <summary>Gets the type of the event.</summary>

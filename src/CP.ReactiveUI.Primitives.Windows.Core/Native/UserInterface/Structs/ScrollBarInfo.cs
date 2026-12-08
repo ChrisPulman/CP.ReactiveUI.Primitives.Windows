@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs;
 
 /// <summary>Represents the native SCROLLBARINFO structure.</summary>
+[System.Diagnostics.DebuggerDisplay("ScrollBarInfo: {Bounds}")]
 [Serializable]
 public readonly struct ScrollBarInfo : IEquatable<ScrollBarInfo>
 {
@@ -86,24 +87,19 @@ public readonly struct ScrollBarInfo : IEquatable<ScrollBarInfo>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>True when both values are equal.</returns>
-    public static bool operator ==(ScrollBarInfo left, ScrollBarInfo right)
-    {
-        return left.Equals(right);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(ScrollBarInfo left, ScrollBarInfo right) => left.Equals(right);
 
     /// <summary>Compares two ScrollBarInfo values for inequality.</summary>
     /// <param name="left">The left value.</param>
     /// <param name="right">The right value.</param>
     /// <returns>True when the values are not equal.</returns>
-    public static bool operator !=(ScrollBarInfo left, ScrollBarInfo right)
-    {
-        return !left.Equals(right);
-    }
+    public static bool operator !=(ScrollBarInfo left, ScrollBarInfo right) => !left.Equals(right);
 
     /// <inheritdoc />
     public override string ToString()
     {
-        string statesString = string.Join(",", States);
+        var statesString = string.Join(",", States);
         return $"{{Bounds = {Bounds}; ThumbSize = {ThumbSize};ThumbBottom = {ThumbBottom};ThumbTop = {ThumbTop};States = {statesString};}}";
     }
 

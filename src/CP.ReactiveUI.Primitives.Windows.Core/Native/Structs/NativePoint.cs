@@ -13,6 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Structs;
 /// </summary>
 /// <param name="x">The horizontal coordinate.</param>
 /// <param name="y">The vertical coordinate.</param>
+[System.Diagnostics.DebuggerDisplay("NativePoint: {X}")]
 [Serializable]
 [TypeConverter(typeof(NativePointTypeConverter))]
 public readonly struct NativePoint(int x, int y) : IEquatable<NativePoint>
@@ -28,56 +29,36 @@ public readonly struct NativePoint(int x, int y) : IEquatable<NativePoint>
 
     /// <summary>Converts a native point to a Windows point.</summary>
     /// <param name="point">NativePoint</param>
-    public static implicit operator System.Windows.Point(NativePoint point)
-    {
-        return new(point.X, point.Y);
-    }
+    public static implicit operator System.Windows.Point(NativePoint point) => new(point.X, point.Y);
 
     /// <summary>Converts a native point to a drawing point.</summary>
     /// <param name="point">NativePoint</param>
-    public static implicit operator Point(NativePoint point)
-    {
-        return new(point.X, point.Y);
-    }
+    public static implicit operator Point(NativePoint point) => new(point.X, point.Y);
 
     /// <summary>Converts a drawing point to a native point.</summary>
     /// <param name="point">System.Drawing.Point</param>
-    public static implicit operator NativePoint(Point point)
-    {
-        return new(point.X, point.Y);
-    }
+    public static implicit operator NativePoint(Point point) => new(point.X, point.Y);
 
     /// <summary>Converts a floating-point drawing point to a native point.</summary>
     /// <param name="point">System.Drawing.PointF</param>
-    public static implicit operator NativePoint(PointF point)
-    {
-        return checked(new NativePoint((int)point.X, (int)point.Y));
-    }
+    public static implicit operator NativePoint(PointF point) => checked(new NativePoint((int)point.X, (int)point.Y));
 
     /// <summary>Converts a floating-point native point to an integer native point.</summary>
     /// <param name="nativePointFloat">NativePointFloat</param>
-    public static implicit operator NativePoint(NativePointFloat nativePointFloat)
-    {
-        return checked(new NativePoint((int)nativePointFloat.X, (int)nativePointFloat.Y));
-    }
+    public static implicit operator NativePoint(NativePointFloat nativePointFloat) => checked(new NativePoint((int)nativePointFloat.X, (int)nativePointFloat.Y));
 
     /// <summary>Returns true when both native points use identical coordinates.</summary>
     /// <param name="point1">The left-hand native point for equality.</param>
     /// <param name="point2">The right-hand native point for equality.</param>
     /// <returns>true if both coordinates are equal.</returns>
-    public static bool operator ==(NativePoint point1, NativePoint point2)
-    {
-        return point1.Equals(point2);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static bool operator ==(NativePoint point1, NativePoint point2) => point1.Equals(point2);
 
     /// <summary>Returns true when either native point coordinate differs.</summary>
     /// <param name="point1">The left-hand native point for inequality.</param>
     /// <param name="point2">The right-hand native point for inequality.</param>
     /// <returns>true if either coordinate is different.</returns>
-    public static bool operator !=(NativePoint point1, NativePoint point2)
-    {
-        return !point1.Equals(point2);
-    }
+    public static bool operator !=(NativePoint point1, NativePoint point2) => !point1.Equals(point2);
 
     /// <inheritdoc />
     public override int GetHashCode() => (X * 397) ^ Y;

@@ -30,8 +30,7 @@ public static partial class WindowsMessage
     {
         if (messageId < FirstRegisteredMessage)
         {
-            WindowsMessages windowsMessages = (WindowsMessages)messageId;
-            return windowsMessages.ToString();
+            return ((WindowsMessages)messageId).ToString();
         }
 
         unsafe

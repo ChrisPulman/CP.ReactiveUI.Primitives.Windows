@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Security.Enums;
 using Microsoft.Win32;
 
@@ -14,6 +15,7 @@ public static class RegistryMonitor
     /// <param name="hive">RegistryHive</param>
     /// <param name="subKey">string</param>
     /// <returns>Observable change notifications.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<RxVoid> ObserveChanges(RegistryHive hive, string subKey) =>
         ObserveChanges(hive, subKey, null, RegistryNotifyFilter.ChangeLastSet);
 
@@ -22,6 +24,7 @@ public static class RegistryMonitor
     /// <param name="subKey">string</param>
     /// <param name="registrationScheduler">Scheduler used to register the native wait callback.</param>
     /// <returns>Observable change notifications.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<RxVoid> ObserveChanges(
         RegistryHive hive,
         string subKey,
@@ -32,6 +35,7 @@ public static class RegistryMonitor
     /// <param name="subKey">string</param>
     /// <param name="filter">Registry change filter.</param>
     /// <returns>Observable change notifications.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<RxVoid> ObserveChanges(
         RegistryHive hive,
         string subKey,
@@ -43,6 +47,7 @@ public static class RegistryMonitor
     /// <param name="registrationScheduler">Scheduler used to register the native wait callback.</param>
     /// <param name="filter">Registry change filter.</param>
     /// <returns>Observable change notifications.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<RxVoid> ObserveChanges(
         RegistryHive hive,
         string subKey,
@@ -55,6 +60,7 @@ public static class RegistryMonitor
     /// <param name="registrationScheduler">Scheduler used to register the native wait callback.</param>
     /// <param name="filter">Registry change filter.</param>
     /// <returns>Observable change notifications.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<RxVoid> ObserveChanges(
         IntPtr key,
         string subKey,
@@ -80,7 +86,7 @@ public static class RegistryMonitor
         /// <summary>The registry change filter.</summary>
         private readonly RegistryNotifyFilter _filter;
 
-        /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor.RegistryObservationState" /> class.</summary>
+        /// <summary>Initializes a new instance of the <see cref="RegistryMonitor.RegistryObservationState" /> class.</summary>
         /// <param name="key">The registry hive key handle.</param>
         /// <param name="subKey">The registry subkey.</param>
         /// <param name="registrationScheduler">The registration scheduler.</param>
@@ -100,6 +106,7 @@ public static class RegistryMonitor
         /// <summary>Subscribes an observer to registry changes.</summary>
         /// <param name="observer">The observer.</param>
         /// <returns>The subscription.</returns>
+        /// <exception cref="Win32Exception">The registry notification could not be registered.</exception>
         internal IDisposable Subscribe(IObserver<RxVoid> observer)
         {
             try
@@ -118,7 +125,7 @@ public static class RegistryMonitor
                     throw new Win32Exception(Marshal.GetLastWin32Error());
                 }
 
-                IDisposable subscription = CreateKeyValuesChangedObservable(registryKey, _filter)
+                var subscription = CreateKeyValuesChangedObservable(registryKey, _filter)
                     .SubscribeOn(_registrationScheduler ?? Sequencer.CurrentThread)
                     .Subscribe(observer);
                 return Scope.Create(
@@ -136,6 +143,7 @@ public static class RegistryMonitor
         /// <param name="key">Registry key handle.</param>
         /// <param name="filter">Registry change filter.</param>
         /// <returns>Observable change notifications.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static IObservable<RxVoid> CreateKeyValuesChangedObservable(
             SafeRegistryHandle key,
             RegistryNotifyFilter filter) =>
@@ -156,7 +164,7 @@ public static class RegistryMonitor
         /// <summary>The registry change filter.</summary>
         private readonly RegistryNotifyFilter _filter;
 
-        /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor.KeyChangeState" /> class.</summary>
+        /// <summary>Initializes a new instance of the <see cref="RegistryMonitor.KeyChangeState" /> class.</summary>
         /// <param name="key">The registry key handle.</param>
         /// <param name="filter">The registry change filter.</param>
         internal KeyChangeState(SafeRegistryHandle key, RegistryNotifyFilter filter)
@@ -168,6 +176,7 @@ public static class RegistryMonitor
         /// <summary>Subscribes an observer to a single registry key change.</summary>
         /// <param name="observer">The observer.</param>
         /// <returns>The subscription.</returns>
+        /// <exception cref="Win32Exception">The registry notification could not be registered.</exception>
         internal IDisposable Subscribe(IObserver<RxVoid> observer)
         {
             AutoResetEvent eventNotify = new(initialState: false);
@@ -178,7 +187,7 @@ public static class RegistryMonitor
                 return Scope.Create(static () => { });
             }
 
-            IDisposable callback = SetCallbackWhenSignalled(
+            var callback = SetCallbackWhenSignalled(
                 eventNotify,
                 new RegistryNotification(observer).Notify);
             return Scope.Create(
@@ -190,6 +199,7 @@ public static class RegistryMonitor
         /// <param name="waitObject">WaitHandle</param>
         /// <param name="action">Action</param>
         /// <returns>IDisposable.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static IDisposable SetCallbackWhenSignalled(WaitHandle waitObject, Action action) =>
             Scope.Create(
                 ThreadPool.RegisterWaitForSingleObject(
@@ -205,6 +215,7 @@ public static class RegistryMonitor
         /// <param name="filter">Registry change filter.</param>
         /// <param name="eventNotify">Event to signal when the key changes.</param>
         /// <returns>Win32 result code.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static int RegisterKeyChangeNotification(
             SafeRegistryHandle key,
             RegistryNotifyFilter filter,
@@ -223,12 +234,9 @@ public static class RegistryMonitor
         /// <summary>The observer.</summary>
         private readonly IObserver<RxVoid> _observer;
 
-        /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor.RegistryNotification" /> class.</summary>
+        /// <summary>Initializes a new instance of the <see cref="RegistryMonitor.RegistryNotification" /> class.</summary>
         /// <param name="observer">The observer.</param>
-        internal RegistryNotification(IObserver<RxVoid> observer)
-        {
-            _observer = observer;
-        }
+        internal RegistryNotification(IObserver<RxVoid> observer) => _observer = observer;
 
         /// <summary>Sends the registry change notification.</summary>
         internal void Notify()
@@ -247,7 +255,7 @@ public static class RegistryMonitor
         /// <summary>The observable subscription.</summary>
         private readonly IDisposable _subscription;
 
-        /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor.RegistrySubscription" /> class.</summary>
+        /// <summary>Initializes a new instance of the <see cref="RegistryMonitor.RegistrySubscription" /> class.</summary>
         /// <param name="registryKey">The registry key handle.</param>
         /// <param name="subscription">The observable subscription.</param>
         internal RegistrySubscription(SafeRegistryHandle registryKey, IDisposable subscription)
@@ -273,7 +281,7 @@ public static class RegistryMonitor
         /// <summary>The registered wait callback.</summary>
         private readonly IDisposable _callback;
 
-        /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor.KeyChangeSubscription" /> class.</summary>
+        /// <summary>Initializes a new instance of the <see cref="RegistryMonitor.KeyChangeSubscription" /> class.</summary>
         /// <param name="eventNotify">The event to signal when the key changes.</param>
         /// <param name="callback">The registered wait callback.</param>
         internal KeyChangeSubscription(AutoResetEvent eventNotify, IDisposable callback)

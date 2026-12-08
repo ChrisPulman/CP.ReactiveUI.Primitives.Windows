@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Devices;
 #endif
 /// <summary>Information on device changes.</summary>
+[System.Diagnostics.DebuggerDisplay("DeviceNotificationEvent: {EventType}")]
 public class DeviceNotificationEvent
 {
     /// <summary>The pointer to the device broadcast structure.</summary>

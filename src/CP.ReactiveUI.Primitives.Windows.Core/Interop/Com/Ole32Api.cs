@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Extensions;
 
@@ -44,7 +45,7 @@ public static partial class Ole32Api
     {
         Throw.IfNull(classIdFromProgId);
         Throw.IfNull(progIdFromClassId);
-        Ole32Operations operations = _operations;
+        var operations = _operations;
         _operations = new(classIdFromProgId, progIdFromClassId);
         return Scope.Create(operations, static previous => _operations = previous);
     }
@@ -56,9 +57,6 @@ public static partial class Ole32Api
     private static partial class NativeMethods
 #endif
     {
-        /// <summary>The OLE32 library name.</summary>
-        private const string Ole32Dll = "ole32.dll";
-
         /// <summary>Converts a program identifier into a class identifier.</summary>
         /// <param name="progId">The program identifier.</param>
         /// <param name="clsId">The class identifier.</param>
@@ -107,6 +105,7 @@ public static partial class Ole32Api
         /// <param name="programId">The program identifier.</param>
         /// <param name="classId">Receives the class identifier.</param>
         /// <returns>The operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HResult ClassIdFromProgId(string programId, out Guid classId) =>
             classIdFromProgId(programId, out classId);
 
@@ -114,6 +113,7 @@ public static partial class Ole32Api
         /// <param name="classId">The class identifier.</param>
         /// <param name="programId">Receives the program identifier.</param>
         /// <returns>The operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public HResult ProgIdFromClassId(ref Guid classId, out string programId) =>
             progIdFromClassId(ref classId, out programId);
     }

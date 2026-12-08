@@ -379,6 +379,7 @@ public sealed class CoreInteropCoverageTests
 
     /// <summary>Registers too-long restart arguments to exercise the managed guard branch.</summary>
     /// <param name="commandLine">The command line to register.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static void RegisterForRestart(string commandLine) =>
         ApplicationRestartManager.RegisterForRestart(commandLine, ApplicationRestartFlags.None);
 
@@ -402,6 +403,7 @@ public sealed class CoreInteropCoverageTests
         public void OnError(Exception error) => Error = error;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
     }
 }

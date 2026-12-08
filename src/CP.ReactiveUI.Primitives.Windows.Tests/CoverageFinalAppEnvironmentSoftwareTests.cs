@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Deterministic coverage for shared Windows app, environment, software, and device decisions.</summary>
@@ -105,7 +107,7 @@ public sealed partial class CoverageFinalAppEnvironmentSoftwareTests
             var appVisibility = AppQueryExtensions.AppVisible(NativeRect.Empty);
             var launcher = AppQueryExtensions.GetAppLauncher();
             var sawStoreAppsEnumerable = false;
-            foreach (IInteropWindow storeApp in AppQueryExtensions.WindowsStoreApps)
+            foreach (var storeApp in AppQueryExtensions.WindowsStoreApps)
             {
                 _ = storeApp;
                 sawStoreAppsEnumerable = true;
@@ -139,13 +141,13 @@ public sealed partial class CoverageFinalAppEnvironmentSoftwareTests
     public async Task InstallationInformation_ProductionRegistryWrapperHandlesMissingChildWithoutMutationAsync()
     {
         var replacement = new EmptyInstalledSoftwareRegistry();
-        IInstalledSoftwareRegistry productionRegistry = InstallationInformation.SetRegistryForTesting(replacement);
+        var productionRegistry = InstallationInformation.SetRegistryForTesting(replacement);
         try
         {
-            using IInstalledSoftwareRegistryKey softwareKey = productionRegistry.OpenLocalMachineSubKey("SOFTWARE");
+            using var softwareKey = productionRegistry.OpenLocalMachineSubKey("SOFTWARE");
             await Assert.That(softwareKey).IsNotNull();
 
-            using IInstalledSoftwareRegistryKey missingKey = softwareKey!.OpenSubKey($"CP.ReactiveUI.Primitives.Windows.{Guid.NewGuid():N}");
+            using var missingKey = softwareKey!.OpenSubKey($"CP.ReactiveUI.Primitives.Windows.{Guid.NewGuid():N}");
             await Assert.That(missingKey).IsNull();
         }
         finally
@@ -215,6 +217,7 @@ public sealed partial class CoverageFinalAppEnvironmentSoftwareTests
     private sealed class EmptyInstalledSoftwareRegistry : IInstalledSoftwareRegistry
     {
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IInstalledSoftwareRegistryKey OpenLocalMachineSubKey(string subkeyName) => null;
     }
 }

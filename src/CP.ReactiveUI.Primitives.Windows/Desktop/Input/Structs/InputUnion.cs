@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 #endif
 /// <summary>A "union" containing a specific input struct.</summary>
+[System.Diagnostics.DebuggerDisplay("InputUnion: {MouseInput}")]
 [StructLayout(LayoutKind.Explicit)]
 public readonly record struct InputUnion
 {

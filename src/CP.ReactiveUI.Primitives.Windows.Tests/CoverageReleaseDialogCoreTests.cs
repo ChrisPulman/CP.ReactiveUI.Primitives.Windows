@@ -94,9 +94,9 @@ public sealed class CoverageReleaseDialogCoreTests
     [Test]
     public async Task ComDialogHelperUsesInjectedFactoriesAndCollectsPathsAsync()
     {
-        Guid observedDialogClass = Guid.Empty;
-        Guid observedDialogInterface = Guid.Empty;
-        Guid observedShellInterface = Guid.Empty;
+        var observedDialogClass = Guid.Empty;
+        var observedDialogInterface = Guid.Empty;
+        var observedShellInterface = Guid.Empty;
         ComDialogHelper.CreateDialogInstance = (classId, interfaceId) =>
         {
             observedDialogClass = classId;
@@ -115,7 +115,7 @@ public sealed class CoverageReleaseDialogCoreTests
             using var open = ComDialogHelper.CreateDialog<IFileOpenDialog>(ComDialogHelper.ClsidFileOpenDialog);
             using var save = ComDialogHelper.CreateDialog<IFileSaveDialog>(ComDialogHelper.ClsidFileSaveDialog);
             using var item = ComDialogHelper.ShellItemFromPath(ShellItemPath);
-            IReadOnlyList<string> paths = ComDialogHelper.CollectPaths(new TestShellItemArray(["c:\\one", "c:\\two"]));
+            var paths = ComDialogHelper.CollectPaths(new TestShellItemArray(["c:\\one", "c:\\two"]));
 
             await Assert.That(open.Handle).IsEqualTo(IntPtr.Zero);
             await Assert.That(save.Handle).IsEqualTo(IntPtr.Zero);
@@ -127,7 +127,7 @@ public sealed class CoverageReleaseDialogCoreTests
 
             ComDialogHelper.RestoreNativeFactoriesForTesting();
             ComDialogHelper.CreateShellItemInstance = static (_, _) => (0, IntPtr.Zero);
-            using IShellItem coreWrappedItem = ComDialogHelper.ShellItemFromPath("c:\\core-wrapper");
+            using var coreWrappedItem = ComDialogHelper.ShellItemFromPath("c:\\core-wrapper");
             await Assert.That(coreWrappedItem.Handle).IsEqualTo(IntPtr.Zero);
         }
         finally
@@ -179,7 +179,7 @@ public sealed class CoverageReleaseDialogCoreTests
         try
         {
             using var dialog = ComDialogHelper.CreateDialog<IFileOpenDialog>(ComDialogHelper.ClsidFileOpenDialog);
-            using IShellItem item = ComDialogHelper.ShellItemFromPath("c:\\composed-item");
+            using var item = ComDialogHelper.ShellItemFromPath("c:\\composed-item");
 
             await Assert.That(dialogCalls).IsEqualTo(1);
             await Assert.That(shellCalls).IsEqualTo(1);

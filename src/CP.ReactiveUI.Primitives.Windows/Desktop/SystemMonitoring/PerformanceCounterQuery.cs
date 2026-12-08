@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Owns a PDH query over English counter paths, including wildcard instances.</summary>
+[System.Diagnostics.DebuggerDisplay("PerformanceCounterQuery: {_gate}")]
 public sealed
 #if !NETFRAMEWORK
 partial
@@ -128,6 +129,7 @@ class PerformanceCounterQuery : ISystemSampler<IReadOnlyList<PerformanceCounterS
     /// <summary>Snapshots and validates the counter paths.</summary>
     /// <param name="paths">The requested paths.</param>
     /// <returns>The validated copy.</returns>
+    /// <exception cref="ArgumentException">Thrown when <c>result.Length == 0</c>.</exception>
     internal static string[] ValidatePaths(IEnumerable<string> paths)
     {
         Throw.IfNull(paths);

@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>A dashboard snapshot with independently classified provider results.</summary>
+[System.Diagnostics.DebuggerDisplay("SystemSnapshot: {Sequence}")]
 public sealed class SystemSnapshot
 {
     /// <summary>Gets the snapshot sequence number within this subscription.</summary>

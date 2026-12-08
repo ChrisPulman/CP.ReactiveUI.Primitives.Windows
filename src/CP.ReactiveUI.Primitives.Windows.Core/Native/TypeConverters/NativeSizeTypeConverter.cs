@@ -23,7 +23,7 @@ public class NativeSizeTypeConverter : TypeConverter
     {
         if (value is string sizeStringValue)
         {
-            string[] hw = sizeStringValue.Split(',');
+            var hw = sizeStringValue.Split(',');
             if (
                 hw.Length == 2
                 && int.TryParse(

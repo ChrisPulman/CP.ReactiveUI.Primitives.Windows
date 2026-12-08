@@ -261,6 +261,7 @@ public sealed class DeviceEnvironmentCoverage2Tests
         /// <param name="onSetup">The setup callback.</param>
         /// <param name="onTeardown">The teardown callback.</param>
         /// <returns>The deterministic observable source.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<WindowMessage> Listen(Action<long> onSetup, Action<long> onTeardown) =>
             new SourceObservable(this, onSetup, onTeardown);
 
@@ -289,6 +290,7 @@ public sealed class DeviceEnvironmentCoverage2Tests
         private sealed class SourceObservable(DeviceNotificationSource owner, Action<long> onSetup, Action<long> onTeardown) : IObservable<WindowMessage>
         {
             /// <inheritdoc/>
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
             public IDisposable Subscribe(IObserver<WindowMessage> observer) => owner.Subscribe(observer, onSetup, onTeardown);
         }
 
@@ -344,6 +346,7 @@ public sealed class DeviceEnvironmentCoverage2Tests
         public void OnError(Exception error) => Error = error;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
     }
 

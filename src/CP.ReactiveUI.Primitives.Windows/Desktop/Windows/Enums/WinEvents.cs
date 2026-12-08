@@ -8,10 +8,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.Enums;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Windows.Enums;
 #endif
 /// <summary>Used for SetWinEventHook.</summary>
-public enum WinEvents : uint
+public enum WinEvents
 {
     /// <summary>No WinEvent value.</summary>
-    None = 0U,
+    None = 0,
     /// <summary>
     ///     System events
     ///     EVENT_SYSTEM_SOUND
@@ -33,11 +33,11 @@ public enum WinEvents : uint
     ///     are perfectly welcome to use it.  Clients of IAccessible* will simply
     ///     turn around and get back a non-visual object that describes the sound.
     /// </summary>
-    EVENT_SYSTEM_SOUND = 1U,
+    EVENT_SYSTEM_SOUND = 1,
     /// <summary>Represents the EVENT_SYSTEM_ALERT value.</summary>
-    EVENT_SYSTEM_ALERT = 2U,
+    EVENT_SYSTEM_ALERT = 2,
     /// <summary>Represents the EVENT_SYSTEM_FOREGROUND value.</summary>
-    EVENT_SYSTEM_FOREGROUND = 3U,
+    EVENT_SYSTEM_FOREGROUND = 3,
     /// <summary>
     ///     Menu
     ///     windowHandle            is window (top level window or popup menu window)
@@ -50,9 +50,9 @@ public enum WinEvents : uint
     ///     Sent when entering into and leaving from menu mode (system, app bar, and
     ///     track popups).
     /// </summary>
-    EVENT_SYSTEM_MENUSTART = 4U,
+    EVENT_SYSTEM_MENUSTART = 4,
     /// <summary>Represents the EVENT_SYSTEM_MENUEND value.</summary>
-    EVENT_SYSTEM_MENUEND = 5U,
+    EVENT_SYSTEM_MENUEND = 5,
     /// <summary>
     ///     EVENT_SYSTEM_MENUPOPUPSTART
     ///     EVENT_SYSTEM_MENUPOPUPEND
@@ -64,31 +64,31 @@ public enum WinEvents : uint
     ///     parent item which is hierarchical.  You can get the parent menu/popup by
     ///     asking for the accParent object.
     /// </summary>
-    EVENT_SYSTEM_MENUPOPUPSTART = 6U,
+    EVENT_SYSTEM_MENUPOPUPSTART = 6,
     /// <summary>Represents the EVENT_SYSTEM_MENUPOPUPEND value.</summary>
-    EVENT_SYSTEM_MENUPOPUPEND = 7U,
+    EVENT_SYSTEM_MENUPOPUPEND = 7,
     /// <summary>Sent when a window takes or releases the capture.</summary>
-    EVENT_SYSTEM_CAPTURESTART = 8U,
+    EVENT_SYSTEM_CAPTURESTART = 8,
     /// <summary>Represents the EVENT_SYSTEM_CAPTUREEND value.</summary>
-    EVENT_SYSTEM_CAPTUREEND = 9U,
+    EVENT_SYSTEM_CAPTUREEND = 9,
     /// <summary>
     ///     Move Size
     ///     EVENT_SYSTEM_MOVESIZESTART
     ///     EVENT_SYSTEM_MOVESIZEEND
     ///     Sent when a window enters and leaves move-size dragging mode.
     /// </summary>
-    EVENT_SYSTEM_MOVESIZESTART = 10U,
+    EVENT_SYSTEM_MOVESIZESTART = 10,
     /// <summary>Represents the EVENT_SYSTEM_MOVESIZEEND value.</summary>
-    EVENT_SYSTEM_MOVESIZEEND = 11U,
+    EVENT_SYSTEM_MOVESIZEEND = 11,
     /// <summary>
     ///     Context Help
     ///     EVENT_SYSTEM_CONTEXTHELPSTART
     ///     EVENT_SYSTEM_CONTEXTHELPEND
     ///     Sent when a window enters and leaves context sensitive help mode.
     /// </summary>
-    EVENT_SYSTEM_CONTEXTHELPSTART = 12U,
+    EVENT_SYSTEM_CONTEXTHELPSTART = 12,
     /// <summary>Represents the EVENT_SYSTEM_CONTEXTHELPEND value.</summary>
-    EVENT_SYSTEM_CONTEXTHELPEND = 13U,
+    EVENT_SYSTEM_CONTEXTHELPEND = 13,
     /// <summary>
     ///     Drag and Drop
     ///     EVENT_SYSTEM_DRAGDROPSTART
@@ -99,13 +99,13 @@ public enum WinEvents : uint
     ///     doesn't know.  Like EVENT_SYSTEM_SOUND, it will be a while before this
     ///     is prevalent.
     /// </summary>
-    EVENT_SYSTEM_DRAGDROPSTART = 14U,
+    EVENT_SYSTEM_DRAGDROPSTART = 14,
     /// <summary>Represents the EVENT_SYSTEM_DRAGDROPEND value.</summary>
-    EVENT_SYSTEM_DRAGDROPEND = 15U,
+    EVENT_SYSTEM_DRAGDROPEND = 15,
     /// <summary>Represents the EVENT_SYSTEM_DIALOGSTART value.</summary>
-    EVENT_SYSTEM_DIALOGSTART = 16U,
+    EVENT_SYSTEM_DIALOGSTART = 16,
     /// <summary>Represents the EVENT_SYSTEM_DIALOGEND value.</summary>
-    EVENT_SYSTEM_DIALOGEND = 17U,
+    EVENT_SYSTEM_DIALOGEND = 17,
     /// <summary>
     ///     EVENT_SYSTEM_SCROLLING
     ///     EVENT_SYSTEM_SCROLLINGSTART
@@ -113,27 +113,27 @@ public enum WinEvents : uint
     ///     Sent when beginning and ending the tracking of a scrollbar in a window,
     ///     and also for scrollbar controls.
     /// </summary>
-    EVENT_SYSTEM_SCROLLINGSTART = 18U,
+    EVENT_SYSTEM_SCROLLINGSTART = 18,
     /// <summary>Represents the EVENT_SYSTEM_SCROLLINGEND value.</summary>
-    EVENT_SYSTEM_SCROLLINGEND = 19U,
+    EVENT_SYSTEM_SCROLLINGEND = 19,
     /// <summary>Represents the EVENT_SYSTEM_SWITCHSTART value.</summary>
-    EVENT_SYSTEM_SWITCHSTART = 20U,
+    EVENT_SYSTEM_SWITCHSTART = 20,
     /// <summary>Represents the EVENT_SYSTEM_SWITCHEND value.</summary>
-    EVENT_SYSTEM_SWITCHEND = 21U,
+    EVENT_SYSTEM_SWITCHEND = 21,
     /// <summary>Represents the EVENT_SYSTEM_MINIMIZESTART value.</summary>
-    EVENT_SYSTEM_MINIMIZESTART = 22U,
+    EVENT_SYSTEM_MINIMIZESTART = 22,
     /// <summary>Represents the EVENT_SYSTEM_MINIMIZEEND value.</summary>
-    EVENT_SYSTEM_MINIMIZEEND = 23U,
+    EVENT_SYSTEM_MINIMIZEEND = 23,
     /// <summary>Represents the EVENT_SYSTEM_DESKTOPSWITCH value.</summary>
-    EVENT_SYSTEM_DESKTOPSWITCH = 32U,
+    EVENT_SYSTEM_DESKTOPSWITCH = 32,
     /// <summary>AppGrabbed: HWND = windowHandle of app thumbnail, objectID = 0, childID = 0.</summary>
-    EVENT_SYSTEM_SWITCHER_APPGRABBED = 36U,
+    EVENT_SYSTEM_SWITCHER_APPGRABBED = 36,
     /// <summary>Represents the EVENT_SYSTEM_SWITCHER_APPOVERTARGET value.</summary>
-    EVENT_SYSTEM_SWITCHER_APPOVERTARGET = 37U,
+    EVENT_SYSTEM_SWITCHER_APPOVERTARGET = 37,
     /// <summary>Dropped: HWND = windowHandle of app thumbnail, objectID = same, childID = 0.</summary>
-    EVENT_SYSTEM_SWITCHER_APPDROPPED = 38U,
+    EVENT_SYSTEM_SWITCHER_APPDROPPED = 38,
     /// <summary>Cancelled: HWND = windowHandle of app thumbnail, objectID = 0, childID = 0.</summary>
-    EVENT_SYSTEM_SWITCHER_CANCELLED = 39U,
+    EVENT_SYSTEM_SWITCHER_CANCELLED = 39,
     /// <summary>
     ///     Sent when an IME's soft key is pressed and should be echoed,
     ///     but is not passed through the keyboard hook.
@@ -143,35 +143,35 @@ public enum WinEvents : uint
     ///     idObject         is a bitfield.
     ///     0x00000001: set if a 32-bit Unicode surrogate pair is used.
     /// </summary>
-    EVENT_SYSTEM_IME_KEY_NOTIFICATION = 41U,
+    EVENT_SYSTEM_IME_KEY_NOTIFICATION = 41,
     /// <summary>Represents the EVENT_SYSTEM_END value.</summary>
-    EVENT_SYSTEM_END = 255U,
+    EVENT_SYSTEM_END = 255,
     /// <summary>Represents the EVENT_OEM_DEFINED_START value.</summary>
-    EVENT_OEM_DEFINED_START = 257U,
+    EVENT_OEM_DEFINED_START = 257,
     /// <summary>Represents the EVENT_OEM_DEFINED_END value.</summary>
-    EVENT_OEM_DEFINED_END = 511U,
+    EVENT_OEM_DEFINED_END = 511,
     /// <summary>Represents the EVENT_CONSOLE_CARET value.</summary>
-    EVENT_CONSOLE_CARET = 16_385U,
+    EVENT_CONSOLE_CARET = 16_385,
     /// <summary>Represents the EVENT_CONSOLE_UPDATE_REGION value.</summary>
-    EVENT_CONSOLE_UPDATE_REGION = 16_386U,
+    EVENT_CONSOLE_UPDATE_REGION = 16_386,
     /// <summary>Represents the EVENT_CONSOLE_UPDATE_SIMPLE value.</summary>
-    EVENT_CONSOLE_UPDATE_SIMPLE = 16_387U,
+    EVENT_CONSOLE_UPDATE_SIMPLE = 16_387,
     /// <summary>Represents the EVENT_CONSOLE_UPDATE_SCROLL value.</summary>
-    EVENT_CONSOLE_UPDATE_SCROLL = 16_388U,
+    EVENT_CONSOLE_UPDATE_SCROLL = 16_388,
     /// <summary>Represents the EVENT_CONSOLE_LAYOUT value.</summary>
-    EVENT_CONSOLE_LAYOUT = 16_389U,
+    EVENT_CONSOLE_LAYOUT = 16_389,
     /// <summary>Represents the EVENT_CONSOLE_START_APPLICATION value.</summary>
-    EVENT_CONSOLE_START_APPLICATION = 16_390U,
+    EVENT_CONSOLE_START_APPLICATION = 16_390,
     /// <summary>Represents the EVENT_CONSOLE_END_APPLICATION value.</summary>
-    EVENT_CONSOLE_END_APPLICATION = 16_391U,
+    EVENT_CONSOLE_END_APPLICATION = 16_391,
     /// <summary>Represents the EVENT_UIA_EVENTID_START value.</summary>
-    EVENT_UIA_EVENTID_START = 19_968U,
+    EVENT_UIA_EVENTID_START = 19_968,
     /// <summary>Represents the EVENT_UIA_EVENTID_END value.</summary>
-    EVENT_UIA_EVENTID_END = 20_223U,
+    EVENT_UIA_EVENTID_END = 20_223,
     /// <summary>Represents the EVENT_UIA_PROPID_START value.</summary>
-    EVENT_UIA_PROPID_START = 29_952U,
+    EVENT_UIA_PROPID_START = 29_952,
     /// <summary>Represents the EVENT_UIA_PROPID_END value.</summary>
-    EVENT_UIA_PROPID_END = 30_207U,
+    EVENT_UIA_PROPID_END = 30_207,
     /// <summary>
     ///     Object events
     ///     The system AND apps generate these.  The system generates these for
@@ -240,17 +240,17 @@ public enum WinEvents : uint
     ///     PARENT container in which the zorder is occurring.  This is because if
     ///     one child is zordering, all of them are changing their relative zorder.
     /// </summary>
-    EVENT_OBJECT_CREATE = 32_768U,
+    EVENT_OBJECT_CREATE = 32_768,
     /// <summary>Represents the EVENT_OBJECT_DESTROY value.</summary>
-    EVENT_OBJECT_DESTROY = 32_769U,
+    EVENT_OBJECT_DESTROY = 32_769,
     /// <summary>Represents the EVENT_OBJECT_SHOW value.</summary>
-    EVENT_OBJECT_SHOW = 32_770U,
+    EVENT_OBJECT_SHOW = 32_770,
     /// <summary>Represents the EVENT_OBJECT_HIDE value.</summary>
-    EVENT_OBJECT_HIDE = 32_771U,
+    EVENT_OBJECT_HIDE = 32_771,
     /// <summary>Represents the EVENT_OBJECT_REORDER value.</summary>
-    EVENT_OBJECT_REORDER = 32_772U,
+    EVENT_OBJECT_REORDER = 32_772,
     /// <summary>Represents the EVENT_OBJECT_FOCUS value.</summary>
-    EVENT_OBJECT_FOCUS = 32_773U,
+    EVENT_OBJECT_FOCUS = 32_773,
     /// <summary>
     ///     NOTES:
     ///     There is only one "focused" child item in a parent.  This is the place
@@ -281,15 +281,15 @@ public enum WinEvents : uint
     ///     query the container control what the new bunch of selected items
     ///     are.
     /// </summary>
-    EVENT_OBJECT_SELECTION = 32_774U,
+    EVENT_OBJECT_SELECTION = 32_774,
     /// <summary>Represents the EVENT_OBJECT_SELECTIONADD value.</summary>
-    EVENT_OBJECT_SELECTIONADD = 32_775U,
+    EVENT_OBJECT_SELECTIONADD = 32_775,
     /// <summary>Represents the EVENT_OBJECT_SELECTIONREMOVE value.</summary>
-    EVENT_OBJECT_SELECTIONREMOVE = 32_776U,
+    EVENT_OBJECT_SELECTIONREMOVE = 32_776,
     /// <summary>Represents the EVENT_OBJECT_SELECTIONWITHIN value.</summary>
-    EVENT_OBJECT_SELECTIONWITHIN = 32_777U,
+    EVENT_OBJECT_SELECTIONWITHIN = 32_777,
     /// <summary>Represents the EVENT_OBJECT_STATECHANGE value.</summary>
-    EVENT_OBJECT_STATECHANGE = 32_778U,
+    EVENT_OBJECT_STATECHANGE = 32_778,
     /// <summary>
     ///     A LOCATIONCHANGE is not sent for every child object when the parent
     ///     changes shape/moves. Send one notification for the topmost object
@@ -308,25 +308,25 @@ public enum WinEvents : uint
     ///     (1) System caret.
     ///     (2) Cursor.
     /// </summary>
-    EVENT_OBJECT_LOCATIONCHANGE = 32_779U,
+    EVENT_OBJECT_LOCATIONCHANGE = 32_779,
     /// <summary>Represents the EVENT_OBJECT_NAMECHANGE value.</summary>
-    EVENT_OBJECT_NAMECHANGE = 32_780U,
+    EVENT_OBJECT_NAMECHANGE = 32_780,
     /// <summary>Represents the EVENT_OBJECT_DESCRIPTIONCHANGE value.</summary>
-    EVENT_OBJECT_DESCRIPTIONCHANGE = 32_781U,
+    EVENT_OBJECT_DESCRIPTIONCHANGE = 32_781,
     /// <summary>Represents the EVENT_OBJECT_VALUECHANGE value.</summary>
-    EVENT_OBJECT_VALUECHANGE = 32_782U,
+    EVENT_OBJECT_VALUECHANGE = 32_782,
     /// <summary>Represents the EVENT_OBJECT_PARENTCHANGE value.</summary>
-    EVENT_OBJECT_PARENTCHANGE = 32_783U,
+    EVENT_OBJECT_PARENTCHANGE = 32_783,
     /// <summary>Represents the EVENT_OBJECT_HELPCHANGE value.</summary>
-    EVENT_OBJECT_HELPCHANGE = 32_784U,
+    EVENT_OBJECT_HELPCHANGE = 32_784,
     /// <summary>Represents the EVENT_OBJECT_DEFACTIONCHANGE value.</summary>
-    EVENT_OBJECT_DEFACTIONCHANGE = 32_785U,
+    EVENT_OBJECT_DEFACTIONCHANGE = 32_785,
     /// <summary>Represents the EVENT_OBJECT_ACCELERATORCHANGE value.</summary>
-    EVENT_OBJECT_ACCELERATORCHANGE = 32_786U,
+    EVENT_OBJECT_ACCELERATORCHANGE = 32_786,
     /// <summary>Represents the EVENT_OBJECT_INVOKED value.</summary>
-    EVENT_OBJECT_INVOKED = 32_787U,
+    EVENT_OBJECT_INVOKED = 32_787,
     /// <summary>Represents the EVENT_OBJECT_TEXTSELECTIONCHANGED value.</summary>
-    EVENT_OBJECT_TEXTSELECTIONCHANGED = 32_788U,
+    EVENT_OBJECT_TEXTSELECTIONCHANGED = 32_788,
     /// <summary>
     ///     Sent when ending the scrolling of a window object.
     ///     Unlike the similar event (EVENT_SYSTEM_SCROLLEND), this event is
@@ -339,18 +339,18 @@ public enum WinEvents : uint
     ///     idObject == OBJID_CLIENT.
     ///     idChild == CHILDID_SELF.
     /// </summary>
-    EVENT_OBJECT_CONTENTSCROLLED = 32_789U,
+    EVENT_OBJECT_CONTENTSCROLLED = 32_789,
     /// <summary>Represents the EVENT_SYSTEM_ARRANGMENTPREVIEW value.</summary>
-    EVENT_SYSTEM_ARRANGMENTPREVIEW = 32_790U,
+    EVENT_SYSTEM_ARRANGMENTPREVIEW = 32_790,
     /// <summary>
     ///     EVENT_OBJECT_CLOAKED / UNCLOAKED
     ///     Sent when a window is cloaked or uncloaked.
     ///     A cloaked window still exists, but is invisible to
     ///     the user.
     /// </summary>
-    EVENT_OBJECT_CLOAKED = 32_791U,
+    EVENT_OBJECT_CLOAKED = 32_791,
     /// <summary>Represents the EVENT_OBJECT_UNCLOAKED value.</summary>
-    EVENT_OBJECT_UNCLOAKED = 32_792U,
+    EVENT_OBJECT_UNCLOAKED = 32_792,
     /// <summary>
     ///     EVENT_OBJECT_LIVEREGIONCHANGED
     ///     Sent when an object that is part of a live region
@@ -359,7 +359,7 @@ public enum WinEvents : uint
     ///     that an assistive technology tool might want to pay
     ///     special attention to it.
     /// </summary>
-    EVENT_OBJECT_LIVEREGIONCHANGED = 32_793U,
+    EVENT_OBJECT_LIVEREGIONCHANGED = 32_793,
     /// <summary>
     ///     EVENT_OBJECT_HOSTEDOBJECTSINVALIDATED
     ///     Sent when a window that is hosting other Accessible
@@ -373,7 +373,7 @@ public enum WinEvents : uint
     ///     change events, such as EVENT_OBJECT_CREATED for MSAA.
     ///     see above.
     /// </summary>
-    EVENT_OBJECT_HOSTEDOBJECTSINVALIDATED = 32_800U,
+    EVENT_OBJECT_HOSTEDOBJECTSINVALIDATED = 32_800,
     /// <summary>
     ///     Drag / Drop Events
     ///     These events are used in conjunction with the
@@ -384,29 +384,29 @@ public enum WinEvents : uint
     ///     HWND+objectID+childID refers to the target of the drop
     ///     that is being hovered over.
     /// </summary>
-    EVENT_OBJECT_DRAGSTART = 32_801U,
+    EVENT_OBJECT_DRAGSTART = 32_801,
     /// <summary>Represents the EVENT_OBJECT_DRAGCANCEL value.</summary>
-    EVENT_OBJECT_DRAGCANCEL = 32_802U,
+    EVENT_OBJECT_DRAGCANCEL = 32_802,
     /// <summary>Represents the EVENT_OBJECT_DRAGCOMPLETE value.</summary>
-    EVENT_OBJECT_DRAGCOMPLETE = 32_803U,
+    EVENT_OBJECT_DRAGCOMPLETE = 32_803,
     /// <summary>Represents the EVENT_OBJECT_DRAGENTER value.</summary>
-    EVENT_OBJECT_DRAGENTER = 32_804U,
+    EVENT_OBJECT_DRAGENTER = 32_804,
     /// <summary>Represents the EVENT_OBJECT_DRAGLEAVE value.</summary>
-    EVENT_OBJECT_DRAGLEAVE = 32_805U,
+    EVENT_OBJECT_DRAGLEAVE = 32_805,
     /// <summary>Represents the EVENT_OBJECT_DRAGDROPPED value.</summary>
-    EVENT_OBJECT_DRAGDROPPED = 32_806U,
+    EVENT_OBJECT_DRAGDROPPED = 32_806,
     /// <summary>Represents the EVENT_OBJECT_IME_SHOW value.</summary>
-    EVENT_OBJECT_IME_SHOW = 32_807U,
+    EVENT_OBJECT_IME_SHOW = 32_807,
     /// <summary>Represents the EVENT_OBJECT_IME_HIDE value.</summary>
-    EVENT_OBJECT_IME_HIDE = 32_808U,
+    EVENT_OBJECT_IME_HIDE = 32_808,
     /// <summary>Represents the EVENT_OBJECT_IME_CHANGE value.</summary>
-    EVENT_OBJECT_IME_CHANGE = 32_809U,
+    EVENT_OBJECT_IME_CHANGE = 32_809,
     /// <summary>Represents the EVENT_OBJECT_END value.</summary>
-    EVENT_OBJECT_END = 33_023U,
+    EVENT_OBJECT_END = 33_023,
     /// <summary>Represents the EVENT_AIA_START value.</summary>
-    EVENT_AIA_START = 40_960U,
+    EVENT_AIA_START = 40_960,
     /// <summary>Represents the EVENT_AIA_END value.</summary>
-    EVENT_AIA_END = 45_055U,
+    EVENT_AIA_END = 45_055,
     /// <summary>Represents the EVENT_MAX value.</summary>
-    EVENT_MAX = 2_147_483_647U,
+    EVENT_MAX = 2_147_483_647,
 }

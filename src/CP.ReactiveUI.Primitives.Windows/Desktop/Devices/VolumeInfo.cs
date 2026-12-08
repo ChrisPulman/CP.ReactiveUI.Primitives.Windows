@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Devices;
 #endif
 /// <summary>Information on a volume change.</summary>
+[System.Diagnostics.DebuggerDisplay("VolumeInfo: {EventType}")]
 public class VolumeInfo
 {
     /// <summary>Gets the type of the event.</summary>

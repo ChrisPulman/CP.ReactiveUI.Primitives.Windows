@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Operations;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
@@ -154,12 +155,15 @@ public sealed class FileDialogOperationTests
         public string Title { get; private set; }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FileDialogResult ShowOpen(FileOpenDialogRequest request) => Show(request.OwnerHandle, request.Title);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FileDialogResult ShowSave(FileSaveDialogRequest request) => Show(request.OwnerHandle, request.Title);
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FileDialogResult ShowFolder(FolderPickerDialogRequest request) => Show(request.OwnerHandle, request.Title);
 
         /// <summary>Records the invocation and invokes the supplied callback.</summary>
@@ -189,6 +193,7 @@ public sealed class FileDialogOperationTests
         public int Completions { get; private set; }
 
         /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(FileDialogResult value) => Values.Add(value);
 
         /// <inheritdoc />

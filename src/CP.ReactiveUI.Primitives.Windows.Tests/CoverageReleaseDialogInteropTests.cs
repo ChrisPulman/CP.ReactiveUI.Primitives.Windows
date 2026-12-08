@@ -170,7 +170,7 @@ public sealed class CoverageReleaseDialogInteropTests
         using (IShellItemArray selected = open.GetResults())
         {
             await Assert.That(selected.GetCount()).IsEqualTo(ExpectedItemCount);
-            using IShellItem selectedItem = selected.GetItemAt(One);
+            using var selectedItem = selected.GetItemAt(One);
             await Assert.That(selectedItem.GetDisplayName(ShellItemDisplayName.FileSysPath)).IsEqualTo(SecondResultPath);
         }
 
@@ -270,7 +270,7 @@ public sealed class CoverageReleaseDialogInteropTests
         DialogFileDialog.DialogExecutor = executor;
         try
         {
-            FileDialogResult result = new FileSaveDialogBuilder().ShowDialog();
+            var result = new FileSaveDialogBuilder().ShowDialog();
             await Assert.That(result.WasCancelled).IsTrue();
             await Assert.That(executor.SaveCalls).IsEqualTo(1);
         }
@@ -287,6 +287,7 @@ public sealed class CoverageReleaseDialogInteropTests
         public int SaveCalls { get; private set; }
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public FileDialogResult ShowOpen(FileOpenDialogRequest request) => FileDialogResult.Cancelled();
 
         /// <inheritdoc />
@@ -297,6 +298,7 @@ public sealed class CoverageReleaseDialogInteropTests
         }
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public FileDialogResult ShowFolder(FolderPickerDialogRequest request) => FileDialogResult.Cancelled();
     }
 
@@ -425,6 +427,7 @@ public sealed class CoverageReleaseDialogInteropTests
         internal IntPtr Pointer => _vtable.Pointer;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => _vtable.Dispose();
 
         /// <summary>Returns a COM task-memory display name for the requested shape.</summary>
@@ -470,6 +473,7 @@ public sealed class CoverageReleaseDialogInteropTests
         internal IntPtr Pointer => _vtable.Pointer;
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => _vtable.Dispose();
 
         /// <summary>Gets the number of item pointers.</summary>
@@ -602,6 +606,7 @@ public sealed class CoverageReleaseDialogInteropTests
         internal string DefaultExtension { get; private set; }
 
         /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => _vtable.Dispose();
 
         /// <summary>Records Show calls.</summary>
@@ -622,7 +627,7 @@ public sealed class CoverageReleaseDialogInteropTests
         private int SetFileTypes(IntPtr _, uint count, IntPtr filters)
         {
             FilterCount = count;
-            IntPtr name = Marshal.ReadIntPtr(filters);
+            var name = Marshal.ReadIntPtr(filters);
             FirstFilterName = Marshal.PtrToStringUni(name);
             return OperationResult;
         }

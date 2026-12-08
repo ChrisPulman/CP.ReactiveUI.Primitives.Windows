@@ -46,21 +46,23 @@ public static class IconStreamExtensions
                         var entryOffset = IconDirectoryHeaderSize + (IconDirectorySize * index);
                         var num = sourceBuffer[entryOffset];
                         var height = sourceBuffer[entryOffset + 1];
-                        if (num == 0 && height == 0)
+                        if (num != 0 || height != 0)
                         {
-                            var imageSize =
-                                BitConverter.ToInt32(sourceBuffer, entryOffset + IconDirectoryImageSizeOffset);
-                            var imageOffset =
-                                BitConverter.ToInt32(sourceBuffer, entryOffset + IconDirectoryEntryOffset);
-                            using (MemoryStream destinationStream = new())
-                            {
-                                destinationStream.Write(sourceBuffer, imageOffset, imageSize);
-                                _ = destinationStream.Seek(0L, SeekOrigin.Begin);
-                                extractedBitmap = new(destinationStream);
-                            }
-
-                            break;
+                            continue;
                         }
+
+                        var imageSize =
+                            BitConverter.ToInt32(sourceBuffer, entryOffset + IconDirectoryImageSizeOffset);
+                        var imageOffset =
+                            BitConverter.ToInt32(sourceBuffer, entryOffset + IconDirectoryEntryOffset);
+                        using (MemoryStream destinationStream = new())
+                        {
+                            destinationStream.Write(sourceBuffer, imageOffset, imageSize);
+                            _ = destinationStream.Seek(0L, SeekOrigin.Begin);
+                            extractedBitmap = new(destinationStream);
+                        }
+
+                        break;
                     }
                 }
                 catch (IOException)

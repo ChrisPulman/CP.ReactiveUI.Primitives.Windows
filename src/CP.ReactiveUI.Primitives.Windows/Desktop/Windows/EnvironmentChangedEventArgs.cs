@@ -8,6 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 #endif
 /// <summary>Event arguments for the WM_SETTINGCHANGE message.</summary>
+[System.Diagnostics.DebuggerDisplay("EnvironmentChangedEventArgs: {Area}")]
 public class EnvironmentChangedEventArgs : EventArgs
 {
     /// <summary>
@@ -41,17 +42,20 @@ public class EnvironmentChangedEventArgs : EventArgs
 
     /// <summary>Factory for the EnvironmentChangedEventArgs.</summary>
     /// <returns>The created event arguments.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static EnvironmentChangedEventArgs Create() => Create(SystemParametersInfoActions.SPI_NONE, null);
 
     /// <summary>Factory for the EnvironmentChangedEventArgs.</summary>
     /// <param name="systemParametersInfoAction">SystemParametersInfo action that triggered the change.</param>
     /// <returns>The created event arguments.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static EnvironmentChangedEventArgs Create(SystemParametersInfoActions systemParametersInfoAction) => Create(systemParametersInfoAction, null);
 
     /// <summary>Factory for the EnvironmentChangedEventArgs.</summary>
     /// <param name="systemParametersInfoAction">SystemParametersInfo action that triggered the change.</param>
     /// <param name="area">Area containing the changed system parameter.</param>
     /// <returns>The created event arguments.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static EnvironmentChangedEventArgs Create(SystemParametersInfoActions systemParametersInfoAction, string area) => new EnvironmentChangedEventArgs
     {
         SystemParametersInfoAction = systemParametersInfoAction,

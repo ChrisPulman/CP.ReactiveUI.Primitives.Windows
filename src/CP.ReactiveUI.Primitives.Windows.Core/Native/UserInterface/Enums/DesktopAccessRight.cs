@@ -6,37 +6,37 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 
 /// <summary>Used to open a desktop.</summary>
 [Flags]
-public enum DesktopAccessRight : uint
+public enum DesktopAccessRight
 {
     /// <summary>No desktop access rights.</summary>
-    None = 0U,
+    None = 0,
 
     /// <summary>The DESKTOP_READOBJECTS value.</summary>
-    DESKTOP_READOBJECTS = 1U,
+    DESKTOP_READOBJECTS = 1 << 0,
 
     /// <summary>The DESKTOP_CREATEWINDOW value.</summary>
-    DESKTOP_CREATEWINDOW = 2U,
+    DESKTOP_CREATEWINDOW = 1 << 1,
 
     /// <summary>The DESKTOP_CREATEMENU value.</summary>
-    DESKTOP_CREATEMENU = 4U,
+    DESKTOP_CREATEMENU = 1 << 2,
 
     /// <summary>The DESKTOP_HOOKCONTROL value.</summary>
-    DESKTOP_HOOKCONTROL = 8U,
+    DESKTOP_HOOKCONTROL = 1 << 3,
 
     /// <summary>The DESKTOP_JOURNALRECORD value.</summary>
-    DESKTOP_JOURNALRECORD = 0x10U,
+    DESKTOP_JOURNALRECORD = 1 << 4,
 
     /// <summary>The DESKTOP_JOURNALPLAYBACK value.</summary>
-    DESKTOP_JOURNALPLAYBACK = 0x20U,
+    DESKTOP_JOURNALPLAYBACK = 1 << 5,
 
     /// <summary>The DESKTOP_ENUMERATE value.</summary>
-    DESKTOP_ENUMERATE = 0x40U,
+    DESKTOP_ENUMERATE = 1 << 6,
 
     /// <summary>The DESKTOP_WRITEOBJECTS value.</summary>
-    DESKTOP_WRITEOBJECTS = 0x80U,
+    DESKTOP_WRITEOBJECTS = 1 << 7,
 
     /// <summary>The DESKTOP_SWITCHDESKTOP value.</summary>
-    DESKTOP_SWITCHDESKTOP = 0x100U,
+    DESKTOP_SWITCHDESKTOP = 1 << 8,
 
     /// <summary>The GENERIC_ALL value.</summary>
     GENERIC_ALL =

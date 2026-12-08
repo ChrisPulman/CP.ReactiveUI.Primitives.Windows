@@ -16,18 +16,18 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
 ///     process running at lower integrity level.
 /// </summary>
 [Flags]
-public enum ExtendedKeyFlags : uint
+public enum ExtendedKeyFlags
 {
     /// <summary>No flags.</summary>
-    None = 0U,
+    None = 0,
     /// <summary>Test the extended-key flag.</summary>
-    Extended = 1U,
+    Extended = 1 << 0,
     /// <summary>Test the event-injected (from a process running at lower integrity level) flag.</summary>
-    LowerIntegretyInjected = 2U,
+    LowerIntegretyInjected = 1 << 1,
     /// <summary>Test the event-injected (from any process) flag.</summary>
-    Injected = 0x10U,
+    Injected = 1 << 4,
     /// <summary>Test the context code.</summary>
-    AltDown = 0x20U,
+    AltDown = 1 << 5,
     /// <summary>Test the transition-state flag.</summary>
-    Up = 0x80U,
+    Up = 1 << 7,
 }

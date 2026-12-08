@@ -5,6 +5,7 @@
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
 
 /// <summary>Describes a DriverWrite result.</summary>
+[System.Diagnostics.DebuggerDisplay("Channel {Channel.Value}: {Status}, {BytesWritten} bytes")]
 public sealed class CitrixVirtualChannelWriteResult
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixVirtualChannelWriteResult"/> class.</summary>

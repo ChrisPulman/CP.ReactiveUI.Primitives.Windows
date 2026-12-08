@@ -2,9 +2,12 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
 
 /// <summary>Describes a VdRegisterFeature request.</summary>
+[System.Diagnostics.DebuggerDisplay("{Name,nq} {Version}")]
 public sealed class CitrixVirtualChannelFeature
 {
     /// <summary>The immutable metadata snapshot.</summary>
@@ -42,6 +45,7 @@ public sealed class CitrixVirtualChannelFeature
 
     /// <summary>Copies the immutable metadata snapshot.</summary>
     /// <returns>A copy of the metadata.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte[] CopyMetadata() => Copy(_metadata);
 
     /// <summary>Copies a byte array.</summary>

@@ -9,6 +9,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Optional connection tables captured separately from interface polling.</summary>
+[System.Diagnostics.DebuggerDisplay("NetworkConnectionsSnapshot: {Timestamp}")]
 public sealed class NetworkConnectionsSnapshot
 {
     /// <summary>Gets the UTC capture time.</summary>

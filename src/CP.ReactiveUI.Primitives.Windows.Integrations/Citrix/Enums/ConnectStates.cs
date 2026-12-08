@@ -8,32 +8,32 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums;
 public enum ConnectStates
 {
     /// <summary>WFActive: User logged on to WinStation.</summary>
-    Active,
+    Active = 0,
 
     /// <summary>WFConnected: WinStation connected to client.</summary>
-    Connected,
+    Connected = 1,
 
     /// <summary>WFConnectQuery: In the process of connecting to client.</summary>
-    ConnectQuery,
+    ConnectQuery = 2,
 
     /// <summary>WFShadow: Shadowing another WinStation.</summary>
-    Shadow,
+    Shadow = 3,
 
     /// <summary>WFDisconnected: WinStation logged on without client.</summary>
-    Disconnected,
+    Disconnected = 4,
 
     /// <summary>WFIdle: Waiting for client to connect.</summary>
-    Idle,
+    Idle = 5,
 
     /// <summary>WFListen: WinStation is listening for connection.</summary>
-    Listen,
+    Listen = 6,
 
     /// <summary>WFReset: WinStation is being reset.</summary>
-    Reset,
+    Reset = 7,
 
     /// <summary>WFDown: WinStation is down due to error.</summary>
-    Down,
+    Down = 8,
 
     /// <summary>WFInit: WinStation in initialization.</summary>
-    Init,
+    Init = 9,
 }

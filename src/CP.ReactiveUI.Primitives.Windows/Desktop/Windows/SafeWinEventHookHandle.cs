@@ -35,6 +35,7 @@ public sealed class SafeWinEventHookHandle : SafeHandleZeroOrMinusOneIsInvalid
 
     /// <summary>Invokes the non-owning release path.</summary>
     /// <returns>true because the wrapper never owns the native hook handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool TryRelease() => ReleaseHandle();
 
     /// <inheritdoc />

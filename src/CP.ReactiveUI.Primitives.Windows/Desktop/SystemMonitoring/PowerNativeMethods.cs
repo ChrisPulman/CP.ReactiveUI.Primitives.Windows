@@ -18,6 +18,7 @@ internal static partial class PowerNativeMethods
 {
     /// <summary>Checks a power profile API return code.</summary>
     /// <param name="result">The Windows error code.</param>
+    /// <exception cref="NativeWin32Exception">Thrown when <c>result != 0</c>.</exception>
     internal static void Check(uint result)
     {
         if (result != 0)
