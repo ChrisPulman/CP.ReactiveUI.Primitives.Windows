@@ -4,7 +4,7 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <ReactiveUIVersion>28.1.0</ReactiveUIVersion>
     <RoslynAnalysersVersion>5.5.4</RoslynAnalysersVersion>
-    <ReactiveUIPrimitivesVersion>10.4.1</ReactiveUIPrimitivesVersion>
+    <ReactiveUIPrimitivesVersion>11.1.0</ReactiveUIPrimitivesVersion>
   </PropertyGroup>
 
   <ItemGroup>
