@@ -436,5 +436,16 @@ public sealed class CoreKernelRestartCoverage2Tests
             RestartCallbackValues.Add(RestartProgress);
             return RestartResult;
         }
+
+        /// <inheritdoc/>
+        public int JoinSession(out int sessionHandle, string sessionKey)
+        {
+            sessionHandle = SessionHandle;
+            return Success;
+        }
+
+        /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public int CancelCurrentTask(int sessionHandle) => Success;
     }
 }

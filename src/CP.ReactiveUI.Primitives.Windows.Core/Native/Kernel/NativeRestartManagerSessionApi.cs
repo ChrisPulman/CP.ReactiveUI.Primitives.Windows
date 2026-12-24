@@ -72,6 +72,11 @@ internal sealed class NativeRestartManagerSessionApi : IRestartManagerSessionApi
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public int JoinSession(out int sessionHandle, string sessionKey) =>
+        RestartManagerApi.RmJoinSession(out sessionHandle, sessionKey);
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int EndSession(int sessionHandle) => _endSession(sessionHandle);
 
     /// <inheritdoc />
@@ -119,4 +124,8 @@ internal sealed class NativeRestartManagerSessionApi : IRestartManagerSessionApi
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int Restart(int sessionHandle, int restartFlags, RmStatusCallback statusCallback) =>
         _restart(sessionHandle, restartFlags, statusCallback);
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public int CancelCurrentTask(int sessionHandle) => RestartManagerApi.RmCancelCurrentTask(sessionHandle);
 }
