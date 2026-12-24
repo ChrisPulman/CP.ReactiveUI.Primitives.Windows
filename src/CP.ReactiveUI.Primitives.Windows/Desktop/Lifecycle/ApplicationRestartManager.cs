@@ -19,8 +19,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 /// responding to session end events, allowing applications to preserve state and handle shutdowns gracefully.</remarks>
 public static class ApplicationRestartManager
 {
-    /// <summary>Cached shared end-session observable.</summary>
-    private static IObservable<EndSessionMessage> _endSessionObservable;
+    /// <summary>The end-session stream without handlers, which all callers that supply no handler share.</summary>
+    private static RestartableShare<EndSessionMessage> _endSessionObservable = CreateEndSessionMessages(null, null);
 
     /// <summary>Restart registration operations used by this process.</summary>
     private static ApplicationRestartOperations _restartOperations =
@@ -119,8 +119,14 @@ public static class ApplicationRestartManager
     public static IObservable<EndSessionMessage> ObserveEndSessionMessages() => ObserveEndSessionMessages(null, null);
 
     /// <summary>Creates an observable stream that listens for WM_QUERYENDSESSION and WM_ENDSESSION messages.</summary>
-    /// <param name="onQuerySession">Handler called when a query end-session message is received.</param>
-    /// <returns>An observable stream that emits EndSessionMessage values when a session end event occurs.</returns>
+    /// <param name="onQuerySession">
+    ///     Handler called when the system asks whether the session may end.
+    ///     Return <see langword="true"/> to let the session end, or <see langword="false"/> to refuse.
+    /// </param>
+    /// <returns>
+    ///     An observable stream that emits an EndSessionMessage when the session ends.
+    ///     Messages that the handler answered are not emitted. The handler is called while the stream has subscribers.
+    /// </returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<EndSessionMessage> ObserveEndSessionMessages(Func<EndSessionReasons, bool> onQuerySession) => ObserveEndSessionMessages(onQuerySession, null);
 
@@ -128,19 +134,25 @@ public static class ApplicationRestartManager
     ///     Creates an observable stream that listens for WM_QUERYENDSESSION and WM_ENDSESSION messages.
     ///     This allows applications to be notified when the system is about to shut down or restart.
     /// </summary>
-    /// <param name="onQuerySession">Handler called when a query end-session message is received.</param>
-    /// <param name="onEndSession">Handler called when an end-session message is received.</param>
+    /// <param name="onQuerySession">
+    ///     Handler called when the system asks whether the session may end.
+    ///     Return <see langword="true"/> to let the session end, or <see langword="false"/> to refuse.
+    /// </param>
+    /// <param name="onEndSession">
+    ///     Handler called when the session ends. It is not called when the end of the session was cancelled.
+    ///     The system ignores the returned value.
+    /// </param>
     /// <returns>
     ///     An observable stream that emits EndSessionMessage values when a session end event occurs.
-    ///     Subscribe to this observable to handle shutdown requests gracefully.
+    ///     Messages that a handler answered are not emitted. The handlers are called while the stream has subscribers,
+    ///     and calls with different handlers return independent streams.
     /// </returns>
     public static IObservable<EndSessionMessage> ObserveEndSessionMessages(
         Func<EndSessionReasons, bool> onQuerySession,
         Func<EndSessionReasons, bool> onEndSession) =>
-        _endSessionObservable ??= ReactiveSignal.CreateWithState(
-            new(onQuerySession, onEndSession),
-            static (EndSessionHandlers state, IObserver<EndSessionMessage> observer) =>
-                new EndSessionMessageObserver(observer, state).Connect()).Share();
+        onQuerySession is null && onEndSession is null
+            ? _endSessionObservable
+            : CreateEndSessionMessages(onQuerySession, onEndSession);
 
     /// <summary>Gets restart command-line arguments from a supplied process argument array.</summary>
     /// <param name="args">The process command-line arguments, including the executable path.</param>
@@ -202,8 +214,21 @@ public static class ApplicationRestartManager
         return Array.Exists(args, IsRestartArgument);
     }
 
-    /// <summary>Resets the cached end-session observable for deterministic tests.</summary>
-    internal static void ResetEndSessionMessagesForTesting() => _endSessionObservable = null;
+    /// <summary>Replaces the end-session stream without handlers for deterministic tests.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void ResetEndSessionMessagesForTesting() => _endSessionObservable = CreateEndSessionMessages(null, null);
+
+    /// <summary>Creates a stream of end-session messages. Its observers share one subscription to the message window.</summary>
+    /// <param name="onQuerySession">The optional query-session handler.</param>
+    /// <param name="onEndSession">The optional end-session handler.</param>
+    /// <returns>The stream.</returns>
+    private static RestartableShare<EndSessionMessage> CreateEndSessionMessages(
+        Func<EndSessionReasons, bool> onQuerySession,
+        Func<EndSessionReasons, bool> onEndSession) =>
+        new(ReactiveSignal.CreateWithState(
+            new(onQuerySession, onEndSession),
+            static (EndSessionHandlers state, IObserver<EndSessionMessage> observer) =>
+                new EndSessionMessageObserver(observer, state).Connect()));
 
     /// <summary>Checks whether an argument is a restart marker.</summary>
     /// <param name="arg">Argument to inspect.</param>
@@ -244,7 +269,10 @@ public static class ApplicationRestartManager
         public int Unregister() => unregister();
     }
 
-    /// <summary>Forwards native window session messages to the end-session observable.</summary>
+    /// <summary>
+    /// Forwards native window session messages to the end-session observable. The answer to WM_QUERYENDSESSION is one when the
+    /// session may end and zero when any handler refused. The answer to WM_ENDSESSION is always zero.
+    /// </summary>
     /// <param name="observer">Observer that receives end-session messages.</param>
     /// <param name="handlers">Handlers used to pre-handle end-session messages.</param>
     private sealed class EndSessionMessageObserver(IObserver<EndSessionMessage> observer, EndSessionHandlers handlers) : IObserver<WindowMessage>, IDisposable
@@ -261,11 +289,8 @@ public static class ApplicationRestartManager
         }
 
         /// <inheritdoc />
-        public void Dispose()
-        {
-            _endSessionObservable = null;
-            _subscription?.Dispose();
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Dispose() => _subscription?.Dispose();
 
         /// <inheritdoc />
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -278,47 +303,31 @@ public static class ApplicationRestartManager
         /// <inheritdoc />
         public void OnNext(WindowMessage value)
         {
-            if (value.Msg != WindowsMessages.WM_QUERYENDSESSION && value.Msg != WindowsMessages.WM_ENDSESSION)
+            if (value.Msg == WindowsMessages.WM_QUERYENDSESSION)
             {
-                return;
+                Answer(value, handlers.OnQuerySession, value.Handled && value.Result == 0 ? 0UL : 1UL);
             }
-
-            var message = value;
-            var endSessionReason = EndSessionReasons.FromInt32(unchecked((int)message.LParam));
-            if (message.Msg == WindowsMessages.WM_QUERYENDSESSION)
+            else if (value.Msg == WindowsMessages.WM_ENDSESSION && value.WParam != 0)
             {
-                message = TryHandle(in message, endSessionReason, handlers.OnQuerySession);
+                Answer(value, handlers.OnEndSession, 0UL);
             }
-            else if (message.Msg == WindowsMessages.WM_ENDSESSION)
-            {
-                message = TryHandle(in message, endSessionReason, handlers.OnEndSession);
-            }
-
-            if (message.Handled)
-            {
-                return;
-            }
-
-            EndSessionMessage endSessionMessage = new(message.Msg, endSessionReason);
-            observer.OnNext(endSessionMessage);
         }
 
-        /// <summary>Handles a message through a supplied session handler.</summary>
-        /// <param name="message">Window message to update.</param>
-        /// <param name="reason">End-session reason.</param>
-        /// <param name="handler">Handler to invoke.</param>
-        /// <returns>The original message, or a handled copy when a handler processed it.</returns>
-        private static WindowMessage TryHandle(in WindowMessage message, EndSessionReasons reason, Func<EndSessionReasons, bool> handler)
+        /// <summary>Answers a message through its handler, or emits it when there is no handler.</summary>
+        /// <param name="message">The window message to answer.</param>
+        /// <param name="handler">The optional handler to invoke.</param>
+        /// <param name="acceptedResult">The answer when the handler returns <see langword="true"/>. Otherwise the answer is zero.</param>
+        private void Answer(WindowMessage message, Func<EndSessionReasons, bool> handler, ulong acceptedResult)
         {
+            var reason = EndSessionReasons.FromInt32(unchecked((int)message.LParam));
             if (handler is null)
             {
-                return message;
+                observer.OnNext(new(message.Msg, reason));
+                return;
             }
 
-            var canEndSession = handler(reason);
-            message.Result = (ulong)((!canEndSession) ? 1 : 0);
+            message.Result = handler(reason) ? acceptedResult : 0UL;
             message.Handled = true;
-            return message;
         }
     }
 

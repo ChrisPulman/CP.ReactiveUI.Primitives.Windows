@@ -144,7 +144,7 @@ public sealed class CoverageWave3InputMessagesStateTests
         subscription.Observer.OnNext(new(
             0,
             WindowsMessages.WM_ENDSESSION,
-            0,
+            1,
             EndSessionReasons.ENDSESSION_CLOSEAPP.Value));
         subscription.Observer.OnCompleted();
         subscription.Observer.OnError(new InvalidOperationException("expected"));
@@ -160,7 +160,7 @@ public sealed class CoverageWave3InputMessagesStateTests
             static _ => false,
             connect: false);
         handled.Observer.OnNext(new(0, WindowsMessages.WM_QUERYENDSESSION, 0, 0));
-        handled.Observer.OnNext(new(0, WindowsMessages.WM_ENDSESSION, 0, 0));
+        handled.Observer.OnNext(new(0, WindowsMessages.WM_ENDSESSION, 1, 0));
         handled.Lifetime.Dispose();
         await Assert.That(handledObserver.Values).IsEmpty();
 
