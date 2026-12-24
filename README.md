@@ -968,7 +968,7 @@ Namespace: `CP.ReactiveUI.Primitives.Windows.Integrations.Citrix`
 
 | API | Purpose |
 | --- | --- |
-| `WinFrame.IsAvailabe` | Returns whether WFAPI answers queries about the current session. |
+| `WinFrame.IsAvailable` | Returns whether WFAPI answers queries about the current session. |
 | `GetClientIpAddress()` | Citrix client IPv4 address, or null. |
 | `GetClientName()` | Citrix client name. |
 | `QueryClientDisplay()` | Citrix client display size and color depth, or null. |
@@ -982,7 +982,7 @@ Namespace: `CP.ReactiveUI.Primitives.Windows.Integrations.Citrix`
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
 
-if (WinFrame.IsAvailabe)
+if (WinFrame.IsAvailable)
 {
     Console.WriteLine(WinFrame.GetClientName());
     Console.WriteLine(WinFrame.GetClientIpAddress());

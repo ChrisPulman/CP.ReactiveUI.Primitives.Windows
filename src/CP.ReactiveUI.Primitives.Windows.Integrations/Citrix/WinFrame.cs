@@ -30,7 +30,7 @@ public static class WinFrame
     private static IWinFrameApi _api = new NativeWinFrameApi();
 
     /// <summary>Gets a value indicating whether WinFrame, the API for Citrix, is available and answers queries about the current session.</summary>
-    public static bool IsAvailabe
+    public static bool IsAvailable
     {
         get
         {
@@ -46,6 +46,10 @@ public static class WinFrame
             return false;
         }
     }
+
+    /// <summary>Gets the value of <see cref="IsAvailable" />, which has the correct spelling and is the property to use.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static bool IsAvailabe => IsAvailable;
 
     /// <summary>Retrieves the IPv4 address of the client PC.</summary>
     /// <returns>The IP address, or <see langword="null" /> when the query fails or the client does not use IPv4.</returns>

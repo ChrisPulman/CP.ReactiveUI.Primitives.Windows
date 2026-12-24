@@ -59,7 +59,7 @@ internal static class AotChecks
         new("GDI+ blur", BlurBitmap),
         new("Type converters", static () => Expect("1,2", new NativePointTypeConverter().ConvertToInvariantString(ConvertedPoint))),
         new("Device notifications", SubscribeToDevices),
-        new("Citrix", static () => $"available: {WinFrame.IsAvailabe}"),
+        new("Citrix", static () => $"available: {WinFrame.IsAvailable}"),
     ];
 
     /// <summary>Returns a value after checking that it is not zero.</summary>

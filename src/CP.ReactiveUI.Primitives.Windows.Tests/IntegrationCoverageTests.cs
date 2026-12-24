@@ -244,7 +244,7 @@ public sealed class IntegrationCoverageTests
     [Test]
     public async Task WinFrame_WhenWfApiIsUnavailable_ReturnsFalseAndThrowsForDirectCallsAsync()
     {
-        await Assert.That(WinFrame.IsAvailabe).IsFalse();
+        await Assert.That(WinFrame.IsAvailable).IsFalse();
         await Assert.That(static () => WinFrame.QuerySessionConnectState()).Throws<Exception>();
         await Assert.That(static () => WinFrame.QuerySessionInformation(InfoClasses.ClientName)).Throws<Exception>();
         await Assert.That(static () => WinFrame.GetClientName()).Throws<Exception>();

@@ -111,7 +111,7 @@ internal static class DiagnosticsService
     /// <summary>Probes the optional Citrix integration.</summary>
     /// <returns>A non-throwing Citrix session description.</returns>
     internal static string GetCitrixDescription() =>
-        !WinFrame.IsAvailabe
+        !WinFrame.IsAvailable
             ? "Citrix WFAPI is not available (normal outside a Citrix session)."
             : $"Citrix state: {WinFrame.QuerySessionConnectState()}; client: {WinFrame.GetClientName() ?? "unknown"}; address: {WinFrame.GetClientIpAddress() ?? "unknown"}";
 

@@ -95,7 +95,7 @@ public sealed class WinFrameQueryTests
         await Assert.That(WinFrame.QueryClientLatency().HasValue).IsFalse();
         await Assert.That(WinFrame.QueryOsVersion().HasValue).IsFalse();
         await Assert.That(WinFrame.GetClientIpAddress()).IsNull();
-        await Assert.That(WinFrame.IsAvailabe).IsFalse();
+        await Assert.That(WinFrame.IsAvailable).IsFalse();
         await Assert.That(api.FreeCount).IsEqualTo(0);
     }
 
