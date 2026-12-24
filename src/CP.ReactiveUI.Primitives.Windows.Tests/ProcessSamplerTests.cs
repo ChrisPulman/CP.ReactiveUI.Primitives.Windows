@@ -214,6 +214,125 @@ public class ProcessSamplerTests
         await Assert.That(current.ReadBytesPerSecond).IsNull();
     }
 
+    /// <summary>Checks counters connect only samples of one process with known creation times.</summary>
+    /// <param name="processId">The current process identifier.</param>
+    /// <param name="hasPreviousStart">Whether the earlier creation time is known.</param>
+    /// <param name="elapsedSeconds">The time between the samples.</param>
+    /// <param name="processorCount">The number of processors.</param>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    [Arguments(2, true, 1D, 1)]
+    [Arguments(1, false, 1D, 1)]
+    [Arguments(1, true, 0D, 1)]
+    [Arguments(1, true, 1D, 0)]
+    public async Task ApplyRates_UnrelatedSamples_HasNoRates(int processId, bool hasPreviousStart, double elapsedSeconds, int processorCount)
+    {
+        var start = new DateTimeOffset(SampleYear, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var previous = new ProcessInfo { ProcessId = 1, StartTimeUtc = hasPreviousStart ? start : null, TotalProcessorTime = TimeSpan.Zero, ReadBytes = 1 };
+        var current = new ProcessInfo { ProcessId = processId, StartTimeUtc = start, TotalProcessorTime = TimeSpan.FromSeconds(1), ReadBytes = InitialReadBytes };
+        ProcessSampler.ApplyRates(current, previous, elapsedSeconds, processorCount);
+
+        await Assert.That(current.CpuUsagePercent).IsNull();
+        await Assert.That(current.ReadBytesPerSecond).IsNull();
+    }
+
+    /// <summary>Checks a process identifier must be positive.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Constructor_InvalidIdentifier_Throws()
+    {
+        await Assert.That(static () => new ProcessSampler(0)).Throws<ArgumentOutOfRangeException>();
+        await Assert.That(static () => ProcessMonitoring.Capture(-1)).Throws<ArgumentOutOfRangeException>();
+    }
+
+    /// <summary>Checks counters that Windows denies stay unavailable and each records its error.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task ReadCounters_InvalidHandle_RecordsEachError()
+    {
+        const int invalidHandle = 6;
+        using var missing = new SafeProcessHandle(IntPtr.Zero, ownsHandle: false);
+        var sample = new ProcessInfo();
+        var errors = new List<string>();
+        ProcessSampler.ReadCounters(missing, sample, errors);
+        var user = await Assert.That(() => ProcessSampler.ReadUser(missing)).Throws<Win32Exception>();
+
+        await Assert.That(string.Join("|", errors.ConvertAll(static error => error.Split(':')[0]))).IsEqualTo("I/O counters|Page faults|Architecture");
+        await Assert.That(sample.ReadBytes).IsNull();
+        await Assert.That(sample.WriteOperations).IsNull();
+        await Assert.That(sample.PageFaultCount).IsNull();
+        await Assert.That(sample.Architecture).IsNull();
+        await Assert.That(user!.NativeErrorCode).IsEqualTo(invalidHandle);
+    }
+
+    /// <summary>Checks a second capture of a process has rates against the first.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Capture_Twice_CalculatesRates()
+    {
+        const double fullUsage = 100D;
+        using var current = Process.GetCurrentProcess();
+        using var sampler = new ProcessSampler(current.Id);
+        var first = sampler.Capture().Processes[0];
+        var second = sampler.Capture().Processes[0];
+
+        await Assert.That(first.ReadBytesPerSecond).IsNull();
+        await Assert.That(second.StartTimeUtc).IsEqualTo(first.StartTimeUtc);
+        await Assert.That(second.ReadBytesPerSecond >= 0).IsTrue();
+        await Assert.That(second.WriteBytesPerSecond >= 0).IsTrue();
+        await Assert.That(second.CpuUsagePercent is >= 0 and <= fullUsage).IsTrue();
+    }
+
+    /// <summary>Checks the inventory lists every process once, with protected ones that deny their details.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Capture_EveryProcess_ListsCurrentAndIdleProcess()
+    {
+        using var current = Process.GetCurrentProcess();
+        var snapshot = ProcessMonitoring.Capture();
+        ProcessInfo[] processes = [.. snapshot.Processes];
+        var identifiers = new HashSet<int>(Array.ConvertAll(processes, static process => process.ProcessId));
+        var idle = Array.Find(processes, static process => process.ProcessId == 0);
+        string[] errors = [.. idle!.Errors];
+
+        await Assert.That(identifiers.Contains(current.Id)).IsTrue();
+        await Assert.That(identifiers.Count).IsEqualTo(processes.Length);
+        await Assert.That(Array.Exists(errors, static error => error.StartsWith("Native telemetry:", StringComparison.Ordinal))).IsTrue();
+        await Assert.That(idle.UserName).IsNull();
+        await Assert.That(snapshot.ExtendedIdentityResult).IsNull();
+    }
+
+    /// <summary>Checks extended identity adds the command line when the provider answers in time.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Capture_ExtendedIdentity_ReportsProviderResult()
+    {
+        using var current = Process.GetCurrentProcess();
+        var snapshot = ProcessMonitoring.Capture(current.Id, true);
+        var sample = snapshot.Processes[0];
+        var isAvailable = snapshot.ExtendedIdentityResult?.Status == WmiQueryStatus.Available;
+
+        await Assert.That(snapshot.ExtendedIdentityResult).IsNotNull();
+        await Assert.That(sample.ParentProcessId.HasValue || !isAvailable).IsTrue();
+        await Assert.That(!string.IsNullOrEmpty(sample.CommandLine) || !isAvailable).IsTrue();
+    }
+
+    /// <summary>Checks streams start with the selected processes.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Observe_Windows_EmitsSelectedProcesses()
+    {
+        using var current = Process.GetCurrentProcess();
+        var every = await FirstSample.ReadAsync(ProcessMonitoring.Observe(TimeSpan.FromMinutes(1)));
+        var single = await FirstSample.ReadAsync(ProcessMonitoring.Observe(TimeSpan.FromMinutes(1), current.Id));
+
+        ProcessInfo[] processes = [.. every.Processes];
+        await Assert.That(Array.Exists(processes, process => process.ProcessId == current.Id)).IsTrue();
+        await Assert.That(single.Processes.Count).IsEqualTo(1);
+        await Assert.That(single.Processes[0].ProcessId).IsEqualTo(current.Id);
+        await Assert.That(single.Timestamp.Offset).IsEqualTo(TimeSpan.Zero);
+    }
+
     /// <summary>Checks a read-only capture includes the current process without mutation.</summary>
     /// <returns>The asynchronous test.</returns>
     [Test]

@@ -104,7 +104,7 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
     /// <param name="processorCount">The active processor count across all groups.</param>
     internal static void ApplyRates(ProcessInfo current, ProcessInfo previous, double elapsedSeconds, int processorCount)
     {
-        if (current.ProcessId != previous.ProcessId || !current.StartTimeUtc.HasValue || current.StartTimeUtc != previous.StartTimeUtc || elapsedSeconds <= 0 || processorCount <= 0)
+        if (!IsSameLifetime(current, previous) || elapsedSeconds <= 0 || processorCount <= 0)
         {
             return;
         }
@@ -233,6 +233,73 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
         }
     }
 
+    /// <summary>Reads the documented I/O, memory, and architecture counters.</summary>
+    /// <param name="process">The process query handle.</param>
+    /// <param name="sample">The destination sample.</param>
+    /// <param name="errors">The field error destination.</param>
+    internal static void ReadCounters(SafeProcessHandle process, ProcessInfo sample, List<string> errors)
+    {
+        if (ProcessNative.NativeMethods.GetProcessIoCounters(process, out var io) != 0)
+        {
+            sample.ReadBytes = io.ReadBytes;
+            sample.WriteBytes = io.WriteBytes;
+            sample.ReadOperations = io.ReadOperations;
+            sample.WriteOperations = io.WriteOperations;
+        }
+        else
+        {
+            errors.Add($"I/O counters: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
+        }
+
+        if (ProcessNative.NativeMethods.GetProcessMemoryInfo(process, out var memory, checked((uint)Marshal.SizeOf<ProcessNative.MemoryCounters>())) != 0)
+        {
+            sample.PageFaultCount = memory.PageFaultCount;
+        }
+        else
+        {
+            errors.Add($"Page faults: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
+        }
+
+        if (ProcessNative.NativeMethods.IsWow64Process2(process, out var machine, out var native) != 0)
+        {
+            sample.Architecture = ReadArchitecture(process, machine, native, QueryMachine);
+        }
+        else
+        {
+            errors.Add($"Architecture: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
+        }
+    }
+
+    /// <summary>Reads the process account through a query-only access token.</summary>
+    /// <param name="process">The process query handle.</param>
+    /// <returns>The account name, or its security identifier when the account has no name.</returns>
+    /// <exception cref="Win32Exception">Windows cannot open the access token.</exception>
+    internal static string? ReadUser(SafeProcessHandle process)
+    {
+        const uint TokenQuery = 0x0008;
+        if (ProcessNative.NativeMethods.OpenProcessToken(process, TokenQuery, out var token) == 0)
+        {
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        }
+
+        try
+        {
+            using var identity = new WindowsIdentity(token);
+            return ReadAccountName(identity.User, identity, static account => account.Name);
+        }
+        finally
+        {
+            _ = ProcessNative.NativeMethods.CloseHandle(token);
+        }
+    }
+
+    /// <summary>Checks whether two samples describe one process rather than a reused identifier.</summary>
+    /// <param name="current">The current sample.</param>
+    /// <param name="previous">The previous sample.</param>
+    /// <returns><see langword="true"/> when both samples have the same identifier and a known, equal creation time.</returns>
+    private static bool IsSameLifetime(ProcessInfo current, ProcessInfo previous) =>
+        current.ProcessId == previous.ProcessId && current.StartTimeUtc is { } start && previous.StartTimeUtc is { } previousStart && start == previousStart;
+
     /// <summary>Queries extended identity and applies it to the current samples.</summary>
     /// <param name="samples">The samples to enrich.</param>
     /// <returns>The provider result.</returns>
@@ -273,77 +340,25 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
             Priority = ReadField<ProcessPriorityClass?>(() => process.PriorityClass, nameof(ProcessInfo.Priority), errors),
         };
 
-        _ = ReadField(() => ReadNative(process, sample, errors), "Native telemetry", errors);
-        sample.UserName = ReadField(() => ReadUser(process), nameof(ProcessInfo.UserName), errors);
+        _ = ReadField(
+            () =>
+            {
+                using var handle = ProcessQueryHandle.Open(process.Id);
+                ReadCounters(handle, sample, errors);
+                return true;
+            },
+            "Native telemetry",
+            errors);
+        sample.UserName = ReadField(
+            () =>
+            {
+                using var handle = ProcessQueryHandle.Open(process.Id);
+                return ReadUser(handle);
+            },
+            nameof(ProcessInfo.UserName),
+            errors);
 
         sample.Errors = errors.AsReadOnly();
         return sample;
-    }
-
-    /// <summary>Reads the documented I/O, memory, and architecture counters.</summary>
-    /// <param name="process">The process whose handle is used.</param>
-    /// <param name="sample">The destination sample.</param>
-    /// <param name="errors">The field error destination.</param>
-    /// <returns>Whether native capture completed.</returns>
-    private static bool ReadNative(Process process, ProcessInfo sample, List<string> errors)
-    {
-        using var queryHandle = ProcessQueryHandle.Open(process.Id);
-        var handle = queryHandle;
-        if (ProcessNative.NativeMethods.GetProcessIoCounters(handle, out var io) != 0)
-        {
-            sample.ReadBytes = io.ReadBytes;
-            sample.WriteBytes = io.WriteBytes;
-            sample.ReadOperations = io.ReadOperations;
-            sample.WriteOperations = io.WriteOperations;
-        }
-        else
-        {
-            errors.Add($"I/O counters: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
-        }
-
-        if (ProcessNative.NativeMethods.GetProcessMemoryInfo(handle, out var memory, checked((uint)Marshal.SizeOf<ProcessNative.MemoryCounters>())) != 0)
-        {
-            sample.PageFaultCount = memory.PageFaultCount;
-        }
-        else
-        {
-            errors.Add($"Page faults: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
-        }
-
-        if (ProcessNative.NativeMethods.IsWow64Process2(handle, out var machine, out var native) != 0)
-        {
-            sample.Architecture = ReadArchitecture(handle, machine, native, QueryMachine);
-        }
-        else
-        {
-            errors.Add($"Architecture: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
-        }
-
-        return true;
-    }
-
-    /// <summary>Reads the process account through a query-only access token.</summary>
-    /// <param name="process">The process to inspect.</param>
-    /// <returns>The account name, or its security identifier when the account has no name.</returns>
-    /// <exception cref="Win32Exception">Thrown when <c>ProcessNative.NativeMethods.OpenProcessToken(queryHandle, TokenQuery, out var token) == 0</c>.</exception>
-    private static string? ReadUser(Process process)
-    {
-        const uint TokenQuery = 0x0008;
-        using var queryHandle = ProcessQueryHandle.Open(process.Id);
-        if (ProcessNative.NativeMethods.OpenProcessToken(queryHandle, TokenQuery, out var token) == 0)
-        {
-            var error = Marshal.GetLastWin32Error();
-            throw new Win32Exception(error);
-        }
-
-        try
-        {
-            using var identity = new WindowsIdentity(token);
-            return ReadAccountName(identity.User, identity, static account => account.Name);
-        }
-        finally
-        {
-            _ = ProcessNative.NativeMethods.CloseHandle(token);
-        }
     }
 }
