@@ -23,6 +23,15 @@ internal sealed record ShellFileOperationRequest(
     ShellFileOperationOptions Options,
     HWND Owner)
 {
+    /// <summary>
+    /// Gets a value indicating whether Windows must not delete an item that cannot go to the Recycle Bin. Without a deletion this is
+    /// <see langword="false"/>, because a move to another drive deletes its source too, and that never goes to the Recycle Bin.
+    /// </summary>
+    internal bool RefusesPermanentDeletion => DeleteMode == ShellDeleteMode.RecycleOnly && HasDeletion;
+
+    /// <summary>Gets a value indicating whether an action is a deletion.</summary>
+    private bool HasDeletion => Array.Exists(Items, static item => item.Action == ShellFileAction.Delete);
+
     /// <summary>Calculates the native flags.</summary>
     /// <param name="isInteractive">Whether a user can answer a dialog. Without a user Windows must not show one, because it would wait forever.</param>
     /// <param name="isWindows8OrLater">Whether Windows knows the flags of Windows 8.</param>
@@ -38,7 +47,7 @@ internal sealed record ShellFileOperationRequest(
         if (DeleteMode == ShellDeleteMode.Permanent)
         {
             // The flag for undo is also the one that sends deleted items to the Recycle Bin.
-            return Array.Exists(Items, static item => item.Action == ShellFileAction.Delete) ? flags : flags | FILEOPERATION_FLAGS.FOF_ALLOWUNDO;
+            return HasDeletion ? flags : flags | FILEOPERATION_FLAGS.FOF_ALLOWUNDO;
         }
 
         flags |= FILEOPERATION_FLAGS.FOF_ALLOWUNDO;

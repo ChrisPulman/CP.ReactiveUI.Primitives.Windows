@@ -35,7 +35,7 @@ internal sealed unsafe class ShellFileOperationEngine(Func<IntPtr> createOperati
         var operation = (IFileOperation*)createOperation();
         try
         {
-            var sink = new FileOperationSink(request.DeleteMode, monitor, static item => ShellItems.GetPath((NativeShellItem*)item));
+            var sink = new FileOperationSink(request.RefusesPermanentDeletion, monitor, static item => ShellItems.GetPath((NativeShellItem*)item));
             using var callback = new ComSink(sink, typeof(IFileOperationSink).GUID);
             uint registration;
             NativeError.ThrowIfFailed(operation->Advise((IFileOperationProgressSink*)callback.Pointer, &registration));

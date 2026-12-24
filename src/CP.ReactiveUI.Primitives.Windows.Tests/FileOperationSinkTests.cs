@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using TUnit.Assertions.Enums;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files;
 #else
@@ -41,7 +42,7 @@ public sealed class FileOperationSinkTests
     public async Task Calls_CollectOutcomesAsync(bool hasMonitor)
     {
         var monitor = new RecordingMonitor();
-        var sink = CreateSink(ShellDeleteMode.RecycleOnly, hasMonitor ? monitor : null);
+        var sink = CreateSink(true, hasMonitor ? monitor : null);
         int[] results =
         [
             sink.StartOperations(),
@@ -66,18 +67,20 @@ public sealed class FileOperationSinkTests
         ];
 
         await Assert.That(Array.TrueForAll(results, static result => result == 0)).IsTrue();
-        await Assert.That(Describe(sink.Items)).IsEquivalentTo(["Rename 1 2 0", "Move 1 2 1", $"Copy 1  {Aborted}", "Delete  2 0"]);
+        await Assert.That(Describe(sink.Items)).IsEquivalentTo(
+            ["Rename 1 2 0", "Move 1 2 1", $"Copy 1  {Aborted}", "Delete  2 0"],
+            CollectionOrdering.Matching);
         double[] expected = hasMonitor ? [0D, 0D, 0D, 0D, 0D, Quarter, 1D] : [];
-        await Assert.That(monitor.Reports.ConvertAll(static report => report.Fraction)).IsEquivalentTo(expected);
+        await Assert.That(monitor.Reports.ConvertAll(static report => report.Fraction)).IsEquivalentTo(expected, CollectionOrdering.Matching);
         await Assert.That(monitor.Reports.FindAll(static report => report.Item is not null).Count).IsEqualTo(hasMonitor ? Four : 0);
     }
 
     /// <summary>Verifies an item that cannot go to the Recycle Bin is not deleted, and that the operation stops.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task PreDeleteItem_RecycleOnly_RefusesPermanentDeletionAsync()
+    public async Task PreDeleteItem_RefusesPermanentDeletionAsync()
     {
-        var sink = CreateSink(ShellDeleteMode.RecycleOnly, null);
+        var sink = CreateSink(true, null);
         var status = sink.PreDeleteItem(0, Item);
         var statusAfterwards = sink.PostDeleteItem(0, Item, Aborted, default);
 
@@ -87,15 +90,12 @@ public sealed class FileOperationSinkTests
         await Assert.That(Describe(sink.Items)).IsEquivalentTo([$"Delete 1  {RecycleBinNotFound}"]);
     }
 
-    /// <summary>Verifies the other delete modes accept a permanent deletion.</summary>
-    /// <param name="mode">The mode.</param>
+    /// <summary>Verifies an operation that allows it can delete permanently.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [Arguments(ShellDeleteMode.RecycleIfPossible)]
-    [Arguments(ShellDeleteMode.Permanent)]
-    public async Task PreDeleteItem_OtherModes_AcceptPermanentDeletionAsync(ShellDeleteMode mode)
+    public async Task PreDeleteItem_AcceptsPermanentDeletionAsync()
     {
-        var sink = CreateSink(mode, null);
+        var sink = CreateSink(false, null);
 
         await Assert.That(sink.PreDeleteItem(0, Item)).IsEqualTo(0);
         await Assert.That(sink.PostDeleteItem(0, Item, 0, default)).IsEqualTo(0);
@@ -107,7 +107,7 @@ public sealed class FileOperationSinkTests
     [Test]
     public async Task Calls_CancelledMonitor_StopOperationAsync()
     {
-        var sink = CreateSink(ShellDeleteMode.RecycleOnly, new RecordingMonitor { IsCancelled = true });
+        var sink = CreateSink(true, new RecordingMonitor { IsCancelled = true });
 
         await Assert.That(sink.StartOperations()).IsEqualTo(Aborted);
         await Assert.That(sink.PreCopyItem(0, Item, default, default)).IsEqualTo(Aborted);
@@ -115,11 +115,11 @@ public sealed class FileOperationSinkTests
     }
 
     /// <summary>Creates a sink whose items are numbers.</summary>
-    /// <param name="mode">The delete mode.</param>
+    /// <param name="refusesPermanentDeletion">Whether an item must go to the Recycle Bin.</param>
     /// <param name="monitor">The observer, or null.</param>
     /// <returns>The sink.</returns>
-    private static FileOperationSink CreateSink(ShellDeleteMode mode, IFileOperationMonitor? monitor) =>
-        new(mode, monitor, static item => item == IntPtr.Zero ? null : item.ToString());
+    private static FileOperationSink CreateSink(bool refusesPermanentDeletion, IFileOperationMonitor? monitor) =>
+        new(refusesPermanentDeletion, monitor, static item => item == IntPtr.Zero ? null : item.ToString());
 
     /// <summary>Describes outcomes.</summary>
     /// <param name="items">The outcomes.</param>

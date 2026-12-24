@@ -31,8 +31,8 @@ internal sealed partial class FileOperationSink : IFileOperationSink
     /// <summary>The error for an item that cannot go to the Recycle Bin: <c>COPYENGINE_E_RECYCLE_BIN_NOT_FOUND</c>.</summary>
     private const int RecycleBinNotFound = unchecked((int)0x8027003A);
 
-    /// <summary>What a deletion does.</summary>
-    private readonly ShellDeleteMode _deleteMode;
+    /// <summary>Whether an item that cannot go to the Recycle Bin must not be deleted.</summary>
+    private readonly bool _refusesPermanentDeletion;
 
     /// <summary>Receives the reports, or null when nobody observes the operation.</summary>
     private readonly IFileOperationMonitor? _monitor;
@@ -50,12 +50,12 @@ internal sealed partial class FileOperationSink : IFileOperationSink
     private (uint Total, uint Completed) _work;
 
     /// <summary>Initializes a new instance of the <see cref="FileOperationSink"/> class.</summary>
-    /// <param name="deleteMode">What a deletion does.</param>
+    /// <param name="refusesPermanentDeletion">Whether an item that cannot go to the Recycle Bin must not be deleted.</param>
     /// <param name="monitor">Receives the reports, or null when nobody observes the operation.</param>
     /// <param name="getPath">Reads the path of a native shell item, which can be zero.</param>
-    internal FileOperationSink(ShellDeleteMode deleteMode, IFileOperationMonitor? monitor, Func<IntPtr, string?> getPath)
+    internal FileOperationSink(bool refusesPermanentDeletion, IFileOperationMonitor? monitor, Func<IntPtr, string?> getPath)
     {
-        _deleteMode = deleteMode;
+        _refusesPermanentDeletion = refusesPermanentDeletion;
         _monitor = monitor;
         _getPath = getPath;
     }
@@ -110,7 +110,7 @@ internal sealed partial class FileOperationSink : IFileOperationSink
     /// <inheritdoc />
     public int PreDeleteItem(uint flags, IntPtr item)
     {
-        if (_deleteMode != ShellDeleteMode.RecycleOnly || (flags & RecycleFlag) != 0)
+        if (!_refusesPermanentDeletion || (flags & RecycleFlag) != 0)
         {
             return Status;
         }

@@ -4,6 +4,7 @@
 
 #nullable enable
 using CP.ReactiveUI.Primitives.Windows.Interop.Com;
+using TUnit.Assertions.Enums;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Shell;
 using NativeShellItem = Windows.Win32.UI.Shell.IShellItem;
@@ -22,6 +23,9 @@ public sealed class ShellFileOperationEngineTests
 {
     /// <summary>An unspecified native failure: <c>E_FAIL</c>.</summary>
     private const int Failure = unchecked((int)0x80004005);
+
+    /// <summary>The result that stops an operation: <c>E_ABORT</c>.</summary>
+    private const int Aborted = unchecked((int)0x80004004);
 
     /// <summary>The result of an operation that the user stopped.</summary>
     private const int UserCancelled = unchecked((int)0x80270000);
@@ -70,7 +74,8 @@ public sealed class ShellFileOperationEngineTests
             PerformStep,
             "GetAnyOperationsAborted",
             "Unadvise 42",
-        ]);
+        ],
+        CollectionOrdering.Matching);
         await Assert.That(result.IsSuccess).IsTrue();
         await Assert.That(native.References).IsEqualTo(0);
     }
@@ -134,7 +139,48 @@ public sealed class ShellFileOperationEngineTests
             ShellFileOperationProgressKind.Started,
             ShellFileOperationProgressKind.Progress,
             ShellFileOperationProgressKind.ItemCompleted,
-        ]);
+        ],
+        CollectionOrdering.Matching);
+    }
+
+    /// <summary>
+    /// Verifies an item that cannot go to the Recycle Bin stays, and that this rule does not stop a move to another drive, which deletes its
+    /// source at the end.
+    /// </summary>
+    /// <param name="hasDeletion">Whether the operation contains a deletion.</param>
+    /// <param name="mode">The delete mode.</param>
+    /// <param name="status">The expected answer to Windows.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(true, ShellDeleteMode.RecycleOnly, Aborted)]
+    [Arguments(false, ShellDeleteMode.RecycleOnly, 0)]
+    [Arguments(true, ShellDeleteMode.RecycleIfPossible, 0)]
+    [Arguments(true, ShellDeleteMode.Permanent, 0)]
+    public async Task Run_PermanentDeletion_IsRefusedAsync(bool hasDeletion, ShellDeleteMode mode, int status)
+    {
+        var answer = -1;
+        using var native = new NativeOperation { OnPerform = operation => answer = AskForDeletion(operation) };
+        var builder = new ShellFileOperationBuilder().Move(Source, Folder).WithDeleteMode(mode);
+        var request = (hasDeletion ? builder.Delete(Source) : builder).CreateRequest();
+        _ = native.Run(request, null);
+
+        await Assert.That(answer).IsEqualTo(status);
+    }
+
+    /// <summary>Asks the sink whether an item may be deleted permanently.</summary>
+    /// <param name="native">The native object.</param>
+    /// <returns>The answer.</returns>
+    private static unsafe int AskForDeletion(NativeOperation native)
+    {
+        try
+        {
+            ((IFileOperationProgressSink*)native.Sink)->PreDeleteItem(0, (NativeShellItem*)native.GetItem(Source));
+            return 0;
+        }
+        catch (COMException refusal)
+        {
+            return refusal.HResult;
+        }
     }
 
     /// <summary>Calls the sink like Windows does.</summary>
