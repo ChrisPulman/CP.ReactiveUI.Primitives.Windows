@@ -511,6 +511,7 @@ IDisposable input = RawInputMonitor
 | `DpiHandler` constructors | Leave the DPI awareness of the thread as it was. 2.0.0 changed it until the handler was disposed. | Construct your window inside `DpiHandler.CreatePerMonitorWindow`, or inside a `NativeDpiMethods.ScopedThreadDpiAwarenessContext` scope. |
 | `AttachDpiHandler` for a WPF window | Scales the content once. 2.0.0 applied the DPI on top of the scale of WPF after a DPI change. | Remove your own transform that corrected the size. |
 | `DpiHandler.ObserveDpiChanges` | Starts with the last change when the DPI is already known. | Accept an earlier first report. |
+| `DpiHandler.ObserveDpiChanges` of a handler that ended | A new subscription completes at once without a change. 2.0.0 threw an `ObjectDisposedException` when the handler was disposed. | Remove code that catches the exception. |
 | `BitmapScaleHandler` | Requests bitmaps for 96 DPI while the DPI is unknown. Runs a new action at once when the DPI is known. | Accept an earlier first call of the action. |
 | `BitmapScaleHandler` with a scaler | Disposes the bitmap of the provider when the scaler returns a different bitmap. | Return a new bitmap from each call of the provider. |
 | `BitmapScaleHandler.SimpleBitmapScaler` | Returns a 32-bit ARGB bitmap for indexed formats and other formats that cannot be drawn on. | Check code that expects the source format. |

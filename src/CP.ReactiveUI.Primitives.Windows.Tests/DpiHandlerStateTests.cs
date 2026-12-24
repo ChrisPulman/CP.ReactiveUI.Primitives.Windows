@@ -67,10 +67,13 @@ public sealed class DpiHandlerStateTests
             CollectionOrdering.Matching);
     }
 
-    /// <summary>Verifies an observer of a disposed handler is refused and does not get the last change.</summary>
+    /// <summary>Verifies a subscription to an ended handler completes at once and does not get the last change.</summary>
+    /// <param name="isDestroyed">A value indicating whether the window is destroyed. Otherwise the handler is disposed.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task ObserverOfDisposedHandler_GetsNoChangeAsync()
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task ObserverOfEndedHandler_CompletesWithoutChangeAsync(bool isDestroyed)
     {
         var api = new RecordingDpiApi();
         using var installed = api.Install();
@@ -78,11 +81,77 @@ public sealed class DpiHandlerStateTests
         var observer = new CoreInteropCoverageTests.RecordingObserver<DpiChangeInfo>();
         api.Report(handler, OneHundredTwenty);
 
-        handler.Dispose();
+        End(handler, isDestroyed);
+        handler.ObserveDpiChanges().Subscribe(observer).Dispose();
 
-        await Assert.That(() => _ = handler.ObserveDpiChanges().Subscribe(observer)).Throws<ObjectDisposedException>();
+        await Assert.That(observer.Completed).IsTrue();
+        await Assert.That(observer.Error).IsNull();
         await Assert.That(observer.Values.Count).IsEqualTo(Zero);
         await Assert.That(handler.CurrentDpi).IsEqualTo(OneHundredTwenty);
+    }
+
+    /// <summary>Verifies an observer that ends the handler while it gets the last change also gets the completion.</summary>
+    /// <param name="isDestroyed">A value indicating whether the window is destroyed. Otherwise the handler is disposed.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task HandlerEndedDuringTheLastChange_CompletesTheObserverAsync(bool isDestroyed)
+    {
+        var api = new RecordingDpiApi();
+        using var installed = api.Install();
+        var handler = new DpiHandler();
+        var changes = new List<int>();
+        var completions = Zero;
+        api.Report(handler, OneHundredTwenty);
+
+        using var subscription = handler.ObserveDpiChanges().Subscribe(
+            change =>
+            {
+                changes.Add(change.NewDpi);
+                End(handler, isDestroyed);
+            },
+            () => completions++);
+
+        await Assert.That(changes).IsEquivalentTo([OneHundredTwenty]);
+        await Assert.That(completions).IsEqualTo(One);
+    }
+
+    /// <summary>Verifies a subscription from the completion of another observer completes without the last change.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SubscriptionDuringTheCompletion_CompletesWithoutChangeAsync()
+    {
+        var api = new RecordingDpiApi();
+        using var installed = api.Install();
+        var handler = new DpiHandler();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<DpiChangeInfo>();
+        api.Report(handler, OneHundredTwenty);
+        using var subscription = handler.ObserveDpiChanges().Subscribe(
+            static _ => { },
+            () => handler.ObserveDpiChanges().Subscribe(observer).Dispose());
+
+        End(handler, isDestroyed: true);
+
+        await Assert.That(observer.Completed).IsTrue();
+        await Assert.That(observer.Error).IsNull();
+        await Assert.That(observer.Values.Count).IsEqualTo(Zero);
+    }
+
+    /// <summary>Verifies a message subscription that arrives after the end of the handler is released at once.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task EndedHandler_ReleasesNewMessageHandlerAsync()
+    {
+        var handler = new DpiHandler();
+        var messageSubscription = new TrackedImage(Zero);
+        handler.Dispose();
+        handler.Dispose();
+
+        handler.MessageHandler = messageSubscription;
+
+        await Assert.That(messageSubscription.DisposeCount).IsEqualTo(One);
+        await Assert.That(handler.MessageHandler).IsNull();
     }
 
     /// <summary>Verifies the destruction of a context menu ends its message subscription.</summary>
@@ -154,6 +223,31 @@ public sealed class DpiHandlerStateTests
         {
             await Assert.That(image.Dpi).IsEqualTo(OneHundredFiftySix);
         }
+    }
+
+    /// <summary>Verifies bitmaps for an ended DPI handler use its last DPI, or the default while no message had reported the DPI.</summary>
+    /// <param name="isDpiKnown">A value indicating whether the DPI was reported before the handler ended.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task BitmapScaleHandler_EndedDpiHandler_KeepsItsDpiAsync(bool isDpiKnown)
+    {
+        var api = new RecordingDpiApi();
+        using var installed = api.Install();
+        var dpiHandler = new DpiHandler();
+        var applied = new List<TrackedImage>();
+        if (isDpiKnown)
+        {
+            api.Report(dpiHandler, OneHundredFiftySix);
+        }
+
+        dpiHandler.Dispose();
+        using var scaleHandler = CreateScaleHandler(dpiHandler);
+        _ = scaleHandler.AddApplyAction(applied.Add, ImageKey, execute: true);
+
+        await Assert.That(applied.Count).IsEqualTo(One);
+        await Assert.That(applied[Zero].Dpi).IsEqualTo(isDpiKnown ? OneHundredFiftySix : DpiCalculator.DefaultScreenDpi);
     }
 
     /// <summary>Verifies disposal is repeatable and disposes the cached images once.</summary>
@@ -392,6 +486,21 @@ public sealed class DpiHandlerStateTests
         finally
         {
             bitmap.UnlockBits(bitmapData);
+        }
+    }
+
+    /// <summary>Ends a DPI handler.</summary>
+    /// <param name="handler">The handler to end.</param>
+    /// <param name="isDestroyed">A value indicating whether the window is destroyed. Otherwise the handler is disposed.</param>
+    private static void End(DpiHandler handler, bool isDestroyed)
+    {
+        if (isDestroyed)
+        {
+            _ = handler.HandleWindowMessages(WindowMessageInfo.Create(One, (int)WindowsMessages.WM_DESTROY, 0L, 0L));
+        }
+        else
+        {
+            handler.Dispose();
         }
     }
 

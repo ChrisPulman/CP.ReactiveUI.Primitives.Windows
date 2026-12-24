@@ -194,6 +194,34 @@ public sealed class DpiHandlerAttachmentTests
         await Assert.That(scales[Zero]).IsEqualTo((double)Two);
     }
 
+    /// <summary>Verifies a handler that ends before or while it is attached does not stay connected to the messages of a WPF window.</summary>
+    /// <param name="isDisposed">A value indicating whether the handler ends before. Otherwise the first message destroys the window.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task AttachedHandler_ThatEnded_LeavesTheWpfWindowAsync(bool isDisposed)
+    {
+        using var api = new RecordingDpiApi { WindowDpi = OneHundredNinetyTwo }.Install();
+        using var messages = new ManualObservable<WindowMessageInfo>(
+            WindowMessageInfo.Create(Ten, (int)WindowsMessages.WM_DESTROY, 0L, 0L),
+            emitInitial: !isDisposed);
+        var dpiHandler = new DpiHandler(needsListenerWorkaround: false);
+        var window = new System.Windows.Window();
+        var scales = new List<double>();
+        if (isDisposed)
+        {
+            dpiHandler.Dispose();
+        }
+
+        WindowDpiExtensions.AttachDpiHandlerCore(window, dpiHandler, messages, (_, scale) => scales.Add(scale));
+        messages.OnNext(WindowMessageInfo.Create(Ten, (int)WindowsMessages.WM_CREATE, 0L, 0L));
+        window.Close();
+
+        await Assert.That(messages.HasObservers).IsFalse();
+        await Assert.That(scales).IsEmpty();
+    }
+
     /// <summary>Verifies a disposed handler leaves the layout transform of a WPF window alone when the DPI changes.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

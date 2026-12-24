@@ -35,7 +35,7 @@ public sealed class DpiHandler : IDisposable
     /// <summary>The DPI change signal.</summary>
     private readonly Signal<DpiChangeInfo> _onDpiChanged = new();
 
-    /// <summary>The last DPI change, or null while no message has reported the DPI and after disposal.</summary>
+    /// <summary>The last DPI change, or null while no message has reported the DPI and after the handler ended.</summary>
     private DpiChangeInfo _lastDpiChange;
 
     /// <summary>The DPI of the newest WM_DPICHANGED message.</summary>
@@ -73,8 +73,24 @@ public sealed class DpiHandler : IDisposable
     /// <summary>Gets the DPI to scale with, which is the default screen DPI while the current DPI is not known.</summary>
     internal int EffectiveDpi => CurrentDpi > 0 ? CurrentDpi : DpiCalculator.DefaultScreenDpi;
 
-    /// <summary>Gets or sets the message handler that must be disposed with this instance.</summary>
-    internal IDisposable MessageHandler { get; set; }
+    /// <summary>
+    /// Gets or sets the message handler that must be disposed with this instance. When the handler has already ended, a new message handler
+    /// is disposed at once.
+    /// </summary>
+    internal IDisposable MessageHandler
+    {
+        get;
+        set
+        {
+            if (_onDpiChanged.IsDisposed)
+            {
+                value?.Dispose();
+                return;
+            }
+
+            field = value;
+        }
+    }
 
     /// <summary>Enables non-client DPI scaling when the operating system supports it.</summary>
     /// <param name="windowHandle">The window handle.</param>
@@ -99,7 +115,7 @@ public sealed class DpiHandler : IDisposable
     /// <summary>Observes DPI changes for the related UI element.</summary>
     /// <returns>
     /// An observable sequence of DPI changes. It starts with the last change when the DPI is already known, so observers also get the
-    /// DPI of a window that was created before they subscribed. A subscription after the handler ended throws an <see cref="ObjectDisposedException" />.
+    /// DPI of a window that was created before they subscribed. A subscription after the handler ended completes at once without a change.
     /// </returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<DpiChangeInfo> ObserveDpiChanges() => ReactiveSignal.Create<DpiChangeInfo>(observer =>
@@ -107,6 +123,13 @@ public sealed class DpiHandler : IDisposable
         if (_lastDpiChange is not null)
         {
             observer.OnNext(_lastDpiChange);
+        }
+
+        // The observer can also end this handler while it gets the last change.
+        if (_onDpiChanged.IsDisposed)
+        {
+            observer.OnCompleted();
+            return EmptyDisposable.Instance;
         }
 
         return _onDpiChanged.Subscribe(observer);
@@ -412,6 +435,8 @@ public sealed class DpiHandler : IDisposable
     /// <summary>Completes the DPI changes and disposes the handler.</summary>
     internal void Complete()
     {
+        // An observer can subscribe again while it completes, and the handler has no DPI to report any more.
+        _lastDpiChange = null;
         try
         {
             _onDpiChanged.OnCompleted();
