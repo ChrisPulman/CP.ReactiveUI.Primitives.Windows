@@ -9,12 +9,20 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Browser;
 /// Used to show an extended embedded web-browser. See the IOleCommandTarget
 /// documentation for more information on this interface.
 /// </summary>
+/// <remarks>The control needs built-in COM interop, which is not available in trimmed and Native AOT applications.</remarks>
 #if NETFRAMEWORK
 public class ExtendedWebBrowser : WebBrowser
 #else
+[System.Diagnostics.CodeAnalysis.RequiresDynamicCode(BuiltInComMessage)]
+[System.Diagnostics.CodeAnalysis.RequiresUnreferencedCode(BuiltInComMessage)]
 public partial class ExtendedWebBrowser : WebBrowser
 #endif
 {
+#if !NETFRAMEWORK
+    /// <summary>Explains why the control cannot be used in trimmed and Native AOT applications.</summary>
+    private const string BuiltInComMessage = "The WebBrowser control needs built-in COM interop.";
+
+#endif
     /// <inheritdoc />
     protected override WebBrowserSiteBase CreateWebBrowserSiteBase() => new ExtendedWebBrowserSite(this);
 

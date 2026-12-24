@@ -109,7 +109,9 @@ public static class InternetExplorerVersion
             return (browserVersion * DoctypeMultiplier) + (ignoreDoctype ? 1 : 0);
         }
 
-        return browserVersion > InternetExplorerSeven ? browserVersion * CompatibilityMultiplier : FallbackVersion;
+        return browserVersion > InternetExplorerSeven
+            ? browserVersion * (ignoreDoctype ? CompatibilityMultiplier : DoctypeMultiplier)
+            : FallbackVersion;
     }
 
     /// <summary>Changes an embedded browser version through a registry adapter.</summary>

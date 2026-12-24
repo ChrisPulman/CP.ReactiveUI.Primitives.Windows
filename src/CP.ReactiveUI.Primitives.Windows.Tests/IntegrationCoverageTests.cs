@@ -326,7 +326,7 @@ public sealed class IntegrationCoverageTests
         }
 
         return installedVersion > internetExplorerSeven
-            ? installedVersion * BrowserCompatibilityMultiplier
+            ? installedVersion * (ignoreDoctype ? BrowserCompatibilityMultiplier : BrowserDoctypeMultiplier)
             : BrowserEmulationFallback;
     }
 
