@@ -20,6 +20,7 @@ internal static class ProcessesAotChecks
         new("Shell launch", LaunchProgram),
         new("Job object", RunJob),
         new("Command", RunCommand),
+        new("Elevation", static () => ProcessElevation.Capture().ToString()),
         new("Shell launch of a missing file", static () => Expect("NotFound", ShellLauncher.Open(@"C:\CP.ReactiveUI.Primitives.Windows\missing.txt").Status.ToString())),
     ];
 
