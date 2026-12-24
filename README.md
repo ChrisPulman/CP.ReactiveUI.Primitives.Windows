@@ -1852,7 +1852,7 @@ dotnet build .\src\CP.ReactiveUI.Primitives.Windows.slnx -c Release
 
 ### What CI Runs
 
-The workflow [`BuildOnly.yml`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/.github/workflows/BuildOnly.yml) runs for every push to a branch other than `main`. It compiles the solution, and then runs the tests, checks the coverage, and tests Native AOT.
+The workflow [`BuildOnly.yml`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/.github/workflows/BuildOnly.yml) runs for every push to a branch other than `main`. It compiles the solution, and then runs the tests, checks the coverage, tests Native AOT, and signs a test package. The [signing guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/.github/workflows/README.md) describes how the release workflow signs the packages.
 
 The tests run five times. The Reactive runs compile the test sources against the `.Reactive` package.
 
