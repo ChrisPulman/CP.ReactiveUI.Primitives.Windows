@@ -231,7 +231,7 @@ internal static class ApiExample
 
 ## `P:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.WheelData`
 
-Gets if usButtonFlags is RI_MOUSE_WHEEL, this member is a signed value that specifies the wheel delta.
+Gets the signed delta of the wheel or horizontal wheel that P:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.ButtonState reports.
 
 ```csharp
 public short CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawMouse.WheelData { get; }

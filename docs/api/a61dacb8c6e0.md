@@ -18,6 +18,9 @@ Package: `CP.ReactiveUI.Primitives.Windows`. [API index](../api-reference-genera
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MouseUp(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons)](#api-c1ddb1df7165)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MouseUp(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint})](#api-dada56a20917)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MouseUp(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint},System.Nullable{System.UInt32})](#api-a69bb1027125)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseHorizontalWheel(System.Int32)](#api-a84bbebab380)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseHorizontalWheel(System.Int32,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint})](#api-8b1bc01d7541)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseHorizontalWheel(System.Int32,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint},System.Nullable{System.UInt32})](#api-c90b40d87db7)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseWheel(System.Int32)](#api-077629c47ec9)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseWheel(System.Int32,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint})](#api-a8a82af91b0f)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseWheel(System.Int32,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint},System.Nullable{System.UInt32})](#api-4905903f2031)
@@ -132,7 +135,7 @@ Create a MouseInput struct for a mouse button down.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MouseDown(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons mouseButtons)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:143`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:163`.
 
 - `mouseButtons` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons`): MouseButtons to specify which mouse buttons.
 
@@ -156,7 +159,7 @@ Create a MouseInput struct for a mouse button down at a specific location.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MouseDown(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons mouseButtons, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? location)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:150`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:170`.
 
 - `mouseButtons` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons`): MouseButtons to specify which mouse buttons.
 - `location` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint?`): Where is the click located.
@@ -181,7 +184,7 @@ Create a MouseInput struct for a mouse button down.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MouseDown(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons mouseButtons, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? location, uint? timestamp)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:157`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:177`.
 
 - `mouseButtons` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons`): MouseButtons to specify which mouse buttons.
 - `location` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint?`): Where is the click located.
@@ -207,7 +210,7 @@ Create a MouseInput struct for a mouse move.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MouseMove(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint location)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:126`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:147`.
 
 - `location` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint`): Where is the click located.
 
@@ -231,7 +234,7 @@ Create a MouseInput struct for a mouse move.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MouseMove(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint location, uint? timestamp)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:132`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:153`.
 
 - `location` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint`): Where is the click located.
 - `timestamp` (`uint?`): The time stamp for the event.
@@ -256,7 +259,7 @@ Create a MouseInput struct for a mouse button up.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MouseUp(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons mouseButtons)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:170`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:189`.
 
 - `mouseButtons` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons`): MouseButtons to specify which mouse buttons.
 
@@ -280,7 +283,7 @@ Create a MouseInput struct for a mouse button up at a specific location.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MouseUp(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons mouseButtons, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? location)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:177`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:196`.
 
 - `mouseButtons` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons`): MouseButtons to specify which mouse buttons.
 - `location` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint?`): Where is the click located.
@@ -305,7 +308,7 @@ Create a MouseInput struct for a mouse button up.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MouseUp(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons mouseButtons, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? location, uint? timestamp)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:184`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:203`.
 
 - `mouseButtons` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons`): MouseButtons to specify which mouse buttons.
 - `location` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint?`): Where is the click located.
@@ -321,6 +324,81 @@ internal static class ApiExample
 }
 ```
 
+<a id="api-a84bbebab380"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseHorizontalWheel(System.Int32)`
+
+Create a MouseInput struct for a horizontal wheel move.
+
+```csharp
+public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseHorizontalWheel(int wheelDelta)
+```
+
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:125`.
+
+- `wheelDelta` (`int`): How much does the wheel move. A positive value moves to the right.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.Int32 @wheelDelta, global::System.IObserver<global::CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.@MoveMouseHorizontalWheel(@wheelDelta)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-8b1bc01d7541"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseHorizontalWheel(System.Int32,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint})`
+
+Create a MouseInput struct for a horizontal wheel move at a specific location.
+
+```csharp
+public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseHorizontalWheel(int wheelDelta, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? location)
+```
+
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:132`.
+
+- `wheelDelta` (`int`): How much does the wheel move. A positive value moves to the right.
+- `location` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint?`): Location of the event.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.Int32 @wheelDelta, global::CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? @location, global::System.IObserver<global::CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.@MoveMouseHorizontalWheel(@wheelDelta, @location)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-c90b40d87db7"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseHorizontalWheel(System.Int32,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint},System.Nullable{System.UInt32})`
+
+Create a MouseInput struct for a horizontal wheel move.
+
+```csharp
+public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseHorizontalWheel(int wheelDelta, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? location, uint? timestamp)
+```
+
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:140`.
+
+- `wheelDelta` (`int`): How much does the wheel move. A positive value moves to the right.
+- `location` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint?`): Location of the event.
+- `timestamp` (`uint?`): The time stamp for the event.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.Int32 @wheelDelta, global::CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? @location, global::System.UInt32? @timestamp, global::System.IObserver<global::CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.@MoveMouseHorizontalWheel(@wheelDelta, @location, @timestamp)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
 <a id="api-077629c47ec9"></a>
 
 ## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseWheel(System.Int32)`
@@ -331,7 +409,7 @@ Create a MouseInput struct for a wheel move.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseWheel(int wheelDelta)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:100`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:103`.
 
 - `wheelDelta` (`int`): How much does the wheel move.
 
@@ -355,7 +433,7 @@ Create a MouseInput struct for a wheel move at a specific location.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseWheel(int wheelDelta, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? location)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:107`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:110`.
 
 - `wheelDelta` (`int`): How much does the wheel move.
 - `location` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint?`): Location of the event.
@@ -380,7 +458,7 @@ Create a MouseInput struct for a wheel move.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MoveMouseWheel(int wheelDelta, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? location, uint? timestamp)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:114`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:118`.
 
 - `wheelDelta` (`int`): How much does the wheel move.
 - `location` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint?`): Location of the event.
@@ -478,7 +556,7 @@ Gets the x coordinate or movement delta.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.Dx { get; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:79`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:82`.
 
 ```csharp
 internal static class ApiExample
@@ -500,7 +578,7 @@ Gets the y coordinate or movement delta.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.Dy { get; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:82`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:85`.
 
 ```csharp
 internal static class ApiExample
@@ -522,7 +600,7 @@ Gets the mouse button or wheel data.
 public int CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MouseData { get; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:85`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:88`.
 
 ```csharp
 internal static class ApiExample
@@ -544,7 +622,7 @@ Gets the mouse event flags.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseEventFlags CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.MouseEventFlags { get; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:88`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:91`.
 
 ```csharp
 internal static class ApiExample
@@ -566,7 +644,7 @@ Gets the mouse event timestamp.
 public uint CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput.Timestamp { get; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:91`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/MouseInput.cs:94`.
 
 ```csharp
 internal static class ApiExample

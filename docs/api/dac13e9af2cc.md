@@ -48,7 +48,7 @@ internal static class ApiExample
 
 ## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.GetAppLauncher`
 
-Get the AppLauncher.
+Gets the app launcher window, whether or not it is visible.
 
 ```csharp
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.GetAppLauncher()
@@ -226,7 +226,7 @@ Gets the windowHandle for the AppLauncer.
 public static System.IntPtr CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.AppLauncher { get; }
 ```
 
-Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:300`.
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:297`.
 
 ```csharp
 internal static class ApiExample
@@ -248,7 +248,7 @@ Gets the windowHandle for the AppLauncer.
 public static nint CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.AppLauncher { get; }
 ```
 
-Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:300`.
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:297`.
 
 ```csharp
 internal static class ApiExample
@@ -270,7 +270,7 @@ Gets a value indicating whether the app-launcher is visible.
 public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.IsLauncherVisible { get; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:304`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:301`.
 
 ```csharp
 internal static class ApiExample
@@ -292,7 +292,7 @@ Gets handles of all Windows store apps.
 public static System.Collections.Generic.IEnumerable<CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow> CP.ReactiveUI.Primitives.Windows.Desktop.Apps.AppQueryExtensions.WindowsStoreApps { get; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:320`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Apps/AppQueryExtensions.cs:317`.
 
 ```csharp
 internal static class ApiExample

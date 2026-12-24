@@ -43,7 +43,7 @@ Gets the number of icons in the file.
 public static int CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.IconHelper.CountAssociatedIcons(string location)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Icons/IconHelper.cs:111`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Icons/IconHelper.cs:112`.
 
 - `location` (`string`): The executable or DLL location.
 
@@ -124,7 +124,7 @@ public static TBitmap CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.IconH
 Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Icons/IconHelper.cs:41`.
 
 - `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The interop window.
-- `bitmapType` (`TBitmap`): The bitmap type marker.
+- `bitmapType` (`TBitmap`): The return type marker.
 
 ```csharp
 internal static class ApiExample
@@ -150,7 +150,7 @@ public static TBitmap CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.IconH
 Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Icons/IconHelper.cs:51`.
 
 - `interopWindow` (`CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow`): The interop window.
-- `bitmapType` (`TBitmap`): The bitmap type marker.
+- `bitmapType` (`TBitmap`): The return type marker.
 - `scale` (`int`): The requested logo scale, where 100 is the default.
 
 ```csharp

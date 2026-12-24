@@ -24,6 +24,9 @@ Package: `CP.ReactiveUI.Primitives.Windows`. [API index](../api-reference-genera
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MouseUp(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint},System.Nullable{System.UInt32})](#api-c150cd322c27)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouse(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint)](#api-20df61704ae5)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouse(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint,System.Nullable{System.UInt32})](#api-d3dfdf4ce19a)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouseHorizontalWheel(System.Int32)](#api-6e78e94ace43)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouseHorizontalWheel(System.Int32,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint})](#api-1544f6537066)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouseHorizontalWheel(System.Int32,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint},System.Nullable{System.UInt32})](#api-0137ca0bfc6e)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouseWheel(System.Int32)](#api-3e2f4c87ca30)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouseWheel(System.Int32,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint})](#api-f3cb42dbb3e6)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouseWheel(System.Int32,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint},System.Nullable{System.UInt32})](#api-ca0702d26b09)
@@ -38,7 +41,7 @@ Creates a deferred snapshot of all raw input devices.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.Input.RawInputDeviceInformation[]> CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.GetAllDevices()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:146`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:168`.
 
 ```csharp
 internal static class ApiExample
@@ -60,7 +63,7 @@ Creates a deferred raw input device query.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.Input.RawInputDeviceInformation> CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.GetDeviceInformation(System.IntPtr handle)
 ```
 
-Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:162`.
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:184`.
 
 - `handle` (`System.IntPtr`): The device handle.
 
@@ -84,7 +87,7 @@ Creates a deferred raw input device query.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<CP.ReactiveUI.Primitives.Windows.Desktop.Input.RawInputDeviceInformation> CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.GetDeviceInformation(nint handle)
 ```
 
-Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:162`.
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:184`.
 
 - `handle` (`nint`): The device handle.
 
@@ -108,7 +111,7 @@ Creates a deferred key combination press.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<uint> CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.KeyCombinationPress(params CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode[] keys)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:141`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:163`.
 
 - `keys` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode[]`): The keys to press together and release.
 
@@ -132,7 +135,7 @@ Creates a deferred key-down command.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<uint> CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.KeyDown(params CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode[] keys)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:123`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:145`.
 
 - `keys` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode[]`): The keys to press.
 
@@ -156,7 +159,7 @@ Creates a deferred sequence of key presses.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<uint> CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.KeyPresses(params CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode[] keys)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:135`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:157`.
 
 - `keys` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode[]`): The keys to press and release in sequence.
 
@@ -180,7 +183,7 @@ Creates a deferred key-up command.
 public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<uint> CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.KeyUp(params CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode[] keys)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:129`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:151`.
 
 - `keys` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode[]`): The keys to release.
 
@@ -464,6 +467,81 @@ internal static class ApiExample
     internal static global::System.IDisposable Call(global::CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint @location, global::System.UInt32? @timestamp, global::System.IObserver<global::System.UInt32> operationObserver)
     {
         return (global::CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.@MoveMouse(@location, @timestamp)).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-6e78e94ace43"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouseHorizontalWheel(System.Int32)`
+
+Creates a deferred horizontal mouse-wheel command at the current position.
+
+```csharp
+public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<uint> CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouseHorizontalWheel(int wheelDelta)
+```
+
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:123`.
+
+- `wheelDelta` (`int`): The wheel delta. A positive value moves to the right.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.Int32 @wheelDelta, global::System.IObserver<global::System.UInt32> operationObserver)
+    {
+        return (global::CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.@MoveMouseHorizontalWheel(@wheelDelta)).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-1544f6537066"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouseHorizontalWheel(System.Int32,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint})`
+
+Creates a deferred horizontal mouse-wheel command at a position.
+
+```csharp
+public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<uint> CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouseHorizontalWheel(int wheelDelta, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? location)
+```
+
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:130`.
+
+- `wheelDelta` (`int`): The wheel delta. A positive value moves to the right.
+- `location` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint?`): The position.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.Int32 @wheelDelta, global::CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? @location, global::System.IObserver<global::System.UInt32> operationObserver)
+    {
+        return (global::CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.@MoveMouseHorizontalWheel(@wheelDelta, @location)).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-0137ca0bfc6e"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouseHorizontalWheel(System.Int32,System.Nullable{CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint},System.Nullable{System.UInt32})`
+
+Creates a deferred horizontal mouse-wheel command.
+
+```csharp
+public static CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation<uint> CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.MoveMouseHorizontalWheel(int wheelDelta, CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? location, uint? timestamp)
+```
+
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/InputOperations.cs:138`.
+
+- `wheelDelta` (`int`): The wheel delta. A positive value moves to the right.
+- `location` (`CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint?`): The optional position.
+- `timestamp` (`uint?`): The optional timestamp.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.Int32 @wheelDelta, global::CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint? @location, global::System.UInt32? @timestamp, global::System.IObserver<global::System.UInt32> operationObserver)
+    {
+        return (global::CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations.@MoveMouseHorizontalWheel(@wheelDelta, @location, @timestamp)).Observe().Subscribe(operationObserver);
     }
 }
 ```

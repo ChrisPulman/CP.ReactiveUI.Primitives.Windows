@@ -21,7 +21,7 @@ Initializes a new instance of the CP.ReactiveUI.Primitives.Windows.Native.Gdi.Sa
 public CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles.SafeGraphicsDcHandle.SafeGraphicsDcHandle()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/SafeHandles/SafeGraphicsDcHandle.cs:24`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/SafeHandles/SafeGraphicsDcHandle.cs:27`.
 
 ```csharp
 internal static class ApiExample
@@ -43,7 +43,7 @@ Creates a safe device-context handle that does not dispose the graphics instance
 public static CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles.SafeGraphicsDcHandle CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles.SafeGraphicsDcHandle.FromGraphics(System.Drawing.Graphics graphics)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/SafeHandles/SafeGraphicsDcHandle.cs:64`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/SafeHandles/SafeGraphicsDcHandle.cs:67`.
 
 - `graphics` (`System.Drawing.Graphics`): The graphics instance from which to obtain the device context.
 
@@ -67,7 +67,7 @@ Creates a safe device-context handle for a graphics instance.
 public static CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles.SafeGraphicsDcHandle CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles.SafeGraphicsDcHandle.FromGraphics(System.Drawing.Graphics graphics, bool disposeGraphics)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/SafeHandles/SafeGraphicsDcHandle.cs:71`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/SafeHandles/SafeGraphicsDcHandle.cs:74`.
 
 - `graphics` (`System.Drawing.Graphics`): The graphics instance from which to obtain the device context.
 - `disposeGraphics` (`bool`): Indicates whether to dispose when this handle is released.
@@ -92,7 +92,7 @@ Selects an object into this device context.
 public CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles.SafeSelectObjectHandle CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles.SafeGraphicsDcHandle.SelectObject(System.Runtime.InteropServices.SafeHandle newHandle)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/SafeHandles/SafeGraphicsDcHandle.cs:80`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Gdi/SafeHandles/SafeGraphicsDcHandle.cs:83`.
 
 - `newHandle` (`System.Runtime.InteropServices.SafeHandle`): The object to select.
 

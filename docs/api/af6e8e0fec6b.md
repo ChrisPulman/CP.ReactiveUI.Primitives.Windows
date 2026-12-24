@@ -50,7 +50,7 @@ Adds a file-type filter entry to the type drop-down.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder.AddFilter(string name, string pattern)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:83`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:84`.
 
 - `name` (`string`): Friendly name, e.g. "Image files".
 - `pattern` (`string`): File pattern, e.g. "*.png;*.jpg".
@@ -75,7 +75,7 @@ Adds a custom location to the bottom of the dialog's navigation sidebar.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder.AddPlace(string path)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:123`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:126`.
 
 - `path` (`string`): Full path to the directory to add.
 
@@ -99,7 +99,7 @@ Adds a custom location to the dialog's navigation sidebar.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder.AddPlace(string path, bool atTop)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:113`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:116`.
 
 - `path` (`string`): Full path to the directory to add.
 - `atTop` (`bool`): true to add the place at the top of the sidebar; false (default) to add it at the bottom.
@@ -124,7 +124,7 @@ Enables multiple file selection. Use P:CP.ReactiveUI.Primitives.Windows.Desktop.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder.AllowMultipleSelection()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:100`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:103`.
 
 ```csharp
 internal static class ApiExample
@@ -146,7 +146,7 @@ Shows the dialog and returns the result.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileDialogResult CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder.ShowDialog(System.IntPtr ownerHandle)
 ```
 
-Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:143`.
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:146`.
 
 - `ownerHandle` (`System.IntPtr`): Handle of the owner window. Pass F:System.IntPtr.Zero (default) for a top-level dialog.
 
@@ -170,7 +170,7 @@ Shows the dialog and returns the result.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileDialogResult CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder.ShowDialog(nint ownerHandle)
 ```
 
-Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:143`.
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:146`.
 
 - `ownerHandle` (`nint`): Handle of the owner window. Pass F:System.IntPtr.Zero (default) for a top-level dialog.
 
@@ -194,7 +194,7 @@ Shows the dialog and returns the result.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileDialogResult CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder.ShowDialog()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:130`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:133`.
 
 ```csharp
 internal static class ApiExample
@@ -216,7 +216,7 @@ Sets the extension appended when the user omits one (without the leading dot, e.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder.WithDefaultExtension(string extension)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:92`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Shell/Dialogs/FileOpenDialogBuilder.cs:95`.
 
 - `extension` (`string`): The extension value.
 

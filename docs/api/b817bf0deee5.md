@@ -263,7 +263,7 @@ internal static class ApiExample
 
 ## `P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Handled`
 
-Gets or sets a value indicating whether the message has been handled.
+Gets a value indicating whether the message has been handled. The system does not see this value.
 
 ```csharp
 public bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Handled { get; init; }
@@ -313,7 +313,7 @@ internal static class ApiExample
 
 ## `P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Result`
 
-Gets or sets the native result returned to the system.
+Gets the result that the creator of this value recorded. The system does not see this value.
 
 ```csharp
 public int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Result { get; init; }
