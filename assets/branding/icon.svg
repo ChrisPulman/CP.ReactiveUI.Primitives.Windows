@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="CP.ReactiveUI.Primitives.Windows">
+<defs>
+<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B1F57"/><stop offset="0.55" stop-color="#1D4ED8"/><stop offset="1" stop-color="#22B5F2"/></linearGradient>
+</defs>
+<rect x="8" y="8" width="496" height="496" rx="112" fill="url(#tile)"/>
+<g fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"><path d="M104 232V156A44 44 0 0 1 148 112H364A44 44 0 0 1 408 156V232"/><path d="M104 320V356A44 44 0 0 0 148 400H364A44 44 0 0 0 408 356V320"/><path stroke-width="18" stroke-opacity="0.75" d="M104 184H408"/></g>
+<path d="M276 150H296M318 140H338V160H318ZM358 140L378 160M378 140L358 160" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M40 300C96 300 112 246 170 246S214 350 256 350S284 246 342 246S416 300 472 300" fill="none" stroke="#8FE3FF" stroke-width="20" stroke-linecap="round"/>
+<circle cx="170" cy="246" r="30" fill="#FFFFFF"/><circle cx="256" cy="350" r="30" fill="#FFFFFF"/><circle cx="342" cy="246" r="32" fill="#FF5C72" stroke="#FFFFFF" stroke-width="9"/>
+</svg>

@@ -3,11 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
-#if REACTIVE_SHIM
-using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
-#else
-using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
-#endif
 
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power;

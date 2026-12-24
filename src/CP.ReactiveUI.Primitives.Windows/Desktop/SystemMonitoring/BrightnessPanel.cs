@@ -82,7 +82,7 @@ public sealed class BrightnessPanel
     {
         var panels = WindowsManagement.Query(PanelNamespace, $"SELECT InstanceName FROM {MethodsClass}", RequestTimeout, connect);
         var target = FindPanel(panels, instanceName);
-        return WmiApartment.Run(() =>
+        return ComApartment.Run(() =>
         {
             using var connection = connect(PanelNamespace);
             return connection.InvokeMethod(

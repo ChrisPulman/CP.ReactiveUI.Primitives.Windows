@@ -15,10 +15,10 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Remove=".codex-diagnostics\**\*.cs;.codex-recovery\**\*.cs" />
-    <None Include="..\..\README.md" Pack="true" PackagePath="\" Link="README.md" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="ReactiveUI.Primitives" />
     <PackageReference Include="System.ComponentModel.Annotations" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'" />
+    <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows.Tests.NativeAot" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="System" />
@@ -63,6 +63,7 @@
     <Using Include="CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.Interop" />
     <Using Include="CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums" />
     <Using Include="CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs" />
+    <Using Include="CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring" />
     <Using Include="CP.ReactiveUI.Primitives.Windows.Desktop.Windows" />
     <Using Include="CP.ReactiveUI.Primitives.Windows.Desktop.Windows.Enums" />
     <Using Include="CP.ReactiveUI.Primitives.Windows.Native" />

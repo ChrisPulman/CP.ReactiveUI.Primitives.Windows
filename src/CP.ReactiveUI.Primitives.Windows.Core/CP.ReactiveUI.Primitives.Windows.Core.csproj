@@ -12,7 +12,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove=".codex-diagnostics\**\*.cs;.codex-recovery\**\*.cs" />
-    <None Include="..\..\README.md" Pack="true" PackagePath="\" Link="README.md" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="Microsoft.Bcl.HashCode" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'" />
     <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
@@ -21,6 +20,7 @@
     <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows" />
     <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows.Reactive" />
     <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows.Integrations" />
+    <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows.Tests.NativeAot" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="System" />

@@ -126,7 +126,7 @@ public sealed class WmiConnectionTests
     [Test]
     public async Task Dispose_Twice_IsSafeAsync()
     {
-        var status = WmiApartment.Run(static () =>
+        var status = ComApartment.Run(static () =>
         {
             var connection = WmiConnection.Open(WindowsManagement.CimNamespace);
             var reader = connection.ExecuteQuery("SELECT Name FROM Win32_ComputerSystem");
@@ -187,7 +187,7 @@ public sealed class WmiConnectionTests
     /// <returns>The output parameters.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static WmiRow Invoke(string method, Dictionary<string, object> arguments) =>
-        WmiApartment.Run(() =>
+        ComApartment.Run(() =>
         {
             using var connection = WmiConnection.Open(WindowsManagement.CimNamespace);
             return connection.InvokeMethod(RegistryClass, method, arguments, NativeTimeout);

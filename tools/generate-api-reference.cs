@@ -86,7 +86,7 @@ var pageDirectory = Path.Combine(repo, "docs", "api");
 Directory.CreateDirectory(pageDirectory);
 var expectedPages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 const string pageMarker = "<!-- GENERATED PUBLIC API REFERENCE: tools/generate-api-reference.cs -->";
-var indexMarkdown = new StringBuilder("# Public callable API reference\n\nEvery public method, overload, constructor, operator, conversion, delegate invocation, property and indexer has an exact signature, description and compiled C# example in the linked reference pages. Availability is recorded for each target framework. Examples accept valid existing typed inputs and are compiled without execution; retain native resources for their required lifetime. Observable sources subscribe directly; operation adapters observe their result before subscribing. Subscription examples return an IDisposable that the caller retains and disposes to control the subscription lifetime. Synchronous desktop methods support deferred fluent observation. Native buffer, pointer, span and by-reference methods retain direct calls.\n\nRegenerate: `pwsh ./tools/Update-ApiReference.ps1`.\n\n");
+var indexMarkdown = new StringBuilder(Logo("../") + "# Public callable API reference\n\nEvery public method, overload, constructor, operator, conversion, delegate invocation, property and indexer has an exact signature, description and compiled C# example in the linked reference pages. Availability is recorded for each target framework. Examples accept valid existing typed inputs and are compiled without execution; retain native resources for their required lifetime. Observable sources subscribe directly; operation adapters observe their result before subscribing. Subscription examples return an IDisposable that the caller retains and disposes to control the subscription lifetime. Synchronous desktop methods support deferred fluent observation. Native buffer, pointer, span and by-reference methods retain direct calls.\n\nRegenerate: `pwsh ./tools/Update-ApiReference.ps1`.\n\n");
 foreach (var package in entries.Values.GroupBy(e => e.Package))
 {
     indexMarkdown.Append("## ").Append(package.Key).Append("\n\n");
@@ -108,7 +108,7 @@ foreach (var package in entries.Values.GroupBy(e => e.Package))
                 var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(package.Key + ":" + type.Key))).Substring(0, 12).ToLowerInvariant();
                 var file = hash + (chunks.Count == 1 ? "" : "-" + (chunk + 1)) + ".md";
                 expectedPages.Add(file);
-                var page = new StringBuilder(pageMarker + "\n\n# " + type.Key + "\n\nPackage: `" + package.Key + "`. [API index](../api-reference-generated.md).\n\n");
+                var page = new StringBuilder(pageMarker + "\n\n" + Logo("../../") + "# " + type.Key + "\n\nPackage: `" + package.Key + "`. [API index](../api-reference-generated.md).\n\n");
                 page.Append("## Callable members\n\n");
                 foreach (var e in chunks[chunk]) page.Append("- [").Append(e.Id.Replace("`", "\\`")).Append("](#api-").Append(Anchor(e)).Append(")\n");
                 page.Append("\n");
@@ -321,6 +321,7 @@ static string Example(ISymbol s)
     subscribes |= fluent;
     return import + "internal static " + ((m?.Parameters.Any(x => x.Type.TypeKind is TypeKind.Pointer or TypeKind.FunctionPointer) == true || m?.ReturnType.TypeKind is TypeKind.Pointer or TypeKind.FunctionPointer || p?.Type.TypeKind is TypeKind.Pointer or TypeKind.FunctionPointer || p?.Parameters.Any(x => x.Type.TypeKind is TypeKind.Pointer or TypeKind.FunctionPointer) == true) ? "unsafe " : "") + "class ApiExample\n{\n    internal static " + (subscribes ? "global::System.IDisposable" : "void") + " Call" + declarationGeneric + "(" + string.Join(", ", parameters) + ")\n" + (constraints.Length == 0 ? "" : "    " + constraints.Replace("\n", "\n    ") + "\n") + "    {\n        " + setupStatement + (subscribes ? "return " : returnsVoid ? "" : "_ = ") + operation + ";\n    }\n}";
 }
+static string Logo(string root) => "<a href=\"" + root + "README.md\">\n  <picture>\n    <source media=\"(prefers-color-scheme: dark)\" srcset=\"" + root + "assets/branding/logo-dark.svg\">\n    <source media=\"(prefers-color-scheme: light)\" srcset=\"" + root + "assets/branding/logo-light.svg\">\n    <img alt=\"CP.ReactiveUI.Primitives.Windows\" src=\"" + root + "assets/branding/logo-light.svg\" height=\"64\">\n  </picture>\n</a>\n\n";
 static ITypeSymbol? ObservableValue(ITypeSymbol? type)
 {
     if (type is not INamedTypeSymbol named) return null;

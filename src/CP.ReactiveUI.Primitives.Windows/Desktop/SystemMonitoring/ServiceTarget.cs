@@ -102,7 +102,7 @@ public sealed class ServiceTarget
             arguments["StartMode"] = startMode;
         }
 
-        return WmiApartment.Run(() =>
+        return ComApartment.Run(() =>
         {
             using var connection = connect(WindowsManagement.CimNamespace);
             return connection.InvokeMethod(ObjectPath(name), method, arguments, TimeSpan.FromSeconds(OperationTimeoutSeconds)).UInt32("ReturnValue");
