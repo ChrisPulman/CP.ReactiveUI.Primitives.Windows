@@ -571,7 +571,11 @@ IDisposable delayedRender = ClipboardNative.ClipboardRenderFormatRequests.Subscr
 {
     if (request.RenderAllFormats)
     {
-        request.AccessToken.SetAsUnicodeString("Rendered on demand");
+        // The token of this request holds the clipboard open, so dispose it.
+        using (request.AccessToken)
+        {
+            request.AccessToken.SetAsUnicodeString("Rendered on demand");
+        }
     }
 });
 ```
