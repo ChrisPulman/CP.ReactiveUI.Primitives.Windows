@@ -11,7 +11,7 @@
 
   <!-- MSBuildLocator loads MSBuild from the installed SDK, so the package must not put its own copy next to the program. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' == 'generate-api-reference.cs'">
-    <PackageReference Include="Microsoft.Build.Framework" Version="18.7.1" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Build.Framework" Version="18.13.1" ExcludeAssets="runtime" PrivateAssets="all" />
     <PackageReference Include="Microsoft.NET.StringTools" Version="18.13.1" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
 </Project>
