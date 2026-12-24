@@ -2,11 +2,44 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Drawing;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications;
+using CP.ReactiveUI.Primitives.Windows.Native.Shell.SafeHandles;
+using ReactiveUI.Primitives;
+using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests.NativeAot;
 
 /// <summary>Checks the features that get the attention of the user: notification area icons, flashing windows and application bars.</summary>
 internal static class NotificationsAotChecks
 {
+    /// <summary>The width and height of an icon.</summary>
+    private const int IconSize = 16;
+
     /// <summary>Gets the checks. Each one uses a real operation and throws when it does not work.</summary>
-    internal static IReadOnlyList<AotCheck> All { get; } = [];
+    internal static IReadOnlyList<AotCheck> All { get; } =
+    [
+        new("Notification icon", ShowNotificationIcon),
+    ];
+
+    /// <summary>Shows an icon and a balloon, and removes them. A computer without a taskbar never shows the icon.</summary>
+    /// <returns>The result.</returns>
+    private static string ShowNotificationIcon()
+    {
+        using var bitmap = new Bitmap(IconSize, IconSize);
+        using var picture = new SafeIconHandle(bitmap);
+        using var current = new ManualResetEventSlim();
+        using var shown = new ManualResetEventSlim();
+        var icon = new NotificationIcon(picture);
+        using var subscription = icon.ObserveShown().Subscribe(isShown => (isShown ? shown : current).Set());
+        Wait(current, "state of the notification icon");
+        icon.SetToolTip("Native AOT");
+        icon.ShowBalloon(new("Native AOT", "The icon works.") { IsSilent = true });
+        icon.Show();
+        var wasShown = shown.Wait(NotificationTimeout);
+        var hasBounds = icon.TryGetBounds(out var bounds);
+        icon.Dispose();
+        _ = Expect(bool.FalseString, icon.IsShown.ToString());
+        return $"shown: {wasShown}, position known: {hasBounds}, {bounds}";
+    }
 }
