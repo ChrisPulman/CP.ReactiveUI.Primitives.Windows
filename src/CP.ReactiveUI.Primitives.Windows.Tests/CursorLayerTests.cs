@@ -101,6 +101,41 @@ public sealed class CursorLayerTests
         }
     }
 
+    /// <summary>Verifies that a system cursor which is loaded again at the target size gives its own hotspot and color bitmap.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CaptureCurrentCursor_UsesBitmapAndHotspotOfReloadedCursorAsync()
+    {
+        const ushort arrowResourceId = 100;
+        var cursorApi = new ReloadingCursorApi();
+        var previousApi = NativeCursorMethods.SetApiForTesting(cursorApi);
+        var previousSizeProvider = CursorHelper.SetCursorBaseSizeProviderForTesting(static () => CustomCursorSize);
+        var previousInfoProvider = CursorHelper.SetCursorIconInfoProviderForTesting(cursorApi.TryGetIconInfo);
+        try
+        {
+            using var source = CreateSolidBitmap(new(ThirtyTwo, ThirtyTwo), PixelFormat.Format32bppArgb, Color.Red);
+            using var colorHandle = new SafeHBitmapHandle(source.GetHbitmap(Color.FromArgb(Zero)));
+            using var maskHandle = new SafeHBitmapHandle(source.GetHbitmap(Color.FromArgb(Zero)));
+            var cursorInfo = CreateIconInfo(colorHandle, maskHandle, new(One, Two), "user32.dll", arrowResourceId);
+            using var captured = new CapturedCursor();
+
+            CursorHelper.CaptureCurrentCursor(captured, new(One), cursorInfo);
+
+            await Assert.That(captured.Size).IsEqualTo(cursorApi.LoadedSize);
+            await Assert.That(captured.HotSpot).IsEqualTo(ReloadingCursorApi.Hotspot);
+            await Assert.That(captured.ColorLayer.Size).IsEqualTo(new(cursorApi.LoadedSize.Width, cursorApi.LoadedSize.Height));
+            await Assert.That(captured.ColorLayer.GetPixel(Zero, Zero).ToArgb()).IsEqualTo(Color.Blue.ToArgb());
+            await Assert.That(captured.ColorLayer.GetPixel(cursorApi.LoadedSize.Width - One, cursorApi.LoadedSize.Height - One).ToArgb()).IsEqualTo(Color.Blue.ToArgb());
+            await Assert.That(captured.MaskLayer).IsNull();
+        }
+        finally
+        {
+            _ = CursorHelper.SetCursorIconInfoProviderForTesting(previousInfoProvider);
+            _ = CursorHelper.SetCursorBaseSizeProviderForTesting(previousSizeProvider);
+            _ = NativeCursorMethods.SetApiForTesting(previousApi);
+        }
+    }
+
     /// <summary>Verifies that a tall alpha cursor is drawn with its whole height.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -171,27 +206,95 @@ public sealed class CursorLayerTests
         return bitmap;
     }
 
-    /// <summary>Creates extended cursor information that refers to the supplied bitmaps.</summary>
+    /// <summary>Creates extended information of a cursor without a module that refers to the supplied bitmaps.</summary>
     /// <param name="colorHandle">The color bitmap, or <see langword="null" /> for a monochrome cursor.</param>
     /// <param name="maskHandle">The mask bitmap.</param>
     /// <returns>The extended cursor information.</returns>
-    private static IconInfoEx CreateIconInfo(SafeHBitmapHandle colorHandle, SafeHBitmapHandle maskHandle)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IconInfoEx CreateIconInfo(SafeHBitmapHandle colorHandle, SafeHBitmapHandle maskHandle) =>
+        CreateIconInfo(colorHandle, maskHandle, default, string.Empty, 0);
+
+    /// <summary>Creates extended cursor information that refers to the supplied bitmaps.</summary>
+    /// <param name="colorHandle">The color bitmap, or <see langword="null" /> for a monochrome cursor.</param>
+    /// <param name="maskHandle">The mask bitmap.</param>
+    /// <param name="hotspot">The hotspot.</param>
+    /// <param name="moduleName">The name of the module that contains the cursor.</param>
+    /// <param name="resourceId">The resource identifier of the cursor in the module.</param>
+    /// <returns>The extended cursor information.</returns>
+    private static IconInfoEx CreateIconInfo(
+        SafeHBitmapHandle colorHandle,
+        SafeHBitmapHandle maskHandle,
+        NativePoint hotspot,
+        string moduleName,
+        ushort resourceId)
     {
         const int maskOffset = Four * sizeof(int);
+        var colorOffset = maskOffset + IntPtr.Size;
+        var resourceIdOffset = colorOffset + IntPtr.Size;
         var buffer = Marshal.AllocHGlobal(Marshal.SizeOf<IconInfoEx>());
         try
         {
-            Marshal.StructureToPtr(IconInfoEx.Create(), buffer, fDeleteOld: false);
+            var iconInfo = IconInfoEx.Create();
+            iconInfo.Hotspot = hotspot;
+            Marshal.StructureToPtr(iconInfo, buffer, fDeleteOld: false);
             Marshal.WriteIntPtr(buffer, maskOffset, maskHandle.UseNativeHandle(static handle => handle));
             Marshal.WriteIntPtr(
                 buffer,
-                maskOffset + IntPtr.Size,
+                colorOffset,
                 colorHandle?.UseNativeHandle(static handle => handle) ?? IntPtr.Zero);
+            Marshal.WriteInt16(buffer, resourceIdOffset, unchecked((short)resourceId));
+            Marshal.Copy(moduleName.ToCharArray(), Zero, IntPtr.Add(buffer, resourceIdOffset + sizeof(ushort)), moduleName.Length);
             return Marshal.PtrToStructure<IconInfoEx>(buffer);
         }
         finally
         {
             Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    /// <summary>Loads a synthetic cursor of the requested size and describes it.</summary>
+    private sealed class ReloadingCursorApi : INativeCursorApi
+    {
+        /// <summary>The handle of the loaded cursor.</summary>
+        private static readonly IntPtr LoadedCursorHandle = new(TwentySixThousandOneHundred);
+
+        /// <summary>Gets the hotspot of the loaded cursor.</summary>
+        internal static NativePoint Hotspot => new(Seven, Nine);
+
+        /// <summary>Gets the size of the loaded cursor.</summary>
+        internal NativeSize LoadedSize { get; private set; }
+
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IntPtr CopyImage(IntPtr imageHandle, ImageType type, int cx, int cy, CopyImageFlags flags) => IntPtr.Zero;
+
+        /// <inheritdoc />
+        public IntPtr LoadImage(IntPtr instanceHandle, IntPtr name, ImageType type, int cx, int cy, LoadImageFlags loadFlags)
+        {
+            LoadedSize = new(cx, cy);
+            return LoadedCursorHandle;
+        }
+
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IntPtr LoadImage(IntPtr instanceHandle, string name, ImageType type, int cx, int cy, LoadImageFlags loadFlags) => IntPtr.Zero;
+
+        /// <summary>Describes the loaded cursor with new bitmaps that the caller owns.</summary>
+        /// <param name="cursorHandle">The cursor handle.</param>
+        /// <param name="iconInfo">Receives the cursor information.</param>
+        /// <returns><see langword="true" /> when the handle is the loaded cursor.</returns>
+        internal bool TryGetIconInfo(IntPtr cursorHandle, ref IconInfoEx iconInfo)
+        {
+            if (cursorHandle != LoadedCursorHandle)
+            {
+                return false;
+            }
+
+            using var source = CreateSolidBitmap(new(LoadedSize.Width, LoadedSize.Height), PixelFormat.Format32bppArgb, Color.Blue);
+            using var color = new SafeHBitmapHandle(source.GetHbitmap(Color.FromArgb(Zero)), ownsHandle: false);
+            using var mask = new SafeHBitmapHandle(source.GetHbitmap(Color.FromArgb(Zero)), ownsHandle: false);
+            iconInfo = CreateIconInfo(color, mask, Hotspot, string.Empty, 0);
+            return true;
         }
     }
 }

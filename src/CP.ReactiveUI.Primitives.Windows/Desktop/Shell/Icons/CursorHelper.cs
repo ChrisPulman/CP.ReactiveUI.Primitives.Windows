@@ -473,19 +473,27 @@ public static class CursorHelper
         var targetWidth = checked((int)((float)baseSize * ((float)dpi / DpiScaleBase)));
         var targetHeight = targetWidth;
         var bestCursor = GetBestCursorHandle(in iconInfo, cursorHandle, targetWidth, targetHeight);
-        var nativeSize = GetNativeCursorSize(in iconInfo, bestCursor.IsFresh, targetWidth, targetHeight);
-        var isCustomCursor = nativeSize.Width != DefaultCursorSize || nativeSize.Height != DefaultCursorSize;
-        ApplyCursorSize(
-            result,
-            in iconInfo,
-            targetWidth,
-            targetHeight,
-            nativeSize,
-            baseSize > DefaultCursorSize,
-            isCustomCursor);
-        CaptureCursorLayers(result, in iconInfo, bestCursor.ToIntPtr(), isCustomCursor);
-        if (bestCursor.IsFresh)
+        if (!bestCursor.IsFresh)
         {
+            CaptureSelectedCursor(result, bestCursor, in iconInfo, new(targetWidth, targetHeight), baseSize > DefaultCursorSize);
+            return;
+        }
+
+        var loadedIconInfo = IconInfoEx.Create();
+        try
+        {
+            if (_cursorIconInfoProvider(bestCursor.ToIntPtr(), ref loadedIconInfo))
+            {
+                CaptureSelectedCursor(result, bestCursor, in loadedIconInfo, new(targetWidth, targetHeight), baseSize > DefaultCursorSize);
+            }
+            else
+            {
+                CaptureSelectedCursor(result, bestCursor, in iconInfo, new(targetWidth, targetHeight), baseSize > DefaultCursorSize);
+            }
+        }
+        finally
+        {
+            loadedIconInfo.Dispose();
             _ = User32Api.DestroyCursor(bestCursor.ToIntPtr());
         }
     }
@@ -631,6 +639,20 @@ public static class CursorHelper
                 }
             }
         }
+    }
+
+    /// <summary>Captures the size, the hotspot and the layers of the selected cursor.</summary>
+    /// <param name="result">The captured cursor to update.</param>
+    /// <param name="selectedCursor">The selected cursor.</param>
+    /// <param name="iconInfo">The native icon information of the selected cursor.</param>
+    /// <param name="targetSize">The target size.</param>
+    /// <param name="isCursorEnlarged">A value indicating whether the cursor is enlarged.</param>
+    private static void CaptureSelectedCursor(CapturedCursor result, CursorHandleSelection selectedCursor, in IconInfoEx iconInfo, NativeSize targetSize, bool isCursorEnlarged)
+    {
+        var nativeSize = GetNativeCursorSize(in iconInfo, selectedCursor.IsFresh, targetSize.Width, targetSize.Height);
+        var isCustomCursor = nativeSize.Width != DefaultCursorSize || nativeSize.Height != DefaultCursorSize;
+        ApplyCursorSize(result, in iconInfo, targetSize.Width, targetSize.Height, nativeSize, isCursorEnlarged, isCustomCursor);
+        CaptureCursorLayers(result, in iconInfo, selectedCursor.ToIntPtr(), isCustomCursor);
     }
 
     /// <summary>Applies the captured cursor size and hotspot.</summary>
