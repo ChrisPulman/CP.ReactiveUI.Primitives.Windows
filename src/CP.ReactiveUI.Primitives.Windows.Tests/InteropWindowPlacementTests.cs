@@ -176,6 +176,25 @@ public sealed class InteropWindowPlacementTests
         await Assert.That(hook.Removals).IsEqualTo(One);
     }
 
+    /// <summary>Verifies a late event of a closed window gives no placement, so an app does not save one without content.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObservePlacementChanges_ClosedWindow_GivesNoValueAsync()
+    {
+        var hook = new HookOperationsStub(new(One));
+        using var hookScope = WinEventHook.OverrideOperationsForTesting(hook);
+        using var form = CreateForm(FormBounds);
+        var handle = form.Handle;
+        var observer = new CoreInteropCoverageTests.RecordingObserver<WindowPlacement>();
+        using var subscription = form.AsInteropWindow().ObservePlacementChanges().Subscribe(observer);
+
+        form.Close();
+        hook.Raise(WinEvents.EVENT_OBJECT_LOCATIONCHANGE, handle);
+
+        await Assert.That(observer.Values).IsEmpty();
+        await Assert.That(observer.Error).IsNull();
+    }
+
     /// <summary>Verifies a missing window is rejected before anything runs.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
