@@ -240,6 +240,7 @@ These entries report events or exceptions that your code does not see in another
 
 | Event id | Level | Meaning |
 | --- | --- | --- |
+| 1005 | Warning | The device context of a `Graphics` object could not be released, or the object could not be disposed with it. |
 | 2005 | Warning | A registry key of the installed software could not be read and was skipped. |
 | 2202 | Warning | Windows did not return a raw input record, and the event was skipped. |
 | 2300 | Error | An observer of Windows events [threw an exception](#exceptions-in-your-observer), or did not handle an error of its stream. |

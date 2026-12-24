@@ -11,6 +11,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles;
 [System.Diagnostics.DebuggerDisplay("SafeGraphicsDcHandle: {_disposeGraphics}")]
 public class SafeGraphicsDcHandle : SafeDcHandle
 {
+    /// <summary>The log source for failed releases.</summary>
+    private static readonly HostLogger Log = new(typeof(SafeGraphicsDcHandle));
+
     /// <summary>Indicates whether the graphics instance is disposed with the handle.</summary>
     private readonly bool _disposeGraphics;
 
@@ -86,7 +89,7 @@ public class SafeGraphicsDcHandle : SafeDcHandle
         return (!_disposeGraphics || TryRun(_disposeGraphicsAction)) && released;
     }
 
-    /// <summary>Runs one release step and reports a failure without throwing, because the step can run on the finalizer thread.</summary>
+    /// <summary>Runs one release step and logs a failure without throwing, because the step can run on the finalizer thread.</summary>
     /// <param name="releaseStep">The release step.</param>
     /// <returns><see langword="true" /> when the step completes; otherwise, <see langword="false" />.</returns>
     private static bool TryRun(Action releaseStep)
@@ -98,7 +101,7 @@ public class SafeGraphicsDcHandle : SafeDcHandle
         }
         catch (Exception exception)
         {
-            System.Diagnostics.Trace.TraceWarning("Releasing a graphics device context failed: {0}", exception.Message);
+            Log.GraphicsReleaseFailed(exception);
             return false;
         }
     }

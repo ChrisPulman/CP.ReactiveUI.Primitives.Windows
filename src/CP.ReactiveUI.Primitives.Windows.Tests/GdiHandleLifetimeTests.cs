@@ -104,6 +104,31 @@ public sealed class GdiHandleLifetimeTests
         await Assert.That(disposeCalls).IsEqualTo(1);
     }
 
+    /// <summary>Verifies that a failed release step is written to the log of the host.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SafeGraphicsDcHandle_FailedReleaseStep_IsLoggedAsync()
+    {
+        LoggedEntry entry = null;
+        var failure = new InvalidOperationException(ReleaseStep);
+        var handle = new SafeGraphicsDcHandle(new(DeviceContextValue), false, _ => throw failure, static () => { });
+        using var factory = new RecordingLoggerFactory(logged => entry = ReferenceEquals(logged.Exception, failure) ? logged : entry);
+        WindowsLogging.LoggerFactory = factory;
+        try
+        {
+            handle.Dispose();
+        }
+        finally
+        {
+            TestLogging.UseConsoleLogger();
+        }
+
+        await Assert.That(entry).IsNotNull();
+        await Assert.That(entry.Category).IsEqualTo(typeof(SafeGraphicsDcHandle).FullName);
+        await Assert.That(entry.Level).IsEqualTo(LogLevel.Warning);
+        await Assert.That(entry.Message).IsEqualTo("The device context of a Graphics object could not be released");
+    }
+
     /// <summary>Verifies GDI wrappers reject missing handles before calling native code.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

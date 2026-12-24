@@ -40,4 +40,10 @@ internal static partial class CoreLog
     /// <param name="operation">The blur operation.</param>
     [LoggerMessage(EventId = 1004, Level = LogLevel.Error, Message = "GDI+ blur is disabled because {Operation} is unavailable")]
     internal static partial void BlurDisabled(this ILogger logger, Exception exception, string operation);
+
+    /// <summary>Logs a failure to release the device context of a Graphics object or to dispose the object.</summary>
+    /// <param name="logger">The logger to write to.</param>
+    /// <param name="exception">The failure.</param>
+    [LoggerMessage(EventId = 1005, Level = LogLevel.Warning, Message = "The device context of a Graphics object could not be released")]
+    internal static partial void GraphicsReleaseFailed(this ILogger logger, Exception exception);
 }
