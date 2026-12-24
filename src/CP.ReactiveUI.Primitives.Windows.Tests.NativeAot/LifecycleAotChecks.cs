@@ -26,6 +26,7 @@ internal static class LifecycleAotChecks
         new("Console signals", SubscribeToConsoleSignals),
         new("Crash dump", WriteCrashDump),
         new("Display state", ReadDisplayState),
+        new("Console of the parent", AttachToParentConsole),
     ];
 
     /// <summary>Keeps the computer awake for a short time.</summary>
@@ -103,6 +104,19 @@ internal static class LifecycleAotChecks
         });
         Wait(received, "display state");
         return state;
+    }
+
+    /// <summary>Tries to use the console of the parent. These checks run in a console normally, so there is nothing to attach to.</summary>
+    /// <returns>The result.</returns>
+    private static string AttachToParentConsole()
+    {
+        if (!ConsoleWindow.TryAttachToParent(out var console))
+        {
+            return "This process keeps its own console, or the parent has none.";
+        }
+
+        console.Dispose();
+        return "Attached to the console of the parent.";
     }
 
     /// <summary>Observes the state of an entry that does not exist. This changes no entry of the user.</summary>

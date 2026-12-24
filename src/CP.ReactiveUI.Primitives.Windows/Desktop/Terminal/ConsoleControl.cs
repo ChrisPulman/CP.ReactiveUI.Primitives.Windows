@@ -44,8 +44,8 @@ public static class ConsoleControl
     /// </returns>
     /// <remarks>
     /// Windows makes a thread for each signal. The observers run on it, one after another, and Windows waits for them. A process without a
-    /// console gets no signal. Windows forgets the registration when the process attaches to, opens or leaves a console, so subscribe
-    /// again after that.
+    /// console gets no signal. Windows forgets the registration when the process attaches to, opens or leaves a console.
+    /// <see cref="ConsoleWindow" /> registers again itself. Subscribe again after other calls that do this.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ConsoleControlMessage> ObserveSignals() => Signals;
