@@ -92,11 +92,6 @@ public sealed class RestartManager : IDisposable
             return;
         }
 
-        if (_sessionHandle == RestartManagerApi.InvalidSession)
-        {
-            return;
-        }
-
         _ = _sessionApi.EndSession(_sessionHandle);
         _sessionHandle = RestartManagerApi.InvalidSession;
     }

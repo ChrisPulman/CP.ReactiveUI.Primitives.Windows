@@ -20,8 +20,15 @@ internal static class ComObjects
 
     /// <summary>Gets a value indicating whether the runtime can create its own COM wrappers, which Native AOT cannot.</summary>
     internal static bool IsBuiltInComSupported =>
-        RuntimeFeature.IsDynamicCodeSupported
-        && (!AppContext.TryGetSwitch(BuiltInComSwitch, out var isEnabled) || isEnabled);
+        CanUseBuiltInCom(RuntimeFeature.IsDynamicCodeSupported, AppContext.TryGetSwitch(BuiltInComSwitch, out var isEnabled), isEnabled);
+
+    /// <summary>Determines whether an application can use the COM wrappers of the runtime.</summary>
+    /// <param name="isDynamicCodeSupported">Whether the runtime can create code, which Native AOT cannot.</param>
+    /// <param name="hasSwitch">Whether the application sets the switch for built-in COM.</param>
+    /// <param name="isEnabled">The value of the switch, which is ignored when the application does not set it.</param>
+    /// <returns><see langword="true" /> when built-in COM is available.</returns>
+    internal static bool CanUseBuiltInCom(bool isDynamicCodeSupported, bool hasSwitch, bool isEnabled) =>
+        isDynamicCodeSupported && (!hasSwitch || isEnabled);
 
     /// <summary>Creates a COM object whose interfaces are declared with source-generated COM.</summary>
     /// <param name="classIdentifier">The class identifier.</param>

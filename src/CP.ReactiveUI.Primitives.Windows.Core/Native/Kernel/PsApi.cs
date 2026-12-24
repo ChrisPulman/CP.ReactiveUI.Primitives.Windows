@@ -13,6 +13,9 @@ public static class PsApi
 public static partial class PsApi
 #endif
 {
+    /// <summary>Reads the Win32 error of a failed PSAPI call.</summary>
+    private static readonly Func<int> GetLastError = Marshal.GetLastWin32Error;
+
     /// <summary>PSAPI operations used by this process.</summary>
     private static unsafe PsApiOperations _operations = new(
         NativeMethods.EmptyWorkingSet,
@@ -36,7 +39,7 @@ public static partial class PsApi
         {
             return NativeTextBuffer.ReadGrowing(
                 (buffer, capacity) => _operations.GetModuleFileNameEx(processHandle, moduleHandle, buffer, capacity),
-                Marshal.GetLastWin32Error);
+                GetLastError);
         }
     }
 
@@ -49,7 +52,7 @@ public static partial class PsApi
         {
             return NativeTextBuffer.ReadGrowing(
                 (buffer, capacity) => GetProcessImageFileName(processHandle, buffer, capacity),
-                Marshal.GetLastWin32Error);
+                GetLastError);
         }
     }
 

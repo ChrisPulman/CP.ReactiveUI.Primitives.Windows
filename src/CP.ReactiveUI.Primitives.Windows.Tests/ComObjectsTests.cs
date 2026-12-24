@@ -58,6 +58,21 @@ public sealed class ComObjectsTests
     public async Task IsBuiltInComSupported_InAJitProcess_ReturnsTrueAsync() =>
         await Assert.That(ComObjects.IsBuiltInComSupported).IsTrue();
 
+    /// <summary>Verifies that built-in COM needs a runtime which can create code and an application which does not turn it off.</summary>
+    /// <param name="isDynamicCodeSupported">Whether the runtime can create code.</param>
+    /// <param name="hasSwitch">Whether the application sets the switch.</param>
+    /// <param name="isEnabled">The value of the switch.</param>
+    /// <param name="expected">Whether built-in COM is available.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(true, false, false, true)]
+    [Arguments(true, true, true, true)]
+    [Arguments(true, true, false, false)]
+    [Arguments(false, false, false, false)]
+    [Arguments(false, true, true, false)]
+    public async Task CanUseBuiltInCom_DependsOnTheRuntimeAndTheSwitchAsync(bool isDynamicCodeSupported, bool hasSwitch, bool isEnabled, bool expected) =>
+        await Assert.That(ComObjects.CanUseBuiltInCom(isDynamicCodeSupported, hasSwitch, isEnabled)).IsEqualTo(expected);
+
 #endif
     /// <summary>Verifies that wrapping keeps the caller's reference and releases its own.</summary>
     /// <param name="wrap">Wraps a COM pointer.</param>
