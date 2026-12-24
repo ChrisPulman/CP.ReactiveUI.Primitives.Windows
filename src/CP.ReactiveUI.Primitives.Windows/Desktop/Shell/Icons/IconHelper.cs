@@ -33,20 +33,20 @@ public static class IconHelper
     internal static int DefaultLogoScale => DefaultLogoScaleValue;
 
     /// <summary>Helper method to get the app logo from the applications AppxManifest.</summary>
-    /// <typeparam name="TBitmap">The bitmap return type, such as BitmapSource or Bitmap.</typeparam>
+    /// <typeparam name="TBitmap">The return type, which is BitmapSource, Bitmap, or Icon.</typeparam>
     /// <param name="interopWindow">The interop window.</param>
-    /// <param name="bitmapType">The bitmap type marker.</param>
-    /// <returns>The bitmap instance, or null when no logo is found.</returns>
+    /// <param name="bitmapType">The return type marker.</param>
+    /// <returns>The logo, or null when no logo is found or the return type is not supported.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TBitmap GetAppLogo<TBitmap>(IInteropWindow interopWindow, TBitmap bitmapType)
         where TBitmap : class => GetAppLogo(interopWindow, bitmapType, DefaultLogoScale);
 
     /// <summary>Helper method to get the app logo from the applications AppxManifest.</summary>
-    /// <typeparam name="TBitmap">The bitmap return type, such as BitmapSource or Bitmap.</typeparam>
+    /// <typeparam name="TBitmap">The return type, which is BitmapSource, Bitmap, or Icon.</typeparam>
     /// <param name="interopWindow">The interop window.</param>
-    /// <param name="bitmapType">The bitmap type marker.</param>
+    /// <param name="bitmapType">The return type marker.</param>
     /// <param name="scale">The requested logo scale, where 100 is the default.</param>
-    /// <returns>The bitmap instance, or null when no logo is found.</returns>
+    /// <returns>The logo, or null when no logo is found or the return type is not supported.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TBitmap GetAppLogo<TBitmap>(IInteropWindow interopWindow, TBitmap bitmapType, int scale)
         where TBitmap : class => GetAppLogoFromProcessPath(GetAppProcessPath(interopWindow), bitmapType, scale);
@@ -285,15 +285,14 @@ public static class IconHelper
         where TIcon : class => LoadIconWithScaleDown(iconType, instanceHandle, new IconResourceName(iconName), width, height);
 
     /// <summary>Helper method to get the app logo from a known process path.</summary>
-    /// <typeparam name="TBitmap">The bitmap return type, such as BitmapSource or Bitmap.</typeparam>
+    /// <typeparam name="TBitmap">The return type, which is BitmapSource, Bitmap, or Icon.</typeparam>
     /// <param name="exePath">The executable path.</param>
-    /// <param name="bitmapType">The bitmap type marker.</param>
+    /// <param name="bitmapType">The return type marker.</param>
     /// <param name="scale">The requested logo scale, where 100 is the default.</param>
-    /// <returns>The bitmap instance, or null when no logo is found.</returns>
+    /// <returns>The logo, or null when no logo is found or the return type is not supported.</returns>
     internal static TBitmap GetAppLogoFromProcessPath<TBitmap>(string exePath, TBitmap bitmapType, int scale)
         where TBitmap : class
     {
-        _ = bitmapType;
         if (exePath is null)
         {
             return null;
@@ -332,6 +331,13 @@ public static class IconHelper
             bitmapImage.CacheOption = BitmapCacheOption.OnLoad;
             bitmapImage.EndInit();
             return bitmapImage as TBitmap;
+        }
+
+        if (typeof(TBitmap) == typeof(Icon))
+        {
+            using Bitmap logo = new(fileStream);
+            using SafeIconHandle iconHandle = new(logo);
+            return IconHandleTo(iconHandle, bitmapType);
         }
 
         if (typeof(Bitmap) != typeof(TBitmap))

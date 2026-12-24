@@ -91,6 +91,38 @@ public sealed class IconStreamTests
         await Assert.That(GetPngLength(extracted)).IsGreaterThan(Zero);
     }
 
+    /// <summary>Verifies that an app logo can be returned as an icon that owns its image.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetAppLogoFromProcessPath_ReturnsIconAsync()
+    {
+        var directory = Directory.CreateDirectory(
+            Path.Combine(Path.GetTempPath(), $"cp-reactive-logo-icon-{Guid.NewGuid():N}"));
+        try
+        {
+            using (var logo = CreateSolidBitmap(ThirtyTwo, Color.Red))
+            {
+                logo.Save(Path.Combine(directory.FullName, "Logo.png"), ImageFormat.Png);
+            }
+
+            WriteManifest(directory.FullName);
+
+            using var icon = Icons.IconHelper.GetAppLogoFromProcessPath(
+                Path.Combine(directory.FullName, "app.exe"),
+                default(Icon),
+                Hundred);
+
+            await Assert.That(icon).IsNotNull();
+            using var image = icon.ToBitmap();
+            await Assert.That(icon.Size).IsEqualTo(new(ThirtyTwo, ThirtyTwo));
+            await Assert.That(image.GetPixel(Ten, Ten).ToArgb()).IsEqualTo(Color.Red.ToArgb());
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
     /// <summary>Verifies that an app logo keeps its pixels and resolution after its file is deleted.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
