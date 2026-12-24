@@ -51,6 +51,14 @@ public sealed class PowerSettingListenerTests
     /// <summary>The longest wait for the first native notification, in seconds.</summary>
     private const int TimeoutSeconds = 30;
 
+    /// <summary>The settings of the stream without parameters.</summary>
+    private static readonly Guid[] DefaultSettings =
+    [
+        PowerSettingListener.PowerSourceSetting,
+        PowerSettingListener.BatteryPercentageSetting,
+        PowerSettingListener.BatterySaverSetting,
+    ];
+
     /// <summary>Registration waits for a window and releases every acquired token once.</summary>
     /// <returns>The asynchronous test.</returns>
     [Test]
@@ -69,7 +77,8 @@ public sealed class PowerSettingListenerTests
                 registered.Add(token);
                 return token;
             },
-            released.Add).Subscribe(static _ => { }))
+            released.Add,
+            DefaultSettings).Subscribe(static _ => { }))
         {
             await Assert.That(registered.Count).IsEqualTo(0);
             handles.OnNext(OriginalWindow);
@@ -103,7 +112,8 @@ public sealed class PowerSettingListenerTests
                 count++;
                 return count == FailureRegistration ? throw new InvalidOperationException("Registration failure") : (nint)count;
             },
-            released.Add).Subscribe(static _ => { }, error => failure = error);
+            released.Add,
+            DefaultSettings).Subscribe(static _ => { }, error => failure = error);
         await Assert.That(count).IsEqualTo(FailureRegistration);
         await Assert.That(released.Count).IsEqualTo(1);
         await Assert.That(failure).IsTypeOf<InvalidOperationException>();
@@ -127,7 +137,8 @@ public sealed class PowerSettingListenerTests
                 count++;
                 return count == FailureRegistration ? 0 : (nint)count;
             },
-            released.Add).Subscribe(static _ => { }, error => failure = error);
+            released.Add,
+            DefaultSettings).Subscribe(static _ => { }, error => failure = error);
         await Assert.That(failure).IsTypeOf<NativeWin32Exception>();
         await Assert.That(released).IsEquivalentTo([(nint)1]);
     }
@@ -141,7 +152,7 @@ public sealed class PowerSettingListenerTests
         using var handles = new BehaviorSignal<long>(OriginalWindow);
         var released = new List<nint>();
         var observer = new CoreInteropCoverageTests.RecordingObserver<PowerSettingChange>();
-        using var subscription = PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, released.Add).Subscribe(observer);
+        using var subscription = PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, released.Add, DefaultSettings).Subscribe(observer);
         handles.OnCompleted();
         await Assert.That(observer.Completed).IsTrue();
         await Assert.That(observer.Error).IsNull();
@@ -157,7 +168,7 @@ public sealed class PowerSettingListenerTests
         using var handles = new BehaviorSignal<long>(OriginalWindow);
         var released = new List<nint>();
         var observer = new CoreInteropCoverageTests.RecordingObserver<PowerSettingChange>();
-        PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, released.Add).Subscribe(observer).Dispose();
+        PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, released.Add, DefaultSettings).Subscribe(observer).Dispose();
         messages.Observer.OnCompleted();
         await Assert.That(observer.Completed).IsFalse();
         await Assert.That(released.Count).IsEqualTo(SettingCount);
@@ -171,7 +182,7 @@ public sealed class PowerSettingListenerTests
         using var messages = new Signal<WindowMessage>();
         using var handles = new BehaviorSignal<long>(OriginalWindow);
         var changes = new List<PowerSettingChange>();
-        using var subscription = PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, static _ => { }).Subscribe(changes.Add);
+        using var subscription = PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, static _ => { }, DefaultSettings).Subscribe(changes.Add);
         var pointer = Marshal.AllocHGlobal(PayloadSize);
         try
         {
@@ -207,7 +218,7 @@ public sealed class PowerSettingListenerTests
         var released = new List<nint>();
         var failure = new InvalidOperationException("observer");
         var observer = new ThrowingObserver<PowerSettingChange>(failure);
-        using var subscription = PowerSettingListener.ObserveCore(new RestartableShare<WindowMessage>(messages), handles, static (_, _) => (nint)1, released.Add).Subscribe(observer);
+        using var subscription = PowerSettingListener.ObserveCore(new RestartableShare<WindowMessage>(messages), handles, static (_, _) => (nint)1, released.Add, DefaultSettings).Subscribe(observer);
         var pointer = Marshal.AllocHGlobal(PayloadSize);
         try
         {
@@ -251,7 +262,7 @@ public sealed class PowerSettingListenerTests
         using var messages = new Signal<WindowMessage>();
         using var handles = new BehaviorSignal<long>(OriginalWindow);
         var changes = new List<PowerSettingChange>();
-        using var subscription = PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, static _ => { }).Subscribe(changes.Add);
+        using var subscription = PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, static _ => { }, DefaultSettings).Subscribe(changes.Add);
         var pointer = Marshal.AllocHGlobal(PayloadSize);
         try
         {
@@ -281,8 +292,118 @@ public sealed class PowerSettingListenerTests
         using var messages = new BehaviorSignal<WindowMessage>(new(OriginalWindow, WindowsMessages.WM_POWERBROADCAST, 0x8013, (nint)1));
         using var handles = new BehaviorSignal<long>(OriginalWindow);
         var changes = new List<PowerSettingChange>();
-        using var subscription = PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, static _ => { }).Subscribe(changes.Add);
+        using var subscription = PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, static _ => { }, DefaultSettings).Subscribe(changes.Add);
         await Assert.That(changes.Count).IsEqualTo(0);
+    }
+
+    /// <summary>Selected settings are registered once each, also when the list has duplicates and changes later. Other settings are ignored.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task ObserveCore_SelectedSettings_RegistersOnlyThem()
+    {
+        using var messages = new Signal<WindowMessage>();
+        using var handles = new BehaviorSignal<long>(OriginalWindow);
+        var registered = new List<Guid>();
+        var released = new List<nint>();
+        var changes = new List<PowerSettingChange>();
+        const nint SecondRegistration = 2;
+        Guid[] settings = [PowerSettingListener.EnergySaverSetting, PowerSettingListener.LidSetting, PowerSettingListener.EnergySaverSetting];
+        var stream = PowerSettingListener.ObserveCore(
+            messages,
+            handles,
+            (_, setting) =>
+            {
+                registered.Add(setting);
+                return (nint)registered.Count;
+            },
+            released.Add,
+            settings);
+        settings[0] = PowerSettingListener.PowerSourceSetting;
+        using (stream.Subscribe(changes.Add))
+        {
+            var pointer = Marshal.AllocHGlobal(PayloadSize);
+            try
+            {
+                Marshal.StructureToPtr(PowerSettingListener.PowerSourceSetting, pointer, false);
+                Marshal.WriteInt32(pointer, LengthOffset, sizeof(uint));
+                Marshal.WriteInt32(pointer, ValueOffset, 1);
+                messages.OnNext(new(OriginalWindow, WindowsMessages.WM_POWERBROADCAST, SettingChangeEvent, pointer));
+                await Assert.That(changes).IsEmpty();
+                Marshal.StructureToPtr(PowerSettingListener.LidSetting, pointer, false);
+                messages.OnNext(new(OriginalWindow, WindowsMessages.WM_POWERBROADCAST, SettingChangeEvent, pointer));
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(pointer);
+            }
+        }
+
+        await Assert.That(changes.Count).IsEqualTo(1);
+        await Assert.That(changes[0].IsLidOpen).IsTrue();
+        await Assert.That(registered).IsEquivalentTo([PowerSettingListener.EnergySaverSetting, PowerSettingListener.LidSetting]);
+        await Assert.That(released).IsEquivalentTo([(nint)1, SecondRegistration]);
+    }
+
+    /// <summary>Windows reports the current state of the display after the registration.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Observe_Display_ReportsCurrentState()
+    {
+        var first = new TaskCompletionSource<PowerSettingChange>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = PowerSettingListener.Observe(PowerSettingListener.ConsoleDisplaySetting).Subscribe(
+            change => _ = first.TrySetResult(change),
+            error => _ = first.TrySetException(error));
+        var change = await TaskTimeout.WithinAsync(first.Task, TimeSpan.FromSeconds(TimeoutSeconds));
+        await Assert.That(change.Display).IsNotNull();
+    }
+
+    /// <summary>A version of Windows without energy saver can accept or refuse the registration.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Observe_EnergySaver_IsAcceptedOrReportsWindowsError()
+    {
+        var observer = new CoreInteropCoverageTests.RecordingObserver<PowerSettingChange>();
+        using (PowerSettingListener.Observe(PowerSettingListener.EnergySaverSetting).Subscribe(observer))
+        {
+            await Assert.That(observer.Error is null or NativeWin32Exception).IsTrue();
+        }
+
+        await Assert.That(observer.Values.TrueForAll(static change => change.Setting == PowerSettingListener.EnergySaverSetting)).IsTrue();
+    }
+
+    /// <summary>A list without settings is refused.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Observe_WithoutSettings_IsRefused()
+    {
+        await Assert.That(static () => PowerSettingListener.Observe(null)).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(static () => PowerSettingListener.Observe([])).ThrowsExactly<ArgumentException>();
+    }
+
+    /// <summary>Each typed value of the additional settings exists only for its own settings and for known numbers.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task TypedValues_AdditionalSettings_ValidateSettingAndRange()
+    {
+        const uint Unknown = 3;
+        await Assert.That(new PowerSettingChange(PowerSettingListener.EnergySaverSetting, (uint)EnergySaverMode.HighSavings).EnergySaver).IsEqualTo(EnergySaverMode.HighSavings);
+        await Assert.That(new PowerSettingChange(PowerSettingListener.EnergySaverSetting, Unknown).EnergySaver).IsNull();
+        await Assert.That(new PowerSettingChange(PowerSettingListener.LidSetting, 0).EnergySaver).IsNull();
+
+        await Assert.That(new PowerSettingChange(PowerSettingListener.SessionDisplaySetting, 0).Display).IsEqualTo(DisplayPowerState.Off);
+        await Assert.That(new PowerSettingChange(PowerSettingListener.ConsoleDisplaySetting, (uint)DisplayPowerState.Dimmed).Display).IsEqualTo(DisplayPowerState.Dimmed);
+        await Assert.That(new PowerSettingChange(PowerSettingListener.ConsoleDisplaySetting, Unknown).Display).IsNull();
+        await Assert.That(new PowerSettingChange(PowerSettingListener.LidSetting, 0).Display).IsNull();
+
+        await Assert.That(new PowerSettingChange(PowerSettingListener.SessionUserPresenceSetting, 0).UserPresence).IsEqualTo(UserPresence.Present);
+        await Assert.That(new PowerSettingChange(PowerSettingListener.GlobalUserPresenceSetting, (uint)UserPresence.Inactive).UserPresence).IsEqualTo(UserPresence.Inactive);
+        await Assert.That(new PowerSettingChange(PowerSettingListener.GlobalUserPresenceSetting, Unknown).UserPresence).IsNull();
+        await Assert.That(new PowerSettingChange(PowerSettingListener.LidSetting, 0).UserPresence).IsNull();
+
+        await Assert.That(new PowerSettingChange(PowerSettingListener.LidSetting, 1).IsLidOpen).IsTrue();
+        await Assert.That(new PowerSettingChange(PowerSettingListener.LidSetting, 0).IsLidOpen).IsFalse();
+        await Assert.That(new PowerSettingChange(PowerSettingListener.LidSetting, Unknown).IsLidOpen).IsNull();
+        await Assert.That(new PowerSettingChange(PowerSettingListener.EnergySaverSetting, 1).IsLidOpen).IsNull();
     }
 
     /// <summary>Unknown future DWORD values retain raw values without inventing typed state.</summary>

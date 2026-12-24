@@ -25,6 +25,7 @@ internal static class LifecycleAotChecks
         new("Changes of time and region", SubscribeToTimeAndRegion),
         new("Console signals", SubscribeToConsoleSignals),
         new("Crash dump", WriteCrashDump),
+        new("Display state", ReadDisplayState),
     ];
 
     /// <summary>Keeps the computer awake for a short time.</summary>
@@ -87,6 +88,21 @@ internal static class LifecycleAotChecks
             child.Kill();
             File.Delete(path);
         }
+    }
+
+    /// <summary>Waits for the current state of the display, which Windows sends after the registration.</summary>
+    /// <returns>The result.</returns>
+    private static string ReadDisplayState()
+    {
+        using var received = new ManualResetEventSlim();
+        var state = string.Empty;
+        using var subscription = PowerSettingListener.Observe(PowerSettingListener.ConsoleDisplaySetting).Subscribe(change =>
+        {
+            state = $"The display is {change.Display}.";
+            received.Set();
+        });
+        Wait(received, "display state");
+        return state;
     }
 
     /// <summary>Observes the state of an entry that does not exist. This changes no entry of the user.</summary>
