@@ -46,6 +46,8 @@ public sealed class AccessibilityMonitorTests
     [Arguments(WindowsMessages.WM_SYSCOLORCHANGE, true)]
     [Arguments(WindowsMessages.WM_THEMECHANGED, true)]
     [Arguments(WindowsMessages.WM_DWMCOLORIZATIONCOLORCHANGED, false)]
+    [Arguments(WindowsMessages.WM_CLOSE, false)]
+    [Arguments(WindowsMessages.WM_TIMER, false)]
     [Arguments(WindowsMessages.WM_APP, false)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public async Task IsChange_Message_IsRecognizedAsync(WindowsMessages message, bool expected) =>
