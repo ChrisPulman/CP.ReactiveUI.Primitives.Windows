@@ -42,13 +42,16 @@ internal sealed class NativeEventSubscription<T>(string name, Func<Action<T>, IN
         }
     }
 
-    /// <summary>Creates a stream that shares one registration between its observers.</summary>
+    /// <summary>
+    /// Creates a stream that shares one registration between its observers. For each of them, Windows has accepted or rejected the
+    /// registration when the subscription returns. So a value that is read afterwards is never older than an unreported change.
+    /// </summary>
     /// <param name="name">The name of the delivery thread.</param>
     /// <param name="open">Registers with Windows.</param>
     /// <returns>The shared stream, which has no initial value.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<T> Share(string name, Func<Action<T>, INativeEventSource<T>> open) =>
-        new RestartableShare<T>(ReactiveSignal.Create<T>(observer =>
+        new SharedRegistration(ReactiveSignal.Create<T>(observer =>
         {
             var subscription = new NativeEventSubscription<T>(name, open, observer);
             subscription.Start();
@@ -149,6 +152,26 @@ internal sealed class NativeEventSubscription<T>(string name, Func<Action<T>, IN
 
             value = _isDisposed ? default! : _events.Dequeue();
             return !_isDisposed;
+        }
+    }
+
+    /// <summary>Shares a registration. An observer that joins while another one still registers waits until Windows has answered.</summary>
+    /// <param name="registration">The stream that registers for each subscription.</param>
+    private sealed class SharedRegistration(IObservable<T> registration) : IObservable<T>
+    {
+        /// <summary>The observers of the registration.</summary>
+        private readonly RestartableShare<T> _share = new(registration);
+
+        /// <summary>Lets one observer subscribe at a time. No observer runs on this thread while it is held, and the end of a subscription does not need it.</summary>
+        private readonly Lock _gate = new();
+
+        /// <inheritdoc />
+        public IDisposable Subscribe(IObserver<T> observer)
+        {
+            lock (_gate)
+            {
+                return _share.Subscribe(observer);
+            }
         }
     }
 }

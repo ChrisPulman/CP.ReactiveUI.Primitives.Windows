@@ -65,6 +65,41 @@ public sealed class NativeEventSubscriptionTests
         await Assert.That(source.WaitForReleases(Two)).IsTrue();
     }
 
+    /// <summary>
+    /// Verifies an observer that joins during the registration waits for Windows too. It reads its first value after the
+    /// subscription, and a change before the registration would never be reported.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Share_SecondObserverDuringRegistration_WaitsForItAsync()
+    {
+        using var opening = new ManualResetEventSlim();
+        using var accept = new ManualResetEventSlim();
+        var source = new FakeEvents();
+        var stream = NativeEventSubscription<int>.Share(ThreadName, post =>
+        {
+            opening.Set();
+            accept.Wait();
+            return source.Open(post);
+        });
+        var registrations = new int[Two];
+        var threads = Array.ConvertAll<int, Thread>([0, One], index => new(() =>
+        {
+            using (stream.Subscribe(static _ => { }))
+            {
+                registrations[index] = source.Registrations;
+            }
+        }) { IsBackground = true });
+        threads[0].Start();
+        await Assert.That(opening.Wait(Timeout)).IsTrue();
+        threads[1].Start();
+        await Assert.That(SpinWait.SpinUntil(() => (threads[1].ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0 || !threads[1].IsAlive, Timeout)).IsTrue();
+        accept.Set();
+        await Assert.That(Array.TrueForAll(threads, static thread => thread.Join(Timeout))).IsTrue();
+
+        await Assert.That(registrations).DoesNotContain(0);
+    }
+
     /// <summary>Verifies a rejected registration is reported after the subscription started, and nothing is released.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
