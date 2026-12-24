@@ -5,6 +5,8 @@
 using CP.ReactiveUI.Primitives.Windows.Desktop.Appearance;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Composition;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
+using CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
 using ReactiveUI.Primitives;
 using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
 
@@ -22,6 +24,7 @@ internal static class AppearanceAotChecks
         new("Theme", ReadTheme),
         new("Accessibility", ReadAccessibility),
         new("Title bar", ChangeTitleBar),
+        new("Virtual desktops", ReadVirtualDesktop),
     ];
 
     /// <summary>Reads the theme and receives it from the stream.</summary>
@@ -57,5 +60,14 @@ internal static class AppearanceAotChecks
         var isDark = Expect(bool.FalseString, DwmApi.SetImmersiveDarkMode(IntPtr.Zero, true).ToString());
         var backdrop = Expect(nameof(DwmSystemBackdropType.Auto), DwmApi.GetSystemBackdrop(IntPtr.Zero).ToString());
         return $"dark: {isDark}, material: {backdrop}";
+    }
+
+    /// <summary>Asks the virtual desktop manager about a window that does not exist, and about the desktop window.</summary>
+    /// <returns>The result.</returns>
+    private static string ReadVirtualDesktop()
+    {
+        _ = Expect(bool.FalseString, new InteropWindow(IntPtr.Zero).TryGetVirtualDesktopId(out _).ToString());
+        var isKnown = InteropWindowFactory.CreateFor(User32Api.GetDesktopWindow()).TryIsOnCurrentVirtualDesktop(out var isOnCurrentDesktop);
+        return $"known: {isKnown}, on the current desktop: {isOnCurrentDesktop}";
     }
 }
