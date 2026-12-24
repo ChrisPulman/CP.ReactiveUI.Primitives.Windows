@@ -1653,6 +1653,7 @@ void OnDocumentsSaved()
 - Do not set the reason in the observer of `ObserveEndSessionMessages()`. It runs on the thread of the shared message window, not on the thread of your main window.
 - Windows shows the reason only when your application refuses the end of the session and has a visible window. So also answer the `EndSessionMessage` as above.
 - A window has one reason, and a new one replaces it. Disposing the result of the earlier call then does nothing.
+- The reason belongs to the handle of the window. Windows Forms creates a new handle when you change some properties, such as `ShowInTaskbar`. Set the reason again after that.
 - Keep the text short, because the user reads it in a hurry. Windows cuts off a long text.
 
 ### Software Inventory
