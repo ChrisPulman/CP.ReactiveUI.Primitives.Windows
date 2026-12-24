@@ -160,15 +160,35 @@ public sealed class CitrixVirtualChannelTests
         var observer = new CoreInteropCoverageTests.RecordingObserver<CitrixVirtualChannelWriteResult>();
         var subscription = CitrixVirtualChannelIpc.DriverWrite(driver, new(new(ChannelValue), [One])).Subscribe(observer);
         await Assert.That(entered.Wait(Timeout)).IsTrue();
+        var token = driver.LastToken;
 
-        await Assert.That(driver.LastToken.IsCancellationRequested).IsFalse();
+        await Assert.That(token.IsCancellationRequested).IsFalse();
         subscription.Dispose();
-        await Assert.That(driver.LastToken.IsCancellationRequested).IsTrue();
+        await Assert.That(token.IsCancellationRequested).IsTrue();
         await Assert.That(subscription.Dispose).ThrowsNothing();
+        await Assert.That(IsReleased(token)).IsFalse();
         release.Set();
 
+        await Assert.That(SpinWait.SpinUntil(() => IsReleased(token), Timeout)).IsTrue();
         await Assert.That(observer.Values.Count).IsEqualTo(0);
+        await Assert.That(observer.Completed).IsFalse();
         await Assert.That(observer.Error).IsNull();
+    }
+
+    /// <summary>Determines whether the source of a token was disposed, which is the last step of an operation.</summary>
+    /// <param name="token">The cancellation token of the operation.</param>
+    /// <returns><see langword="true" /> when the operation ended.</returns>
+    private static bool IsReleased(CancellationToken token)
+    {
+        try
+        {
+            _ = token.WaitHandle;
+            return false;
+        }
+        catch (ObjectDisposedException)
+        {
+            return true;
+        }
     }
 
     /// <summary>Reports that an operation started and holds it.</summary>
