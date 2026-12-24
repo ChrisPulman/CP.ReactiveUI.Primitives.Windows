@@ -1649,7 +1649,7 @@ void OnDocumentsSaved()
 }
 ```
 
-- Call `Create` and `Query`, and dispose the result, on the thread that created the window. On another thread `Create` throws a `Win32Exception`, `Query` returns `null`, and the reason stays when you dispose the result.
+- Call `Create` and `Query`, and dispose the result, on the thread that created the window. Microsoft documents that Windows refuses other threads. `Create` then throws a `Win32Exception`, `Query` returns `null`, and the reason stays when you dispose the result. Some versions of Windows accept other threads, but do not rely on it.
 - Do not set the reason in the observer of `ObserveEndSessionMessages()`. It runs on the thread of the shared message window, not on the thread of your main window.
 - Windows shows the reason only when your application refuses the end of the session and has a visible window. So also answer the `EndSessionMessage` as above.
 - A window has one reason, and a new one replaces it. Disposing the result of the earlier call then does nothing.

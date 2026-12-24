@@ -15,9 +15,6 @@ public sealed class ShutdownBlockReasonTests
     /// <summary>Another reason, which is shorter than the first one.</summary>
     private const string OtherReason = "A disc is written.";
 
-    /// <summary>The native error code for access denied, which Windows reports to a thread that did not create the window.</summary>
-    private const int AccessDenied = 5;
-
     /// <summary>The handle of the test window.</summary>
     private static readonly IntPtr _window = new(Ten);
 
@@ -160,24 +157,18 @@ public sealed class ShutdownBlockReasonTests
         await Assert.That(reasons[Three]).IsNull();
     }
 
-    /// <summary>Verifies Windows refuses a thread that did not create the window, and that the exception has its error code.</summary>
+    /// <summary>Verifies Windows refuses a window that does not exist any more, and that the exception has the native error code.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task NativeWindow_OfAnotherThread_IsRefusedAsync()
+    public async Task NativeWindow_ThatWasDestroyed_IsRefusedAsync()
     {
         TestWindow window = new();
-        try
-        {
-            var handle = window.Handle;
+        var handle = window.Handle;
+        window.DestroyHandle();
 
-            var error = await Assert.That(() => Task.Run(() => _ = ShutdownBlockReason.Create(handle, Reason))).Throws<Win32Exception>();
+        var error = await Assert.That(() => _ = ShutdownBlockReason.Create(handle, Reason)).Throws<Win32Exception>();
 
-            await Assert.That(error.NativeErrorCode).IsEqualTo(AccessDenied);
-        }
-        finally
-        {
-            window.DestroyHandle();
-        }
+        await Assert.That(error.NativeErrorCode).IsNotEqualTo(Zero);
     }
 
     /// <summary>A window without content.</summary>
@@ -196,7 +187,7 @@ public sealed class ShutdownBlockReasonTests
         /// <summary>Gets a value indicating whether the reported length includes the null character.</summary>
         internal bool IsTerminatorCounted { get; init; } = true;
 
-        /// <summary>Gets or sets a value indicating whether every call is refused, as on a thread that did not create the window.</summary>
+        /// <summary>Gets or sets a value indicating whether every call is refused, as Windows documents it for a thread that did not create the window.</summary>
         internal bool IsRefused { get; set; }
 
         /// <summary>Gets the number of calls that remove a reason.</summary>

@@ -12,7 +12,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 #endif
 /// <summary>Sets the reason that Windows shows to the user while an application refuses the end of the session.</summary>
 /// <remarks>
-/// Call the members, and dispose the result of <see cref="Create" />, on the thread that created the window. Windows refuses other threads.
+/// Call the members, and dispose the result of <see cref="Create" />, on the thread that created the window. Microsoft documents that Windows
+/// refuses other threads. Some versions of Windows accept them, but do not rely on it.
 /// Also refuse the end of the session with an <see cref="EndSessionMessage" />, because Windows shows the reason of an application that
 /// refuses. It does not accept a refusal from an application without a visible window.
 /// </remarks>
@@ -35,11 +36,11 @@ public static class ShutdownBlockReason
     /// </param>
     /// <returns>
     /// An object that removes the reason when you dispose it on the thread of the window. It never throws, and it does nothing after a later
-    /// call of this method replaced the reason. On another thread it cannot remove the reason, and disposing it again does not help.
+    /// call of this method replaced the reason. When Windows refuses the thread, the reason stays, and disposing it again does not help.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="reason" /> is <see langword="null" />.</exception>
     /// <exception cref="ArgumentException"><paramref name="reason" /> is empty or consists only of white space.</exception>
-    /// <exception cref="Win32Exception">Windows refused the reason, for example because another thread created the window.</exception>
+    /// <exception cref="Win32Exception">Windows refused the reason, for example because the window does not exist.</exception>
     public static IDisposable Create(IntPtr windowHandle, string reason)
     {
         Throw.IfNull(reason, nameof(reason));
@@ -60,8 +61,8 @@ public static class ShutdownBlockReason
     /// <summary>Gets the reason of a window.</summary>
     /// <param name="windowHandle">The handle of the window.</param>
     /// <returns>
-    /// The reason, or <see langword="null" /> when the window has none and when the query fails, for example because another thread created
-    /// the window.
+    /// The reason, or <see langword="null" /> when the window has none and when the query fails, for example because the window does not
+    /// exist.
     /// </returns>
     public static string Query(IntPtr windowHandle)
     {
