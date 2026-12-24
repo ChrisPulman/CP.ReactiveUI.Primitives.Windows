@@ -772,6 +772,6 @@ You do not have to change code for these.
 | Power | `PowerManagementApi.EnableShutdownPrivilege` |
 | End of session | Setters for `EndSessionMessage.Handled` and `EndSessionMessage.Result` |
 | WMI | `WindowsManagementException` |
-| Citrix | `WinFrame.IsAvailable`, `WinFrame.QueryClientDisplay`, `WinFrame.QueryClientLatency`, `WinFrame.QueryOsVersion`, `WinFrame.FlushSystemEvents`, `OnLogoff` for Citrix lifecycle events, `ClientLatency.Average`, `ClientLatency.Deviation`, `UserInfo.Domain` |
+| Citrix | `WinFrame.IsAvailable`, `WinFrame.QueryClientDisplay`, `WinFrame.QueryClientLatency`, `WinFrame.QueryAppInfo`, `WinFrame.QueryClientInfo`, `WinFrame.QueryUserInfo`, `WinFrame.QuerySessionTime`, `WinFrame.QueryOsVersion`, `WinFrame.FlushSystemEvents`, `OnLogoff` for Citrix lifecycle events, `ClientLatency.Average`, `ClientLatency.Deviation`, `UserInfo.Domain` |
 
 The [API reference](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api-reference-generated.md) has the signatures.

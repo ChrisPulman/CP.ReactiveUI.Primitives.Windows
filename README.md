@@ -1728,6 +1728,10 @@ Namespace: `CP.ReactiveUI.Primitives.Windows.Integrations.Citrix`
 | `GetClientName()` | Citrix client name, or null when the query fails. |
 | `QueryClientDisplay()` | Citrix client display size and color depth, or null. |
 | `QueryClientLatency()` | Citrix client latency, or null. |
+| `QueryAppInfo()` | Initial program, working directory, and published application name of the session, or null. |
+| `QueryClientInfo()` | Name, directory, build number, product ID, hardware ID, and address of the client, or null. |
+| `QueryUserInfo()` | User name, domain, and connection name of the session, or null. |
+| `QuerySessionTime()` | Connect, disconnect, last input, logon, and current time of the session in UTC, or null. A single time is null when WFAPI gives no valid time. |
 | `QueryOsVersion()` | Operating system version of the server, or null. |
 | `QuerySessionConnectState()` | Current Citrix connection state, or null. |
 | `QuerySessionInformation(InfoClasses)` | Raw string query by Citrix info class, or null. Use it for classes that hold text, such as `InfoClasses.UserName`. |

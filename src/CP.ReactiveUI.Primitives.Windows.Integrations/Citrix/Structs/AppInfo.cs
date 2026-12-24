@@ -34,14 +34,14 @@ public readonly struct AppInfo : IEquatable<AppInfo>
         _applicationName = applicationName;
     }
 
-    /// <summary>Gets the initial program.</summary>
-    public string InitialProgram => _initialProgram;
+    /// <summary>Gets the initial program, or an empty string when WFAPI gives none.</summary>
+    public string InitialProgram => _initialProgram ?? string.Empty;
 
-    /// <summary>Gets the working directory.</summary>
-    public string WorkingDirectory => _workingDirectory;
+    /// <summary>Gets the working directory, or an empty string when WFAPI gives none.</summary>
+    public string WorkingDirectory => _workingDirectory ?? string.Empty;
 
-    /// <summary>Gets the application name.</summary>
-    public string ApplicationName => _applicationName;
+    /// <summary>Gets the application name, or an empty string when WFAPI gives none.</summary>
+    public string ApplicationName => _applicationName ?? string.Empty;
 
     /// <summary>Determines whether two values are equal.</summary>
     /// <param name="left">The first value to compare.</param>
@@ -61,15 +61,15 @@ public readonly struct AppInfo : IEquatable<AppInfo>
 
     /// <inheritdoc/>
     public bool Equals(AppInfo other) =>
-        string.Equals(_initialProgram, other._initialProgram, StringComparison.Ordinal)
-        && string.Equals(_workingDirectory, other._workingDirectory, StringComparison.Ordinal)
-        && string.Equals(_applicationName, other._applicationName, StringComparison.Ordinal);
+        string.Equals(InitialProgram, other.InitialProgram, StringComparison.Ordinal)
+        && string.Equals(WorkingDirectory, other.WorkingDirectory, StringComparison.Ordinal)
+        && string.Equals(ApplicationName, other.ApplicationName, StringComparison.Ordinal);
 
     /// <inheritdoc/>
     public override int GetHashCode() => HashCode.Combine(
-        StringComparer.Ordinal.GetHashCode(_initialProgram ?? string.Empty),
-        StringComparer.Ordinal.GetHashCode(_workingDirectory ?? string.Empty),
-        StringComparer.Ordinal.GetHashCode(_applicationName ?? string.Empty));
+        StringComparer.Ordinal.GetHashCode(InitialProgram),
+        StringComparer.Ordinal.GetHashCode(WorkingDirectory),
+        StringComparer.Ordinal.GetHashCode(ApplicationName));
 
     /// <inheritdoc/>
     public override string ToString() => $"{ApplicationName}|{InitialProgram}|{WorkingDirectory}";

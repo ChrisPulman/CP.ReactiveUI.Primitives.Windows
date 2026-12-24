@@ -71,6 +71,26 @@ public static class WinFrame
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ClientLatency? QueryClientLatency() => QuerySessionStructure<ClientLatency>(InfoClasses.ClientLatency);
 
+    /// <summary>Retrieves the programs that the client started in the session.</summary>
+    /// <returns>The program information, or <see langword="null" /> when the query fails, which it does outside an ICA session.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static AppInfo? QueryAppInfo() => QuerySessionStructure<AppInfo>(InfoClasses.AppInfo);
+
+    /// <summary>Retrieves the name, version and address of the client.</summary>
+    /// <returns>The client information, or <see langword="null" /> when the query fails, which it does outside an ICA session.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ClientInfo? QueryClientInfo() => QuerySessionStructure<ClientInfo>(InfoClasses.ClientInfo);
+
+    /// <summary>Retrieves the user, domain and connection name of the session.</summary>
+    /// <returns>The user information, or <see langword="null" /> when the query fails, which it does outside an ICA session.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static UserInfo? QueryUserInfo() => QuerySessionStructure<UserInfo>(InfoClasses.UserInfo);
+
+    /// <summary>Retrieves the times at which the session was connected, disconnected and used.</summary>
+    /// <returns>The session times, or <see langword="null" /> when the query fails.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static SessionTime? QuerySessionTime() => QuerySessionStructure<SessionTime>(InfoClasses.SessionTime);
+
     /// <summary>Retrieves the operating system version of the server that runs the session.</summary>
     /// <returns>The operating system version, or <see langword="null" /> when the query fails.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

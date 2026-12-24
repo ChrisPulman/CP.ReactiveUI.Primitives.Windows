@@ -48,11 +48,11 @@ public readonly struct ClientInfo : IEquatable<ClientInfo>
         _address = address;
     }
 
-    /// <summary>Gets the client's name.</summary>
-    public string Name => _name;
+    /// <summary>Gets the client's name, or an empty string when WFAPI gives none.</summary>
+    public string Name => _name ?? string.Empty;
 
-    /// <summary>Gets the client's directory.</summary>
-    public string Directory => _directory;
+    /// <summary>Gets the client's directory, or an empty string when WFAPI gives none.</summary>
+    public string Directory => _directory ?? string.Empty;
 
     /// <summary>Gets the client's build number.</summary>
     public int BuildNumber => _buildNumber;
@@ -84,8 +84,8 @@ public readonly struct ClientInfo : IEquatable<ClientInfo>
 
     /// <inheritdoc/>
     public bool Equals(ClientInfo other) =>
-        string.Equals(_name, other._name, StringComparison.Ordinal)
-        && string.Equals(_directory, other._directory, StringComparison.Ordinal)
+        string.Equals(Name, other.Name, StringComparison.Ordinal)
+        && string.Equals(Directory, other.Directory, StringComparison.Ordinal)
         && _buildNumber == other._buildNumber
         && _productId == other._productId
         && _hardwareId == other._hardwareId
@@ -95,8 +95,8 @@ public readonly struct ClientInfo : IEquatable<ClientInfo>
     public override int GetHashCode()
     {
         var hashCode = default(HashCode);
-        hashCode.Add(_name, StringComparer.Ordinal);
-        hashCode.Add(_directory, StringComparer.Ordinal);
+        hashCode.Add(Name, StringComparer.Ordinal);
+        hashCode.Add(Directory, StringComparer.Ordinal);
         hashCode.Add(_buildNumber);
         hashCode.Add(_productId);
         hashCode.Add(_hardwareId);
