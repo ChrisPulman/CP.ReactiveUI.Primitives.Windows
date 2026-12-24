@@ -374,32 +374,43 @@ public partial class CitrixTests
         await Assert.That(exception!.FileName).IsEqualTo(Path.GetFullPath(missingSdkPath));
     }
 
-    /// <summary>Verifies no-adapter CCM observables report a missing Workspace SDK through their error channel.</summary>
+    /// <summary>
+    /// Verifies no-adapter CCM observables report a missing Workspace SDK through their error channel. The path of the SDK is replaced,
+    /// so that a computer with Citrix Workspace does not disconnect or log off a session.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task HostSessionManagement_NoAdapterOverloadsReportMissingSdkAsync()
     {
+        var missingSdkPath = Path.Combine(Path.GetTempPath(), $"citrix-tests-{Guid.NewGuid():N}", "CCMSDK64.dll");
         var informationErrorSource = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
         var disconnectErrorSource = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
         var logoffErrorSource = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var previous = CitrixHostSessionManagement.ExchangeNativeApi(() => new(missingSdkPath, "test-connection"));
+        try
+        {
+            using var informationSubscription = CitrixHostSessionManagement
+                .CCMGetSessionInformation(HostSessionId)
+                .Subscribe(new ErrorCompletionObserver<CcmHostSessionInformationResult>(informationErrorSource));
+            using var disconnectSubscription = CitrixHostSessionManagement
+                .CCMDisconnectSession(HostSessionId)
+                .Subscribe(new ErrorCompletionObserver<CcmHostOperationResult>(disconnectErrorSource));
+            using var logoffSubscription = CitrixHostSessionManagement
+                .CCMLogoffSession(HostSessionId)
+                .Subscribe(new ErrorCompletionObserver<CcmHostOperationResult>(logoffErrorSource));
 
-        using var informationSubscription = CitrixHostSessionManagement
-            .CCMGetSessionInformation(HostSessionId)
-            .Subscribe(new ErrorCompletionObserver<CcmHostSessionInformationResult>(informationErrorSource));
-        using var disconnectSubscription = CitrixHostSessionManagement
-            .CCMDisconnectSession(HostSessionId)
-            .Subscribe(new ErrorCompletionObserver<CcmHostOperationResult>(disconnectErrorSource));
-        using var logoffSubscription = CitrixHostSessionManagement
-            .CCMLogoffSession(HostSessionId)
-            .Subscribe(new ErrorCompletionObserver<CcmHostOperationResult>(logoffErrorSource));
+            var informationError = await AwaitWithTimeoutAsync(informationErrorSource.Task, TimeSpan.FromSeconds(TelemetryTimeoutSeconds));
+            var disconnectError = await AwaitWithTimeoutAsync(disconnectErrorSource.Task, TimeSpan.FromSeconds(TelemetryTimeoutSeconds));
+            var logoffError = await AwaitWithTimeoutAsync(logoffErrorSource.Task, TimeSpan.FromSeconds(TelemetryTimeoutSeconds));
 
-        var informationError = await AwaitWithTimeoutAsync(informationErrorSource.Task, TimeSpan.FromSeconds(TelemetryTimeoutSeconds));
-        var disconnectError = await AwaitWithTimeoutAsync(disconnectErrorSource.Task, TimeSpan.FromSeconds(TelemetryTimeoutSeconds));
-        var logoffError = await AwaitWithTimeoutAsync(logoffErrorSource.Task, TimeSpan.FromSeconds(TelemetryTimeoutSeconds));
-
-        await Assert.That(informationError is FileNotFoundException).IsTrue();
-        await Assert.That(disconnectError is FileNotFoundException).IsTrue();
-        await Assert.That(logoffError is FileNotFoundException).IsTrue();
+            await Assert.That(informationError is FileNotFoundException).IsTrue();
+            await Assert.That(disconnectError is FileNotFoundException).IsTrue();
+            await Assert.That(logoffError is FileNotFoundException).IsTrue();
+        }
+        finally
+        {
+            _ = CitrixHostSessionManagement.ExchangeNativeApi(previous);
+        }
     }
 
     /// <summary>Verifies telemetry request mapping, URI building, and injected polling transport.</summary>

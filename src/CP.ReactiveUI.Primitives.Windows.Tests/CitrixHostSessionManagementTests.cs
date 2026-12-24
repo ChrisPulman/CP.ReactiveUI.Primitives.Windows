@@ -62,6 +62,21 @@ public sealed class CitrixHostSessionManagementTests
         await Assert.That(static () => CitrixHostSessionManagement.ExchangeNativeApi(null)).Throws<ArgumentNullException>();
     }
 
+    /// <summary>Verifies that a query uses the SDK that is installed on this computer, or reports that it is missing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task InstalledSdkAnswersAQueryOrIsReportedAsMissingAsync()
+    {
+        var isInstalled = IsSdkInstalled();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<CcmHostSessionInformationResult>();
+
+        CitrixHostSessionManagement.CCMGetSessionInformation(SessionId).Subscribe(observer).Dispose();
+
+        await Assert.That(observer.Error is FileNotFoundException).IsEqualTo(!isInstalled);
+        await Assert.That(observer.Completed).IsEqualTo(observer.Error is null);
+        await Assert.That(observer.Values.Count).IsEqualTo(observer.Completed ? 1 : 0);
+    }
+
     /// <summary>Verifies that the failure of an adapter ends each observable without a value.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -176,6 +191,20 @@ public sealed class CitrixHostSessionManagementTests
         await Assert.That(static () => new DelegatingWtsSessionNotificationApi(null, static _ => true, static () => 0)).Throws<ArgumentNullException>();
         await Assert.That(static () => new DelegatingWtsSessionNotificationApi(static (_, _) => true, null, static () => 0)).Throws<ArgumentNullException>();
         await Assert.That(static () => new DelegatingWtsSessionNotificationApi(static (_, _) => true, static _ => true, null)).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>Determines whether the registered Citrix installation has the CCM SDK for this process.</summary>
+    /// <returns><see langword="true" /> when the SDK module exists.</returns>
+    private static bool IsSdkInstalled()
+    {
+        try
+        {
+            return File.Exists(NativeCitrixCcmHostSessionApi.ResolveDefaultSdkPath());
+        }
+        catch (FileNotFoundException)
+        {
+            return false;
+        }
     }
 
     /// <summary>Gets the value of an observer that received one value.</summary>
