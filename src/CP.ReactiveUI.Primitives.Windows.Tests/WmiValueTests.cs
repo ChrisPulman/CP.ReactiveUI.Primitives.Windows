@@ -25,6 +25,9 @@ public sealed class WmiValueTests
     /// <summary>A CIM type that is carried as text.</summary>
     private const int DateType = 101;
 
+    /// <summary>The fixture date.</summary>
+    private const string DateText = "20260131";
+
     /// <summary>The fixture real.</summary>
     private const float Real = 1.5F;
 
@@ -59,7 +62,7 @@ public sealed class WmiValueTests
         await Assert.That(ReadCreated("-9223372036854775808", WmiValue.SInt64)).IsEqualTo(long.MinValue);
         await Assert.That(ReadCreated("18446744073709551615", WmiValue.UInt64)).IsEqualTo(ulong.MaxValue);
         await Assert.That(ReadCreated("a\0b", WmiValue.Text)).IsEqualTo("a\0b");
-        await Assert.That(ReadCreated("20260131", DateType)).IsEqualTo("20260131");
+        await Assert.That(ReadCreated(DateText, DateType)).IsEqualTo(DateText);
     }
 
     /// <summary>Verifies Boolean and real values.</summary>
@@ -91,6 +94,7 @@ public sealed class WmiValueTests
         await AssertArrayAsync(WmiValue.Boolean, VARENUM.VT_BOOL, static value => new VARIANT_BOOL(value), true, false);
         await AssertArrayAsync(WmiValue.Char16, VARENUM.VT_I2, static value => (short)value, 'a', 'b');
         await AssertArrayAsync(WmiValue.Text, VARENUM.VT_BSTR, Allocate, "a", null, "b");
+        await AssertArrayAsync(DateType, VARENUM.VT_BSTR, Allocate, DateText, "20260201");
         await AssertArrayAsync<uint, int>(WmiValue.UInt32, VARENUM.VT_I4, static value => unchecked((int)value));
     }
 
@@ -120,6 +124,7 @@ public sealed class WmiValueTests
         await AssertMismatchAsync(static () => ReadCreated("text", WmiValue.SInt64));
         await AssertMismatchAsync(static () => ReadCreated("-1", WmiValue.UInt64));
         await AssertMismatchAsync(static () => Read(new() { vt = VARENUM.VT_DATE }, DateType));
+        await AssertMismatchAsync(static () => Read(new() { vt = VARENUM.VT_UI4 }, WmiValue.UInt32));
         await AssertMismatchAsync(static () => ReadArray(WmiValue.UInt8, VARENUM.VT_BOOL, VARIANT_BOOL.VARIANT_TRUE));
         await AssertMismatchAsync(static () => ReadArray(WmiValue.SInt32, VARENUM.VT_BSTR, IntPtr.Zero));
         await AssertMismatchAsync(static () => ReadArray(WmiValue.SInt32, VARENUM.VT_VARIANT, default(VARIANT)));

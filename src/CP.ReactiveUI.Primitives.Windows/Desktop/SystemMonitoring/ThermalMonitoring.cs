@@ -28,9 +28,30 @@ public static class ThermalMonitoring
     /// <summary>Captures available ACPI thermal zones and optional provider readings.</summary>
     /// <param name="provider">An optional caller-owned vendor sensor provider.</param>
     /// <returns>A snapshot preserving unavailable provider status.</returns>
-    public static ThermalSnapshot Capture(IThermalSensorProvider? provider)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ThermalSnapshot Capture(IThermalSensorProvider? provider) =>
+        Combine(WindowsManagement.Query(@"root\wmi", "SELECT * FROM MSAcpi_ThermalZoneTemperature"), provider);
+
+    /// <summary>Observes ACPI thermal zones.</summary>
+    /// <param name="interval">The positive sampling interval.</param>
+    /// <returns>A stream of thermal zone readings and availability.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservable<ThermalSnapshot> Observe(TimeSpan interval) => Observe(interval, null);
+
+    /// <summary>Observes thermal zones and a caller-owned provider. Firmware may expose no thermal zones.</summary>
+    /// <param name="interval">The positive sampling interval.</param>
+    /// <param name="provider">An optional provider that remains owned by the caller.</param>
+    /// <returns>A stream of readings with independent sampling state.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservable<ThermalSnapshot> Observe(TimeSpan interval, IThermalSensorProvider? provider) =>
+        SystemPolling.Observe(() => new ThermalSampler(provider), interval);
+
+    /// <summary>Projects ACPI thermal zones and appends the readings of a provider.</summary>
+    /// <param name="zones">The thermal zone query.</param>
+    /// <param name="provider">An optional caller-owned vendor sensor provider.</param>
+    /// <returns>A snapshot preserving unavailable provider status.</returns>
+    internal static ThermalSnapshot Combine(WmiQueryResult zones, IThermalSensorProvider? provider)
     {
-        var zones = WindowsManagement.Query(@"root\wmi", "SELECT * FROM MSAcpi_ThermalZoneTemperature");
         var readings = new List<ThermalSensorSample>(zones.Rows.Count);
         foreach (var zone in zones.Rows)
         {
@@ -53,20 +74,6 @@ public static class ThermalMonitoring
 
         return new(zones, readings.AsReadOnly());
     }
-
-    /// <summary>Observes ACPI thermal zones.</summary>
-    /// <param name="interval">The positive sampling interval.</param>
-    /// <returns>A stream of thermal zone readings and availability.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IObservable<ThermalSnapshot> Observe(TimeSpan interval) => Observe(interval, null);
-
-    /// <summary>Observes thermal zones and a caller-owned provider. Firmware may expose no thermal zones.</summary>
-    /// <param name="interval">The positive sampling interval.</param>
-    /// <param name="provider">An optional provider that remains owned by the caller.</param>
-    /// <returns>A stream of readings with independent sampling state.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IObservable<ThermalSnapshot> Observe(TimeSpan interval, IThermalSensorProvider? provider) =>
-        SystemPolling.Observe(() => new ThermalSampler(provider), interval);
 
     /// <summary>Initializes or reads Celsius state.</summary>
     /// <param name="tenthsKelvin">The tenthsKelvin value.</param>

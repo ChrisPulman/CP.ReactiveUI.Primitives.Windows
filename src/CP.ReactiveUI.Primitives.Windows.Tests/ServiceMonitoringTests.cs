@@ -20,6 +20,21 @@ public sealed class ServiceMonitoringTests
     /// <summary>The provider failure fixture.</summary>
     private const string DeniedMessage = "denied";
 
+    /// <summary>Verifies the stream starts with the installed services, among them the running service that answers the query.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task Observe_Windows_ListsRunningServices()
+    {
+        var snapshot = await FirstSample.ReadAsync(ServiceMonitoring.Observe(TimeSpan.FromMinutes(1)));
+        ServiceInfo[] services = [.. snapshot.Services];
+        var management = Array.Find(services, static service => string.Equals(service.Name, "Winmgmt", StringComparison.OrdinalIgnoreCase));
+
+        await Assert.That(snapshot.Query.Status).IsEqualTo(WmiQueryStatus.Available);
+        await Assert.That(snapshot.Services.Count).IsEqualTo(snapshot.Query.Rows.Count);
+        await Assert.That(management!.State).IsEqualTo("Running");
+        await Assert.That(management.ProcessId > 0).IsTrue();
+    }
+
     /// <summary>Verifies provider failures and missing fields are retained.</summary>
     /// <returns>The assertion task.</returns>
     [Test]

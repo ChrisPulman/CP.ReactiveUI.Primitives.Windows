@@ -39,7 +39,7 @@ internal sealed class StorageSampler : ISystemSampler<StorageSnapshot>
         var drives = new List<StorageDriveSnapshot>();
         foreach (var drive in DriveInfo.GetDrives())
         {
-            drives.Add(CaptureDrive(drive));
+            drives.Add(CaptureDrive(drive, ReadDrive));
         }
 
         return new StorageSnapshot { Timestamp = TimeProvider.System.GetUtcNow(), Drives = drives.AsReadOnly(), PhysicalDisks = MapCounters(_query.Capture()), };
@@ -102,33 +102,15 @@ internal sealed class StorageSampler : ISystemSampler<StorageSnapshot>
         return results.AsReadOnly();
     }
 
-    /// <summary>Reads a valid nonnegative counter value.</summary>
-    /// <param name="counters">The instance counters.</param>
-    /// <param name="name">The English counter name.</param>
-    /// <returns>The value, or null when the counter is invalid or unavailable.</returns>
-    private static double? Value(Dictionary<string, PerformanceCounterSample> counters, string name) =>
-        counters.TryGetValue(name, out var counter) && counter.Status <= 1 && counter.Value >= 0
-        && !double.IsNaN(counter.Value.Value) && !double.IsInfinity(counter.Value.Value) ? counter.Value : null;
-
-    /// <summary>Captures capacity while tolerating removal and inaccessible media.</summary>
+    /// <summary>Captures a drive while tolerating removal and inaccessible media.</summary>
     /// <param name="drive">The logical drive.</param>
+    /// <param name="read">Reads the drive.</param>
     /// <returns>The capacity or an explicit unavailability error.</returns>
-    private static StorageDriveSnapshot CaptureDrive(DriveInfo drive)
+    internal static StorageDriveSnapshot CaptureDrive(DriveInfo drive, Func<DriveInfo, StorageDriveSnapshot> read)
     {
         try
         {
-            var ready = drive.IsReady;
-            return new StorageDriveSnapshot
-            {
-                Name = drive.Name,
-                DriveType = drive.DriveType,
-                IsReady = ready,
-                VolumeLabel = ready ? drive.VolumeLabel : string.Empty,
-                DriveFormat = ready ? drive.DriveFormat : string.Empty,
-                TotalBytes = ready ? drive.TotalSize : null,
-                AvailableFreeBytes = ready ? drive.AvailableFreeSpace : null,
-                TotalFreeBytes = ready ? drive.TotalFreeSpace : null,
-            };
+            return read(drive);
         }
         catch (IOException exception)
         {
@@ -139,4 +121,30 @@ internal sealed class StorageSampler : ISystemSampler<StorageSnapshot>
             return new StorageDriveSnapshot { Name = drive.Name, Error = exception.Message };
         }
     }
+
+    /// <summary>Reads the state of a drive, and its label, format, and capacity when it is ready.</summary>
+    /// <param name="drive">The logical drive.</param>
+    /// <returns>The drive state.</returns>
+    internal static StorageDriveSnapshot ReadDrive(DriveInfo drive) =>
+        drive.IsReady
+            ? new()
+            {
+                Name = drive.Name,
+                DriveType = drive.DriveType,
+                IsReady = true,
+                VolumeLabel = drive.VolumeLabel,
+                DriveFormat = drive.DriveFormat,
+                TotalBytes = drive.TotalSize,
+                AvailableFreeBytes = drive.AvailableFreeSpace,
+                TotalFreeBytes = drive.TotalFreeSpace,
+            }
+            : new() { Name = drive.Name, DriveType = drive.DriveType };
+
+    /// <summary>Reads a valid nonnegative counter value.</summary>
+    /// <param name="counters">The instance counters.</param>
+    /// <param name="name">The English counter name.</param>
+    /// <returns>The value, or null when the counter is invalid or unavailable.</returns>
+    private static double? Value(Dictionary<string, PerformanceCounterSample> counters, string name) =>
+        counters.TryGetValue(name, out var counter) && counter.Status <= 1 && counter.Value >= 0
+        && !double.IsNaN(counter.Value.Value) && !double.IsInfinity(counter.Value.Value) ? counter.Value : null;
 }

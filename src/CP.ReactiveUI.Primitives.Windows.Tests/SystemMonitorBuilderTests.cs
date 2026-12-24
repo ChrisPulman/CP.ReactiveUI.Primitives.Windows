@@ -40,6 +40,74 @@ public sealed class SystemMonitorBuilderTests
         await Assert.That(() => empty.RefreshHardwareEvery(TimeSpan.FromMilliseconds(-1))).Throws<ArgumentOutOfRangeException>();
     }
 
+    /// <summary>Verifies each method selects only its own section, and sections add up.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SectionMethods_EachSection_SelectsItAsync()
+    {
+        var empty = WindowsSystem.Monitor();
+        await Assert.That(empty.WithNetwork().Sections).IsEqualTo(MonitoringSections.Network);
+        await Assert.That(empty.WithStorage().Sections).IsEqualTo(MonitoringSections.Storage);
+        await Assert.That(empty.WithGraphics().Sections).IsEqualTo(MonitoringSections.Graphics);
+        await Assert.That(empty.WithPower().Sections).IsEqualTo(MonitoringSections.Power);
+        await Assert.That(empty.WithHardware().Sections).IsEqualTo(MonitoringSections.Hardware);
+        await Assert.That(empty.WithThermals().Sections).IsEqualTo(MonitoringSections.Thermals);
+        await Assert.That(empty.WithServices().Sections).IsEqualTo(MonitoringSections.Services);
+
+        var every = empty.WithCpu().WithMemory().WithProcesses().WithNetwork().WithStorage().WithGraphics().WithPower().WithHardware().WithThermals().WithServices();
+        await Assert.That(every.Sections).IsEqualTo(empty.WithAll().Sections);
+        await Assert.That(every.WithoutSections(MonitoringSections.All & ~MonitoringSections.Power).Sections).IsEqualTo(MonitoringSections.Power);
+        await Assert.That(every.Sections).IsEqualTo(MonitoringSections.All);
+    }
+
+    /// <summary>Verifies arguments that select nothing real are rejected.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Selection_InvalidArguments_ThrowsAsync()
+    {
+        const MonitoringSections unknown = (MonitoringSections)((int)MonitoringSections.All + 1);
+        var empty = WindowsSystem.Monitor();
+        await Assert.That(() => empty.WithSections(unknown)).Throws<ArgumentOutOfRangeException>();
+        await Assert.That(() => empty.WithoutSections(unknown)).Throws<ArgumentOutOfRangeException>();
+        await Assert.That(() => empty.WithProcesses(0)).Throws<ArgumentOutOfRangeException>();
+        await Assert.That(() => empty.WithThermals(null)).Throws<ArgumentNullException>();
+        await Assert.That(() => empty.RefreshThermalsEvery(TimeSpan.Zero)).Throws<ArgumentOutOfRangeException>();
+    }
+
+    /// <summary>Verifies each interval changes only its own setting, and firmware zones keep an earlier vendor provider.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Intervals_AndVendorSensors_AreKeptAsync()
+    {
+        var interval = TimeSpan.FromSeconds(SecondSample);
+        var hardware = TimeSpan.FromHours(1);
+        var thermals = TimeSpan.FromMinutes(1);
+        Func<IThermalSensorProvider> createProvider = static () => new DisposableSensorProvider();
+        var monitor = WindowsSystem.Monitor().WithThermals(createProvider).WithThermals().Every(interval).RefreshHardwareEvery(hardware).RefreshThermalsEvery(thermals);
+
+        await Assert.That(monitor.Interval).IsEqualTo(interval);
+        await Assert.That(monitor.Options.HardwareRefreshInterval).IsEqualTo(hardware);
+        await Assert.That(monitor.Options.ThermalRefreshInterval).IsEqualTo(thermals);
+        await Assert.That(ReferenceEquals(monitor.Options.SensorProviderFactory, createProvider)).IsTrue();
+        await Assert.That(monitor.Sections).IsEqualTo(MonitoringSections.Thermals);
+        await Assert.That(WindowsSystem.Monitor().Interval).IsEqualTo(TimeSpan.FromSeconds(1));
+    }
+
+    /// <summary>Verifies each subscription starts its own snapshot sequence.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Observe_EachSubscription_StartsSequenceAsync()
+    {
+        var stream = WindowsSystem.Monitor().Observe();
+        var first = await FirstSample.ReadAsync(stream);
+        var second = await FirstSample.ReadAsync(stream);
+
+        await Assert.That(first.Sequence).IsEqualTo(1L);
+        await Assert.That(second.Sequence).IsEqualTo(1L);
+        await Assert.That(second.Timestamp >= first.Timestamp).IsTrue();
+        await Assert.That(second.Power.Status).IsEqualTo(MonitoringStatus.NotRequested);
+    }
+
     /// <summary>Verifies selecting every process removes a single-process filter and keeps the other choices.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
