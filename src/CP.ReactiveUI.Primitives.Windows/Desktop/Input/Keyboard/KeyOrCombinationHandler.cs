@@ -19,10 +19,12 @@ public class KeyOrCombinationHandler : IKeyboardHookEventHandler
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyOrCombinationHandler" /> class.</summary>
     /// <param name="keyCombinations">IEnumerable with KeyCombinationHandler.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="keyCombinations"/> is <see langword="null"/>.</exception>
     public KeyOrCombinationHandler(IEnumerable<IKeyboardHookEventHandler> keyCombinations) => _keyCombinations = CopyHandlers(keyCombinations);
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyOrCombinationHandler" /> class.</summary>
     /// <param name="keyCombinations">params with KeyCombinationHandler.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="keyCombinations"/> is <see langword="null"/>.</exception>
     public KeyOrCombinationHandler(params IKeyboardHookEventHandler[] keyCombinations) => _keyCombinations = CopyHandlers(keyCombinations);
 
     /// <inheritdoc />
@@ -43,12 +45,13 @@ public class KeyOrCombinationHandler : IKeyboardHookEventHandler
     }
 
     /// <summary>Copies the supplied handlers to an array.</summary>
-    /// <param name="handlers">The handlers to copy.</param>
+    /// <param name="keyCombinations">The handlers to copy.</param>
     /// <returns>An array containing the handlers.</returns>
-    private static IKeyboardHookEventHandler[] CopyHandlers(IEnumerable<IKeyboardHookEventHandler> handlers)
+    private static IKeyboardHookEventHandler[] CopyHandlers(IEnumerable<IKeyboardHookEventHandler> keyCombinations)
     {
+        Throw.IfNull(keyCombinations, nameof(keyCombinations));
         List<IKeyboardHookEventHandler> copy = new();
-        foreach (var handler in handlers)
+        foreach (var handler in keyCombinations)
         {
             copy.Add(handler);
         }

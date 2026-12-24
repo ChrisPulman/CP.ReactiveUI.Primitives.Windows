@@ -25,10 +25,14 @@ public class KeySequenceHandler : IKeyboardHookEventHandler
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeySequenceHandler" /> class.</summary>
     /// <param name="keyCombinations">IEnumerable with KeyCombinationHandler.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="keyCombinations"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="keyCombinations"/> is empty.</exception>
     public KeySequenceHandler(IEnumerable<IKeyboardHookEventHandler> keyCombinations) => Configure(keyCombinations);
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeySequenceHandler" /> class.</summary>
     /// <param name="keyCombinations">params with KeyCombinationHandler.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="keyCombinations"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="keyCombinations"/> is empty.</exception>
     public KeySequenceHandler(params IKeyboardHookEventHandler[] keyCombinations) => Configure(keyCombinations);
 
     /// <inheritdoc />
@@ -40,14 +44,26 @@ public class KeySequenceHandler : IKeyboardHookEventHandler
     /// </summary>
     public TimeSpan? Timeout { get; set; } = TimeSpan.FromSeconds(1.0);
 
+    /// <summary>Gets or sets the clock that measures the timeout.</summary>
+    internal TimeProvider Clock { get; set; } = TimeProvider.System;
+
     /// <summary>Gets get the current handler.</summary>
     private IKeyboardHookEventHandler CurrentHandler => _keyboardHookEventHandlers[_offset];
 
-    /// <summary>Private method to configure the fields.</summary>
+    /// <summary>Replaces the handlers that make up the sequence and starts at the first one.</summary>
     /// <param name="keyCombinations">IEnumerable of IKeyboardHookEventHandler.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="keyCombinations"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="keyCombinations"/> is empty.</exception>
     public void Configure(IEnumerable<IKeyboardHookEventHandler> keyCombinations)
     {
-        _keyboardHookEventHandlers = CopyHandlers(keyCombinations);
+        Throw.IfNull(keyCombinations, nameof(keyCombinations));
+        var handlers = CopyHandlers(keyCombinations);
+        if (handlers.Length == 0)
+        {
+            throw new ArgumentException("A sequence requires at least one handler.", nameof(keyCombinations));
+        }
+
+        _keyboardHookEventHandlers = handlers;
         _isHandled = new bool[_keyboardHookEventHandlers.Length];
         _offset = 0;
         _expireAfter = null;
@@ -58,6 +74,11 @@ public class KeySequenceHandler : IKeyboardHookEventHandler
     /// <returns><see langword="true" /> when the sequence was handled.</returns>
     public bool Handle(KeyboardHookEventArgs keyboardHookEventArgs)
     {
+        if (IsTimeoutExpired() && !CurrentHandler.HasKeysPressed)
+        {
+            Reset();
+        }
+
         var currentHandled = CurrentHandler.Handle(keyboardHookEventArgs);
         var currentNotPressed = !CurrentHandler.HasKeysPressed;
         if (currentHandled)
@@ -110,7 +131,7 @@ public class KeySequenceHandler : IKeyboardHookEventHandler
     {
         if (Timeout.HasValue)
         {
-            _expireAfter = TimeProvider.System.GetLocalNow().Add(Timeout.Value);
+            _expireAfter = Clock.GetLocalNow().Add(Timeout.Value);
         }
 
         checked
@@ -120,12 +141,16 @@ public class KeySequenceHandler : IKeyboardHookEventHandler
         }
     }
 
+    /// <summary>Returns whether the time for the next key has passed.</summary>
+    /// <returns><see langword="true" /> when the timeout expired.</returns>
+    private bool IsTimeoutExpired() => _expireAfter.HasValue && _expireAfter.Value < Clock.GetLocalNow();
+
     /// <summary>Returns whether the current sequence has expired.</summary>
     /// <param name="currentNotPressed">A value indicating whether the current handler has no pressed keys.</param>
     /// <returns><see langword="true" /> when the sequence expired.</returns>
     private bool HasSequenceExpired(bool currentNotPressed)
     {
-        if (!_expireAfter.HasValue || _expireAfter.Value >= TimeProvider.System.GetLocalNow())
+        if (!IsTimeoutExpired())
         {
             return false;
         }

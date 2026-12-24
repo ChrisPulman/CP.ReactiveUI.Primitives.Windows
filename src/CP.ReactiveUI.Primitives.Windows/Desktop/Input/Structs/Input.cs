@@ -27,8 +27,10 @@ public readonly record struct Input
     /// <summary>A factory method to simplify creating mouse input.</summary>
     /// <param name="mouseInputs">The mouse input records.</param>
     /// <returns>Array of Input structs.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="mouseInputs"/> is <see langword="null"/>.</exception>
     public static Input[] CreateMouseInputs(params MouseInput[] mouseInputs)
     {
+        Throw.IfNull(mouseInputs, nameof(mouseInputs));
         var result = new Input[mouseInputs.Length];
         var index = 0;
         foreach (var mouseInput in mouseInputs)
@@ -43,8 +45,10 @@ public readonly record struct Input
     /// <summary>A factory method to simplify creating input.</summary>
     /// <param name="keyboardInputs">The keyboard input records.</param>
     /// <returns>Array of Input structs.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="keyboardInputs"/> is <see langword="null"/>.</exception>
     public static Input[] CreateKeyboardInputs(params KeyboardInput[] keyboardInputs)
     {
+        Throw.IfNull(keyboardInputs, nameof(keyboardInputs));
         var result = new Input[keyboardInputs.Length];
         var index = 0;
         foreach (var keyboardInput in keyboardInputs)
