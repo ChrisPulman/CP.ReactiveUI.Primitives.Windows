@@ -227,40 +227,49 @@ internal static class WmiValue
         _ = WmiError.Check(PInvoke.SafeArrayGetLBound(array, 1, &lower));
         _ = WmiError.Check(PInvoke.SafeArrayGetUBound(array, 1, &upper));
         var result = new T[checked(upper - lower + 1)];
-        for (var index = 0; index < result.Length; index++)
+
+        // SafeArrayGetElement would return a null string as an empty one, so the elements are read in place.
+        void* elements;
+        _ = WmiError.Check(PInvoke.SafeArrayAccessData(array, &elements));
+        try
         {
-            result[index] = ReadElement(array, checked(lower + index), variantType, type) switch
+            for (var index = 0; index < result.Length; index++)
             {
-                T element => element,
-                null when default(T) is null => default!,
-                _ => throw Mismatch(),
-            };
+                result[index] = ReadElement((byte*)elements + (index * (nint)array->cbElements), array->cbElements, variantType, type) switch
+                {
+                    T element => element,
+                    null when default(T) is null => default!,
+                    _ => throw Mismatch(),
+                };
+            }
+        }
+        finally
+        {
+            _ = PInvoke.SafeArrayUnaccessData(array);
         }
 
         return result;
     }
 
     /// <summary>Copies one array element.</summary>
-    /// <param name="array">The native array.</param>
-    /// <param name="index">The native element index.</param>
-    /// <param name="variantType">The variant type of the elements.</param>
-    /// <param name="type">The CIM type of the elements.</param>
+    /// <param name="data">The native element, which the array keeps.</param>
+    /// <param name="size">The native element size, in bytes.</param>
+    /// <param name="variantType">The variant type of the element.</param>
+    /// <param name="type">The CIM type of the element.</param>
     /// <returns>The managed element.</returns>
-    private static unsafe object? ReadElement(SAFEARRAY* array, int index, VARENUM variantType, int type)
+    /// <exception cref="WindowsManagementException">The element does not have a CIM type.</exception>
+    private static unsafe object? ReadElement(byte* data, uint size, VARENUM variantType, int type)
     {
-        VARIANT element = default;
-        _ = WmiError.Check(PInvoke.SafeArrayGetElement(array, &index, &element.Anonymous.Anonymous.Anonymous));
+        if (size > sizeof(long))
+        {
+            throw Mismatch();
+        }
 
-        // The element is a copied string or a new object reference, so the variant owns it from here.
+        // The variant borrows the string or object of the element, so it is not cleared.
+        VARIANT element = default;
         element.vt = variantType;
-        try
-        {
-            return ReadScalar(&element, type);
-        }
-        finally
-        {
-            _ = PInvoke.VariantClear(&element);
-        }
+        Unsafe.CopyBlockUnaligned(&element.Anonymous.Anonymous.Anonymous, data, size);
+        return ReadScalar(&element, type);
     }
 
     /// <summary>Creates the failure for a value that contradicts its CIM type.</summary>

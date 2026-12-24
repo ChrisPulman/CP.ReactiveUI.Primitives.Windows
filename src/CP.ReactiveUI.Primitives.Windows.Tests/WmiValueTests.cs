@@ -122,6 +122,7 @@ public sealed class WmiValueTests
         await AssertMismatchAsync(static () => Read(new() { vt = VARENUM.VT_DATE }, DateType));
         await AssertMismatchAsync(static () => ReadArray(WmiValue.UInt8, VARENUM.VT_BOOL, VARIANT_BOOL.VARIANT_TRUE));
         await AssertMismatchAsync(static () => ReadArray(WmiValue.SInt32, VARENUM.VT_BSTR, IntPtr.Zero));
+        await AssertMismatchAsync(static () => ReadArray(WmiValue.SInt32, VARENUM.VT_VARIANT, default(VARIANT)));
     }
 
     /// <summary>Verifies an input type that no supported provider method takes is rejected.</summary>

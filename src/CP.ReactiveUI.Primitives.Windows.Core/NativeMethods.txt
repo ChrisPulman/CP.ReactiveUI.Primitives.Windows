@@ -19,9 +19,10 @@ QueryDisplayConfig
 RegisterApplicationRestart
 RegisterPowerSettingNotification
 SYSTEM_CPU_SET_INFORMATION
-SafeArrayGetElement
+SafeArrayAccessData
 SafeArrayGetLBound
 SafeArrayGetUBound
+SafeArrayUnaccessData
 SysAllocStringLen
 SysFreeString
 SysStringLen
