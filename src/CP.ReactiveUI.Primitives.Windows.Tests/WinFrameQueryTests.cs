@@ -60,9 +60,9 @@ public sealed class WinFrameQueryTests
 
         var latency = WinFrame.QueryClientLatency();
 
-        await Assert.That(latency.Value.Avarage).IsEqualTo((uint)One);
+        await Assert.That(latency.Value.Average).IsEqualTo((uint)One);
         await Assert.That(latency.Value.Last).IsEqualTo((uint)Two);
-        await Assert.That(latency.Value.Derivation).IsEqualTo((uint)Three);
+        await Assert.That(latency.Value.Deviation).IsEqualTo((uint)Three);
         await Assert.That(api.FreeCount).IsEqualTo(1);
     }
 

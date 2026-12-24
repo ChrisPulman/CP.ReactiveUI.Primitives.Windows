@@ -138,8 +138,10 @@ public sealed class IntegrationCoverageTests
         var equal = new ClientLatency(Ten, Twenty, Thirty);
         var different = new ClientLatency(Ten, Twenty, ThirtyOne);
 
+        await Assert.That(value.Average).IsEqualTo(UIntTen);
         await Assert.That(value.Avarage).IsEqualTo(UIntTen);
         await Assert.That(value.Last).IsEqualTo(UIntTwenty);
+        await Assert.That(value.Deviation).IsEqualTo(UIntThirty);
         await Assert.That(value.Derivation).IsEqualTo(UIntThirty);
         await Assert.That(value.Equals((object)equal)).IsTrue();
         await Assert.That(value.Equals("not latency")).IsFalse();
@@ -229,6 +231,7 @@ public sealed class IntegrationCoverageTests
         var different = new UserInfo("other", UserInfoDomainName, UserInfoConnectionName);
 
         await Assert.That(value.Username).IsEqualTo("user");
+        await Assert.That(value.DomainName).IsEqualTo(UserInfoDomainName);
         await Assert.That(value.Domainname).IsEqualTo(UserInfoDomainName);
         await Assert.That(value.ConnectionName).IsEqualTo(UserInfoConnectionName);
         await Assert.That(value.Equals((object)equal)).IsTrue();

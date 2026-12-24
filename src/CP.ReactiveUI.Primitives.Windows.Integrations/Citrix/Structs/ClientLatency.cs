@@ -8,37 +8,45 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs;
 
 /// <summary>This structure is returned when WFQuerySessionInformation is called with WFInfoClasses.ClientLatency.</summary>
 [StructLayout(LayoutKind.Sequential)]
-[System.Diagnostics.DebuggerDisplay("Last: {Last}, average: {Avarage}")]
+[System.Diagnostics.DebuggerDisplay("Last: {Last}, average: {Average}")]
 public readonly struct ClientLatency : IEquatable<ClientLatency>
 {
     /// <summary>The average latency.</summary>
-    private readonly uint _avarage;
+    private readonly uint _average;
 
     /// <summary>The last latency.</summary>
     private readonly uint _last;
 
-    /// <summary>The latency derivation.</summary>
-    private readonly uint _derivation;
+    /// <summary>The latency deviation.</summary>
+    private readonly uint _deviation;
 
     /// <summary>Initializes a new instance of the <see cref="ClientLatency"/> struct.</summary>
-    /// <param name="avarage">The average latency.</param>
+    /// <param name="average">The average latency.</param>
     /// <param name="last">The last latency.</param>
-    /// <param name="derivation">The latency derivation.</param>
-    internal ClientLatency(uint avarage, uint last, uint derivation)
+    /// <param name="deviation">The latency deviation.</param>
+    internal ClientLatency(uint average, uint last, uint deviation)
     {
-        _avarage = avarage;
+        _average = average;
         _last = last;
-        _derivation = derivation;
+        _deviation = deviation;
     }
 
-    /// <summary>Gets the client's avarage latency.</summary>
-    public uint Avarage => _avarage;
+    /// <summary>Gets the client's average latency.</summary>
+    public uint Average => _average;
+
+    /// <summary>Gets the value of <see cref="Average" />, which has the correct spelling and is the property to use.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public uint Avarage => Average;
 
     /// <summary>Gets the client's last latency.</summary>
     public uint Last => _last;
 
-    /// <summary>Gets the client's latency derivation.</summary>
-    public uint Derivation => _derivation;
+    /// <summary>Gets the deviation of the client's latency.</summary>
+    public uint Deviation => _deviation;
+
+    /// <summary>Gets the value of <see cref="Deviation" />, which has the correct name and is the property to use.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public uint Derivation => Deviation;
 
     /// <summary>Determines whether two values are equal.</summary>
     /// <param name="left">The first value to compare.</param>
@@ -58,13 +66,13 @@ public readonly struct ClientLatency : IEquatable<ClientLatency>
 
     /// <inheritdoc/>
     public bool Equals(ClientLatency other) =>
-        _avarage == other._avarage
+        _average == other._average
         && _last == other._last
-        && _derivation == other._derivation;
+        && _deviation == other._deviation;
 
     /// <inheritdoc/>
-    public override int GetHashCode() => HashCode.Combine(_avarage, _last, _derivation);
+    public override int GetHashCode() => HashCode.Combine(_average, _last, _deviation);
 
     /// <inheritdoc/>
-    public override string ToString() => $"{Avarage}|{Last}|{Derivation}";
+    public override string ToString() => $"{Average}|{Last}|{Deviation}";
 }
