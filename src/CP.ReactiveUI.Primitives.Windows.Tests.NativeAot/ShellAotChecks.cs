@@ -2,11 +2,75 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
+using ReactiveUI.Primitives;
+using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests.NativeAot;
 
 /// <summary>Checks the features of the Windows shell: shell changes, shortcuts, file associations, thumbnails and file properties.</summary>
 internal static class ShellAotChecks
 {
+    /// <summary>The longest time to wait for Explorer.</summary>
+    private static readonly TimeSpan ExplorerTimeout = TimeSpan.FromSeconds(3);
+
     /// <summary>Gets the checks. Each one uses a real operation and throws when it does not work.</summary>
-    internal static IReadOnlyList<AotCheck> All { get; } = [];
+    internal static IReadOnlyList<AotCheck> All { get; } =
+    [
+        new("Shell change", static () => RunInFolder(ObserveNewFile)),
+    ];
+
+    /// <summary>
+    /// Registers for the changes of a folder and reports a new file to the shell. Explorer delivers the change, so nothing arrives without
+    /// Explorer or in an elevated process. An error of the registration always fails the check.
+    /// </summary>
+    /// <param name="folder">The temporary folder.</param>
+    /// <returns>The result.</returns>
+    /// <exception cref="InvalidOperationException">Windows refused the registration.</exception>
+    private static string ObserveNewFile(string folder)
+    {
+        using var registered = new ManualResetEventSlim();
+        using var received = new ManualResetEventSlim();
+        Exception failure = null;
+        var name = string.Empty;
+        using var subscription = ShellChangeMonitor.ObserveFolderTree(folder, ShellChangeKinds.ItemCreated).Subscribe(
+            change =>
+            {
+                Volatile.Write(ref name, Path.GetFileName(change.Path) ?? string.Empty);
+                received.Set();
+            },
+            error =>
+            {
+                Volatile.Write(ref failure, error);
+                received.Set();
+            });
+        using var window = SharedMessageWindow.ObserveHandleChanges().Subscribe(_ => registered.Set());
+        Wait(registered, "message window");
+        var path = Path.Combine(folder, "New.txt");
+        File.WriteAllText(path, string.Empty);
+        ShellChangeMonitor.NotifyChanged(ShellChangeKinds.ItemCreated, path);
+        if (!received.Wait(ExplorerTimeout))
+        {
+            return "registered, Explorer sent nothing";
+        }
+
+        return Volatile.Read(ref failure) is { } error ? throw new InvalidOperationException(error.Message, error) : Expect("New.txt", Volatile.Read(ref name));
+    }
+
+    /// <summary>Runs a check in a temporary folder.</summary>
+    /// <param name="check">The check, which gets the path of the folder.</param>
+    /// <returns>The result.</returns>
+    private static string RunInFolder(Func<string, string> check)
+    {
+        var folder = Directory.CreateTempSubdirectory("ShellAot");
+        try
+        {
+            return check(folder.FullName);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
 }
