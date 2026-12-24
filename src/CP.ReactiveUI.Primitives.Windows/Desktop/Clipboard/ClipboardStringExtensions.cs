@@ -78,11 +78,12 @@ public static class ClipboardStringExtensions
         /// This by default takes the CF_UNICODETEXT format, as Windows automatically converts.
         /// </summary>
         /// <param name="formatId">uint with the clipboard format.</param>
-        /// <returns>string.</returns>
+        /// <returns>The text up to the first null character.</returns>
         public string GetAsUnicodeString(uint formatId)
         {
-            var bytes = clipboardAccessToken.GetAsBytes(formatId);
-            return Encoding.Unicode.GetString(bytes, 0, bytes.Length).TrimEnd(default(char));
+            var characters = MemoryMarshal.Cast<byte, char>(clipboardAccessToken.GetAsBytes(formatId).AsSpan());
+            var end = characters.IndexOf(char.MinValue);
+            return SpanText.Create(end < 0 ? characters : characters.Slice(0, end));
         }
     }
 }

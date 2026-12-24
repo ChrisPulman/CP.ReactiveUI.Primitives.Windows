@@ -32,7 +32,7 @@ internal static unsafe partial class NativeMethods
     private static DragQueryFileOperation _dragQueryFile = DragQueryFileNative;
 
     /// <summary>Clipboard data placement operation used by this type.</summary>
-    private static Func<uint, IntPtr, IntPtr> _setClipboardData = SetClipboardData;
+    private static Func<uint, IntPtr, (IntPtr Handle, int Error)> _setClipboardData = SetClipboardDataNative;
 
     /// <summary>Enumerates the data formats currently available on the clipboard.</summary>
     /// <param name="format">The previous clipboard format, or zero to begin enumeration.</param>
@@ -145,13 +145,15 @@ internal static unsafe partial class NativeMethods
 
     /// <summary>Places data on the clipboard in the specified format.</summary>
     /// <param name="format">The clipboard format.</param>
-    /// <param name="memory">The global memory handle.</param>
-    /// <exception cref="Win32Exception">Thrown when <c>_setClipboardData(format, memory) == IntPtr.Zero &amp;&amp; memory != IntPtr.Zero</c>.</exception>
+    /// <param name="memory">The global memory handle, or zero to render the format on demand.</param>
+    /// <exception cref="Win32Exception">The clipboard rejected the format.</exception>
+    /// <remarks>The native call returns zero for an accepted on-demand format, so only the error code reports its failure.</remarks>
     internal static void SetClipboardDataWithErrorHandling(uint format, IntPtr memory)
     {
-        if (_setClipboardData(format, memory) == IntPtr.Zero && memory != IntPtr.Zero)
+        var (handle, error) = _setClipboardData(format, memory);
+        if (handle == IntPtr.Zero && (memory != IntPtr.Zero || error != 0))
         {
-            throw new Win32Exception();
+            throw new Win32Exception(error);
         }
     }
 
@@ -221,14 +223,23 @@ internal static unsafe partial class NativeMethods
     }
 
     /// <summary>Overrides clipboard data placement for deterministic tests.</summary>
+    /// <param name="setClipboardData">The replacement clipboard data placement operation, which returns the data handle and the native error code.</param>
+    /// <returns>A scope that restores the previous operation.</returns>
+    internal static IDisposable OverrideSetClipboardDataForTesting(Func<uint, IntPtr, (IntPtr Handle, int Error)> setClipboardData)
+    {
+        Throw.IfNull(setClipboardData);
+        var previous = _setClipboardData;
+        _setClipboardData = setClipboardData;
+        return Scope.Create(previous, static previousOperation => _setClipboardData = previousOperation);
+    }
+
+    /// <summary>Overrides clipboard data placement with an operation that does not report an error code.</summary>
     /// <param name="setClipboardData">The replacement clipboard data placement operation.</param>
     /// <returns>A scope that restores the previous operation.</returns>
     internal static IDisposable OverrideSetClipboardDataForTesting(Func<uint, IntPtr, IntPtr> setClipboardData)
     {
         Throw.IfNull(setClipboardData);
-        var setClipboardData2 = _setClipboardData;
-        _setClipboardData = setClipboardData;
-        return Scope.Create(setClipboardData2, static previous => _setClipboardData = previous);
+        return OverrideSetClipboardDataForTesting((format, memory) => (setClipboardData(format, memory), 0));
     }
 
     /// <summary>Empties the clipboard and frees handles to data in the clipboard.</summary>
@@ -288,6 +299,19 @@ internal static unsafe partial class NativeMethods
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static partial IntPtr SetClipboardData(uint format, IntPtr memory);
 #endif
+
+    /// <summary>Places data on the clipboard and reads the error code of the call.</summary>
+    /// <param name="format">The clipboard format.</param>
+    /// <param name="memory">The global memory handle, or zero to render the format on demand.</param>
+    /// <returns>The clipboard data handle, and the error code that belongs to the call.</returns>
+    private static (IntPtr Handle, int Error) SetClipboardDataNative(uint format, IntPtr memory)
+    {
+#if NETFRAMEWORK
+        Kernel32Api.SetLastError(0U);
+#endif
+        var handle = SetClipboardData(format, memory);
+        return (handle, Marshal.GetLastWin32Error());
+    }
 
     /// <summary>Retrieves dropped file names from an HDROP handle.</summary>
     /// <param name="dropHandle">The HDROP handle.</param>

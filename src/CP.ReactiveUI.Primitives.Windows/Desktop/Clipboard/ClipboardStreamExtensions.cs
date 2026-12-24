@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Buffers;
 using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
@@ -12,6 +13,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
 /// <summary>These are extensions to work with the clipboard.</summary>
 public static class ClipboardStreamExtensions
 {
+    /// <summary>The number of bytes copied to the clipboard at a time.</summary>
+    private const int CopyBufferSize = 81_920;
+
     /// <summary>Stream operations used by this type.</summary>
     private static ClipboardStreamOperations _operations = new(CopyToClipboardMemory, static readInfo => readInfo.Size);
 
@@ -48,13 +52,15 @@ public static class ClipboardStreamExtensions
         /// <summary>Set the content for the specified format.</summary>
         /// <param name="formatId">uint with the format to set the content for.</param>
         /// <param name="stream">MemoryStream with the content.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="stream" /> is <see langword="null" />.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAsStream(uint formatId, Stream stream) => SetAsStreamCore(clipboardAccessToken, formatId, stream, null);
 
         /// <summary>Set the content for the specified format.</summary>
         /// <param name="formatId">uint with the format to set the content for.</param>
         /// <param name="stream">MemoryStream with the content.</param>
-        /// <param name="size">long with the size, if the stream is not seekable.</param>
+        /// <param name="size">long with the size, if the stream is not seekable. At most this number of bytes is read.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="stream" /> is <see langword="null" />.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetAsStream(uint formatId, Stream stream, long size) => SetAsStreamCore(clipboardAccessToken, formatId, stream, size);
 
@@ -159,9 +165,11 @@ public static class ClipboardStreamExtensions
     /// <param name="formatId">The format identifier.</param>
     /// <param name="stream">The stream containing clipboard data.</param>
     /// <param name="size">The stream size when it cannot be determined from the stream.</param>
-    /// <exception cref="NotSupportedException">Thrown when <c>!stream.CanRead</c>.</exception>
+    /// <exception cref="ArgumentNullException"><paramref name="stream" /> is <see langword="null" />.</exception>
+    /// <exception cref="NotSupportedException">The stream cannot be read or has no content.</exception>
     private static void SetAsStreamCore(IClipboardAccessToken clipboardAccessToken, uint formatId, Stream stream, long? size)
     {
+        Throw.IfNull(stream);
         clipboardAccessToken.ThrowWhenNoAccess();
         if (!stream.CanRead)
         {
@@ -199,12 +207,26 @@ public static class ClipboardStreamExtensions
     /// <param name="clipboardAccessToken">The clipboard access token.</param>
     /// <param name="formatId">The clipboard format identifier.</param>
     /// <param name="stream">The source stream.</param>
-    /// <param name="length">The number of bytes to copy.</param>
+    /// <param name="length">The size of the clipboard memory, and the largest number of bytes to copy.</param>
     private static unsafe void CopyToClipboardMemory(IClipboardAccessToken clipboardAccessToken, uint formatId, Stream stream, long length)
     {
         using var writeInfo = clipboardAccessToken.WriteInfo(formatId, length);
-        using UnmanagedMemoryStream unsafeMemoryStream = new((byte*)(void*)writeInfo.MemoryPtr, length, length, FileAccess.Write);
-        stream.CopyTo(unsafeMemoryStream);
+        using UnmanagedMemoryStream target = new((byte*)(void*)writeInfo.MemoryPtr, length, length, FileAccess.Write);
+        var buffer = ArrayPool<byte>.Shared.Rent(CopyBufferSize);
+        try
+        {
+            int count;
+            while ((count = stream.Read(buffer, 0, (int)Math.Min(target.Length - target.Position, buffer.Length))) > 0)
+            {
+                target.Write(buffer, 0, count);
+            }
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+
+        writeInfo.Commit();
     }
 
     /// <summary>Composes clipboard stream operations without invoking them during construction.</summary>

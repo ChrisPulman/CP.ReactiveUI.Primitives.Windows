@@ -454,7 +454,7 @@ public class ClipboardTests : IDisposable
 
         await Assert.That(formats).Contains(ClipboardCloudExtensions.CanIncludeInClipboardHistoryFormat);
         await Assert.That(formats).Contains(ClipboardCloudExtensions.CanUploadToCloudClipboardFormat);
-        await Assert.That(formats).Contains(ClipboardCloudExtensions.ExcludeClipboardContentFromMonitorProcessingFormat);
+        await Assert.That(formats).DoesNotContain(ClipboardCloudExtensions.ExcludeClipboardContentFromMonitorProcessingFormat);
     }
 
     /// <summary>Test TryGetAsStream with available format.</summary>

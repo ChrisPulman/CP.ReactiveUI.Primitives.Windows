@@ -2,8 +2,6 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.ComponentModel.DataAnnotations;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
@@ -65,10 +63,34 @@ public static class ClipboardFormatExtensions
     extension(StandardClipboardFormats format)
     {
         /// <summary>Gets the format string for the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard.StandardClipboardFormats" /> value.</summary>
-        /// <returns>The clipboard format string.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        /// <returns>The clipboard format string, or <see langword="null" /> when the value does not name a single format.</returns>
         public string AsString() =>
-            typeof(StandardClipboardFormats).GetField(format.ToString())?.GetCustomAttribute<DisplayAttribute>()?.Name;
+            format switch
+            {
+                StandardClipboardFormats.Text => "CF_TEXT",
+                StandardClipboardFormats.Bitmap => "CF_BITMAP",
+                StandardClipboardFormats.MetafilePicture => "CF_METAFILEPICT",
+                StandardClipboardFormats.SymbolicLink => "CF_SYLK",
+                StandardClipboardFormats.DataInterchangeFormat => "CF_DIF",
+                StandardClipboardFormats.Tiff => "CF_TIFF",
+                StandardClipboardFormats.OemText => "CF_OEMTEXT",
+                StandardClipboardFormats.DeviceIndependentBitmap => "CF_DIB",
+                StandardClipboardFormats.Palette => "CF_PALETTE",
+                StandardClipboardFormats.PenData => "CF_PENDATA",
+                StandardClipboardFormats.Riff => "CF_RIFF",
+                StandardClipboardFormats.Wave => "CF_WAVE",
+                StandardClipboardFormats.UnicodeText => "CF_UNICODETEXT",
+                StandardClipboardFormats.EnhancedMetafile => "CF_ENHMETAFILE",
+                StandardClipboardFormats.Drop => "CF_HDROP",
+                StandardClipboardFormats.Locale => "CF_LOCALE",
+                StandardClipboardFormats.DeviceIndependentBitmapV5 => "CF_DIBV5",
+                StandardClipboardFormats.OwnerDisplay => "CF_OWNERDISPLAY",
+                StandardClipboardFormats.DisplayText => "CF_DSPTEXT",
+                StandardClipboardFormats.DisplayBitmap => "CF_DSPBITMAP",
+                StandardClipboardFormats.DisplayMetafilePicture => "CF_DSPMETAFILEPICT",
+                StandardClipboardFormats.DisplayEnhancedMetafile => "CF_DSPENHMETAFILE",
+                _ => null,
+            };
     }
 
     /// <summary>Provides operations for string values.</summary>
@@ -78,37 +100,34 @@ public static class ClipboardFormatExtensions
 
         /// <summary>Maps a clipboard format name to an identifier.</summary>
         /// <returns>The clipboard format identifier.</returns>
-        public uint MapFormatToId() =>
-            Format2Id.TryGetValue(format, out var formatId) ? formatId : RegisterFormat(format);
+        /// <exception cref="Win32Exception">Windows cannot register the format.</exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public uint MapFormatToId() => RegisterFormat(format);
 
         /// <summary>Registers the clipboard format so it can be used.</summary>
         /// <returns>The registered clipboard format identifier.</returns>
+        /// <exception cref="Win32Exception">Windows cannot register the format.</exception>
         public uint RegisterFormat()
         {
-            lock (Lock)
+            if (Format2Id.TryGetValue(format, out var formatId))
             {
-                if (Format2Id.TryGetValue(format, out var clipboardFormatId))
-                {
-                    return clipboardFormatId;
-                }
-
-                clipboardFormatId = _operations.RegisterFormat(format);
-                Id2Format[clipboardFormatId] = format;
-                Format2Id[format] = clipboardFormatId;
-                return clipboardFormatId;
+                return formatId;
             }
+
+            formatId = _operations.RegisterFormat(format);
+            if (formatId == 0)
+            {
+                throw new Win32Exception(_operations.GetLastError());
+            }
+
+            CacheFormat(formatId, format);
+            return formatId;
         }
 
         /// <summary>Registers a deterministic format mapping for tests that replace native clipboard storage.</summary>
         /// <param name="formatId">The deterministic format identifier.</param>
-        internal void RegisterCachedFormatForTesting(uint formatId)
-        {
-            lock (Lock)
-            {
-                Format2Id[format] = formatId;
-                Id2Format[formatId] = format;
-            }
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void RegisterCachedFormatForTesting(uint formatId) => CacheFormat(formatId, format);
     }
 
     /// <summary>Provides operations for uint values.</summary>
@@ -131,8 +150,7 @@ public static class ClipboardFormatExtensions
                 return null;
             }
 
-            Id2Format[formatId] = format;
-            Format2Id[format] = formatId;
+            CacheFormat(formatId, format);
             return format;
         }
 
@@ -145,17 +163,15 @@ public static class ClipboardFormatExtensions
     /// <summary>The clipboard format name buffer capacity.</summary>
     private const int FormatNameCapacity = 256;
 
-    /// <summary>Used for internal cache locking.</summary>
-    private static readonly object Lock;
-
     /// <summary>Cache for all known clipboard format names keyed by format identifier.</summary>
-    private static readonly Dictionary<uint, string> Id2Format;
+    private static readonly ConcurrentDictionary<uint, string> Id2Format = new();
 
     /// <summary>Cache for all known clipboard format identifiers keyed by format name.</summary>
-    private static readonly Dictionary<string, uint> Format2Id;
+    private static readonly ConcurrentDictionary<string, uint> Format2Id = new(StringComparer.Ordinal);
 
     /// <summary>Native clipboard format operations used by this type.</summary>
-    private static ClipboardFormatOperations _operations;
+    private static ClipboardFormatOperations _operations =
+        new(NativeMethods.EnumClipboardFormats, NativeMethods.RegisterClipboardFormat, GetNativeFormatName, Marshal.GetLastWin32Error);
 
     /// <summary>Native clipboard format-name operation used by this type.</summary>
     private static NativeFormatNameOperation _nativeFormatNameOperation = GetClipboardFormatNameNative;
@@ -166,22 +182,13 @@ public static class ClipboardFormatExtensions
     /// <summary>Initializes static data of the class.</summary>
     static ClipboardFormatExtensions()
     {
-        Lock = new();
-        Id2Format = [];
-        Format2Id = [];
-        _operations = new(NativeMethods.EnumClipboardFormats, NativeMethods.RegisterClipboardFormat, GetNativeFormatName, Marshal.GetLastWin32Error);
-        var array = EnumValues.Get<StandardClipboardFormats>();
-        foreach (var enumValue in array)
+        foreach (var enumValue in EnumValues.Get<StandardClipboardFormats>())
         {
             var formatName = enumValue.AsString();
-            if (string.IsNullOrEmpty(formatName))
+            if (formatName is not null)
             {
-                continue;
+                CacheFormat((uint)enumValue, formatName);
             }
-
-            var id = (uint)enumValue;
-            Format2Id[formatName] = id;
-            Id2Format[id] = formatName;
         }
     }
 
@@ -222,6 +229,15 @@ public static class ClipboardFormatExtensions
         var previous = _nativeClipboardFormatNameOperation;
         _nativeClipboardFormatNameOperation = getFormatName;
         return Scope.Create(previous, static previousOperation => _nativeClipboardFormatNameOperation = previousOperation);
+    }
+
+    /// <summary>Remembers the identifier and the name of a format.</summary>
+    /// <param name="formatId">The clipboard format identifier.</param>
+    /// <param name="format">The clipboard format name.</param>
+    private static void CacheFormat(uint formatId, string format)
+    {
+        Id2Format[formatId] = format;
+        Format2Id[format] = formatId;
     }
 
     /// <summary>Gets a clipboard format name through the native API.</summary>

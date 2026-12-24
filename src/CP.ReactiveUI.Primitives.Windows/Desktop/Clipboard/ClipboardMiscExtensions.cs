@@ -17,10 +17,14 @@ public static class ClipboardMiscExtensions
     extension(IClipboardAccessToken clipboardAccessToken)
     {
         /// <summary>Empties the clipboard, this assumes that a lock has already been retrieved.</summary>
+        /// <exception cref="Win32Exception">The clipboard cannot be emptied.</exception>
         public void ClearContents()
         {
             clipboardAccessToken.ThrowWhenNoAccess();
-            _ = NativeMethods.EmptyClipboard();
+            if (!NativeMethods.EmptyClipboard())
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            }
         }
 
         /// <summary>This places delayed rendered content on the clipboard.</summary>
@@ -35,6 +39,7 @@ public static class ClipboardMiscExtensions
 
         /// <summary>This places delayed rendered content on the clipboard.</summary>
         /// <param name="formatId">uint with the clipboard format.</param>
+        /// <exception cref="Win32Exception">The clipboard rejected the format.</exception>
         public void SetDelayedRenderedContent(uint formatId)
         {
             clipboardAccessToken.ThrowWhenNoAccess();

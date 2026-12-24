@@ -63,11 +63,13 @@ public static class ClipboardByteExtensions
         /// <summary>Place byte[] on the clipboard, this assumes you already locked the clipboard.</summary>
         /// <param name="bytes">bytes to place on the clipboard.</param>
         /// <param name="formatId">uint with the format ID to place the bytes under.</param>
-        public unsafe void SetAsBytes(byte[] bytes, uint formatId)
+        /// <exception cref="ArgumentNullException"><paramref name="bytes" /> is <see langword="null" />.</exception>
+        public void SetAsBytes(byte[] bytes, uint formatId)
         {
+            Throw.IfNull(bytes);
             using var writeInfo = clipboardAccessToken.WriteInfo(formatId, bytes.Length);
-            using UnmanagedMemoryStream unsafeMemoryStream = new((byte*)(void*)writeInfo.MemoryPtr, bytes.Length, bytes.Length, FileAccess.Write);
-            unsafeMemoryStream.Write(bytes, 0, bytes.Length);
+            Marshal.Copy(bytes, 0, writeInfo.MemoryPtr, bytes.Length);
+            writeInfo.Commit();
         }
     }
 }

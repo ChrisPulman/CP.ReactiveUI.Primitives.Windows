@@ -56,36 +56,30 @@ internal static class ClipboardInfoExtensions
         /// <summary>Creates clipboard native information for reading.</summary>
         /// <param name="formatId">The clipboard format identifier.</param>
         /// <returns>The clipboard native information.</returns>
-        /// <exception cref="Win32Exception">Thrown when <c>_operations.IsFormatAvailable(formatId)</c>.</exception>
+        /// <exception cref="Win32Exception">The clipboard does not contain the format, or its data cannot be read as memory.</exception>
         internal ClipboardNativeInfo ReadInfo(uint formatId)
         {
             clipboardAccessToken.ThrowWhenNoAccess();
             var globalHandle = _operations.GetClipboardData(formatId);
             if (globalHandle == IntPtr.Zero)
             {
-                if (_operations.IsFormatAvailable(formatId))
-                {
-                    throw new Win32Exception($"Format {formatId} not available.");
-                }
-
-                throw new Win32Exception();
+                var error = Marshal.GetLastWin32Error();
+                throw _operations.IsFormatAvailable(formatId)
+                    ? new Win32Exception(error)
+                    : new Win32Exception(error, $"Format {formatId} not available.");
             }
 
             var memoryPtr = _operations.GlobalLock(globalHandle);
-            if (memoryPtr == IntPtr.Zero)
-            {
-                _ = _operations.GlobalFree(globalHandle);
-                throw new Win32Exception();
-            }
-
-            return new ClipboardNativeInfo { GlobalHandle = globalHandle, MemoryPtr = memoryPtr, FormatId = formatId };
+            return memoryPtr != IntPtr.Zero
+                ? new ClipboardNativeInfo { GlobalHandle = globalHandle, MemoryPtr = memoryPtr, FormatId = formatId }
+                : throw new Win32Exception(Marshal.GetLastWin32Error());
         }
 
         /// <summary>Creates clipboard native information for writing.</summary>
         /// <param name="formatId">The clipboard format identifier.</param>
         /// <param name="size">The clipboard area size.</param>
         /// <returns>The clipboard native information.</returns>
-        /// <exception cref="Win32Exception">Thrown when <c>globalHandle == IntPtr.Zero</c>.</exception>
+        /// <exception cref="Win32Exception">The memory cannot be allocated or locked.</exception>
         internal ClipboardNativeInfo WriteInfo(uint formatId, long size)
         {
             clipboardAccessToken.ThrowWhenNoAccess();
@@ -94,18 +88,28 @@ internal static class ClipboardInfoExtensions
                 new(checked((ulong)size)));
             if (globalHandle == IntPtr.Zero)
             {
-                throw new Win32Exception();
+                throw new Win32Exception(Marshal.GetLastWin32Error());
             }
 
             var memoryPtr = _operations.GlobalLock(globalHandle);
             if (memoryPtr == IntPtr.Zero)
             {
-                _ = _operations.GlobalFree(globalHandle);
-                throw new Win32Exception();
+                var error = Marshal.GetLastWin32Error();
+                globalHandle.FreeMemory();
+                throw new Win32Exception(error);
             }
 
             return new ClipboardNativeInfo { GlobalHandle = globalHandle, MemoryPtr = memoryPtr, NeedsWrite = true, FormatId = formatId };
         }
+    }
+
+    /// <summary>Provides extension members for a global memory handle.</summary>
+    /// <param name="globalHandle">The global memory handle.</param>
+    extension(IntPtr globalHandle)
+    {
+        /// <summary>Frees global memory that was not transferred to the clipboard.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void FreeMemory() => _ = _operations.GlobalFree(globalHandle);
     }
 
     /// <summary>Overrides native clipboard information operations for deterministic tests.</summary>
