@@ -49,6 +49,20 @@ public sealed class BrightnessEnumerationTests
         await Assert.That(displays[1].IsClosed).IsTrue();
     }
 
+    /// <summary>Verifies an incomplete monitor list is reported.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task Enumerate_FailedList_RecordsErrorAsync()
+    {
+        var samples = new List<BrightnessSample>();
+        var errors = new List<string>();
+        BrightnessNativeMethods.Enumerate(static _ => 0, samples, errors);
+
+        await Assert.That(samples).IsEmpty();
+        await Assert.That(errors.Count).IsEqualTo(1);
+        await Assert.That(errors[0]).IsNotEmpty();
+    }
+
     /// <summary>Verifies the native enumeration returns samples and errors without failing.</summary>
     /// <returns>The assertion task.</returns>
     [Test]

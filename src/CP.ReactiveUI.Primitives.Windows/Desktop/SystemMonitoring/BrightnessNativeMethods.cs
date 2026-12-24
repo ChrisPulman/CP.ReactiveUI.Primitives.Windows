@@ -8,7 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
-/// <summary>Provides BrightnessNativeMethods operations.</summary>
+/// <summary>Enumerates logical monitors and calls the native DDC/CI functions.</summary>
 #if NETFRAMEWORK
 internal static class BrightnessNativeMethods
 #else
@@ -26,12 +26,15 @@ internal static partial class BrightnessNativeMethods
     private delegate int MonitorCallback(IntPtr monitor, IntPtr deviceContext, IntPtr rectangle, IntPtr data);
 #endif
 
-    /// <summary>Provides Check operations.</summary>
-    /// <param name="result">The result value.</param>
-    /// <exception cref="NativeWin32Exception">Thrown when <c>result == 0</c>.</exception>
-    internal static void Check(int result)
+    /// <summary>Gets the calls into Windows.</summary>
+    internal static IBrightnessMonitorApi Windows { get; } = new WindowsBrightnessMonitorApi();
+
+    /// <summary>Reports a failed native call with its Windows error.</summary>
+    /// <param name="succeeded">Whether the native call succeeded.</param>
+    /// <exception cref="NativeWin32Exception">The native call failed.</exception>
+    internal static void Check(bool succeeded)
     {
-        if (result == 0)
+        if (!succeeded)
         {
             throw new NativeWin32Exception(Marshal.GetLastWin32Error());
         }
@@ -40,10 +43,17 @@ internal static partial class BrightnessNativeMethods
     /// <summary>Captures the DDC/CI brightness of every physical monitor.</summary>
     /// <param name="samples">The sample destination.</param>
     /// <param name="errors">The failure destination.</param>
-    internal static void Enumerate(List<BrightnessSample> samples, List<string> errors)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Enumerate(List<BrightnessSample> samples, List<string> errors) => Enumerate(AddMonitors, samples, errors);
+
+    /// <summary>Captures the physical monitors of the listed logical monitors, and records an incomplete list.</summary>
+    /// <param name="addMonitors">Lists the logical monitors and returns the native success result.</param>
+    /// <param name="samples">The sample destination.</param>
+    /// <param name="errors">The failure destination.</param>
+    internal static void Enumerate(Func<List<IntPtr>, int> addMonitors, List<BrightnessSample> samples, List<string> errors)
     {
         var monitors = new List<IntPtr>();
-        if (AddMonitors(monitors) == 0)
+        if (addMonitors(monitors) == 0)
         {
             errors.Add(new NativeWin32Exception(Marshal.GetLastWin32Error()).Message);
         }
@@ -245,5 +255,28 @@ internal static partial class BrightnessNativeMethods
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static partial int SetMonitorBrightness(BrightnessMonitorHandle monitor, uint value);
 #endif
+    }
+
+    /// <summary>Calls Windows.</summary>
+    private sealed class WindowsBrightnessMonitorApi : IBrightnessMonitorApi
+    {
+        /// <inheritdoc />
+        public bool TryCount(IntPtr monitor, out uint count) => NativeMethods.GetNumberOfPhysicalMonitorsFromHMONITOR(monitor, out count) != 0;
+
+        /// <inheritdoc />
+        public bool TryOpen(IntPtr monitor, uint count, IntPtr entries) => NativeMethods.GetPhysicalMonitorsFromHMONITOR(monitor, count, entries) != 0;
+
+        /// <inheritdoc />
+        public bool TryReadCapabilities(BrightnessMonitorHandle monitor, out uint capabilities) => NativeMethods.GetMonitorCapabilities(monitor, out capabilities, out _) != 0;
+
+        /// <inheritdoc />
+        public bool TryRead(BrightnessMonitorHandle monitor, out uint minimum, out uint current, out uint maximum) =>
+            NativeMethods.GetMonitorBrightness(monitor, out minimum, out current, out maximum) != 0;
+
+        /// <inheritdoc />
+        public bool TryWrite(BrightnessMonitorHandle monitor, uint value) => NativeMethods.SetMonitorBrightness(monitor, value) != 0;
+
+        /// <inheritdoc />
+        public bool TryClose(IntPtr monitor) => NativeMethods.DestroyPhysicalMonitor(monitor) != 0;
     }
 }
