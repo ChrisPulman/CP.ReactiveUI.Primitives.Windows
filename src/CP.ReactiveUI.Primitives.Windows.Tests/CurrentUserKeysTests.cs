@@ -44,14 +44,18 @@ public sealed class CurrentUserKeysTests
     [Test]
     public async Task ObserveValue_KeyCannotBeCreated_ReportsErrorAsync()
     {
-        using var root = new TemporaryKey();
         const int TooLong = 256;
+        const int InvalidParameter = 87;
+        using var root = new TemporaryKey();
+        using var registry = new SingleReportRegistry();
         var invalid = new string('x', TooLong);
         var observer = new CoreInteropCoverageTests.RecordingObserver<int>();
         using var subscription = CurrentUserKeys.ObserveValue(static () => One, root.Path, invalid).Subscribe(observer);
 
-        await Assert.That(observer.Error).IsTypeOf<NativeWin32Exception>();
+        await Assert.That((observer.Error as NativeWin32Exception)?.NativeErrorCode).IsEqualTo(InvalidParameter);
         await Assert.That(observer.Error.Message).IsNotEmpty();
+        await Assert.That(registry.Registrations).IsEqualTo(1);
+        await Assert.That(registry.Key!.IsClosed).IsTrue();
     }
 
     /// <summary>Verifies a key that cannot be watched ends the stream with the Windows error.</summary>
