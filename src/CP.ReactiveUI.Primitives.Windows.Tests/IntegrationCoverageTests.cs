@@ -279,11 +279,21 @@ public sealed class IntegrationCoverageTests
         using var browser = new BrowserProbe();
         var commandTarget = browser.CreateCommandTarget();
 
-        await Assert.That(commandTarget.QueryStatus(Guid.Empty, 0, IntPtr.Zero, IntPtr.Zero)).IsEqualTo(OleCmmdErrENotsupported);
-        await Assert.That(commandTarget.Exec(CGID_DocHostCommandHandler, OleCmdDidShowScriptError, 0, IntPtr.Zero, IntPtr.Zero)).IsEqualTo(Ok);
-        await Assert.That(commandTarget.Exec(Guid.Empty, OleCmdDidShowScriptError, 0, IntPtr.Zero, IntPtr.Zero)).IsEqualTo(OleCmmdErrENotsupported);
-        await Assert.That(commandTarget.Exec(CGID_DocHostCommandHandler, OleCmdDidShowScriptError + 1, 0, IntPtr.Zero, IntPtr.Zero)).IsEqualTo(OleCmmdErrENotsupported);
+        await Assert.That(commandTarget.QueryStatus(IntPtr.Zero, 0, IntPtr.Zero, IntPtr.Zero)).IsEqualTo(OleCmmdErrENotsupported);
+        await Assert.That(ExecuteCommand(commandTarget, CGID_DocHostCommandHandler, OleCmdDidShowScriptError)).IsEqualTo(Ok);
+        await Assert.That(ExecuteCommand(commandTarget, Guid.Empty, OleCmdDidShowScriptError)).IsEqualTo(OleCmmdErrENotsupported);
+        await Assert.That(ExecuteCommand(commandTarget, CGID_DocHostCommandHandler, OleCmdDidShowScriptError + 1)).IsEqualTo(OleCmmdErrENotsupported);
+        await Assert.That(commandTarget.Exec(IntPtr.Zero, OleCmdDidShowScriptError, 0, IntPtr.Zero, IntPtr.Zero)).IsEqualTo(OleCmmdErrENotsupported);
     }
+
+    /// <summary>Executes a command of a command group.</summary>
+    /// <param name="commandTarget">The command target.</param>
+    /// <param name="commandGroup">The command group.</param>
+    /// <param name="commandId">The command identifier.</param>
+    /// <returns>The result code.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static unsafe int ExecuteCommand(IOleCommandTarget commandTarget, Guid commandGroup, int commandId) =>
+        commandTarget.Exec((IntPtr)(&commandGroup), commandId, 0, IntPtr.Zero, IntPtr.Zero);
 
     /// <summary>Creates a Citrix client address buffer.</summary>
     /// <param name="first">The first displayed IP address byte.</param>

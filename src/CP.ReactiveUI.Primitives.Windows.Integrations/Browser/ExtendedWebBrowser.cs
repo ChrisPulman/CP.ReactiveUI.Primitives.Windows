@@ -9,13 +9,22 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Browser;
 /// Used to show an extended embedded web-browser. See the IOleCommandTarget
 /// documentation for more information on this interface.
 /// </summary>
+#if NETFRAMEWORK
 public class ExtendedWebBrowser : WebBrowser
+#else
+public partial class ExtendedWebBrowser : WebBrowser
+#endif
 {
     /// <inheritdoc />
     protected override WebBrowserSiteBase CreateWebBrowserSiteBase() => new ExtendedWebBrowserSite(this);
 
     /// <summary>The extended web browser site implementation.</summary>
+#if NETFRAMEWORK
     protected class ExtendedWebBrowserSite : WebBrowserSite, IOleCommandTarget
+#else
+    [System.Runtime.InteropServices.Marshalling.GeneratedComClass]
+    protected partial class ExtendedWebBrowserSite : WebBrowserSite, IOleCommandTarget
+#endif
     {
         /// <summary>The command identifier used when a script error was shown.</summary>
         private const int OleCmdDidShowScriptError = 40;
@@ -37,12 +46,14 @@ public class ExtendedWebBrowser : WebBrowser
         }
 
         /// <inheritdoc />
-        int IOleCommandTarget.QueryStatus(Guid commandGroup, int commandCount, IntPtr commands, IntPtr commandText) =>
+        int IOleCommandTarget.QueryStatus(IntPtr commandGroup, int commandCount, IntPtr commands, IntPtr commandText) =>
             OleCmmdErrENotsupported;
 
         /// <inheritdoc />
-        int IOleCommandTarget.Exec(Guid commandGroup, int commandId, int commandOptions, IntPtr input, IntPtr output) =>
-            commandGroup == CGID_DocHostCommandHandler && commandId == OleCmdDidShowScriptError
+        int IOleCommandTarget.Exec(IntPtr commandGroup, int commandId, int commandOptions, IntPtr input, IntPtr output) =>
+            commandGroup != IntPtr.Zero
+            && commandId == OleCmdDidShowScriptError
+            && Marshal.PtrToStructure<Guid>(commandGroup) == CGID_DocHostCommandHandler
                 ? Ok
                 : OleCmmdErrENotsupported;
     }
