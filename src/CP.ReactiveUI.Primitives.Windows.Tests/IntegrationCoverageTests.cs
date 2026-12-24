@@ -204,21 +204,23 @@ public sealed class IntegrationCoverageTests
     [Test]
     public async Task SessionTime_ValueBehavior_IsCoveredAsync()
     {
-        var value = new SessionTime(OneAndHalfDouble, TwoAndHalfDouble, ThreeAndHalfDouble, FourAndHalfDouble, FiveAndHalfDouble);
-        var equal = new SessionTime(OneAndHalfDouble, TwoAndHalfDouble, ThreeAndHalfDouble, FourAndHalfDouble, FiveAndHalfDouble);
-        var different = new SessionTime(OneAndHalfDouble, TwoAndHalfDouble, ThreeAndHalfDouble, FourAndHalfDouble, SixAndHalfDouble);
+        var value = new SessionTime(One, Two, Three, Four, Five);
+        var equal = new SessionTime(One, Two, Three, Four, Five);
+        var different = new SessionTime(One, Two, Three, Four, Six);
 
-        await Assert.That(value.ConnectTime).IsEqualTo(OneAndHalfDouble);
-        await Assert.That(value.DisconnectTime).IsEqualTo(TwoAndHalfDouble);
-        await Assert.That(value.LastInputTime).IsEqualTo(ThreeAndHalfDouble);
-        await Assert.That(value.LogonTime).IsEqualTo(FourAndHalfDouble);
-        await Assert.That(value.CurrentTime).IsEqualTo(FiveAndHalfDouble);
+        await Assert.That(value.ConnectTime.Value.UtcDateTime).IsEqualTo(DateTime.FromFileTimeUtc(One));
+        await Assert.That(value.DisconnectTime.Value.UtcDateTime).IsEqualTo(DateTime.FromFileTimeUtc(Two));
+        await Assert.That(value.LastInputTime.Value.UtcDateTime).IsEqualTo(DateTime.FromFileTimeUtc(Three));
+        await Assert.That(value.LogonTime.Value.UtcDateTime).IsEqualTo(DateTime.FromFileTimeUtc(Four));
+        await Assert.That(value.CurrentTime.Value.UtcDateTime).IsEqualTo(DateTime.FromFileTimeUtc(Five));
         await Assert.That(value.Equals((object)equal)).IsTrue();
         await Assert.That(value.Equals("not session time")).IsFalse();
         await Assert.That(value == equal).IsTrue();
         await Assert.That(value != different).IsTrue();
         await Assert.That(value.GetHashCode()).IsEqualTo(equal.GetHashCode());
-        await Assert.That(value.ToString()).IsEqualTo("1.5|2.5|3.5|4.5|5.5");
+        await Assert.That(value.ToString()).IsEqualTo(
+            "1601-01-01T00:00:00.0000001+00:00|1601-01-01T00:00:00.0000002+00:00|1601-01-01T00:00:00.0000003+00:00|"
+            + "1601-01-01T00:00:00.0000004+00:00|1601-01-01T00:00:00.0000005+00:00");
     }
 
     /// <summary>Tests UserInfo constructor, properties, equality, and string output.</summary>

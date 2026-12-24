@@ -101,13 +101,13 @@ public sealed class CoverageFinalIntegrationBranchTests
     [Test]
     public async Task SessionTime_BranchEdges_AreCoveredAsync()
     {
-        var value = new SessionTime(OneAndHalfDouble, TwoAndHalfDouble, ThreeAndHalfDouble, FourAndHalfDouble, FiveAndHalfDouble);
+        var value = new SessionTime(One, Two, Three, Four, Five);
 
-        await Assert.That(value.Equals(new(TwoAndHalfDouble, TwoAndHalfDouble, ThreeAndHalfDouble, FourAndHalfDouble, FiveAndHalfDouble))).IsFalse();
-        await Assert.That(value.Equals(new(OneAndHalfDouble, ThreeAndHalfDouble, ThreeAndHalfDouble, FourAndHalfDouble, FiveAndHalfDouble))).IsFalse();
-        await Assert.That(value.Equals(new(OneAndHalfDouble, TwoAndHalfDouble, FourAndHalfDouble, FourAndHalfDouble, FiveAndHalfDouble))).IsFalse();
-        await Assert.That(value.Equals(new(OneAndHalfDouble, TwoAndHalfDouble, ThreeAndHalfDouble, FiveAndHalfDouble, FiveAndHalfDouble))).IsFalse();
-        await Assert.That(value.Equals(new(OneAndHalfDouble, TwoAndHalfDouble, ThreeAndHalfDouble, FourAndHalfDouble, SixAndHalfDouble))).IsFalse();
+        await Assert.That(value.Equals(new(Two, Two, Three, Four, Five))).IsFalse();
+        await Assert.That(value.Equals(new(One, Three, Three, Four, Five))).IsFalse();
+        await Assert.That(value.Equals(new(One, Two, Four, Four, Five))).IsFalse();
+        await Assert.That(value.Equals(new(One, Two, Three, Five, Five))).IsFalse();
+        await Assert.That(value.Equals(new(One, Two, Three, Four, Six))).IsFalse();
     }
 
     /// <summary>Verifies UserInfo equality and null-backed hash branches.</summary>
