@@ -26,8 +26,17 @@ internal sealed class HostLogger(Type category) : ILogger
     public IDisposable BeginScope<TState>(TState state) => Resolve().BeginScope(state);
 
     /// <inheritdoc />
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool IsEnabled(LogLevel logLevel) => Resolve().IsEnabled(logLevel);
+    public bool IsEnabled(LogLevel logLevel)
+    {
+        try
+        {
+            return Resolve().IsEnabled(logLevel);
+        }
+        catch (Exception failure) when (IsProviderFailure(failure))
+        {
+            return false;
+        }
+    }
 
     /// <inheritdoc />
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
@@ -36,11 +45,16 @@ internal sealed class HostLogger(Type category) : ILogger
         {
             Resolve().Log(logLevel, eventId, state, exception, formatter);
         }
-        catch (Exception failure) when (failure is AggregateException or ObjectDisposedException)
+        catch (Exception failure) when (IsProviderFailure(failure))
         {
-            // Microsoft.Extensions.Logging collects the failures of its providers in an AggregateException, for example after the host disposed them.
+            // The message is lost, because the caller cannot do anything about a failing provider.
         }
     }
+
+    /// <summary>Checks whether a log provider failed, for example after the host disposed it.</summary>
+    /// <param name="failure">The exception. Microsoft.Extensions.Logging collects the failures of its providers in an <see cref="AggregateException" />.</param>
+    /// <returns><see langword="true" /> when a provider failed.</returns>
+    private static bool IsProviderFailure(Exception failure) => failure is AggregateException or ObjectDisposedException;
 
     /// <summary>Creates the category logger, tolerating a host that already disposed its factory.</summary>
     /// <param name="factory">The factory supplied by the host.</param>

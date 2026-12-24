@@ -86,18 +86,50 @@ public sealed class WindowsLoggingTests
     [Test]
     public async Task HostLogger_WhenAProviderFails_DoesNotThrowAsync()
     {
-        var attempts = 0;
-        using var factory = new RecordingLoggerFactory(_ =>
+        var disposed = new ObjectDisposedException(Message);
+        foreach (var failure in new Exception[] { new AggregateException(disposed), disposed })
         {
-            attempts++;
-            throw new AggregateException(new ObjectDisposedException(Message));
-        });
+            var attempts = 0;
+            using var factory = new RecordingLoggerFactory(_ =>
+            {
+                attempts++;
+                throw failure;
+            });
+            WindowsLogging.LoggerFactory = factory;
+            var logger = new HostLogger(typeof(WindowsLoggingTests));
+
+            logger.DesktopSwitched(new(1));
+            logger.DesktopSwitched(new(1));
+
+            await Assert.That(attempts).IsEqualTo(Two);
+        }
+    }
+
+    /// <summary>Verifies that nothing is logged when a provider cannot tell its level.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task HostLogger_WhenAProviderCannotTellItsLevel_LogsNothingAsync()
+    {
+        List<LoggedEntry> entries = [];
+        using var factory = new RecordingLoggerFactory(entries.Add) { LevelFailure = new AggregateException(new ObjectDisposedException(Message)) };
         WindowsLogging.LoggerFactory = factory;
         var logger = new HostLogger(typeof(WindowsLoggingTests));
 
         logger.DesktopSwitched(new(1));
-        logger.DesktopSwitched(new(1));
 
-        await Assert.That(attempts).IsEqualTo(Two);
+        await Assert.That(logger.IsEnabled(LogLevel.Error)).IsFalse();
+        await Assert.That(entries).IsEmpty();
+    }
+
+    /// <summary>Verifies that an exception which does not come from a failing provider reaches the caller.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task HostLogger_WhenTheHostHasAnError_ThrowsAsync()
+    {
+        using var factory = new RecordingLoggerFactory(static _ => throw new InvalidOperationException());
+        WindowsLogging.LoggerFactory = factory;
+        var logger = new HostLogger(typeof(WindowsLoggingTests));
+
+        await Assert.That(() => logger.DesktopSwitched(new(1))).Throws<InvalidOperationException>();
     }
 }
