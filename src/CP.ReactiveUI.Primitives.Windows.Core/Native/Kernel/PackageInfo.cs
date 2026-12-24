@@ -13,9 +13,6 @@ public static class PackageInfo
 public static partial class PackageInfo
 #endif
 {
-    /// <summary>The AppModel error code returned when the current process has no package identity.</summary>
-    private const long AppModelErrorNoPackage = 15_700L;
-
     /// <summary>The Windows 8 major version.</summary>
     private const int Windows8MajorVersion = 6;
 
@@ -31,7 +28,7 @@ public static partial class PackageInfo
         NativeMethods.GetCurrentPackageFullName);
 
     /// <summary>Gets the current package full name.</summary>
-    /// <returns>The current package full name.</returns>
+    /// <returns>The current package full name, or null when the process has no package identity or the name cannot be read.</returns>
     public static string CurrentPackageFullName =>
         !_operations.IsWindowsVersionAtLeast(Windows8MajorVersion, Windows8MinorVersion)
             ? null
@@ -58,11 +55,11 @@ public static partial class PackageInfo
     }
 
     /// <summary>Gets the current package full name from kernel32.</summary>
-    /// <returns>The current package full name.</returns>
+    /// <returns>The current package full name, or null when kernel32 reports an error.</returns>
     internal static unsafe string GetCurrentPackageFullNameCore()
     {
         var length = 0;
-        if ((long)GetCurrentPackageFullName(ref length, null) == AppModelErrorNoPackage)
+        if (GetCurrentPackageFullName(ref length, null) != NativeTextBuffer.ErrorInsufficientBuffer || length <= 0)
         {
             return null;
         }
@@ -73,8 +70,8 @@ public static partial class PackageInfo
                 : stackalloc char[length]);
         fixed (char* packageNamePointer = span)
         {
-            return (long)GetCurrentPackageFullName(ref length, packageNamePointer) != AppModelErrorNoPackage
-                ? new(packageNamePointer, 0, length)
+            return GetCurrentPackageFullName(ref length, packageNamePointer) == 0
+                ? NativeTextBuffer.ReadNullTerminated(span)
                 : null;
         }
     }

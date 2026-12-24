@@ -16,8 +16,8 @@ public static class Kernel32Api
 public static partial class Kernel32Api
 #endif
 {
-    /// <summary>The Windows Vista major version.</summary>
-    private const int VistaMajorVersion = 6;
+    /// <summary>The character capacity of the buffer that receives a DOS device mapping.</summary>
+    private const int DosDeviceCapacity = 512;
 
     /// <summary>The maximum package full name length to allocate on the stack.</summary>
     private const int MaxStackPackageFullNameLength = 512;
@@ -74,6 +74,9 @@ public static partial class Kernel32Api
         SetDllDirectory = NativeMethods.SetDllDirectory,
         AllocConsole = NativeMethods.AllocConsole,
         AttachConsole = NativeMethods.AttachConsole,
+        FreeConsole = NativeMethods.FreeConsole,
+        GlobalSize = NativeMethods.GlobalSize,
+        GlobalFree = NativeMethods.GlobalFree,
         CloseHandle = NativeMethods.CloseHandle,
         OpenProcess = NativeMethods.OpenProcess,
         QueryDosDevice = NativeMethods.QueryDosDevice,
@@ -121,8 +124,9 @@ public static partial class Kernel32Api
 
     /// <summary>Method to get the process path.</summary>
     /// <param name="processId">Process ID.</param>
-    /// <returns>Process path.</returns>
-    public static unsafe string GetProcessPath(int processId)
+    /// <returns>Process path, or null when the process cannot be opened or its path cannot be read.</returns>
+    /// <remarks>The path of an elevated or protected process is read with limited query rights.</remarks>
+    public static string GetProcessPath(int processId)
     {
         var processHandle = OpenProcess(
             ProcessAccessRights.VirtualMemoryRead | ProcessAccessRights.QueryInformation,
@@ -145,7 +149,7 @@ public static partial class Kernel32Api
         }
 
         processHandle = OpenProcess(
-            ProcessAccessRights.QueryInformation,
+            ProcessAccessRights.QueryLimitedInformation,
             inheritHandle: false,
             processId);
         if (processHandle == IntPtr.Zero)
@@ -153,33 +157,21 @@ public static partial class Kernel32Api
             return null;
         }
 
-        char* pathBuffer = stackalloc char[MaxStackPackageFullNameLength];
         try
         {
-            var bufferSize = MaxStackPackageFullNameLength;
-            if (
-                Environment.OSVersion.Version.Major >= VistaMajorVersion
-                && QueryFullProcessImageName(processHandle, 0U, pathBuffer, ref bufferSize)
-                && bufferSize > 0)
+            var path = GetFullProcessImageName(processHandle);
+            if (path is not null)
             {
-                return new(pathBuffer, 0, bufferSize);
+                return path;
             }
 
             var dosPath = PsApi.GetProcessImageFileName(processHandle);
-            if (dosPath is not null)
-            {
-                return GetProcessPathFromDosDevices(
-                    dosPath,
-                    pathBuffer,
-                    MaxStackPackageFullNameLength);
-            }
+            return dosPath is null ? null : GetProcessPathFromDosDevices(dosPath);
         }
         finally
         {
             _ = CloseHandle(processHandle);
         }
-
-        return null;
     }
 
     /// <summary>Specifies a default set of directories to search when the calling process loads a DLL.</summary>
@@ -233,6 +225,11 @@ public static partial class Kernel32Api
     /// <returns>True if the console was attached; otherwise, false.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool AttachConsole(uint processId) => _operations.AttachConsole(processId);
+
+    /// <summary>Detaches the calling process from its console.</summary>
+    /// <returns>True if the process was detached; otherwise, false.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool FreeConsole() => _operations.FreeConsole();
 
     /// <summary>
     /// Closes an open object handle.
@@ -388,9 +385,22 @@ public static partial class Kernel32Api
 
     /// <summary>Retrieves the current size of the specified global memory object, in bytes.</summary>
     /// <param name="memoryHandle">IntPtr with a hGlobal, handle for a global memory blockk</param>
-    /// <returns>The memory object size.</returns>
+    /// <returns>The memory object size, or zero when the handle is not valid.</returns>
+    /// <exception cref="OverflowException">The size is greater than <see cref="int.MaxValue"/>. Use <see cref="GlobalSizeNative"/> for such objects.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int GlobalSize(IntPtr memoryHandle) => NativeMethods.GlobalSize(memoryHandle);
+    public static int GlobalSize(IntPtr memoryHandle) => checked((int)GlobalSizeNative(memoryHandle));
+
+    /// <summary>Retrieves the current size of the specified global memory object, in bytes, for objects of any size.</summary>
+    /// <param name="memoryHandle">The handle of the global memory object.</param>
+    /// <returns>The memory object size, or zero when the handle is not valid.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static nuint GlobalSizeNative(IntPtr memoryHandle) => _operations.GlobalSize(memoryHandle);
+
+    /// <summary>Frees the specified global memory object and invalidates its handle.</summary>
+    /// <param name="memoryHandle">The handle of the global memory object.</param>
+    /// <returns>Zero when the object was freed; otherwise, the handle that was passed in.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IntPtr GlobalFree(IntPtr memoryHandle) => _operations.GlobalFree(memoryHandle);
 
     /// <summary>Retrieves the number of milliseconds that have elapsed since the system was started.</summary>
     /// <returns>The elapsed milliseconds since system startup.</returns>
@@ -434,7 +444,10 @@ public static partial class Kernel32Api
 
     /// <summary>Gets the package full name for a process.</summary>
     /// <param name="processHandle">IntPtr</param>
-    /// <param name="packageFullNameLength">The package full name buffer length.</param>
+    /// <param name="packageFullNameLength">
+    ///     The package full name buffer length in characters, including the terminating null. A value greater than the capacity
+    ///     of the builder is reduced to that capacity. On return, the length of the package full name including the terminating null.
+    /// </param>
     /// <param name="fullName">StringBuilder to place the fullname in</param>
     /// <returns>Win32 result code.</returns>
     public static unsafe int GetPackageFullName(
@@ -448,8 +461,8 @@ public static partial class Kernel32Api
             (capacity > MaxStackPackageFullNameLength)
                 ? ((Span<char>)new char[capacity])
                 : stackalloc char[capacity]);
-        var buffer = span;
-        fixed (char* bufferPointer = buffer)
+        packageFullNameLength = unchecked((int)Math.Min((uint)packageFullNameLength, (uint)capacity));
+        fixed (char* bufferPointer = span)
         {
             var result = _operations.GetPackageFullName(
                 processHandle,
@@ -460,14 +473,7 @@ public static partial class Kernel32Api
                 return result;
             }
 
-            int length;
-            for (length = 0; length < capacity && buffer[length] != 0; length = checked(length + 1))
-            {
-                // Advance to the terminating null character written by kernel32.
-            }
-
-            _ = fullName.Clear();
-            _ = fullName.Append(bufferPointer, length);
+            _ = fullName.Clear().Append(NativeTextBuffer.ReadNullTerminated(span));
             return result;
         }
     }
@@ -514,29 +520,39 @@ public static partial class Kernel32Api
     internal static unsafe bool QuerySystemCpuSets(void* information, uint bufferLength, uint* returnedLength) =>
         NativeMethods.GetSystemCpuSetInformation(information, bufferLength, returnedLength, 0, 0) != 0;
 
+    /// <summary>Gets the Win32 path of the executable image of a process.</summary>
+    /// <param name="processHandle">Process handle with limited query rights.</param>
+    /// <returns>Win32 path, or null when it cannot be read.</returns>
+    private static string GetFullProcessImageName(IntPtr processHandle)
+    {
+        unsafe
+        {
+            return NativeTextBuffer.ReadGrowing(
+                (buffer, capacity) => QueryFullProcessImageName(processHandle, 0U, buffer, ref capacity) ? capacity : 0,
+                _operations.GetLastError);
+        }
+    }
+
     /// <summary>Gets a Win32 path from a DOS device path.</summary>
     /// <param name="dosPath">DOS device path.</param>
-    /// <param name="pathBuffer">Reusable path buffer.</param>
-    /// <param name="capacity">Reusable path buffer capacity.</param>
     /// <returns>Win32 path if resolved; otherwise, null.</returns>
-    private static unsafe string GetProcessPathFromDosDevices(
-        string dosPath,
-        char* pathBuffer,
-        int capacity)
+    private static unsafe string GetProcessPathFromDosDevices(string dosPath)
     {
+        char* mappingBuffer = stackalloc char[DosDeviceCapacity];
         var logicalDrives = _operations.GetLogicalDrives();
         foreach (var drive in logicalDrives)
         {
-            var charCount = QueryDosDevice(drive.TrimEnd(DirectorySeparator), pathBuffer, capacity);
+            var driveName = drive.TrimEnd(DirectorySeparator);
+            var charCount = QueryDosDevice(driveName, mappingBuffer, DosDeviceCapacity);
             if (charCount == 0)
             {
                 continue;
             }
 
-            string dosDevice = new(pathBuffer, 0, charCount);
-            if (dosPath.StartsWith(dosDevice, StringComparison.Ordinal))
+            var dosDevice = NativeTextBuffer.ReadNullTerminated(new(mappingBuffer, charCount));
+            if (dosPath.StartsWith(dosDevice + '\\', StringComparison.Ordinal))
             {
-                return drive.TrimEnd(DirectorySeparator) + dosPath.Remove(0, charCount);
+                return driveName + dosPath.Remove(0, dosDevice.Length);
             }
         }
 
@@ -911,11 +927,38 @@ public static partial class Kernel32Api
 #if NETFRAMEWORK
         [DllImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern int GlobalSize(IntPtr memoryHandle);
+        internal static extern nuint GlobalSize(IntPtr memoryHandle);
 #else
         [LibraryImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial int GlobalSize(IntPtr memoryHandle);
+        internal static partial nuint GlobalSize(IntPtr memoryHandle);
+#endif
+
+        /// <summary>Frees the specified global memory object.</summary>
+        /// <param name="memoryHandle">Global memory handle.</param>
+        /// <returns>Zero on success; otherwise, the handle.</returns>
+#if NETFRAMEWORK
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static extern IntPtr GlobalFree(IntPtr memoryHandle);
+#else
+        [LibraryImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static partial IntPtr GlobalFree(IntPtr memoryHandle);
+#endif
+
+        /// <summary>Detaches the calling process from its console.</summary>
+        /// <returns><see langword="true" /> on success; otherwise, <see langword="false" />.</returns>
+#if NETFRAMEWORK
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool FreeConsole();
+#else
+        [LibraryImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static partial bool FreeConsole();
 #endif
 
         /// <summary>Gets the system tick count.</summary>

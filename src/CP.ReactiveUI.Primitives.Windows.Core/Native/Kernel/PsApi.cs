@@ -13,9 +13,6 @@ public static class PsApi
 public static partial class PsApi
 #endif
 {
-    /// <summary>The capacity of the fixed-size path buffers.</summary>
-    private const int PathBufferCapacity = 512;
-
     /// <summary>PSAPI operations used by this process.</summary>
     private static unsafe PsApiOperations _operations = new(
         NativeMethods.EmptyWorkingSet,
@@ -33,28 +30,27 @@ public static partial class PsApi
     /// <param name="processHandle">A handle to the process that contains the module.</param>
     /// <param name="moduleHandle">A module handle, or <see cref="IntPtr.Zero"/> for the executable.</param>
     /// <returns>The module file name, or <see langword="null"/> when it cannot be retrieved.</returns>
-    public static unsafe string GetModuleFilename(IntPtr processHandle, IntPtr moduleHandle)
+    public static string GetModuleFilename(IntPtr processHandle, IntPtr moduleHandle)
     {
-        char* pathBuffer = stackalloc char[PathBufferCapacity];
-        var characterCount = _operations.GetModuleFileNameEx(
-            processHandle,
-            moduleHandle,
-            pathBuffer,
-            PathBufferCapacity);
-        return characterCount <= 0 ? null : new(pathBuffer, 0, characterCount);
+        unsafe
+        {
+            return NativeTextBuffer.ReadGrowing(
+                (buffer, capacity) => _operations.GetModuleFileNameEx(processHandle, moduleHandle, buffer, capacity),
+                Marshal.GetLastWin32Error);
+        }
     }
 
     /// <summary>Retrieves the fully qualified executable image path for the specified process.</summary>
     /// <param name="processHandle">A handle to the process that contains the executable.</param>
     /// <returns>The process image file name, or <see langword="null"/> when it cannot be retrieved.</returns>
-    public static unsafe string GetProcessImageFileName(IntPtr processHandle)
+    public static string GetProcessImageFileName(IntPtr processHandle)
     {
-        char* pathBuffer = stackalloc char[PathBufferCapacity];
-        var characterCount = GetProcessImageFileName(
-            processHandle,
-            pathBuffer,
-            PathBufferCapacity);
-        return characterCount <= 0 ? null : new(pathBuffer, 0, characterCount);
+        unsafe
+        {
+            return NativeTextBuffer.ReadGrowing(
+                (buffer, capacity) => GetProcessImageFileName(processHandle, buffer, capacity),
+                Marshal.GetLastWin32Error);
+        }
     }
 
     /// <summary>Retrieves the executable image file name for the specified process.</summary>

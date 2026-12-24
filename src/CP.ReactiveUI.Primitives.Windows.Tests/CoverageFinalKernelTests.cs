@@ -278,11 +278,11 @@ public sealed class CoverageFinalKernelTests
                 onPackageNameCall();
                 if (packageFullName is null)
                 {
-                    length = PackageFullName.Length;
-                    return Success;
+                    length = PackageFullName.Length + 1;
+                    return NativeTextBuffer.ErrorInsufficientBuffer;
                 }
 
-                _ = WriteText(packageFullName, length, PackageFullName);
+                length = WriteText(packageFullName, length, PackageFullName + '\0');
                 return Success;
             });
 
@@ -297,7 +297,7 @@ public sealed class CoverageFinalKernelTests
                 if (packageFullName is null)
                 {
                     length = SingleCount;
-                    return Success;
+                    return NativeTextBuffer.ErrorInsufficientBuffer;
                 }
 
                 return AppModelErrorNoPackage;

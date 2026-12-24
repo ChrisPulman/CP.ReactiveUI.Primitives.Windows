@@ -140,15 +140,8 @@ internal static unsafe partial class NativeMethods
     /// <summary>Frees global memory that was not transferred to the clipboard.</summary>
     /// <param name="memoryHandle">The global memory handle.</param>
     /// <returns><see cref="F:System.IntPtr.Zero" /> when the memory was released.</returns>
-#if NETFRAMEWORK
-    [DllImport("kernel32.dll", SetLastError = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    internal static extern IntPtr GlobalFree(IntPtr memoryHandle);
-#else
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-    internal static partial IntPtr GlobalFree(IntPtr memoryHandle);
-#endif
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IntPtr GlobalFree(IntPtr memoryHandle) => Kernel32Api.GlobalFree(memoryHandle);
 
     /// <summary>Places data on the clipboard in the specified format.</summary>
     /// <param name="format">The clipboard format.</param>

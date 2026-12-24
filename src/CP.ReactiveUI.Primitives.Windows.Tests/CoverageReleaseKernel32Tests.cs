@@ -115,7 +115,7 @@ public sealed class CoverageReleaseKernel32Tests
         var version = default(OsVersionInfoEx);
         var failedPackageName = new StringBuilder(PackageFullName.Length);
         var failedPackageLength = failedPackageName.Capacity;
-        var smallPackageName = new StringBuilder(PackageFullName.Length);
+        var smallPackageName = new StringBuilder(PackageFullName.Length + 1);
         var smallPackageLength = smallPackageName.Capacity;
         var largePackageName = new StringBuilder(LargePackageBuilderCapacity);
         var largePackageLength = largePackageName.Capacity;
@@ -141,12 +141,13 @@ public sealed class CoverageReleaseKernel32Tests
                 static (_, _, _, _) => true,
                 (ref int length, char* packageName) =>
                 {
-                    length = expectedPackageName.Length;
-                    if (packageName is not null)
+                    length = expectedPackageName.Length + 1;
+                    if (packageName is null)
                     {
-                        _ = WriteText(packageName, length, expectedPackageName);
+                        return NativeTextBuffer.ErrorInsufficientBuffer;
                     }
 
+                    WriteNullTerminatedText(packageName, expectedPackageName);
                     return Success;
                 });
 
@@ -314,11 +315,11 @@ public sealed class CoverageReleaseKernel32Tests
     /// <param name="deviceName">The queried device name.</param>
     /// <param name="targetPath">The output buffer.</param>
     /// <param name="maximumLength">The output buffer capacity.</param>
-    /// <returns>The character count written.</returns>
+    /// <returns>The character count written, including both terminating nulls.</returns>
     private static unsafe int WriteDosDevicePath(string deviceName, char* targetPath, int maximumLength)
     {
         GC.KeepAlive(deviceName);
-        return WriteText(targetPath, maximumLength, DosDevicePrefix);
+        return WriteText(targetPath, maximumLength, $"{DosDevicePrefix}\0\0");
     }
 
     /// <summary>Writes a synthetic DOS process path into a native buffer.</summary>
