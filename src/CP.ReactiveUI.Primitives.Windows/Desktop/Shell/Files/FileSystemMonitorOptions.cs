@@ -13,6 +13,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
 [DebuggerDisplay("{Directory,nq}")]
 public sealed class FileSystemMonitorOptions
 {
+    /// <summary>The kinds of changes that new options have. They tell about every new, renamed, deleted and written file.</summary>
+    internal const NotifyFilters DefaultNotifyFilters = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size;
+
     /// <summary>The smallest buffer that Windows documents.</summary>
     private const int MinimumBufferSize = 4096;
 
@@ -35,7 +38,7 @@ public sealed class FileSystemMonitorOptions
         Throw.IfNullOrWhiteSpace(directory, nameof(directory));
         Directory = Path.GetFullPath(directory);
         Filters = [];
-        NotifyFilters = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size;
+        NotifyFilters = DefaultNotifyFilters;
         BufferSize = MaximumBufferSize;
         RetryInterval = DefaultRetryInterval;
     }

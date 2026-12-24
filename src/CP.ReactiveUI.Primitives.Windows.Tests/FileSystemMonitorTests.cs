@@ -87,6 +87,23 @@ public sealed class FileSystemMonitorTests
         await Assert.That(await observer.NextAsync()).IsEqualTo(created);
     }
 
+    /// <summary>Verifies new files are found, although the options select only changes that a new file does not cause.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveReadyFiles_OtherNotifyFilters_ReportsNewFilesAsync()
+    {
+        using var folder = new TemporaryFolder();
+        var observer = new QueueObserver<string>();
+        var options = new FileSystemMonitorOptions(folder.FullPath).WithNotifyFilters(NotifyFilters.Security);
+        using var subscription = FileSystemMonitor.ObserveReadyFiles(options, QuietPeriod, ExistingFiles.Include).Subscribe(observer);
+        for (var number = 0; number < Two; number++)
+        {
+            // The second file comes long after the first look at the folder, so only a change can tell about it.
+            var path = folder.WriteFile($"{number}.csv");
+            await Assert.That(await observer.NextAsync()).IsEqualTo(path);
+        }
+    }
+
     /// <summary>Verifies a file that is still written is reported only after its writer closed it.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

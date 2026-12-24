@@ -93,7 +93,10 @@ public static class FileSystemMonitor
     /// <remarks>
     /// To check a file the stream opens it for a moment, and other programs cannot write to it during this time. Another program can open the
     /// file between the report and your code, so be ready for an <see cref="IOException"/> when you open it. Empty files are reported like
-    /// others. The stream remembers the size and the time of every reported file until the file is deleted.
+    /// others. A file that you may not read is never reported. The stream remembers the size and the time of every reported file until the
+    /// file is deleted. With <see cref="ExistingFiles.Ignore"/> the subscription first lists the folder on the calling thread. In subfolders,
+    /// links to other folders are left out. The stream always asks Windows for the names, the last write and the size, also when
+    /// <see cref="FileSystemMonitorOptions.NotifyFilters"/> does not contain them.
     /// </remarks>
     public static IObservable<string> ObserveReadyFiles(FileSystemMonitorOptions options, TimeSpan quietPeriod, ExistingFiles existingFiles)
     {
@@ -105,7 +108,8 @@ public static class FileSystemMonitor
         }
 
         // The filters select files. The changes must contain every name, because a folder with matching files can have any name.
-        return ObserveReadyFiles(new(options, quietPeriod, existingFiles), ObserveChanges(options.WithFilters()), new FileProbe(), TimeProvider.System);
+        var changes = options.WithFilters().WithNotifyFilters(options.NotifyFilters | FileSystemMonitorOptions.DefaultNotifyFilters);
+        return ObserveReadyFiles(new(options, quietPeriod, existingFiles), ObserveChanges(changes), new FileProbe(), TimeProvider.System);
     }
 
     /// <summary>Observes a folder with replaceable parts.</summary>
