@@ -85,7 +85,9 @@ public sealed partial class CoverageFinalExactResidualTests
         var productionRegistry = InstallationInformation.SetRegistryForTesting(replacement);
         try
         {
-            using var missingKey = productionRegistry.OpenLocalMachineSubKey(
+            using var missingKey = productionRegistry.OpenSubKey(
+                RegistryHive.LocalMachine,
+                RegistryView.Default,
                 $"SOFTWARE\\CP.Reactive.{Guid.NewGuid():N}");
             await Assert.That(missingKey).IsNull();
         }
@@ -158,6 +160,6 @@ public sealed partial class CoverageFinalExactResidualTests
     {
         /// <inheritdoc />
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IInstalledSoftwareRegistryKey OpenLocalMachineSubKey(string subkeyName) => null;
+        public IInstalledSoftwareRegistryKey OpenSubKey(RegistryHive hive, RegistryView view, string subkeyName) => null;
     }
 }

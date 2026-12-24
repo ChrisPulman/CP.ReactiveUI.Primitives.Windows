@@ -2,8 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Security;
 using Microsoft.Win32;
 
 #if REACTIVE_SHIM
@@ -20,36 +20,55 @@ public static class InstallationInformation
     /// <summary>Logging source for registry parsing issues.</summary>
     private static readonly HostLogger Log = new(typeof(InstallationInformation));
 
-    /// <summary>
-    /// Public writable properties available on
-    /// <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails" />
-    /// by registry value name.
-    /// </summary>
-    private static readonly Dictionary<string, PropertyInfo> SoftwareDetailsPropertyMap = CreateSoftwareDetailsPropertyMap();
+    /// <summary>The registry locations on 64-bit Windows: both machine views, then the current user, whose view is shared.</summary>
+    private static readonly (RegistryHive Hive, RegistryView View)[] SixtyFourBitLocations =
+    [
+        (RegistryHive.LocalMachine, RegistryView.Registry64),
+        (RegistryHive.LocalMachine, RegistryView.Registry32),
+        (RegistryHive.CurrentUser, RegistryView.Default),
+    ];
+
+    /// <summary>The registry locations on 32-bit Windows, which has one machine view.</summary>
+    private static readonly (RegistryHive Hive, RegistryView View)[] ThirtyTwoBitLocations =
+    [
+        (RegistryHive.LocalMachine, RegistryView.Default),
+        (RegistryHive.CurrentUser, RegistryView.Default),
+    ];
 
     /// <summary>The registry reader override used by deterministic tests.</summary>
     private static IInstalledSoftwareRegistry _registryOverride;
 
-    /// <summary>Retrieves all the installed software.</summary>
-    /// <returns>IEnumerable with SoftwareDetails.</returns>
+    /// <summary>
+    /// Reads the uninstall entries of all installed software: 64-bit and 32-bit programs for all users, then programs for the current user.
+    /// A program that registers in several locations is returned once for each. An entry that cannot be read is skipped and logged.
+    /// </summary>
+    /// <returns>The installed software, which is read while the sequence is enumerated.</returns>
     public static IEnumerable<SoftwareDetails> InstalledSoftware()
     {
-        using var registryKey = GetRegistry().OpenLocalMachineSubKey(UninstallKey);
-        if (registryKey is null)
+        foreach (var (hive, view) in GetLocations(Environment.Is64BitOperatingSystem))
         {
-            yield break;
-        }
-
-        var subKeyNames = registryKey.GetSubKeyNames();
-        foreach (var subKeyName in subKeyNames)
-        {
-            using var subKey = registryKey.OpenSubKey(subKeyName);
-            if (subKey is not null)
+            using var uninstallKey = OpenUninstallKey(hive, view);
+            if (uninstallKey is null)
             {
-                yield return MapFromRegistryKey(subKeyName, subKey);
+                continue;
+            }
+
+            foreach (var subKeyName in uninstallKey.GetSubKeyNames())
+            {
+                var softwareDetails = ReadEntry(uninstallKey, subKeyName);
+                if (softwareDetails is not null)
+                {
+                    yield return softwareDetails;
+                }
             }
         }
     }
+
+    /// <summary>Gets the registry locations that hold uninstall entries.</summary>
+    /// <param name="is64BitSystem">Whether Windows is a 64-bit system.</param>
+    /// <returns>The hives and views to read.</returns>
+    internal static (RegistryHive Hive, RegistryView View)[] GetLocations(bool is64BitSystem) =>
+        is64BitSystem ? SixtyFourBitLocations : ThirtyTwoBitLocations;
 
     /// <summary>Maps registry-like values into software details.</summary>
     /// <param name="subkeyName">The registry subkey name.</param>
@@ -66,10 +85,9 @@ public static class InstallationInformation
         var softwareDetails = CreateSoftwareDetails(subkeyName);
         foreach (var valueName in valueNames)
         {
-            if (SoftwareDetailsPropertyMap.TryGetValue(valueName, out var propertyInfo)
-                && TryGetRegistryValue(propertyInfo, getValue, getValueKind, out var value))
+            if (SoftwareDetailsFields.TryFind(valueName, out var assign))
             {
-                propertyInfo.SetValue(softwareDetails, value);
+                CopyValue(softwareDetails, valueName, assign, getValue, getValueKind);
             }
         }
 
@@ -87,13 +105,75 @@ public static class InstallationInformation
         return registry2;
     }
 
-    /// <summary>Helper method to convert from a RegistryKey object to a SoftwareDetails class.</summary>
-    /// <param name="subkeyName">string.</param>
-    /// <param name="subKey">Registry key reader.</param>
-    /// <returns>SoftwareDetails.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static SoftwareDetails MapFromRegistryKey(string subkeyName, IInstalledSoftwareRegistryKey subKey) =>
-        MapFromRegistryValues(subkeyName, subKey.GetValueNames(), subKey.GetValue, subKey.GetValueKind);
+    /// <summary>Recognizes a key that is deleted during the scan, or that the current user cannot read.</summary>
+    /// <param name="exception">The registry failure.</param>
+    /// <returns><see langword="true"/> when the scan can continue with the next key or value.</returns>
+    private static bool IsUnreadable(Exception exception) => exception is IOException or UnauthorizedAccessException or SecurityException;
+
+    /// <summary>Opens the uninstall key of a registry location.</summary>
+    /// <param name="hive">The registry hive.</param>
+    /// <param name="view">The registry view.</param>
+    /// <returns>The uninstall key, or null when it is missing or cannot be read.</returns>
+    private static IInstalledSoftwareRegistryKey OpenUninstallKey(RegistryHive hive, RegistryView view)
+    {
+        try
+        {
+            return GetRegistry().OpenSubKey(hive, view, UninstallKey);
+        }
+        catch (Exception exception) when (IsUnreadable(exception))
+        {
+            Log.RegistryKeySkipped(exception, UninstallKey);
+            return null;
+        }
+    }
+
+    /// <summary>Reads one uninstall entry.</summary>
+    /// <param name="uninstallKey">The uninstall key.</param>
+    /// <param name="subKeyName">The name of the entry.</param>
+    /// <returns>The software details, or null when the entry is missing or cannot be read.</returns>
+    private static SoftwareDetails ReadEntry(IInstalledSoftwareRegistryKey uninstallKey, string subKeyName)
+    {
+        try
+        {
+            using var subKey = uninstallKey.OpenSubKey(subKeyName);
+            return subKey is null
+                ? null
+                : MapFromRegistryValues(subKeyName, subKey.GetValueNames(), subKey.GetValue, subKey.GetValueKind);
+        }
+        catch (Exception exception) when (IsUnreadable(exception))
+        {
+            Log.RegistryKeySkipped(exception, subKeyName);
+            return null;
+        }
+    }
+
+    /// <summary>Copies one registry value, or logs why it does not fit the software details.</summary>
+    /// <param name="softwareDetails">The destination.</param>
+    /// <param name="valueName">The registry value name.</param>
+    /// <param name="assign">The assignment for the value.</param>
+    /// <param name="getValue">Reads a registry value.</param>
+    /// <param name="getValueKind">Reads a registry value kind.</param>
+    private static void CopyValue(
+        SoftwareDetails softwareDetails,
+        string valueName,
+        Action<SoftwareDetails, object> assign,
+        Func<string, object> getValue,
+        Func<string, RegistryValueKind> getValueKind)
+    {
+        object value = null;
+        try
+        {
+            value = getValue(valueName);
+            if (value is not null && SoftwareDetailsFields.Reduce(getValueKind(valueName), value) is { } reduced)
+            {
+                assign(softwareDetails, reduced);
+            }
+        }
+        catch (Exception exception) when (IsUnreadable(exception) || exception is FormatException or OverflowException or InvalidCastException)
+        {
+            Log.RegistryValueSkipped(exception, valueName, value);
+        }
+    }
 
     /// <summary>Creates base software details for the registry subkey.</summary>
     /// <param name="subkeyName">Subkey name.</param>
@@ -109,75 +189,6 @@ public static class InstallationInformation
         return softwareDetails;
     }
 
-    /// <summary>Creates the static registry-value-to-property map.</summary>
-    /// <returns>The keyed property map.</returns>
-    private static Dictionary<string, PropertyInfo> CreateSoftwareDetailsPropertyMap()
-    {
-        Dictionary<string, PropertyInfo> propertyMap = [with(StringComparer.OrdinalIgnoreCase)];
-        var properties = typeof(SoftwareDetails).GetProperties(BindingFlags.Instance | BindingFlags.Public);
-        foreach (var propertyInfo in properties)
-        {
-            propertyMap[propertyInfo.Name] = propertyInfo;
-        }
-
-        return propertyMap;
-    }
-
-    /// <summary>Tries to get and convert a registry value for the target property.</summary>
-    /// <param name="propertyInfo">Target property.</param>
-    /// <param name="getValue">Reads a registry value.</param>
-    /// <param name="getValueKind">Reads a registry value kind.</param>
-    /// <param name="value">Converted value.</param>
-    /// <returns>true when a value was converted.</returns>
-    private static bool TryGetRegistryValue(PropertyInfo propertyInfo, Func<string, object> getValue, Func<string, RegistryValueKind> getValueKind, out object value)
-    {
-        value = null;
-        var propertyValue = getValue(propertyInfo.Name);
-        if (propertyValue is null)
-        {
-            return false;
-        }
-
-        try
-        {
-            value = ConvertRegistryValue(getValueKind(propertyInfo.Name), propertyValue, propertyInfo.PropertyType);
-            return value is not null;
-        }
-        catch (Exception exception)
-        {
-            Log.RegistryValueSkipped(exception, propertyInfo.Name, propertyValue);
-            return false;
-        }
-    }
-
-    /// <summary>Converts a registry value to the requested property type.</summary>
-    /// <param name="valueKind">Registry value kind.</param>
-    /// <param name="propertyValue">Raw property value.</param>
-    /// <param name="propertyType">Target property type.</param>
-    /// <returns>The converted value, or null when the value should be ignored.</returns>
-    private static object ConvertRegistryValue(RegistryValueKind valueKind, object propertyValue, Type propertyType)
-    {
-        switch (valueKind)
-        {
-            case RegistryValueKind.DWord:
-                {
-                    var intValue = Convert.ToInt32(propertyValue);
-                    return propertyType != typeof(bool) ? intValue : intValue == 1;
-                }
-
-            case RegistryValueKind.QWord:
-                {
-                    var longValue = Convert.ToInt64(propertyValue);
-                    return propertyType != typeof(bool) ? longValue : longValue == 1L;
-                }
-
-            default:
-                return !string.IsNullOrEmpty(propertyValue as string)
-                    ? Convert.ChangeType(propertyValue, propertyType)
-                    : null;
-        }
-    }
-
     /// <summary>Gets the active installed-software registry reader.</summary>
     /// <returns>The active registry reader.</returns>
     private static IInstalledSoftwareRegistry GetRegistry() =>
@@ -190,9 +201,10 @@ public static class InstallationInformation
         internal static readonly WindowsInstalledSoftwareRegistry Instance = new();
 
         /// <inheritdoc />
-        public IInstalledSoftwareRegistryKey OpenLocalMachineSubKey(string subkeyName)
+        public IInstalledSoftwareRegistryKey OpenSubKey(RegistryHive hive, RegistryView view, string subkeyName)
         {
-            var registryKey = Registry.LocalMachine.OpenSubKey(subkeyName);
+            using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+            var registryKey = baseKey.OpenSubKey(subkeyName);
             return registryKey is not null ? new WindowsInstalledSoftwareRegistryKey(registryKey) : null;
         }
     }

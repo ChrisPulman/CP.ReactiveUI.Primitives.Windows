@@ -144,7 +144,7 @@ public sealed partial class CoverageFinalAppEnvironmentSoftwareTests
         var productionRegistry = InstallationInformation.SetRegistryForTesting(replacement);
         try
         {
-            using var softwareKey = productionRegistry.OpenLocalMachineSubKey("SOFTWARE");
+            using var softwareKey = productionRegistry.OpenSubKey(RegistryHive.LocalMachine, RegistryView.Default, "SOFTWARE");
             await Assert.That(softwareKey).IsNotNull();
 
             using var missingKey = softwareKey!.OpenSubKey($"CP.ReactiveUI.Primitives.Windows.{Guid.NewGuid():N}");
@@ -218,6 +218,6 @@ public sealed partial class CoverageFinalAppEnvironmentSoftwareTests
     {
         /// <inheritdoc />
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IInstalledSoftwareRegistryKey OpenLocalMachineSubKey(string subkeyName) => null;
+        public IInstalledSoftwareRegistryKey OpenSubKey(RegistryHive hive, RegistryView view, string subkeyName) => null;
     }
 }
