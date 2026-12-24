@@ -65,27 +65,27 @@ public static partial class PowerManagementApi
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool ExitWindowsEx(ExitWindowsFlags flags) => ExitWindowsEx(flags, 0U);
 
-    /// <summary>Suspends the system (puts it to sleep).</summary>
+    /// <summary>Suspends the system (puts it to sleep) after enabling the SE_SHUTDOWN_NAME privilege, which the account must hold.</summary>
     /// <returns><c>true</c> if the system was suspended successfully.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Sleep() => Sleep(disableWakeEvent: false);
 
-    /// <summary>Suspends the system (puts it to sleep).</summary>
+    /// <summary>Suspends the system (puts it to sleep) after enabling the SE_SHUTDOWN_NAME privilege, which the account must hold.</summary>
     /// <param name="disableWakeEvent">If <c>true</c>, disables all wake events.</param>
     /// <returns><c>true</c> if the system was suspended successfully.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Sleep(bool disableWakeEvent) => SetSuspendState(hibernate: false, forceCritical: false, disableWakeEvent);
+    public static bool Sleep(bool disableWakeEvent) => SuspendWithPrivilege(hibernate: false, disableWakeEvent);
 
-    /// <summary>Hibernates the system.</summary>
+    /// <summary>Hibernates the system after enabling the SE_SHUTDOWN_NAME privilege, which the account must hold.</summary>
     /// <returns><c>true</c> if the system was hibernated successfully.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Hibernate() => Hibernate(disableWakeEvent: false);
 
-    /// <summary>Hibernates the system.</summary>
+    /// <summary>Hibernates the system after enabling the SE_SHUTDOWN_NAME privilege, which the account must hold.</summary>
     /// <param name="disableWakeEvent">If <c>true</c>, disables all wake events.</param>
     /// <returns><c>true</c> if the system was hibernated successfully.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Hibernate(bool disableWakeEvent) => SetSuspendState(hibernate: true, forceCritical: false, disableWakeEvent);
+    public static bool Hibernate(bool disableWakeEvent) => SuspendWithPrivilege(hibernate: true, disableWakeEvent);
 
     /// <summary>
     /// Enables the SE_SHUTDOWN_NAME privilege in the token of the current process, where it is disabled by default.
@@ -189,6 +189,16 @@ public static partial class PowerManagementApi
     {
         _ = EnableShutdownPrivilege();
         return ExitWindowsEx(flags);
+    }
+
+    /// <summary>Suspends the system with the shutdown privilege. Without the privilege Windows still reports why the call fails.</summary>
+    /// <param name="hibernate">Whether to hibernate instead of sleep.</param>
+    /// <param name="disableWakeEvent">Whether to disable all wake events.</param>
+    /// <returns><c>true</c> if the system was suspended successfully.</returns>
+    private static bool SuspendWithPrivilege(bool hibernate, bool disableWakeEvent)
+    {
+        _ = EnableShutdownPrivilege();
+        return SetSuspendState(hibernate, forceCritical: false, disableWakeEvent);
     }
 
     /// <summary>Contains native methods used by power-management APIs.</summary>

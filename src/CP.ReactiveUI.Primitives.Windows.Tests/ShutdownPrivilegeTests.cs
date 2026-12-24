@@ -105,6 +105,30 @@ public sealed class ShutdownPrivilegeTests
             $"privilege,{ExitWindowsFlags.EWX_SHUTDOWN},privilege,{ExitWindowsFlags.EWX_REBOOT},{ExitWindowsFlags.None},privilege");
     }
 
+    /// <summary>Verifies sleep and hibernation enable the privilege first, and that a failure does not hide the Windows result.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task SleepAndHibernate_EnablePrivilegeFirstAsync()
+    {
+        var calls = new List<string>();
+        using var scope = PowerManagementApi.OverrideOperationsForTesting(
+            (hibernate, _, _) =>
+            {
+                calls.Add(hibernate ? "hibernate" : "sleep");
+                return false;
+            },
+            static (_, _) => true,
+            () =>
+            {
+                calls.Add("privilege");
+                return false;
+            });
+
+        await Assert.That(PowerManagementApi.Sleep()).IsFalse();
+        await Assert.That(PowerManagementApi.Hibernate()).IsFalse();
+        await Assert.That(string.Join(",", calls)).IsEqualTo("privilege,sleep,privilege,hibernate");
+    }
+
     /// <summary>Verifies Windows enables the privilege for an account that may shut the computer down.</summary>
     /// <returns>The assertion task.</returns>
     [Test]
