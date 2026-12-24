@@ -20,6 +20,7 @@ internal static class NotificationsAotChecks
     internal static IReadOnlyList<AotCheck> All { get; } =
     [
         new("Notification icon", ShowNotificationIcon),
+        new("User notification state", ReadUserNotificationState),
     ];
 
     /// <summary>Shows an icon and a balloon, and removes them. A computer without a taskbar never shows the icon.</summary>
@@ -41,5 +42,15 @@ internal static class NotificationsAotChecks
         icon.Dispose();
         _ = Expect(bool.FalseString, icon.IsShown.ToString());
         return $"shown: {wasShown}, position known: {hasBounds}, {bounds}";
+    }
+
+    /// <summary>Receives the state of the user from the stream.</summary>
+    /// <returns>The result.</returns>
+    private static string ReadUserNotificationState()
+    {
+        using var received = new ManualResetEventSlim();
+        using var subscription = UserNotificationMonitor.ObserveState().Subscribe(_ => received.Set());
+        Wait(received, "state of the user");
+        return UserNotificationMonitor.GetState().ToString();
     }
 }
