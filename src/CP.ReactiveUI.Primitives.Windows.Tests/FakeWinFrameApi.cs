@@ -21,7 +21,7 @@ internal sealed class FakeWinFrameApi : IWinFrameApi, IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="FakeWinFrameApi" /> class.</summary>
     /// <param name="infoClass">The information class that is answered.</param>
-    /// <param name="data">The answer.</param>
+    /// <param name="data">The answer, or <see langword="null" /> for an answer without a buffer.</param>
     internal FakeWinFrameApi(InfoClasses infoClass, byte[] data)
     {
         _infoClass = infoClass;
@@ -31,6 +31,9 @@ internal sealed class FakeWinFrameApi : IWinFrameApi, IDisposable
 
     /// <summary>Gets the error code of a wait that fails, or zero for a wait that succeeds.</summary>
     internal int WaitError { get; init; }
+
+    /// <summary>Gets the reported number of bytes, or <see langword="null" /> for the length of the answer.</summary>
+    internal int? ReportedLength { get; init; }
 
     /// <summary>Gets the last requested event mask.</summary>
     internal EventMask LastMask { get; private set; }
@@ -48,9 +51,14 @@ internal sealed class FakeWinFrameApi : IWinFrameApi, IDisposable
             return false;
         }
 
+        if (_data is null)
+        {
+            return true;
+        }
+
         buffer = Marshal.AllocHGlobal(_data.Length);
         Marshal.Copy(_data, 0, buffer, _data.Length);
-        bytesReturned = _data.Length;
+        bytesReturned = ReportedLength ?? _data.Length;
         return true;
     }
 

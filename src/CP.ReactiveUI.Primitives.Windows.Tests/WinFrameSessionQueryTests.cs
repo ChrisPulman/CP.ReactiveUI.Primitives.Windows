@@ -139,6 +139,55 @@ public sealed class WinFrameSessionQueryTests
         await Assert.That(api.FreeCount).IsEqualTo(0);
     }
 
+    /// <summary>Verifies that an answer with less data than the structure gives no value, and that its memory is released.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ShortAnswerGivesNoValueAsync()
+    {
+        using var state = new FakeWinFrameApi(InfoClasses.ConnectState, new byte[sizeof(int) - 1]);
+        var connectState = WinFrame.QuerySessionConnectState();
+        using var time = new FakeWinFrameApi(InfoClasses.SessionTime, new byte[Marshal.SizeOf<SessionTime>() - 1]);
+        var sessionTime = WinFrame.QuerySessionTime();
+        using var missing = new FakeWinFrameApi(InfoClasses.UserInfo, null);
+        var userInfo = WinFrame.QueryUserInfo();
+
+        await Assert.That(connectState).IsNull();
+        await Assert.That(sessionTime.HasValue).IsFalse();
+        await Assert.That(userInfo.HasValue).IsFalse();
+        await Assert.That(state.FreeCount).IsEqualTo(1);
+        await Assert.That(time.FreeCount).IsEqualTo(1);
+    }
+
+    /// <summary>Verifies that a text ends at its first null character or at the end of the answer, whichever comes first.</summary>
+    /// <param name="data">The characters in memory.</param>
+    /// <param name="length">The number of bytes that belong to the answer.</param>
+    /// <param name="expected">The expected text.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("user\0", 10, "user")]
+    [Arguments("user\0rest", 18, "user")]
+    [Arguments("user", 8, "user")]
+    [Arguments("user", 4, "us")]
+    [Arguments("user", 5, "us")]
+    [Arguments("user", 0, "")]
+    public async Task TextEndsWithItsAnswerAsync(string data, int length, string expected)
+    {
+        using var api = new FakeWinFrameApi(InfoClasses.UserName, System.Text.Encoding.Unicode.GetBytes(data)) { ReportedLength = length };
+
+        await Assert.That(WinFrame.QuerySessionInformation(InfoClasses.UserName)).IsEqualTo(expected);
+        await Assert.That(api.FreeCount).IsEqualTo(1);
+    }
+
+    /// <summary>Verifies that an answer without a buffer gives no text.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AnswerWithoutABufferGivesNoTextAsync()
+    {
+        using var api = new FakeWinFrameApi(InfoClasses.UserName, null);
+
+        await Assert.That(WinFrame.QuerySessionInformation(InfoClasses.UserName)).IsNull();
+    }
+
     /// <summary>Owns the native strings that the structures point to.</summary>
     private sealed class NativeTexts : IDisposable
     {

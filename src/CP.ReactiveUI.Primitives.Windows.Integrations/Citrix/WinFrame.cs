@@ -99,17 +99,17 @@ public static class WinFrame
     public static OsVersionInfo? QueryOsVersion() => QuerySessionStructure<OsVersionInfo>(InfoClasses.Version);
 
     /// <summary>Retrieves the connection state from WFQuerySessionInformation.</summary>
-    /// <returns>The optional connection state.</returns>
+    /// <returns>The connection state, or <see langword="null" /> when the query fails or answers with less data.</returns>
     public static ConnectStates? QuerySessionConnectState()
     {
-        if (!_api.QuerySessionInformation(CurrentServer, CurrentSession, InfoClasses.ConnectState, out var state, out _))
+        if (!_api.QuerySessionInformation(CurrentServer, CurrentSession, InfoClasses.ConnectState, out var state, out var length))
         {
             return null;
         }
 
         try
         {
-            return (ConnectStates)Marshal.ReadInt32(state);
+            return length < sizeof(int) ? null : (ConnectStates)Marshal.ReadInt32(state);
         }
         finally
         {
@@ -119,17 +119,17 @@ public static class WinFrame
 
     /// <summary>Retrieves a string value from WFQuerySessionInformation.</summary>
     /// <param name="infoClass">The information class to retrieve.</param>
-    /// <returns>The retrieved string value.</returns>
+    /// <returns>The text, or <see langword="null" /> when the query fails. It ends at the first null character or at the end of the data.</returns>
     public static string QuerySessionInformation(InfoClasses infoClass)
     {
-        if (!_api.QuerySessionInformation(CurrentServer, CurrentSession, infoClass, out var address, out _))
+        if (!_api.QuerySessionInformation(CurrentServer, CurrentSession, infoClass, out var address, out var length))
         {
             return null;
         }
 
         try
         {
-            return Marshal.PtrToStringUni(address);
+            return ReadText(address, length);
         }
         finally
         {
@@ -168,21 +168,37 @@ public static class WinFrame
         return previousApi;
     }
 
+    /// <summary>Reads a text that ends at its first null character or at the end of its buffer.</summary>
+    /// <param name="address">The buffer, or zero when there is none.</param>
+    /// <param name="length">The number of bytes of the buffer.</param>
+    /// <returns>The text, or <see langword="null" /> when there is no buffer.</returns>
+    private static unsafe string ReadText(IntPtr address, int length)
+    {
+        if (address == IntPtr.Zero)
+        {
+            return null;
+        }
+
+        var text = new ReadOnlySpan<char>((void*)address, length / sizeof(char));
+        var end = text.IndexOf('\0');
+        return text.Slice(0, end < 0 ? text.Length : end).ToString();
+    }
+
     /// <summary>Retrieves the specified struct.</summary>
     /// <typeparam name="T">The type of the struct to return.</typeparam>
     /// <param name="infoClass">The information class to retrieve.</param>
-    /// <returns>The struct of type <typeparamref name="T"/>, or <see langword="null" /> when the query fails.</returns>
+    /// <returns>The struct of type <typeparamref name="T"/>, or <see langword="null" /> when the query fails or answers with less data.</returns>
     private static T? QuerySessionStructure<[DynamicallyAccessedMembers(MarshalledMembers)] T>(InfoClasses infoClass)
         where T : struct
     {
-        if (!_api.QuerySessionInformation(CurrentServer, CurrentSession, infoClass, out var address, out _))
+        if (!_api.QuerySessionInformation(CurrentServer, CurrentSession, infoClass, out var address, out var length))
         {
             return null;
         }
 
         try
         {
-            return Marshal.PtrToStructure<T>(address);
+            return length < Marshal.SizeOf<T>() ? null : Marshal.PtrToStructure<T>(address);
         }
         finally
         {
