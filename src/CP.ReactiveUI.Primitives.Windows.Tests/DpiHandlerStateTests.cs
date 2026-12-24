@@ -4,6 +4,8 @@
 
 using System.Drawing.Imaging;
 
+using TUnit.Assertions.Enums;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Tests for the state that DPI handlers and bitmap scale handlers keep between messages.</summary>
@@ -38,6 +40,31 @@ public sealed class DpiHandlerStateTests
         await Assert.That(handler.UnscaleWithCurrentDpi(point)).IsEqualTo(point);
         await Assert.That(handler.UnscaleWithCurrentDpi(preciseSize)).IsEqualTo(preciseSize);
         await Assert.That(handler.UnscaleWithCurrentDpi(precisePoint)).IsEqualTo(precisePoint);
+    }
+
+    /// <summary>Verifies an observer that subscribes after the DPI is known starts with the last change.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task LaterObserver_StartsWithTheLastChangeAsync()
+    {
+        var api = new RecordingDpiApi();
+        using var installed = api.Install();
+        using var handler = new DpiHandler();
+        var earlyChanges = new List<(int PreviousDpi, int NewDpi)>();
+        var laterChanges = new List<(int PreviousDpi, int NewDpi)>();
+
+        using var earlySubscription = handler.ObserveDpiChanges().Subscribe(change => earlyChanges.Add((change.PreviousDpi, change.NewDpi)));
+        api.Report(handler, OneHundredTwenty);
+        api.Report(handler, OneHundredFiftySix);
+        using var laterSubscription = handler.ObserveDpiChanges().Subscribe(change => laterChanges.Add((change.PreviousDpi, change.NewDpi)));
+        api.Report(handler, OneHundredNinetyTwo);
+
+        await Assert.That(earlyChanges).IsEquivalentTo(
+            [(Zero, OneHundredTwenty), (OneHundredTwenty, OneHundredFiftySix), (OneHundredFiftySix, OneHundredNinetyTwo)],
+            CollectionOrdering.Matching);
+        await Assert.That(laterChanges).IsEquivalentTo(
+            [(OneHundredTwenty, OneHundredFiftySix), (OneHundredFiftySix, OneHundredNinetyTwo)],
+            CollectionOrdering.Matching);
     }
 
     /// <summary>Verifies the destruction of a context menu ends its message subscription.</summary>

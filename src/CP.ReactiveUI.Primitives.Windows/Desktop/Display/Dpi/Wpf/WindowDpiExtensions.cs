@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media;
 
 #if REACTIVE_SHIM
@@ -51,19 +52,30 @@ public static class WindowDpiExtensions
     /// <param name="window">The WPF window to attach DPI behavior to.</param>
     extension(Window window)
     {
-        /// <summary>Handle DPI changes for the specified Window, this is actually not really needed for WPF.</summary>
+        /// <summary>
+        /// Handle DPI changes for the specified Window, this is actually not really needed for WPF. A window without a handle gets one
+        /// at once, while the calling thread uses a per-monitor DPI awareness context, so set properties that WPF accepts only before
+        /// the handle exists, such as <see cref="Window.AllowsTransparency" />, before this call.
+        /// </summary>
         /// <returns>DpiHandler.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when the window has no handle because it was closed.</exception>
         public DpiHandler AttachDpiHandler()
         {
             Throw.IfNull(window);
 
             var windowMessages = _windowMessageSource(window);
-            DpiHandler dpiHandler = new(needsListenerWorkaround: false, changesThreadContext: window.Handle == IntPtr.Zero);
+            DpiHandler dpiHandler = new(needsListenerWorkaround: false, changesThreadContext: false);
             AttachDpiHandlerCore(
                 window,
                 dpiHandler,
                 windowMessages,
                 static (targetWindow, scaleFactor) => targetWindow.UpdateLayoutTransform(scaleFactor));
+            WindowInteropHelper interopHelper = new(window);
+            if (interopHelper.Handle == IntPtr.Zero)
+            {
+                dpiHandler.CreatePerMonitorWindow(() => _ = interopHelper.EnsureHandle());
+            }
+
             return dpiHandler;
         }
 

@@ -11,6 +11,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi;
 /// Handles DPI changes. See
 /// <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/dn469266.aspx">Writing DPI-Aware Desktop and Win32 Applications</a>.
 /// </summary>
+/// <remarks>
+/// A handler that changed the DPI-awareness context of its thread must be disposed on that thread and outside of a window procedure
+/// that was called after its creation, because Windows gives the thread its earlier context back when a window procedure returns.
+/// </remarks>
 [System.Diagnostics.DebuggerDisplay("DPI = {CurrentDpi}")]
 public sealed class DpiHandler : IDisposable
 {
@@ -28,6 +32,9 @@ public sealed class DpiHandler : IDisposable
 
     /// <summary>The DPI change signal.</summary>
     private readonly Signal<DpiChangeInfo> _onDpiChanged = new();
+
+    /// <summary>The last DPI change, or null while no message has reported the DPI.</summary>
+    private DpiChangeInfo _lastDpiChange;
 
     /// <summary>Restores the thread DPI-awareness context, or null when there is nothing left to restore.</summary>
     private IDisposable _threadDpiAwarenessScope;
@@ -100,9 +107,20 @@ public sealed class DpiHandler : IDisposable
     }
 
     /// <summary>Observes DPI changes for the related UI element.</summary>
-    /// <returns>An observable sequence of DPI changes.</returns>
+    /// <returns>
+    /// An observable sequence of DPI changes. It starts with the last change when the DPI is already known, so observers also get the
+    /// DPI of a window that was created before they subscribed.
+    /// </returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public IObservable<DpiChangeInfo> ObserveDpiChanges() => _onDpiChanged;
+    public IObservable<DpiChangeInfo> ObserveDpiChanges() => ReactiveSignal.Create<DpiChangeInfo>(observer =>
+    {
+        if (_lastDpiChange is not null)
+        {
+            observer.OnNext(_lastDpiChange);
+        }
+
+        return _onDpiChanged.Subscribe(observer);
+    });
 
     /// <summary>Scales the supplied number to the current DPI.</summary>
     /// <param name="someNumber">The number to scale.</param>
@@ -297,6 +315,25 @@ public sealed class DpiHandler : IDisposable
     {
         _onDpiChanged.OnCompleted();
         Dispose();
+    }
+
+    /// <summary>
+    /// Creates the window of this handler. The calling thread uses a per-monitor DPI-awareness context during this call only, because a
+    /// context that is restored by a window procedure changes back when the procedure returns.
+    /// </summary>
+    /// <param name="createWindow">Creates the window. The handler is disposed when this fails.</param>
+    internal void CreatePerMonitorWindow(Action createWindow)
+    {
+        try
+        {
+            using var scope = NativeDpiMethods.DefaultScopedThreadDpiAwarenessContext();
+            createWindow();
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
     }
 
     /// <summary>Handles WPF and WinForms window DPI messages.</summary>
@@ -496,7 +533,8 @@ public sealed class DpiHandler : IDisposable
         var beforeDpi = CurrentDpi;
         Log.DpiChanged(beforeDpi, currentDpi);
         CurrentDpi = currentDpi;
-        _onDpiChanged.OnNext(new(beforeDpi, currentDpi));
+        _lastDpiChange = new(beforeDpi, currentDpi);
+        _onDpiChanged.OnNext(_lastDpiChange);
     }
 
     /// <summary>The DPI message processing result.</summary>

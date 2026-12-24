@@ -526,6 +526,7 @@ public static partial class NativeDpiMethods
     /// <returns>
     /// A disposable scope that restores the previous context. Dispose it on the thread that created it; on another thread it does nothing.
     /// Scopes of one thread can be disposed in any order: the context changes back when the newest open scope is disposed.
+    /// A window procedure must not dispose a scope that its caller opened: Windows undoes the change when the procedure returns.
     /// </returns>
     public static IDisposable ScopedThreadDpiAwarenessContext(
         DpiAwarenessContext dpiAwarenessContext,

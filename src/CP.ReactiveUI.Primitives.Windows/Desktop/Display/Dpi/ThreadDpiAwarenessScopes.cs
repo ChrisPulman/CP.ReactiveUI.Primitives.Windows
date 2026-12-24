@@ -10,7 +10,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi;
 
 /// <summary>
 /// Restores the DPI awareness context of a thread. The scopes of a thread can end in any order: the context changes back when the
-/// newest open scope ends, and an older scope that ends first passes its context on to the next newer one.
+/// newest open scope ends, and an older scope that ends first passes its context on to the next newer one. A scope that was opened
+/// outside of a window procedure must end outside of it too, because Windows gives the thread its earlier context back when the
+/// procedure returns.
 /// </summary>
 internal static class ThreadDpiAwarenessScopes
 {

@@ -119,6 +119,118 @@ public sealed class DpiHandlerAttachmentTests
         window.Close();
     }
 
+    /// <summary>
+    /// Verifies the thread has its own context back as soon as a handler is attached, although Windows undoes a context that is
+    /// restored by the window procedure of the new handle.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AttachDpiHandler_LeavesTheThreadContextUnchangedAsync()
+    {
+        using var form = new Form();
+        using var contextMenuStrip = new ContextMenuStrip();
+        var window = new System.Windows.Window();
+        var formContexts = ReadContextsOfSystemAwareThread(form.AttachDpiHandler);
+        var menuContexts = ReadContextsOfSystemAwareThread(contextMenuStrip.AttachDpiHandler);
+        var windowContexts = ReadContextsOfSystemAwareThread(window.AttachDpiHandler);
+        var windowContext = NativeDpiMethods.GetWindowDpiAwarenessContext(new WindowInteropHelper(window).Handle);
+        window.Close();
+
+        DpiAwarenessContext[] unchanged = [DpiAwarenessContext.SystemAware, DpiAwarenessContext.SystemAware];
+        await Assert.That(form.IsHandleCreated).IsTrue();
+        await Assert.That(contextMenuStrip.IsHandleCreated).IsTrue();
+        await Assert.That(formContexts).IsEquivalentTo(unchanged);
+        await Assert.That(menuContexts).IsEquivalentTo(unchanged);
+        await Assert.That(windowContexts).IsEquivalentTo(unchanged);
+        await Assert.That(windowContext is DpiAwarenessContext.PerMonitorAwareV2 or DpiAwarenessContext.PerMonitorAware).IsTrue();
+    }
+
+    /// <summary>Verifies that the thread context changes back and the handler ends when the window cannot get a handle.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AttachDpiHandler_ClosedWindow_RestoresTheThreadContextAsync()
+    {
+        var api = new RecordingDpiApi();
+        using var installed = api.Install();
+        using var messages = new ManualObservable<WindowMessageInfo>();
+        var previousSource = WindowDpiExtensions.ExchangeWindowMessageSource(_ => messages);
+        try
+        {
+            var window = new System.Windows.Window();
+            window.Close();
+
+            await Assert.That(() => _ = window.AttachDpiHandler()).Throws<InvalidOperationException>();
+            await Assert.That(api.OpenedScopes).IsEqualTo(One);
+            await Assert.That(api.ClosedScopes).IsEqualTo(One);
+            await Assert.That(messages.HasObservers).IsFalse();
+        }
+        finally
+        {
+            _ = WindowDpiExtensions.ExchangeWindowMessageSource(previousSource);
+        }
+    }
+
+    /// <summary>Verifies a menu handler stays connected when the menu recreates its handle, and ends with the menu.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ContextMenuHandler_FollowsRecreatedHandleAsync()
+    {
+        var contextMenuStrip = new RecreatedContextMenuStrip();
+        using var handler = contextMenuStrip.AttachDpiHandler();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<DpiChangeInfo>();
+        using var subscription = handler.ObserveDpiChanges().Subscribe(observer);
+
+        contextMenuStrip.Recreate();
+
+        await Assert.That(contextMenuStrip.IsHandleCreated).IsTrue();
+        await Assert.That(observer.Completed).IsFalse();
+
+        contextMenuStrip.Dispose();
+
+        await Assert.That(observer.Completed).IsTrue();
+    }
+
+    /// <summary>Verifies the thread context changes back when a form behavior is disposed while its form creates the handle.</summary>
+    /// <param name="isAware">A value indicating whether the DPI-aware behavior is tested instead of the unaware one.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task FormBehaviorDisposedDuringHandleCreation_RestoresTheThreadContextAsync(bool isAware)
+    {
+        using var form = new RecreatedForm();
+        Func<Form, (IDisposable Behavior, Action EnsureHandleCreated)> attach = isAware
+            ? static target =>
+            {
+                var behavior = target.AttachDpiAwareBehavior();
+                return (behavior, behavior.EnsureHandleCreated);
+            }
+            : static target =>
+            {
+                var behavior = target.AttachDpiUnawareBehavior();
+                return (behavior, behavior.EnsureHandleCreated);
+            };
+
+        var context = ReadContextAfterDisposalInHandleCreated(form, attach);
+
+        await Assert.That(form.IsHandleCreated).IsTrue();
+        await Assert.That(context).IsEqualTo(DpiAwarenessContext.SystemAware);
+    }
+
+#if NET
+    /// <summary>Verifies a form that is constructed in a per-monitor scope creates each of its handles in that context.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FormConstructedInPerMonitorScope_KeepsTheContextWhenHandleIsRecreatedAsync()
+    {
+        var contexts = ReadRecreatedFormContexts();
+
+        await Assert.That(contexts[Zero] is DpiAwarenessContext.PerMonitorAwareV2 or DpiAwarenessContext.PerMonitorAware).IsTrue();
+        await Assert.That(contexts[One]).IsEqualTo(contexts[Zero]);
+        await Assert.That(contexts[Two]).IsEqualTo(DpiAwarenessContext.SystemAware);
+    }
+
+#endif
     /// <summary>Verifies a handler cannot be attached to a missing or disposed target, and that the thread context is not changed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -137,6 +249,59 @@ public sealed class DpiHandlerAttachmentTests
         await Assert.That(api.OpenedScopes).IsEqualTo(Zero);
     }
 
+    /// <summary>Reads the context of a system-aware thread after a handler was attached and after it was disposed.</summary>
+    /// <param name="attach">Attaches the handler.</param>
+    /// <returns>The two contexts.</returns>
+    private static DpiAwarenessContext[] ReadContextsOfSystemAwareThread(Func<DpiHandler> attach)
+    {
+        using var scope = NativeDpiMethods.ScopedThreadDpiAwarenessContext(DpiAwarenessContext.SystemAware);
+        DpiAwarenessContext attachedContext;
+        using (attach())
+        {
+            attachedContext = NativeDpiMethods.GetThreadDpiAwarenessContext();
+        }
+
+        return [attachedContext, NativeDpiMethods.GetThreadDpiAwarenessContext()];
+    }
+
+    /// <summary>Reads the context of a system-aware thread after a behavior was disposed by a handler of the new form handle.</summary>
+    /// <param name="form">The form.</param>
+    /// <param name="attach">Attaches the behavior and returns its method that creates a missing handle.</param>
+    /// <returns>The context of the thread.</returns>
+    private static DpiAwarenessContext ReadContextAfterDisposalInHandleCreated(
+        RecreatedForm form,
+        Func<Form, (IDisposable Behavior, Action EnsureHandleCreated)> attach)
+    {
+        using var scope = NativeDpiMethods.ScopedThreadDpiAwarenessContext(DpiAwarenessContext.SystemAware);
+        var (behavior, ensureHandleCreated) = attach(form);
+        form.RemoveHandle();
+        form.HandleCreated += (_, _) => behavior.Dispose();
+        ensureHandleCreated();
+        return NativeDpiMethods.GetThreadDpiAwarenessContext();
+    }
+
+#if NET
+    /// <summary>Constructs a form in a per-monitor scope of a system-aware thread and recreates its handle outside of that scope.</summary>
+    /// <returns>The context of the first handle, of the recreated handle and of the thread.</returns>
+    private static DpiAwarenessContext[] ReadRecreatedFormContexts()
+    {
+        using var scope = NativeDpiMethods.ScopedThreadDpiAwarenessContext(DpiAwarenessContext.SystemAware);
+        Form form;
+        using (NativeDpiMethods.DefaultScopedThreadDpiAwarenessContext())
+        {
+            form = new();
+        }
+
+        using (form)
+        using (form.AttachDpiAwareBehavior())
+        {
+            var firstContext = NativeDpiMethods.GetWindowDpiAwarenessContext(form.Handle);
+            form.ShowInTaskbar = false;
+            return [firstContext, NativeDpiMethods.GetWindowDpiAwarenessContext(form.Handle), NativeDpiMethods.GetThreadDpiAwarenessContext()];
+        }
+    }
+
+#endif
     /// <summary>Sends a DPI-changed message to a window.</summary>
     /// <param name="windowHandle">The window that receives the message.</param>
     /// <param name="dpi">The new DPI.</param>
@@ -158,5 +323,21 @@ public sealed class DpiHandlerAttachmentTests
         {
             Marshal.FreeHGlobal(rectanglePointer);
         }
+    }
+
+    /// <summary>A form whose handle can be destroyed.</summary>
+    private sealed class RecreatedForm : Form
+    {
+        /// <summary>Destroys the handle, so the form has to create another one.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void RemoveHandle() => DestroyHandle();
+    }
+
+    /// <summary>A context menu whose handle can be recreated.</summary>
+    private sealed class RecreatedContextMenuStrip : ContextMenuStrip
+    {
+        /// <summary>Replaces the handle.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void Recreate() => RecreateHandle();
     }
 }
