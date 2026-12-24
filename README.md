@@ -1750,11 +1750,12 @@ Namespace: `CP.ReactiveUI.Primitives.Windows.Integrations.Citrix`
 | --- | --- |
 | `WinFrame.IsAvailable` | Returns whether WFAPI answers queries about the current session. It does not throw. The value can also be true in a session that is not an ICA session. |
 | `GetClientIpAddress()` | Citrix client IPv4 address, or null when the query fails or the client has no IPv4 address. |
+| `QueryClientAddress()` | Citrix client address, or null. Its `ToIPAddress()` method returns an `IPAddress` for IPv4 and for IPv6, and null for another address family. |
 | `GetClientName()` | Citrix client name, or null when the query fails. |
 | `QueryClientDisplay()` | Citrix client display size and color depth, or null. |
 | `QueryClientLatency()` | Citrix client latency, or null. |
 | `QueryAppInfo()` | Initial program, working directory, and published application name of the session, or null. |
-| `QueryClientInfo()` | Name, directory, build number, product ID, hardware ID, and address of the client, or null. |
+| `QueryClientInfo()` | Name, directory, build number, product ID, hardware ID, and address of the client, or null. The address is the same type that `QueryClientAddress()` returns. |
 | `QueryUserInfo()` | User name, domain, and connection name of the session, or null. |
 | `QuerySessionTime()` | Connect, disconnect, last input, logon, and current time of the session in UTC, or null. A single time is null when WFAPI gives no valid time. |
 | `QueryOsVersion()` | Version that WFAPI reports for the server, or null. Citrix describes it in one place as the version of the operating system and in another as the version of the Virtual Delivery Agent. |
@@ -1770,7 +1771,7 @@ using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums;
 if (WinFrame.IsAvailable)
 {
     Console.WriteLine(WinFrame.GetClientName());
-    Console.WriteLine(WinFrame.GetClientIpAddress());
+    Console.WriteLine(WinFrame.QueryClientAddress()?.ToIPAddress()); // IPv4 or IPv6
     Console.WriteLine(WinFrame.QuerySessionConnectState());
     Console.WriteLine(WinFrame.QuerySessionInformation(InfoClasses.UserName));
 }

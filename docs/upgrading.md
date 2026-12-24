@@ -736,7 +736,8 @@ List<SoftwareDetails> programs = InstallationInformation.InstalledSoftware()
 | --- | --- | --- |
 | `WinFrame.IsAvailabe` | Is `false` when WFAPI cannot answer a query about the current session. | Use the correctly spelled `WinFrame.IsAvailable`. The old name returns the same value. |
 | `WinFrame` | Works in 64-bit processes: it loads `WFAPI64.dll` there and `WFAPI.dll` in 32-bit processes. The DLL is found in the Windows system directory or in a folder of the `PATH` variable of the computer. | If your application added the Citrix folder to its own `PATH`, add it to the `PATH` of the computer. |
-| `WinFrame.GetClientIpAddress` | Returns `null` when the query fails or the address is not IPv4. | Test the result for `null`. |
+| `WinFrame.GetClientIpAddress` | Returns `null` when the query fails or the address is not IPv4. | Test the result for `null`. For an IPv6 client, use `WinFrame.QueryClientAddress` and `ClientAddress.ToIPAddress`. |
+| `ClientAddress.ToString`, `ClientInfo.ToString` | Contain the IPv6 address of an IPv6 client. 2.0.0 showed four of its bytes as an IPv4 address. For another address family, the text has no address. | Nothing. |
 | `ClientLatency.Avarage`, `ClientLatency.Derivation`, `UserInfo.Domainname` | Return the values of the correctly named `Average`, `Deviation`, and `Domain`. | Use the new names. The old names still work. |
 | `ClientDisplay.ColorDepth` | Returns 15 for the native code 16. 2.0.0 returned 32. Citrix does not document this code. Microsoft documents it as 15 bits per pixel for the same structure of Remote Desktop Services. | Accept 15 if you compare the value. |
 | `SessionTime.ConnectTime`, `DisconnectTime`, `LastInputTime`, `LogonTime`, `CurrentTime` | Are `DateTimeOffset?` in UTC. 2.0.0 had `double` properties that did not hold a time. The value is `null` when WFAPI gives no valid time. | Use the time directly. Test it for `null`. |
@@ -777,6 +778,6 @@ You do not have to change code for these.
 | Power | `PowerManagementApi.EnableShutdownPrivilege` |
 | End of session | Setters for `EndSessionMessage.Handled` and `EndSessionMessage.Result`; `ShutdownBlockReason.Create` and `ShutdownBlockReason.Query` for the reason that Windows shows to the user |
 | WMI | `WindowsManagementException` |
-| Citrix | `WinFrame.IsAvailable`, `WinFrame.QueryClientDisplay`, `WinFrame.QueryClientLatency`, `WinFrame.QueryAppInfo`, `WinFrame.QueryClientInfo`, `WinFrame.QueryUserInfo`, `WinFrame.QuerySessionTime`, `WinFrame.QueryOsVersion`, `WinFrame.FlushSystemEvents`, `OnLogoff` for Citrix lifecycle events, `ClientLatency.Average`, `ClientLatency.Deviation`, `UserInfo.Domain` |
+| Citrix | `WinFrame.IsAvailable`, `WinFrame.QueryClientAddress`, `ClientAddress.ToIPAddress`, `WinFrame.QueryClientDisplay`, `WinFrame.QueryClientLatency`, `WinFrame.QueryAppInfo`, `WinFrame.QueryClientInfo`, `WinFrame.QueryUserInfo`, `WinFrame.QuerySessionTime`, `WinFrame.QueryOsVersion`, `WinFrame.FlushSystemEvents`, `OnLogoff` for Citrix lifecycle events, `ClientLatency.Average`, `ClientLatency.Deviation`, `UserInfo.Domain` |
 
 The [API reference](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api-reference-generated.md) has the signatures.

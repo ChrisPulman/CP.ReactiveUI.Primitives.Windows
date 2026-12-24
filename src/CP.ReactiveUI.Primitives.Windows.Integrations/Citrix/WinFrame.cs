@@ -54,13 +54,19 @@ public static class WinFrame
 
     /// <summary>Retrieves the IPv4 address of the client PC.</summary>
     /// <returns>The IP address, or <see langword="null" /> when the query fails or the client does not use IPv4.</returns>
+    /// <remarks>For an IPv6 client, use <see cref="QueryClientAddress" /> and <see cref="ClientAddress.ToIPAddress" />.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static string GetClientIpAddress() => QuerySessionStructure<ClientAddress>(InfoClasses.ClientAddress)?.IpAddress;
+    public static string GetClientIpAddress() => QueryClientAddress()?.IpAddress;
 
     /// <summary>Retrieves the name of the client PC.</summary>
     /// <returns>The host name of the client.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string GetClientName() => QuerySessionInformation(InfoClasses.ClientName);
+
+    /// <summary>Retrieves the address of the client PC, which can be an IPv4 or an IPv6 address.</summary>
+    /// <returns>The client address, or <see langword="null" /> when the query fails.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ClientAddress? QueryClientAddress() => QuerySessionStructure<ClientAddress>(InfoClasses.ClientAddress);
 
     /// <summary>Retrieves the display size and color depth of the client.</summary>
     /// <returns>The client display, or <see langword="null" /> when the query fails, which it does outside an ICA session.</returns>

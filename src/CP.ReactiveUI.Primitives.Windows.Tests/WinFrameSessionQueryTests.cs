@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Net;
 using System.Net.Sockets;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums;
@@ -56,6 +57,7 @@ public sealed class WinFrameSessionQueryTests
         await Assert.That(info.Value.HardwareId).IsEqualTo(ThreeHundred);
         await Assert.That(info.Value.Address.AddressFamily).IsEqualTo(AddressFamily.InterNetwork);
         await Assert.That(info.Value.Address.IpAddress).IsEqualTo("10.20.30.40");
+        await Assert.That(info.Value.Address.ToIPAddress()).IsEqualTo(IPAddress.Parse("10.20.30.40"));
         await Assert.That(address.Length).IsEqualTo(sizeof(int) + AddressLength);
         await Assert.That(api.FreeCount).IsEqualTo(1);
     }

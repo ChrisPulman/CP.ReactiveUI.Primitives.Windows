@@ -2,13 +2,14 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Net;
 using System.Runtime.CompilerServices;
 
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs;
 
 /// <summary>This structure is returned when WFQuerySessionInformation is called with WFInfoClasses.ClientAddress.</summary>
 [StructLayout(LayoutKind.Sequential)]
-[System.Diagnostics.DebuggerDisplay("Address family: {_adressFamily}")]
+[System.Diagnostics.DebuggerDisplay("{ToString(),nq}")]
 public readonly struct ClientAddress : IEquatable<ClientAddress>
 {
     /// <summary>The address family.</summary>
@@ -113,6 +114,7 @@ public readonly struct ClientAddress : IEquatable<ClientAddress>
     public AddressFamily AddressFamily => (AddressFamily)_adressFamily;
 
     /// <summary>Gets the IPv4 address, or <see langword="null" /> when the client uses another address family.</summary>
+    /// <remarks>For an IPv6 address, use <see cref="ToIPAddress" />.</remarks>
     public string IpAddress =>
         AddressFamily == AddressFamily.InterNetwork ? $"{_address2}.{_address3}.{_address4}.{_address5}" : null;
 
@@ -128,6 +130,34 @@ public readonly struct ClientAddress : IEquatable<ClientAddress>
     /// <param name="right">The second value.</param>
     /// <returns><see langword="true"/> when the values are not equal.</returns>
     public static bool operator !=(ClientAddress left, ClientAddress right) => !left.Equals(right);
+
+    /// <summary>Gets the IPv4 or IPv6 address as an <see cref="IPAddress" />.</summary>
+    /// <returns>The IP address, or <see langword="null" /> when the client uses another address family.</returns>
+    /// <remarks>WFAPI gives no scope identifier, so the one of an IPv6 address is 0.</remarks>
+    public IPAddress ToIPAddress() => AddressFamily switch
+    {
+        AddressFamily.InterNetwork => new([_address2, _address3, _address4, _address5]),
+        AddressFamily.InterNetworkV6 => new(
+        [
+            _address2,
+            _address3,
+            _address4,
+            _address5,
+            _address6,
+            _address7,
+            _address8,
+            _address9,
+            _address10,
+            _address11,
+            _address12,
+            _address13,
+            _address14,
+            _address15,
+            _address16,
+            _address17,
+        ]),
+        _ => null
+    };
 
     /// <inheritdoc/>
     public override bool Equals(object obj) => obj is ClientAddress other && Equals(other);
@@ -150,7 +180,7 @@ public readonly struct ClientAddress : IEquatable<ClientAddress>
     }
 
     /// <inheritdoc/>
-    public override string ToString() => $"{AddressFamily}|{IpAddress}";
+    public override string ToString() => $"{AddressFamily}|{ToIPAddress()}";
 
     /// <summary>Copies the address fields into an array for equality and hash-code operations.</summary>
     /// <returns>The address bytes.</returns>
