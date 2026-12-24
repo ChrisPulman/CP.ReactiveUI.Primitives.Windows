@@ -98,7 +98,19 @@ jobs:
             --config-file "$env:GITHUB_WORKSPACE\testconfig.json" `
             --results-directory "$env:GITHUB_WORKSPACE\src\TestResults\net11"
 
+      - name: Tests + Coverage (.NET Framework 4.8.1, MTP)
+        shell: pwsh
+        run: |
+          .\src\CP.ReactiveUI.Primitives.Windows.Tests\bin\Release\net481\CP.ReactiveUI.Primitives.Windows.Tests.exe `
+            --minimum-expected-tests 1 `
+            --config-file "$env:GITHUB_WORKSPACE\testconfig.json" `
+            --results-directory "$env:GITHUB_WORKSPACE\src\TestResults\net481" `
+            --coverage `
+            --coverage-output CP.ReactiveUI.Primitives.Windows.NetFramework.Tests.cobertura.xml `
+            --coverage-output-format cobertura
+
       - name: Upload coverage
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: tmp-coverage
