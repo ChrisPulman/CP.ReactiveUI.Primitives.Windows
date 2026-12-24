@@ -6,7 +6,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
 using System.Security.Principal;
-using global::Windows.Win32;
+using Windows.Win32;
 
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle;

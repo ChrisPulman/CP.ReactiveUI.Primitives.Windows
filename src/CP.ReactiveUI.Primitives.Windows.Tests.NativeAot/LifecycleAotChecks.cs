@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
 using ReactiveUI.Primitives;
 using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
 
@@ -16,7 +17,18 @@ internal static class LifecycleAotChecks
     [
         new("Single instance", ForwardStart),
         new("Start at sign-in", ReadStartupState),
+        new("Power request", KeepAwake),
     ];
+
+    /// <summary>Keeps the computer awake for a short time.</summary>
+    /// <returns>The result.</returns>
+    private static string KeepAwake()
+    {
+        using (PowerRequest.KeepSystemAwake("Running a check"))
+        {
+            return "The request was accepted.";
+        }
+    }
 
     /// <summary>Observes the state of an entry that does not exist. This changes no entry of the user.</summary>
     /// <returns>The result.</returns>
