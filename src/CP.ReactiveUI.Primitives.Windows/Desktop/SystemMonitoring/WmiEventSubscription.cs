@@ -134,7 +134,7 @@ internal sealed class WmiEventSubscription : IDisposable
     {
         try
         {
-            _ = WmiApartment.Run(() =>
+            _ = ComApartment.Run(() =>
             {
                 Deliver(registered);
                 return true;

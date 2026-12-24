@@ -67,7 +67,7 @@ public static class WindowsManagement
         }
 
         ValidateNamespace(namespacePath);
-        return WmiApartment.Run(() => WmiQueryOperation.Execute(() => connect(namespacePath), wql, timeout));
+        return ComApartment.Run(() => WmiQueryOperation.Execute(() => connect(namespacePath), wql, timeout));
     }
 
     /// <summary>Observes provider events through a supplied connection.</summary>

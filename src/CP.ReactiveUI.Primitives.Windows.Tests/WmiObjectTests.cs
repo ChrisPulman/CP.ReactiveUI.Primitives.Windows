@@ -164,7 +164,7 @@ public sealed class WmiObjectTests
     public async Task Secure_LocalObject_KeepsReferenceAsync()
     {
         using var native = new WbemObjectStub();
-        _ = WmiApartment.Run(() => Secure(native));
+        _ = ComApartment.Run(() => Secure(native));
 
         await Assert.That(native.References).IsEqualTo(1);
     }
