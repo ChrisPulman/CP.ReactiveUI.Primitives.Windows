@@ -34,7 +34,7 @@ public sealed class InteropWindowObservationTests
         var restore = window.RestoreOperation();
         var move = window.MoveToOperation(new(Forty, Sixty));
         await Assert.That(form.WindowState).IsEqualTo(FormWindowState.Normal);
-        await Assert.That(form.Location).IsEqualTo(new(Ten, Twenty));
+        await Assert.That(form.Location).IsEqualTo(new(Twenty, Forty));
 
         await Assert.That(maximize.Capture()).IsSameReferenceAs(window);
         await Assert.That(form.WindowState).IsEqualTo(FormWindowState.Maximized);
@@ -93,6 +93,7 @@ public sealed class InteropWindowObservationTests
     [Test]
     public async Task ObserveBoundsChanges_PublishesNewBoundsAsync()
     {
+        NativeRect[] expected = [new(Twenty, Forty, ThreeHundred, TwoHundred), new(Forty, Sixty, ThreeHundred, TwoHundred)];
         using var version = WindowsVersion.OverrideVersionProviderForTesting(static () => new(Six, One));
         using var form = CreateForm();
         var operations = new RaisingHookOperations();
@@ -107,7 +108,7 @@ public sealed class InteropWindowObservationTests
         operations.Raise(WinEvents.EVENT_OBJECT_LOCATIONCHANGE, form.Handle);
         subscription.Dispose();
 
-        await Assert.That(observer.Values).IsEquivalentTo([new NativeRect(Ten, Twenty, ThreeHundred, TwoHundred), new NativeRect(Forty, Sixty, ThreeHundred, TwoHundred)], CollectionOrdering.Matching);
+        await Assert.That(observer.Values).IsEquivalentTo(expected, CollectionOrdering.Matching);
         await Assert.That(operations.Removals).IsEqualTo(1);
     }
 
@@ -136,12 +137,12 @@ public sealed class InteropWindowObservationTests
         }
     }
 
-    /// <summary>Shows a window with known bounds.</summary>
+    /// <summary>Shows a window with known bounds. All edges are multiples of four, which Windows scales without rounding on a display with 125 or 175 percent.</summary>
     /// <returns>The window.</returns>
     private static Form CreateForm()
     {
         var form = new Form { ShowInTaskbar = false, StartPosition = FormStartPosition.Manual, Text = FirstCaption };
-        form.Location = new(Ten, Twenty);
+        form.Location = new(Twenty, Forty);
         form.Size = new(ThreeHundred, TwoHundred);
         form.Show();
         return form;
