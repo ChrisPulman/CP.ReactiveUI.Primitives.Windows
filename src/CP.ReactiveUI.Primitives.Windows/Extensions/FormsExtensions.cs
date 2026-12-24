@@ -49,8 +49,11 @@ public static class FormsExtensions
 
         /// <summary>Factory method to create a InteropWindow for the supplied WindowForm.</summary>
         /// <returns>InteropWindow.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public InteropWindow AsInteropWindow() => InteropWindowFactory.CreateFor(form.Handle);
+        public InteropWindow AsInteropWindow()
+        {
+            Throw.IfNull(form);
+            return InteropWindowFactory.CreateFor(form.Handle);
+        }
 
         /// <summary>Place the Form.</summary>
         /// <param name="windowPlacement">WindowPlacement.</param>
