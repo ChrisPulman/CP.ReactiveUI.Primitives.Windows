@@ -20,6 +20,20 @@ internal static class AudioArguments
     internal static AudioDeviceKind CheckKind(AudioDeviceKind kind) =>
         kind is AudioDeviceKind.Output or AudioDeviceKind.Input ? kind : throw new ArgumentOutOfRangeException(nameof(kind), kind, "The audio direction is not defined.");
 
+    /// <summary>Checks a role.</summary>
+    /// <param name="role">The role.</param>
+    /// <returns>The checked role.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="role"/> is not defined.</exception>
+    internal static AudioRole CheckRole(AudioRole role) =>
+        role is >= AudioRole.Console and <= AudioRole.Communications ? role : throw new ArgumentOutOfRangeException(nameof(role), role, "The audio role is not defined.");
+
+    /// <summary>Checks a volume level.</summary>
+    /// <param name="level">The level.</param>
+    /// <returns>The checked level.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="level"/> is not a number from 0 to 1.</exception>
+    internal static float CheckLevel(float level) =>
+        level is >= 0F and <= 1F ? level : throw new ArgumentOutOfRangeException(nameof(level), level, "The level must be from 0 to 1.");
+
     /// <summary>Checks device states.</summary>
     /// <param name="states">The states.</param>
     /// <returns>The checked states.</returns>

@@ -6,6 +6,7 @@
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Media.Audio;
+using Windows.Win32.Media.Audio.Endpoints;
 using Windows.Win32.System.Com;
 using Windows.Win32.System.Com.StructuredStorage;
 using Windows.Win32.System.Variant;
@@ -74,6 +75,65 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
     public INativeEventSource<AudioDeviceChange> WatchDevices(Action<AudioDeviceChange> post) =>
         new AudioDeviceWatcher((IMMDeviceEnumerator*)createEnumerator(), post);
 
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public AudioVolume? ReadVolume(AudioSelection selection) => ComApartment.Run(() =>
+    {
+        var device = Resolve(selection);
+        if (device is null)
+        {
+            return (AudioVolume?)null;
+        }
+
+        IAudioEndpointVolume* volume = null;
+        try
+        {
+            volume = (IAudioEndpointVolume*)Activate(device, IAudioEndpointVolume.IID_Guid);
+            float level = default;
+            BOOL isMuted = default;
+            var isRead = volume is not null
+                && AudioError.TryCheck(volume->GetMasterVolumeLevelScalar(&level))
+                && AudioError.TryCheck(volume->GetMute(&isMuted));
+            return isRead && ReadId(device) is { } id ? new AudioVolume(id, level, isMuted) : null;
+        }
+        finally
+        {
+            Release((IUnknown*)volume);
+            Release((IUnknown*)device);
+        }
+    });
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool ChangeVolume(AudioSelection selection, AudioVolumeChange change) => ComApartment.Run(() =>
+    {
+        var volume = (IAudioEndpointVolume*)Open(selection, IAudioEndpointVolume.IID_Guid);
+        if (volume is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            return AudioError.TryCheck(change switch
+            {
+                { Level: { } level } => volume->SetMasterVolumeLevelScalar(level, null),
+                { IsMuted: { } isMuted } => volume->SetMute(isMuted, null),
+                { Step: > 0 } => volume->VolumeStepUp(null),
+                _ => volume->VolumeStepDown(null),
+            });
+        }
+        finally
+        {
+            _ = volume->Release();
+        }
+    });
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public INativeEventSource<AudioDeviceChange?> WatchVolume(AudioSelection selection, Action<AudioDeviceChange?> post) =>
+        new AudioVolumeWatcher((IMMDeviceEnumerator*)createEnumerator(), () => Open(selection, IAudioEndpointVolume.IID_Guid), post);
+
     /// <summary>Creates the device enumerator of Windows.</summary>
     /// <returns>The reference.</returns>
     private static IntPtr CreateEnumerator()
@@ -90,6 +150,16 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
         {
             _ = reference->Release();
         }
+    }
+
+    /// <summary>Activates an interface of a device.</summary>
+    /// <param name="device">The device.</param>
+    /// <param name="interfaceId">The interface.</param>
+    /// <returns>The reference, or null when the device cannot be used.</returns>
+    private static void* Activate(IMMDevice* device, Guid interfaceId)
+    {
+        void* result = null;
+        return AudioError.TryCheck(device->Activate(&interfaceId, CLSCTX.CLSCTX_ALL, null, &result)) ? result : null;
     }
 
     /// <summary>Gets another interface of an object.</summary>
@@ -204,6 +274,28 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
         finally
         {
             _ = enumerator->Release();
+        }
+    }
+
+    /// <summary>Opens an interface of the selected device.</summary>
+    /// <param name="selection">The selected device.</param>
+    /// <param name="interfaceId">The interface.</param>
+    /// <returns>The reference, or zero when there is no usable device.</returns>
+    private IntPtr Open(AudioSelection selection, Guid interfaceId)
+    {
+        var device = Resolve(selection);
+        if (device is null)
+        {
+            return IntPtr.Zero;
+        }
+
+        try
+        {
+            return (IntPtr)Activate(device, interfaceId);
+        }
+        finally
+        {
+            _ = device->Release();
         }
     }
 }

@@ -24,6 +24,23 @@ internal interface IAudioApi
     /// <returns>The device, or null when there is none.</returns>
     AudioDevice? FindDevice(AudioSelection selection);
 
+    /// <summary>Reads the volume.</summary>
+    /// <param name="selection">The selected device.</param>
+    /// <returns>The volume, or null when there is no usable device.</returns>
+    AudioVolume? ReadVolume(AudioSelection selection);
+
+    /// <summary>Changes the volume.</summary>
+    /// <param name="selection">The selected device.</param>
+    /// <param name="change">The command.</param>
+    /// <returns><see langword="false"/> when there is no usable device; otherwise, <see langword="true"/>.</returns>
+    bool ChangeVolume(AudioSelection selection, AudioVolumeChange change);
+
+    /// <summary>Registers for device changes, and for volume changes of the selected device, on the current thread.</summary>
+    /// <param name="selection">The selected device.</param>
+    /// <param name="post">Stores a device change, or null for a volume change. It is called on a thread of Windows.</param>
+    /// <returns>The registration.</returns>
+    INativeEventSource<AudioDeviceChange?> WatchVolume(AudioSelection selection, Action<AudioDeviceChange?> post);
+
     /// <summary>Registers for device changes on the current thread.</summary>
     /// <param name="post">Stores a change. It is called on a thread of Windows.</param>
     /// <returns>The registration.</returns>

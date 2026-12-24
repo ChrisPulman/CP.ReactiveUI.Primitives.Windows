@@ -19,6 +19,9 @@ internal static class AudioNetworkAotChecks
         new("Audio devices", static () => Read(static () => $"{AudioDevices.GetDevices(AudioDeviceKind.Output, AudioDeviceStates.All).Count} devices")),
         new("Audio device changes", static () => Observe(AudioDevices.ObserveChanges())),
         new("Audio device callback", ReceiveDeviceNotification),
+        new("Audio volume", static () => Read(static () => $"{AudioTarget.DefaultOutput.GetVolume()?.Percent} %, unknown device: {AudioTarget.ForDevice("unknown").TryStepUp()}")),
+        new("Audio volume changes", static () => Observe(AudioTarget.DefaultOutput.ObserveVolume())),
+        new("Audio volume callback", ReceiveVolumeNotification),
     ];
 
     /// <summary>Reads a value of the hardware.</summary>
@@ -68,5 +71,17 @@ internal static class AudioNetworkAotChecks
         }
 
         return Expect("device Input Communications", $"{change.DeviceId} {change.DefaultKind} {change.DefaultRole}");
+    }
+
+    /// <summary>Calls the callback for the volume through its native method table.</summary>
+    /// <returns>The number of notifications.</returns>
+    private static unsafe string ReceiveVolumeNotification()
+    {
+        const int OnNotify = 3;
+        var count = 0;
+        using var sink = new ComSink(new AudioVolumeNotifications(_ => count++), new(IAudioVolumeNotifications.InterfaceId));
+        var method = (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int>)(*(IntPtr**)sink.Pointer)[OnNotify];
+        Marshal.ThrowExceptionForHR(method(sink.Pointer, 0));
+        return Expect("1", $"{count}");
     }
 }

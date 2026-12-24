@@ -12,6 +12,12 @@ internal sealed class FakeAudioApi : IAudioApi
     /// <summary>Gets or sets the devices.</summary>
     internal IReadOnlyList<AudioDevice> Devices { get; set; } = [];
 
+    /// <summary>Gets or sets the volume, or null when there is no usable device.</summary>
+    internal AudioVolume? Volume { get; set; }
+
+    /// <summary>Gets the device and volume notifications of a target.</summary>
+    internal FakeNativeEvents<AudioDeviceChange?> VolumeEvents { get; } = new();
+
     /// <summary>Gets the calls with their arguments.</summary>
     internal List<string> Calls { get; } = [];
 
@@ -35,6 +41,24 @@ internal sealed class FakeAudioApi : IAudioApi
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public INativeEventSource<AudioDeviceChange> WatchDevices(Action<AudioDeviceChange> post) => DeviceEvents.Open(post);
+
+    /// <inheritdoc />
+    public AudioVolume? ReadVolume(AudioSelection selection)
+    {
+        Calls.Add($"{nameof(ReadVolume)} {selection}");
+        return Volume;
+    }
+
+    /// <inheritdoc />
+    public bool ChangeVolume(AudioSelection selection, AudioVolumeChange change)
+    {
+        Calls.Add($"{nameof(ChangeVolume)} {selection} {change}");
+        return Volume is not null;
+    }
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public INativeEventSource<AudioDeviceChange?> WatchVolume(AudioSelection selection, Action<AudioDeviceChange?> post) => VolumeEvents.Open(post);
 
     /// <summary>Creates a device.</summary>
     /// <param name="id">The identifier.</param>
