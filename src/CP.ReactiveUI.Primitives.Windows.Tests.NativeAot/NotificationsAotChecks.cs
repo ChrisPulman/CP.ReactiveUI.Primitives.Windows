@@ -3,7 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Drawing;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
 using CP.ReactiveUI.Primitives.Windows.Native.Shell.SafeHandles;
 using ReactiveUI.Primitives;
 using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
@@ -21,6 +23,7 @@ internal static class NotificationsAotChecks
     [
         new("Notification icon", ShowNotificationIcon),
         new("User notification state", ReadUserNotificationState),
+        new("Window attention", RequestAttention),
     ];
 
     /// <summary>Shows an icon and a balloon, and removes them. A computer without a taskbar never shows the icon.</summary>
@@ -52,5 +55,19 @@ internal static class NotificationsAotChecks
         using var subscription = UserNotificationMonitor.ObserveState().Subscribe(_ => received.Set());
         Wait(received, "state of the user");
         return UserNotificationMonitor.GetState().ToString();
+    }
+
+    /// <summary>Flashes the shared message window, which nobody sees, and stops it.</summary>
+    /// <returns>The result.</returns>
+    private static string RequestAttention()
+    {
+        using var opened = new ManualResetEventSlim();
+        using var messages = SharedMessageWindow.ObserveWindowMessages(_ => opened.Set(), static _ => { }).Subscribe(static _ => { });
+        Wait(opened, "shared message window");
+        var window = (IntPtr)SharedMessageWindow.Handle;
+        WindowAttention.Request(window).Dispose();
+        WindowAttention.Flash(window, WindowFlashParts.TaskbarButton, 1, TimeSpan.Zero);
+        WindowAttention.Stop(window);
+        return "started and stopped";
     }
 }
