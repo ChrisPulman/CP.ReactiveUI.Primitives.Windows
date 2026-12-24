@@ -1,0 +1,181 @@
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+#nullable enable
+
+#if REACTIVE_SHIM
+namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging;
+#else
+namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
+#endif
+
+/// <summary>Turns change notifications into the current value: every observer gets it when it subscribes and after each change.</summary>
+internal static class StateSignal
+{
+    /// <summary>Creates the state stream. Equal values in a row are delivered once.</summary>
+    /// <typeparam name="TChange">The notification type.</typeparam>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <param name="changes">The shared change notifications.</param>
+    /// <param name="read">Reads the current value.</param>
+    /// <param name="comparer">Compares two values.</param>
+    /// <returns>A stream that starts with the current value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservable<T> Create<TChange, T>(IObservable<TChange> changes, Func<T> read, IEqualityComparer<T> comparer) =>
+        ReactiveSignal.Create<T>(observer => new StateObservation<TChange, T>(read, comparer, observer).Connect(changes));
+
+    /// <summary>Reads and delivers the value for one observer. Reads never overlap, and changes during a read cause one more read.</summary>
+    /// <typeparam name="TChange">The notification type.</typeparam>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <param name="read">Reads the current value.</param>
+    /// <param name="comparer">Compares two values.</param>
+    /// <param name="observer">The destination observer.</param>
+    private sealed class StateObservation<TChange, T>(Func<T> read, IEqualityComparer<T> comparer, IObserver<T> observer) : IObserver<TChange>, IDisposable
+    {
+        /// <summary>Synchronizes the flags. It is never held while a value is read or delivered.</summary>
+        private readonly Lock _gate = new();
+
+        /// <summary>The subscription to the notifications.</summary>
+        private IDisposable _subscription = EmptyDisposable.Instance;
+
+        /// <summary>Reports the end of the notifications, or null while they run.</summary>
+        private Action? _end;
+
+        /// <summary>The last delivered value.</summary>
+        private T _value = default!;
+
+        /// <summary>Whether a value has been delivered.</summary>
+        private bool _hasValue;
+
+        /// <summary>Whether a thread reads and delivers the value.</summary>
+        private bool _isReading;
+
+        /// <summary>Whether a change arrived during the current read.</summary>
+        private bool _isStale;
+
+        /// <summary>Whether the observer gets no more calls.</summary>
+        private bool _isDisposed;
+
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void OnNext(TChange value) => Refresh(null);
+
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void OnError(Exception error) => Refresh(() => GuardedDelivery.Error(observer, error));
+
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void OnCompleted() => Refresh(() => GuardedDelivery.Completed(observer));
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            lock (_gate)
+            {
+                _isDisposed = true;
+            }
+
+            _subscription.Dispose();
+        }
+
+        /// <summary>Subscribes to the notifications, so that no change is missed, and then delivers the current value.</summary>
+        /// <param name="changes">The change notifications.</param>
+        /// <returns>The subscription.</returns>
+        internal StateObservation<TChange, T> Connect(IObservable<TChange> changes)
+        {
+            lock (_gate)
+            {
+                _isReading = true;
+            }
+
+            _subscription = changes.Subscribe(this);
+            Drain();
+            return this;
+        }
+
+        /// <summary>Records a change or the end, and delivers it unless another thread already does.</summary>
+        /// <param name="end">Reports the end, or null for a change.</param>
+        private void Refresh(Action? end)
+        {
+            lock (_gate)
+            {
+                _end ??= end;
+                _isStale = true;
+                if (_isReading || _isDisposed)
+                {
+                    return;
+                }
+
+                _isReading = true;
+            }
+
+            Drain();
+        }
+
+        /// <summary>Delivers values until there is nothing new.</summary>
+        private void Drain()
+        {
+            Action? end;
+            do
+            {
+                Deliver();
+            }
+            while (IsStale(out end));
+
+            if (end is null)
+            {
+                return;
+            }
+
+            Dispose();
+            end();
+        }
+
+        /// <summary>Decides whether a change arrived since the last read. If not, the next change starts a new read.</summary>
+        /// <param name="end">Receives the report of the end when the notifications ended.</param>
+        /// <returns><see langword="true"/> when the value must be read again.</returns>
+        private bool IsStale(out Action? end)
+        {
+            lock (_gate)
+            {
+                end = _isDisposed ? null : _end;
+                var isStale = _isStale && !_isDisposed && end is null;
+                _isStale = false;
+                _isReading = isStale || end is not null;
+                return isStale;
+            }
+        }
+
+        /// <summary>Reads the value and delivers it when it differs from the last one.</summary>
+        private void Deliver()
+        {
+            T value;
+            try
+            {
+                value = read();
+            }
+            catch (Exception exception)
+            {
+                lock (_gate)
+                {
+                    _end ??= () => GuardedDelivery.Error(observer, exception);
+                }
+
+                return;
+            }
+
+            if (_hasValue && comparer.Equals(_value, value))
+            {
+                return;
+            }
+
+            _hasValue = true;
+            _value = value;
+            if (!Volatile.Read(ref _isDisposed) && !GuardedDelivery.TryNext(observer, value))
+            {
+                Dispose();
+            }
+        }
+    }
+}
