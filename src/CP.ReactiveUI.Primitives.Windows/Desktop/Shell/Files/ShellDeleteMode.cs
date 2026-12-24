@@ -14,7 +14,8 @@ public enum ShellDeleteMode
 {
     /// <summary>
     /// Move to the Recycle Bin. An item on a drive without a Recycle Bin is not deleted, and the operation stops. Windows can still delete an
-    /// item that does not fit into the Recycle Bin. Without <see cref="ShellFileOperationOptions.NoConfirmation"/> it asks the user before.
+    /// item that does not fit into the Recycle Bin. Without <see cref="ShellFileOperationOptions.NoConfirmation"/> it asks the user before. The
+    /// <see cref="ShellFileItemResult.ResultPath"/> of a deleted item tells whether it is in the Recycle Bin.
     /// </summary>
     RecycleOnly = 0,
 
