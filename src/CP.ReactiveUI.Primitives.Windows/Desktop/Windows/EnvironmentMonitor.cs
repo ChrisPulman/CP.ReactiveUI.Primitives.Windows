@@ -39,8 +39,8 @@ public class EnvironmentMonitor
     /// <returns>The translated environment-change arguments.</returns>
     internal static EnvironmentChangedEventArgs CreateChangedEventArgs(WindowMessage message)
     {
-        var systemParametersInfoAction = checked((uint)(int)message.WParam);
+        var systemParametersInfoAction = unchecked((SystemParametersInfoActions)message.WParam);
         var area = Marshal.PtrToStringAuto(new(message.LParam));
-        return EnvironmentChangedEventArgs.Create((SystemParametersInfoActions)systemParametersInfoAction, area);
+        return EnvironmentChangedEventArgs.Create(systemParametersInfoAction, area);
     }
 }

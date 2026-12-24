@@ -109,9 +109,81 @@ public class WindowsEnumeratorTests
         await Assert.That(windowFound).IsTrue();
     }
 
+    /// <summary>Verifies a failing predicate ends the native enumeration and reaches the caller afterwards.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FailingPredicateReachesCallerOutsideCallbackAsync()
+    {
+        var operations = new SingleWindowOperations();
+        using var scope = WindowsEnumerator.OverrideOperationsForTesting(operations);
+
+        await Assert.That(static () => WindowsEnumerator.EnumerateWindowHandles(null, static _ => throw new InvalidOperationException())).Throws<InvalidOperationException>();
+        await Assert.That(static () => WindowsEnumerator.EnumerateWindows(null, static _ => throw new InvalidOperationException())).Throws<InvalidOperationException>();
+        await Assert.That(operations.CallbackResults).IsEquivalentTo([false, false]);
+    }
+
+    /// <summary>Verifies a failing observer receives the error instead of losing it on the enumeration task.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FailingObserverReceivesErrorAsync()
+    {
+        var operations = new SingleWindowOperations();
+        using var scope = WindowsEnumerator.OverrideOperationsForTesting(operations);
+        var handleObserver = new FailingObserver<IntPtr>();
+        var windowObserver = new FailingObserver<IInteropWindow>();
+
+        using var handleSubscription = WindowsEnumerator.ObserveWindowHandles().Subscribe(handleObserver);
+        await Assert.That(await handleObserver.WaitForErrorAsync()).IsTypeOf<InvalidOperationException>();
+        using var windowSubscription = WindowsEnumerator.ObserveWindows().Subscribe(windowObserver);
+        await Assert.That(await windowObserver.WaitForErrorAsync()).IsTypeOf<InvalidOperationException>();
+
+        await Assert.That(operations.CallbackResults).IsEquivalentTo([false, false]);
+    }
+
     /// <summary>Tests Enumerate Windows Async Take10.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task EnumerateWindowsAsync_Take10Async() => EnumerateWindows_Take10Async();
+
+    /// <summary>Enumerates one window and records what its callback returns.</summary>
+    private sealed class SingleWindowOperations : WindowsEnumerator.WindowsEnumeratorOperations
+    {
+        /// <summary>Gets the values returned by the callback.</summary>
+        internal List<bool> CallbackResults { get; } = [];
+
+        /// <inheritdoc />
+        internal override bool EnumChildWindows(IntPtr parentWindowHandle, Func<IntPtr, bool> callback)
+        {
+            CallbackResults.Add(callback(new(One)));
+            return true;
+        }
+    }
+
+    /// <summary>An observer that fails for every value and records the reported error.</summary>
+    /// <typeparam name="T">The observed value type.</typeparam>
+    private sealed class FailingObserver<T> : IObserver<T>
+    {
+        /// <summary>The reported error.</summary>
+        private readonly TaskCompletionSource<Exception> _error = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <inheritdoc />
+        public void OnCompleted()
+        {
+        }
+
+        /// <inheritdoc />
+        public void OnError(Exception error) => _ = _error.TrySetResult(error);
+
+        /// <inheritdoc />
+        public void OnNext(T value) => throw new InvalidOperationException("The observer failed.");
+
+        /// <summary>Waits for the reported error.</summary>
+        /// <returns>The error, or null when none is reported in time.</returns>
+        internal async Task<Exception> WaitForErrorAsync()
+        {
+            var completed = await Task.WhenAny(_error.Task, Task.Delay(TimeSpan.FromSeconds(Ten)));
+            return ReferenceEquals(completed, _error.Task) ? await _error.Task : null;
+        }
+    }
 }

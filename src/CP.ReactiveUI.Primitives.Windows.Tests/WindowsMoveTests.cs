@@ -397,6 +397,19 @@ public sealed class WindowsMoveTests
         await Assert.That(resizeObserver.Error).IsNull();
     }
 
+    /// <summary>Verifies a process without a main window reports an observable error.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MissingMainWindowReportsSetupFailureAsync()
+    {
+        var movementGuard = new WindowsMove(static () => false);
+        var observer = new RecordingObserver<TestRxVoid>();
+
+        using var subscription = movementGuard.Subscribe(observer, IntPtr.Zero);
+
+        await Assert.That(observer.Error).IsTypeOf<InvalidOperationException>();
+    }
+
     /// <summary>Verifies subscribing a guard to a disposed Windows Forms form reports an observable error.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.ExceptionServices;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 #else
@@ -34,9 +36,9 @@ public static class WindowsEnumerator
     public static IEnumerable<IntPtr> EnumerateWindowHandles(IInteropWindow parent, Func<IntPtr, bool> wherePredicate, Func<IntPtr, int, bool> takeWhileFunc)
     {
         List<IntPtr> result = new();
-        _ = Volatile.Read(ref _operations).EnumChildWindows(parent?.Handle ?? IntPtr.Zero, windowHandle => EnumWindowsProc(windowHandle, IntPtr.Zero));
+        EnumerateChildWindows(parent?.Handle ?? IntPtr.Zero, EnumWindowsProc);
         return result;
-        bool EnumWindowsProc(IntPtr windowHandle, IntPtr _)
+        bool EnumWindowsProc(IntPtr windowHandle)
         {
             if (wherePredicate is null || wherePredicate(windowHandle))
             {
@@ -56,28 +58,8 @@ public static class WindowsEnumerator
     /// <param name="parentWindowHandle">IntPtr with the windowHandle of the parent, or null for all.</param>
     /// <returns>IObservable with IntPtr.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IObservable<IntPtr> ObserveWindowHandles(IntPtr? parentWindowHandle) => ReactiveSignal.CreateSafe((IObserver<IntPtr> observer) =>
-        {
-            CancellationTokenSource cancellationTokenSource = new();
-            _ = Task.Run(
-                () =>
-                {
-                    _ = Volatile.Read(ref _operations).EnumChildWindows(parentWindowHandle ?? IntPtr.Zero, windowHandle => EnumWindowsProc(windowHandle, IntPtr.Zero));
-                    observer.OnCompleted();
-                },
-                cancellationTokenSource.Token);
-            return new CancellingDisposable(cancellationTokenSource);
-            bool EnumWindowsProc(IntPtr windowHandle, IntPtr _)
-            {
-                if (cancellationTokenSource.IsCancellationRequested)
-                {
-                    return false;
-                }
-
-                observer.OnNext(windowHandle);
-                return !cancellationTokenSource.IsCancellationRequested;
-            }
-        });
+    public static IObservable<IntPtr> ObserveWindowHandles(IntPtr? parentWindowHandle) =>
+        ObserveChildWindows(parentWindowHandle ?? IntPtr.Zero, static windowHandle => windowHandle);
 
     /// <summary>Enumerate the windows / child windows (this is NOT lazy).</summary>
     /// <param name="parent">IInteropWindow with the windowHandle of the parent, or null for all.</param>
@@ -100,9 +82,9 @@ public static class WindowsEnumerator
     public static IEnumerable<IInteropWindow> EnumerateWindows(IInteropWindow parent, Func<IInteropWindow, bool> wherePredicate, Func<IInteropWindow, int, bool> takeWhileFunc)
     {
         List<IInteropWindow> result = new();
-        _ = Volatile.Read(ref _operations).EnumChildWindows(parent?.Handle ?? IntPtr.Zero, windowHandle => EnumWindowsProc(windowHandle, IntPtr.Zero));
+        EnumerateChildWindows(parent?.Handle ?? IntPtr.Zero, EnumWindowsProc);
         return result;
-        bool EnumWindowsProc(IntPtr windowHandle, IntPtr _)
+        bool EnumWindowsProc(IntPtr windowHandle)
         {
             var interopWindow = InteropWindowFactory.CreateFor(windowHandle);
             if (wherePredicate is null || wherePredicate(interopWindow))
@@ -123,29 +105,8 @@ public static class WindowsEnumerator
     /// <param name="parentWindowHandle">IntPtr with the windowHandle of the parent, or null for all.</param>
     /// <returns>IObservable with IInteropWindow.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IObservable<IInteropWindow> ObserveWindows(IntPtr? parentWindowHandle) => ReactiveSignal.CreateSafe((IObserver<IInteropWindow> observer) =>
-        {
-            CancellationTokenSource cancellationTokenSource = new();
-            _ = Task.Run(
-                () =>
-                {
-                    _ = Volatile.Read(ref _operations).EnumChildWindows(parentWindowHandle ?? IntPtr.Zero, windowHandle => EnumWindowsProc(windowHandle, IntPtr.Zero));
-                    observer.OnCompleted();
-                },
-                cancellationTokenSource.Token);
-            return new CancellingDisposable(cancellationTokenSource);
-            bool EnumWindowsProc(IntPtr windowHandle, IntPtr _)
-            {
-                if (cancellationTokenSource.IsCancellationRequested)
-                {
-                    return false;
-                }
-
-                var interopWindow = InteropWindowFactory.CreateFor(windowHandle);
-                observer.OnNext(interopWindow);
-                return !cancellationTokenSource.IsCancellationRequested;
-            }
-        });
+    public static IObservable<IInteropWindow> ObserveWindows(IntPtr? parentWindowHandle) =>
+        ObserveChildWindows<IInteropWindow>(parentWindowHandle ?? IntPtr.Zero, InteropWindowFactory.CreateFor);
 
     /// <summary>Replaces enumeration operations for a bounded deterministic test scope.</summary>
     /// <param name="operations">The operations to use while the returned scope is alive.</param>
@@ -154,6 +115,79 @@ public static class WindowsEnumerator
     {
         Throw.IfNull(operations);
         return new(Interlocked.Exchange(ref _operations, operations));
+    }
+
+    /// <summary>Enumerates child windows. A callback failure ends the enumeration and is rethrown after the native call.</summary>
+    /// <param name="parentWindowHandle">The parent window handle, or zero for the top-level windows.</param>
+    /// <param name="callback">Receives each handle and returns whether enumeration continues.</param>
+    private static void EnumerateChildWindows(IntPtr parentWindowHandle, Func<IntPtr, bool> callback)
+    {
+        ExceptionDispatchInfo failure = null;
+        _ = Volatile.Read(ref _operations).EnumChildWindows(
+            parentWindowHandle,
+            windowHandle =>
+            {
+                try
+                {
+                    return callback(windowHandle);
+                }
+                catch (Exception exception)
+                {
+                    failure = ExceptionDispatchInfo.Capture(exception);
+                    return false;
+                }
+            });
+        failure?.Throw();
+    }
+
+    /// <summary>Creates a stream that enumerates child windows on the thread pool for each subscriber.</summary>
+    /// <typeparam name="T">The published value type.</typeparam>
+    /// <param name="parentWindowHandle">The parent window handle, or zero for the top-level windows.</param>
+    /// <param name="select">Creates the published value from a window handle.</param>
+    /// <returns>The window stream.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<T> ObserveChildWindows<T>(IntPtr parentWindowHandle, Func<IntPtr, T> select) => ReactiveSignal.Create((IObserver<T> observer) =>
+        {
+            CancellationTokenSource cancellationTokenSource = new();
+            _ = Task.Run(
+                () => PublishChildWindows(parentWindowHandle, select, observer, cancellationTokenSource),
+                cancellationTokenSource.Token);
+            return new CancellingDisposable(cancellationTokenSource);
+        });
+
+    /// <summary>Publishes child windows until the enumeration ends or the subscription is cancelled.</summary>
+    /// <typeparam name="T">The published value type.</typeparam>
+    /// <param name="parentWindowHandle">The parent window handle, or zero for the top-level windows.</param>
+    /// <param name="select">Creates the published value from a window handle.</param>
+    /// <param name="observer">The observer that receives the values and the outcome.</param>
+    /// <param name="cancellationTokenSource">The cancellation state of the subscription.</param>
+    private static void PublishChildWindows<T>(
+        IntPtr parentWindowHandle,
+        Func<IntPtr, T> select,
+        IObserver<T> observer,
+        CancellationTokenSource cancellationTokenSource)
+    {
+        try
+        {
+            EnumerateChildWindows(parentWindowHandle, EnumWindowsProc);
+        }
+        catch (Exception exception)
+        {
+            observer.OnError(exception);
+            return;
+        }
+
+        observer.OnCompleted();
+        bool EnumWindowsProc(IntPtr windowHandle)
+        {
+            if (cancellationTokenSource.IsCancellationRequested)
+            {
+                return false;
+            }
+
+            observer.OnNext(select(windowHandle));
+            return !cancellationTokenSource.IsCancellationRequested;
+        }
     }
 
     /// <summary>Restores previous operations when disposed.</summary>
