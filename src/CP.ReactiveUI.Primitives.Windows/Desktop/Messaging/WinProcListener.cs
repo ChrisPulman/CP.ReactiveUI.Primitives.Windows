@@ -43,6 +43,9 @@ public sealed class WinProcListener : NativeWindow, IDisposable, IWinProcListene
     /// <summary>Gets a value indicating whether the WinProcListener is already disposed.</summary>
     public bool IsDisposed { get; private set; }
 
+    /// <summary>Gets a value indicating whether the control is replacing its window handle.</summary>
+    bool IWinProcListenerState.IsRecreatingHandle => _control.RecreatingHandle;
+
     /// <inheritdoc />
     public void Dispose()
     {

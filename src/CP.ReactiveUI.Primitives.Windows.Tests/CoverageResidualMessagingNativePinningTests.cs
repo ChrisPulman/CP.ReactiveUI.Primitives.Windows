@@ -103,6 +103,8 @@ public sealed class CoverageResidualMessagingNativePinningTests
     public async Task WinProcFormsMessagePublicationCompletesForDestroyAndDisposedStatesAsync()
     {
         var activeState = new MutableListenerState();
+        var recreatingState = new MutableListenerState { IsRecreatingHandle = true };
+        var recreatingObserver = new RecordingMessageObserver();
         var activeObserver = new RecordingMessageObserver();
         var destroyObserver = new RecordingMessageObserver();
         var disposedState = new MutableListenerState { IsDisposed = true };
@@ -112,6 +114,16 @@ public sealed class CoverageResidualMessagingNativePinningTests
         _ = WinProcFormsExtensions.PublishWindowMessageForTesting(activeState, destroyObserver, ApplicationMessageWindowHandle, (int)WindowsMessages.WM_DESTROY, TestWordParameter, TestLongParameter);
         _ = WinProcFormsExtensions.PublishWindowMessageForTesting(disposedState, disposedObserver, ApplicationMessageWindowHandle, (int)WindowsMessages.WM_APP, TestWordParameter, TestLongParameter);
 
+        _ = WinProcFormsExtensions.PublishWindowMessageForTesting(
+            recreatingState,
+            recreatingObserver,
+            ApplicationMessageWindowHandle,
+            (int)WindowsMessages.WM_DESTROY,
+            TestWordParameter,
+            TestLongParameter);
+
+        await Assert.That(recreatingObserver.Messages.Count).IsEqualTo(1);
+        await Assert.That(recreatingObserver.Completed).IsFalse();
         await Assert.That(activeObserver.Messages.Count).IsEqualTo(1);
         await Assert.That(activeObserver.Completed).IsFalse();
         await Assert.That(destroyObserver.Completed).IsTrue();
@@ -306,6 +318,9 @@ public sealed class CoverageResidualMessagingNativePinningTests
     {
         /// <inheritdoc />
         public bool IsDisposed { get; set; }
+
+        /// <inheritdoc />
+        public bool IsRecreatingHandle { get; set; }
     }
 
     /// <summary>Records messages and completion notifications.</summary>

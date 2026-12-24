@@ -16,17 +16,31 @@ public static class WinProcFormsExtensions
     /// <param name="control">The control to observe.</param>
     extension(Control control)
     {
-        /// <summary>Create an observable for the specified Control (Form).</summary>
+        /// <summary>
+        /// Create an observable for the specified Control (Form). The control is observed while there are subscribers.
+        /// The sequence continues when the control recreates its handle, and completes when the window or the control is gone.
+        /// </summary>
         /// <returns>An observable sequence of window messages.</returns>
         public IObservable<WindowMessageInfo> ObserveWindowMessages()
         {
-            WinProcListener winProcListener = new(control);
+            Throw.IfNull(control);
+            Throw.IfDisposed(control.IsDisposed, control);
             return ReactiveSignal.Create<WindowMessageInfo>(observer =>
             {
-                winProcListener.AddHook(WindowMessageHandler);
-                return Scope.Create(winProcListener, static listener =>
+                if (control.IsDisposed)
                 {
-                    listener.Dispose();
+                    observer.OnCompleted();
+                    return EmptyDisposable.Instance;
+                }
+
+                WinProcListener winProcListener = new(control);
+                EventHandler onDisposed = (_, _) => observer.OnCompleted();
+                control.Disposed += onDisposed;
+                winProcListener.AddHook(WindowMessageHandler);
+                return Scope.Create((Control: control, Listener: winProcListener, OnDisposed: onDisposed), static state =>
+                {
+                    state.Control.Disposed -= state.OnDisposed;
+                    state.Listener.Dispose();
                 });
                 IntPtr WindowMessageHandler(IntPtr windowHandle, int msg, IntPtr wordParam, IntPtr longParam, ref bool handled)
                 {
@@ -61,7 +75,7 @@ public static class WinProcFormsExtensions
                 wordParam.ToInt64(),
                 longParam.ToInt64());
             observer.OnNext(message);
-            if (listenerState.IsDisposed || message.Message == WindowsMessages.WM_DESTROY)
+            if (listenerState.IsDisposed || (message.Message == WindowsMessages.WM_DESTROY && !listenerState.IsRecreatingHandle))
             {
                 observer.OnCompleted();
             }

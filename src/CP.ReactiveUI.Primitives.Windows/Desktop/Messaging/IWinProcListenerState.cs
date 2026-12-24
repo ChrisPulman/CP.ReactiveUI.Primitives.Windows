@@ -13,4 +13,7 @@ internal interface IWinProcListenerState
 {
     /// <summary>Gets a value indicating whether dispatch should stop.</summary>
     bool IsDisposed { get; }
+
+    /// <summary>Gets a value indicating whether the control is replacing its window handle.</summary>
+    bool IsRecreatingHandle { get; }
 }
