@@ -37,8 +37,8 @@ public sealed class WaitableTimer : IDisposable
     /// <summary>Observes cancellation in the background signal loop.</summary>
     private static Action _onSignalObservationCancelled = static () => { };
 
-    /// <summary>The owned waitable timer handle.</summary>
-    private SafeWaitHandle _handle;
+    /// <summary>The owned waitable timer handle, which stays assigned after disposal because a wait may still use it.</summary>
+    private readonly SafeWaitHandle _handle;
 
     /// <summary>A value indicating whether this instance has been disposed.</summary>
     private int _disposed;
@@ -79,8 +79,8 @@ public sealed class WaitableTimer : IDisposable
     /// <param name="handle">The non-owning timer handle.</param>
     internal WaitableTimer(SafeWaitHandle handle) => _handle = handle;
 
-    /// <summary>Gets a value indicating whether the timer has been created successfully.</summary>
-    public bool IsValid => _handle is not null && !_handle.IsInvalid;
+    /// <summary>Gets a value indicating whether the timer has been created successfully and is not disposed.</summary>
+    public bool IsValid => _handle is { IsInvalid: false, IsClosed: false };
 
     /// <summary>Sets the timer to fire once after the specified delay.</summary>
     /// <param name="delay">The delay before the timer fires.</param>
@@ -155,6 +155,7 @@ public sealed class WaitableTimer : IDisposable
     /// <summary>Waits for the timer to be signaled.</summary>
     /// <param name="timeout">Maximum time to wait. Use <see cref="F:System.Threading.Timeout.InfiniteTimeSpan" /> to wait indefinitely.</param>
     /// <returns><c>true</c> if the timer was signaled; <c>false</c> if the wait timed out.</returns>
+    /// <exception cref="ObjectDisposedException">The timer is disposed before or during the wait.</exception>
     public bool Wait(TimeSpan timeout)
     {
         ThrowIfDisposed();
@@ -248,7 +249,6 @@ public sealed class WaitableTimer : IDisposable
         }
 
         _handle?.Dispose();
-        _handle = null;
     }
 
     /// <summary>Overrides the wait operation for deterministic tests.</summary>
@@ -321,12 +321,14 @@ public sealed class WaitableTimer : IDisposable
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns><see langword="true" /> when signaled; otherwise <see langword="false" />.</returns>
     /// <exception cref="InvalidOperationException">The native timer wait fails.</exception>
+    /// <exception cref="ObjectDisposedException">The timer is disposed before the wait ends.</exception>
     private bool WaitCore(TimeSpan timeout, CancellationToken cancellationToken)
     {
         var remainingMilliseconds = ToMilliseconds(timeout);
         while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfDisposed();
             var waitMilliseconds = remainingMilliseconds == InfiniteTimeout
                 ? PollMilliseconds
                 : Math.Min(remainingMilliseconds, PollMilliseconds);
