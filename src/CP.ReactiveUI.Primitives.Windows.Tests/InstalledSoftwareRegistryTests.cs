@@ -134,6 +134,36 @@ public sealed class InstalledSoftwareRegistryTests
         await Assert.That(details.Size).IsEqualTo(LargeNumber);
     }
 
+    /// <summary>Verifies a value that is deleted or denied during the scan is skipped and the later values are still read.</summary>
+    /// <param name="failureType">The registry failure.</param>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    [Arguments(typeof(SecurityException))]
+    [Arguments(typeof(UnauthorizedAccessException))]
+    [Arguments(typeof(IOException))]
+    public async Task Map_UnreadableValue_IsSkippedAsync(Type failureType)
+    {
+        var failure = (Exception)Activator.CreateInstance(failureType)!;
+        var details = InstallationInformation.MapFromRegistryValues(
+            Entry,
+            [nameof(SoftwareDetails.Comments), nameof(SoftwareDetails.Publisher)],
+            name => name == nameof(SoftwareDetails.Comments) ? throw failure : name,
+            static _ => RegistryValueKind.String);
+
+        await Assert.That(details.Comments).IsNull();
+        await Assert.That(details.Publisher).IsEqualTo(nameof(SoftwareDetails.Publisher));
+    }
+
+    /// <summary>Verifies a failure that is not about the registry or the value reaches the caller.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task Map_UnexpectedFailure_PropagatesAsync() =>
+        await Assert.That(static () => InstallationInformation.MapFromRegistryValues(
+            Entry,
+            [nameof(SoftwareDetails.Comments)],
+            static _ => throw new InvalidOperationException(),
+            static _ => RegistryValueKind.String)).Throws<InvalidOperationException>();
+
     /// <summary>Verifies the registry locations of both system types.</summary>
     /// <returns>The assertion task.</returns>
     [Test]

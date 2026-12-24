@@ -45,6 +45,12 @@ public sealed class PowerSettingListenerTests
     /// <summary>The number of distinct windows exercised.</summary>
     private const int WindowCount = 2;
 
+    /// <summary>The PBT_POWERSETTINGCHANGE event.</summary>
+    private const int SettingChangeEvent = 0x8013;
+
+    /// <summary>The longest wait for the first native notification, in seconds.</summary>
+    private const int TimeoutSeconds = 30;
+
     /// <summary>Registration waits for a window and releases every acquired token once.</summary>
     /// <returns>The asynchronous test.</returns>
     [Test]
@@ -103,6 +109,106 @@ public sealed class PowerSettingListenerTests
         await Assert.That(failure).IsTypeOf<InvalidOperationException>();
     }
 
+    /// <summary>A registration that Windows refuses is reported after earlier tokens are released.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Registration_Refused_ReportsNativeErrorAndReleasesTokens()
+    {
+        using var messages = new Signal<WindowMessage>();
+        using var handles = new BehaviorSignal<long>(OriginalWindow);
+        var count = 0;
+        var released = new List<nint>();
+        Exception failure = null;
+        using var subscription = PowerSettingListener.ObserveCore(
+            messages,
+            handles,
+            (_, _) =>
+            {
+                count++;
+                return count == FailureRegistration ? 0 : (nint)count;
+            },
+            released.Add).Subscribe(static _ => { }, error => failure = error);
+        await Assert.That(failure).IsTypeOf<NativeWin32Exception>();
+        await Assert.That(released).IsEquivalentTo([(nint)1]);
+    }
+
+    /// <summary>The end of the window stream releases the tokens and completes the settings once.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Completion_WindowStreamEnds_ReleasesTokensAndCompletes()
+    {
+        using var messages = new Signal<WindowMessage>();
+        using var handles = new BehaviorSignal<long>(OriginalWindow);
+        var released = new List<nint>();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<PowerSettingChange>();
+        using var subscription = PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, released.Add).Subscribe(observer);
+        handles.OnCompleted();
+        await Assert.That(observer.Completed).IsTrue();
+        await Assert.That(observer.Error).IsNull();
+        await Assert.That(released.Count).IsEqualTo(SettingCount);
+    }
+
+    /// <summary>A completion that arrives after disposal is not delivered and releases nothing twice.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Completion_AfterDisposal_IsIgnored()
+    {
+        var messages = new LateSource();
+        using var handles = new BehaviorSignal<long>(OriginalWindow);
+        var released = new List<nint>();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<PowerSettingChange>();
+        PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, released.Add).Subscribe(observer).Dispose();
+        messages.Observer.OnCompleted();
+        await Assert.That(observer.Completed).IsFalse();
+        await Assert.That(released.Count).IsEqualTo(SettingCount);
+    }
+
+    /// <summary>Only setting changes of the registered window and the registered settings are delivered.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Notification_OtherMessages_AreIgnored()
+    {
+        using var messages = new Signal<WindowMessage>();
+        using var handles = new BehaviorSignal<long>(OriginalWindow);
+        var changes = new List<PowerSettingChange>();
+        using var subscription = PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, static _ => { }).Subscribe(changes.Add);
+        var pointer = Marshal.AllocHGlobal(PayloadSize);
+        try
+        {
+            Marshal.StructureToPtr(Guid.NewGuid(), pointer, false);
+            Marshal.WriteInt32(pointer, LengthOffset, sizeof(uint));
+            Marshal.WriteInt32(pointer, ValueOffset, 1);
+            messages.OnNext(new(OriginalWindow, WindowsMessages.WM_POWERBROADCAST, SettingChangeEvent, pointer));
+            Marshal.StructureToPtr(PowerSettingListener.BatterySaverSetting, pointer, false);
+            messages.OnNext(new(ReplacementWindow, WindowsMessages.WM_POWERBROADCAST, SettingChangeEvent, pointer));
+            messages.OnNext(new(OriginalWindow, WindowsMessages.WM_APP, SettingChangeEvent, pointer));
+            messages.OnNext(new(OriginalWindow, WindowsMessages.WM_POWERBROADCAST, (int)PowerBroadcastEvent.PBT_APMRESUMEAUTOMATIC, pointer));
+            messages.OnNext(new(OriginalWindow, WindowsMessages.WM_POWERBROADCAST, SettingChangeEvent, 0));
+            await Assert.That(changes).IsEmpty();
+            messages.OnNext(new(OriginalWindow, WindowsMessages.WM_POWERBROADCAST, SettingChangeEvent, pointer));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(pointer);
+        }
+
+        await Assert.That(changes.Count).IsEqualTo(1);
+        await Assert.That(changes[0].IsBatterySaverEnabled).IsTrue();
+    }
+
+    /// <summary>Windows accepts the registrations and reports the current power source.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Observe_Windows_ReportsCurrentPowerSource()
+    {
+        var first = new TaskCompletionSource<PowerSettingChange>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = PowerSettingListener.Observe().Subscribe(
+            change => _ = change.Setting == PowerSettingListener.PowerSourceSetting && first.TrySetResult(change),
+            error => _ = first.TrySetException(error));
+        var change = await TaskTimeout.WithinAsync(first.Task, TimeSpan.FromSeconds(TimeoutSeconds));
+        await Assert.That(change.Source).IsNotNull();
+    }
+
     /// <summary>DWORD values are copied before native storage is overwritten or freed.</summary>
     /// <returns>The asynchronous test.</returns>
     [Test]
@@ -155,5 +261,19 @@ public sealed class PowerSettingListenerTests
         await Assert.That(new PowerSettingChange(PowerSettingListener.BatterySaverSetting, 1).IsBatterySaverEnabled).IsTrue();
         await Assert.That(new PowerSettingChange(PowerSettingListener.BatterySaverSetting, UnknownSaverValue).IsBatterySaverEnabled).IsNull();
         await Assert.That(new PowerSettingChange(PowerSettingListener.PowerSourceSetting, UnknownSourceValue).Source).IsNull();
+    }
+
+    /// <summary>Keeps its observer after the subscription ends, as a source that is already delivering does.</summary>
+    private sealed class LateSource : IObservable<WindowMessage>
+    {
+        /// <summary>Gets the subscribed observer.</summary>
+        internal IObserver<WindowMessage> Observer { get; private set; }
+
+        /// <inheritdoc />
+        public IDisposable Subscribe(IObserver<WindowMessage> observer)
+        {
+            Observer = observer;
+            return new Signal<WindowMessage>();
+        }
     }
 }

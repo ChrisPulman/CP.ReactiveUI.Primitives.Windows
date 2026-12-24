@@ -38,6 +38,9 @@ public sealed class MonitoringOperationTests
     /// <summary>A representative physical monitor brightness value.</summary>
     private const uint DisplayBrightness = 50U;
 
+    /// <summary>The longest wait for a terminated process, in seconds.</summary>
+    private const int ExitTimeoutSeconds = 30;
+
     /// <summary>Verifies service command construction and observation perform no provider calls.</summary>
     /// <returns>The assertion task.</returns>
     [Test]
@@ -204,6 +207,84 @@ public sealed class MonitoringOperationTests
         await Assert.That(observer.Completions).IsEqualTo(0);
     }
 
+    /// <summary>Verifies physical monitor commands reach the monitor only at execution.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task DisplayBrightness_Capture_ChangesAndReadsMonitor()
+    {
+        var api = new FakeBrightnessMonitorApi();
+        var original = api.Current;
+        using var target = new BrightnessDisplay(IntPtr.Zero, FixtureName, api);
+        var set = target.SetBrightnessOperation(DisplayBrightness);
+        var read = target.CaptureOperation();
+
+        await Assert.That(api.Current).IsEqualTo(original);
+        await Assert.That(read.Capture().Current).IsEqualTo(original);
+        await Assert.That(set.Capture()).IsSameReferenceAs(target);
+        await Assert.That(read.Capture().Current).IsEqualTo(DisplayBrightness);
+    }
+
+    /// <summary>Verifies process commands change only the selected process, and only at execution.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task ProcessCommands_Capture_ControlSelectedProcess()
+    {
+        // The command interpreter waits for input until the test ends it.
+        var exited = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var shell = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+        var start = new ProcessStartInfo(shell) { CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, UseShellExecute = false };
+        using var child = new Process { EnableRaisingEvents = true, StartInfo = start };
+        child.Exited += (_, _) => _ = exited.TrySetResult(true);
+        await Assert.That(child.Start()).IsTrue();
+        try
+        {
+            var original = child.PriorityClass;
+            var changed = original == ProcessPriorityClass.BelowNormal ? ProcessPriorityClass.Normal : ProcessPriorityClass.BelowNormal;
+            var target = ProcessTarget.ForId(child.Id);
+            var priority = target.PriorityOperation(changed);
+            var affinity = target.AffinityOperation(new(1));
+            var close = target.CloseMainWindowOperation();
+            var terminate = target.TerminateOperation();
+
+            child.Refresh();
+            await Assert.That(child.PriorityClass).IsEqualTo(original);
+            await Assert.That(priority.Capture()).IsSameReferenceAs(target);
+            await Assert.That(affinity.Capture()).IsSameReferenceAs(target);
+            child.Refresh();
+            await Assert.That(child.PriorityClass).IsEqualTo(changed);
+            await Assert.That(child.ProcessorAffinity).IsEqualTo((nint)1);
+
+            // A process without a main window receives no close message.
+            await Assert.That(close.Capture()).IsFalse();
+            await Assert.That(child.HasExited).IsFalse();
+            _ = terminate.Capture();
+            await Assert.That(await TaskTimeout.WithinAsync(exited.Task, TimeSpan.FromSeconds(ExitTimeoutSeconds))).IsTrue();
+        }
+        finally
+        {
+            if (!child.HasExited)
+            {
+                child.Kill();
+            }
+        }
+    }
+
+    /// <summary>Verifies a monitor operation captures only the selected providers, with new state for each execution.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task MonitorCapture_Capture_ReadsSelectedProviders()
+    {
+        var operation = WindowsSystem.Monitor().WithNetwork().CaptureOperation();
+        var first = operation.Capture();
+        var second = operation.Capture();
+
+        await Assert.That(first.Network.Status).IsEqualTo(MonitoringStatus.Available);
+        await Assert.That(first.Memory.Status).IsEqualTo(MonitoringStatus.NotRequested);
+        await Assert.That(first.Sequence).IsEqualTo(1L);
+        await Assert.That(second.Sequence).IsEqualTo(1L);
+        await Assert.That(second).IsNotSameReferenceAs(first);
+    }
+
     /// <summary>Verifies null targets are rejected during operation construction.</summary>
     /// <returns>The assertion task.</returns>
     [Test]
@@ -214,6 +295,7 @@ public sealed class MonitoringOperationTests
         await Assert.That(static () => MonitoringOperationExtensions.TerminateOperation(null!)).Throws<ArgumentNullException>();
         await Assert.That(static () => MonitoringOperationExtensions.SetBrightnessOperation((BrightnessPanel)null!, PanelBrightness)).Throws<ArgumentNullException>();
         await Assert.That(static () => MonitoringOperationExtensions.SetBrightnessOperation((BrightnessDisplay)null!, DisplayBrightness)).Throws<ArgumentNullException>();
+        await Assert.That(static () => MonitoringOperationExtensions.CaptureOperation((BrightnessDisplay)null!)).Throws<ArgumentNullException>();
         await Assert.That(static () => MonitoringOperationExtensions.CaptureOperation((SystemMonitorBuilder)null!)).Throws<ArgumentNullException>();
     }
 
