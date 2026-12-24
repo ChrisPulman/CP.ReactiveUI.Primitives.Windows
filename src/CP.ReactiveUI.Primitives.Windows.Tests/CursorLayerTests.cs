@@ -65,6 +65,81 @@ public sealed class CursorLayerTests
         await Assert.That((int)target.GetPixel(Three, Zero).A).IsEqualTo(Zero);
     }
 
+    /// <summary>Verifies that a half-transparent cursor gives the same colors for straight and premultiplied layers and targets.</summary>
+    /// <param name="cursorFormat">The pixel format of the color layer.</param>
+    /// <param name="targetFormat">The pixel format of the target.</param>
+    /// <param name="colorOnTransparent">The expected color on a pixel without color and coverage, which is black when the target is always opaque.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(PixelFormat.Format32bppArgb, PixelFormat.Format32bppArgb, 0x80FF0000U)]
+    [Arguments(PixelFormat.Format32bppArgb, PixelFormat.Format32bppPArgb, 0x80FF0000U)]
+    [Arguments(PixelFormat.Format32bppArgb, PixelFormat.Format32bppRgb, 0xFF800000U)]
+    [Arguments(PixelFormat.Format32bppArgb, PixelFormat.Format24bppRgb, 0xFF800000U)]
+    [Arguments(PixelFormat.Format32bppPArgb, PixelFormat.Format32bppArgb, 0x80FF0000U)]
+    [Arguments(PixelFormat.Format32bppPArgb, PixelFormat.Format32bppPArgb, 0x80FF0000U)]
+    [Arguments(PixelFormat.Format32bppPArgb, PixelFormat.Format32bppRgb, 0xFF800000U)]
+    [Arguments(PixelFormat.Format32bppPArgb, PixelFormat.Format24bppRgb, 0xFF800000U)]
+    public async Task DrawCursorOnBitmap_BlendsStraightAndPremultipliedAlphaAlikeAsync(PixelFormat cursorFormat, PixelFormat targetFormat, uint colorOnTransparent)
+    {
+        const uint colorOnWhite = 0xFFFF7F7FU;
+        using var target = new Bitmap(Three, One, targetFormat);
+        using var color = CreateSolidBitmap(new(Two, One), cursorFormat, Color.FromArgb(OneHundredTwentyEight, Color.Red));
+        using var cursor = new CapturedCursor { ColorLayer = color, Size = new(Two, One) };
+        target.SetPixel(One, Zero, Color.White);
+        target.SetPixel(Two, Zero, Color.White);
+
+        CursorHelper.DrawCursorOnBitmap(target, cursor, new(Zero, Zero));
+
+        await Assert.That(unchecked((uint)target.GetPixel(Zero, Zero).ToArgb())).IsEqualTo(colorOnTransparent);
+        await Assert.That(unchecked((uint)target.GetPixel(One, Zero).ToArgb())).IsEqualTo(colorOnWhite);
+        await Assert.That(target.GetPixel(Two, Zero).ToArgb()).IsEqualTo(Color.White.ToArgb());
+    }
+
+    /// <summary>Verifies that a masked cursor inverts the color of a translucent premultiplied pixel instead of its stored product.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DrawCursorOnBitmap_InvertsPremultipliedTargetColorsAsync()
+    {
+        using var target = CreateSolidBitmap(new(Two, One), PixelFormat.Format32bppPArgb, Color.FromArgb(OneHundredTwentyEight, Color.Red));
+        using var color = CreateSolidBitmap(new(Two, One), PixelFormat.Format24bppRgb, Color.White);
+        using var mask = CreateSolidBitmap(new(Two, One), PixelFormat.Format24bppRgb, Color.White);
+        color.SetPixel(One, Zero, Color.Black);
+        using var cursor = new CapturedCursor { ColorLayer = color, MaskLayer = mask, Size = new(Two, One) };
+
+        CursorHelper.DrawCursorOnBitmap(target, cursor, new(Zero, Zero));
+
+        await Assert.That(target.GetPixel(Zero, Zero).ToArgb()).IsEqualTo(Color.Cyan.ToArgb());
+        await Assert.That(target.GetPixel(One, Zero).ToArgb()).IsEqualTo(Color.FromArgb(OneHundredTwentyEight, Color.Red).ToArgb());
+    }
+
+    /// <summary>Verifies that pixels copied from Windows become premultiplied, and opaque when no pixel has alpha.</summary>
+    /// <param name="translucentPixel">The first copied pixel.</param>
+    /// <param name="expectedTranslucentPixel">The first pixel stored in the premultiplied bitmap.</param>
+    /// <param name="expectedOtherPixel">The second stored pixel, which is copied with color and without alpha.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0x80806040U, 0x80403020U, 0x00000000U)]
+    [Arguments(0xFF806040U, 0xFF806040U, 0x00000000U)]
+    [Arguments(0x00806040U, 0xFF806040U, 0xFF102030U)]
+    public async Task CreateRawColorBitmap_PremultipliesTheCopiedPixelsAsync(uint translucentPixel, uint expectedTranslucentPixel, uint expectedOtherPixel)
+    {
+        const int otherPixel = 0x00102030;
+        Rectangle bounds = new(Zero, Zero, Two, One);
+        using var bitmap = new Bitmap(Two, One, PixelFormat.Format32bppPArgb);
+        var data = bitmap.LockBits(bounds, ImageLockMode.ReadWrite, PixelFormat.Format32bppPArgb);
+        Marshal.WriteInt32(data.Scan0, unchecked((int)translucentPixel));
+        Marshal.WriteInt32(data.Scan0, sizeof(int), otherPixel);
+
+        _ = CursorHelper.CreateRawColorBitmap(One, bitmap, data, Two, One, out _);
+
+        data = bitmap.LockBits(bounds, ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
+        var storedTranslucentPixel = unchecked((uint)Marshal.ReadInt32(data.Scan0));
+        var storedOtherPixel = unchecked((uint)Marshal.ReadInt32(data.Scan0, sizeof(int)));
+        bitmap.UnlockBits(data);
+        await Assert.That(storedTranslucentPixel).IsEqualTo(expectedTranslucentPixel);
+        await Assert.That(storedOtherPixel).IsEqualTo(expectedOtherPixel);
+    }
+
     /// <summary>Verifies that a custom color cursor without alpha gets a mask of its own size and can be drawn.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -106,34 +181,47 @@ public sealed class CursorLayerTests
     [Test]
     public async Task CaptureCurrentCursor_UsesBitmapAndHotspotOfReloadedCursorAsync()
     {
-        const ushort arrowResourceId = 100;
         var cursorApi = new ReloadingCursorApi();
-        var previousApi = NativeCursorMethods.SetApiForTesting(cursorApi);
-        var previousSizeProvider = CursorHelper.SetCursorBaseSizeProviderForTesting(static () => CustomCursorSize);
-        var previousInfoProvider = CursorHelper.SetCursorIconInfoProviderForTesting(cursorApi.TryGetIconInfo);
-        try
-        {
-            using var source = CreateSolidBitmap(new(ThirtyTwo, ThirtyTwo), PixelFormat.Format32bppArgb, Color.Red);
-            using var colorHandle = new SafeHBitmapHandle(source.GetHbitmap(Color.FromArgb(Zero)));
-            using var maskHandle = new SafeHBitmapHandle(source.GetHbitmap(Color.FromArgb(Zero)));
-            var cursorInfo = CreateIconInfo(colorHandle, maskHandle, new(One, Two), "user32.dll", arrowResourceId);
-            using var captured = new CapturedCursor();
+        using var captured = new CapturedCursor();
 
-            CursorHelper.CaptureCurrentCursor(captured, new(One), cursorInfo);
+        CaptureSystemCursor(captured, cursorApi, new(One, Two));
 
-            await Assert.That(captured.Size).IsEqualTo(cursorApi.LoadedSize);
-            await Assert.That(captured.HotSpot).IsEqualTo(ReloadingCursorApi.Hotspot);
-            await Assert.That(captured.ColorLayer.Size).IsEqualTo(new(cursorApi.LoadedSize.Width, cursorApi.LoadedSize.Height));
-            await Assert.That(captured.ColorLayer.GetPixel(Zero, Zero).ToArgb()).IsEqualTo(Color.Blue.ToArgb());
-            await Assert.That(captured.ColorLayer.GetPixel(cursorApi.LoadedSize.Width - One, cursorApi.LoadedSize.Height - One).ToArgb()).IsEqualTo(Color.Blue.ToArgb());
-            await Assert.That(captured.MaskLayer).IsNull();
-        }
-        finally
-        {
-            _ = CursorHelper.SetCursorIconInfoProviderForTesting(previousInfoProvider);
-            _ = CursorHelper.SetCursorBaseSizeProviderForTesting(previousSizeProvider);
-            _ = NativeCursorMethods.SetApiForTesting(previousApi);
-        }
+        await Assert.That(captured.Size).IsEqualTo(cursorApi.LoadedSize);
+        await Assert.That(captured.HotSpot).IsEqualTo(ReloadingCursorApi.Hotspot);
+        await Assert.That(captured.ColorLayer.Size).IsEqualTo(new(cursorApi.LoadedSize.Width, cursorApi.LoadedSize.Height));
+        await Assert.That(captured.ColorLayer.GetPixel(Zero, Zero).ToArgb()).IsEqualTo(Color.Blue.ToArgb());
+        await Assert.That(captured.ColorLayer.GetPixel(cursorApi.LoadedSize.Width - One, cursorApi.LoadedSize.Height - One).ToArgb()).IsEqualTo(Color.Blue.ToArgb());
+        await Assert.That(captured.MaskLayer).IsNull();
+    }
+
+    /// <summary>Verifies that a reloaded monochrome cursor has half the height of its mask bitmap, which holds two images.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CaptureCurrentCursor_UsesHalfTheMaskHeightOfReloadedMonochromeCursorAsync()
+    {
+        var cursorApi = new ReloadingCursorApi { IsMonochrome = true };
+        using var captured = new CapturedCursor();
+
+        CaptureSystemCursor(captured, cursorApi, new(One, Two));
+
+        await Assert.That(captured.Size).IsEqualTo(cursorApi.LoadedSize);
+        await Assert.That(captured.HotSpot).IsEqualTo(ReloadingCursorApi.Hotspot);
+        await Assert.That(captured.MaskLayer.Size).IsEqualTo(new(cursorApi.LoadedSize.Width, cursorApi.LoadedSize.Height));
+    }
+
+    /// <summary>Verifies that the original cursor is enlarged together with its hotspot when Windows does not describe the reloaded one.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CaptureCurrentCursor_ScalesOriginalCursorWhenReloadedOneIsNotDescribedAsync()
+    {
+        var cursorApi = new ReloadingCursorApi { HasIconInfo = false };
+        using var captured = new CapturedCursor();
+
+        CaptureSystemCursor(captured, cursorApi, new(ThirtyTwo / Four, ThirtyTwo / Two));
+
+        await Assert.That(captured.Size).IsEqualTo(cursorApi.LoadedSize);
+        await Assert.That(captured.HotSpot).IsEqualTo(new(cursorApi.LoadedSize.Width / Four, cursorApi.LoadedSize.Height / Two));
+        await Assert.That(captured.ColorLayer.Size).IsEqualTo(new(cursorApi.LoadedSize.Width, cursorApi.LoadedSize.Height));
     }
 
     /// <summary>Verifies that a tall alpha cursor is drawn with its whole height.</summary>
@@ -191,6 +279,32 @@ public sealed class CursorLayerTests
         using var cursor = new CapturedCursor();
 
         await Assert.That(() => CursorHelper.DrawCursorOnGraphics(null, cursor, new(Zero, Zero))).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>Captures a red system cursor of the default size while Windows is set to a larger cursor size.</summary>
+    /// <param name="captured">The captured cursor to update.</param>
+    /// <param name="cursorApi">The operations that load the cursor again.</param>
+    /// <param name="hotspot">The hotspot of the original cursor.</param>
+    private static void CaptureSystemCursor(CapturedCursor captured, ReloadingCursorApi cursorApi, NativePoint hotspot)
+    {
+        const ushort arrowResourceId = 100;
+        var previousApi = NativeCursorMethods.SetApiForTesting(cursorApi);
+        var previousSizeProvider = CursorHelper.SetCursorBaseSizeProviderForTesting(static () => CustomCursorSize);
+        var previousInfoProvider = CursorHelper.SetCursorIconInfoProviderForTesting(cursorApi.TryGetIconInfo);
+        try
+        {
+            using var source = CreateSolidBitmap(new(ThirtyTwo, ThirtyTwo), PixelFormat.Format32bppArgb, Color.Red);
+            using var colorHandle = new SafeHBitmapHandle(source.GetHbitmap(Color.FromArgb(Zero)));
+            using var maskHandle = new SafeHBitmapHandle(source.GetHbitmap(Color.FromArgb(Zero)));
+
+            CursorHelper.CaptureCurrentCursor(captured, new(One), CreateIconInfo(colorHandle, maskHandle, hotspot, "user32.dll", arrowResourceId));
+        }
+        finally
+        {
+            _ = CursorHelper.SetCursorIconInfoProviderForTesting(previousInfoProvider);
+            _ = CursorHelper.SetCursorBaseSizeProviderForTesting(previousSizeProvider);
+            _ = NativeCursorMethods.SetApiForTesting(previousApi);
+        }
     }
 
     /// <summary>Creates a bitmap with one color.</summary>
@@ -261,6 +375,12 @@ public sealed class CursorLayerTests
         /// <summary>Gets the hotspot of the loaded cursor.</summary>
         internal static NativePoint Hotspot => new(Seven, Nine);
 
+        /// <summary>Gets a value indicating whether the loaded cursor has only a mask bitmap.</summary>
+        internal bool IsMonochrome { get; init; }
+
+        /// <summary>Gets a value indicating whether the loaded cursor can be described.</summary>
+        internal bool HasIconInfo { get; init; } = true;
+
         /// <summary>Gets the size of the loaded cursor.</summary>
         internal NativeSize LoadedSize { get; private set; }
 
@@ -282,16 +402,19 @@ public sealed class CursorLayerTests
         /// <summary>Describes the loaded cursor with new bitmaps that the caller owns.</summary>
         /// <param name="cursorHandle">The cursor handle.</param>
         /// <param name="iconInfo">Receives the cursor information.</param>
-        /// <returns><see langword="true" /> when the handle is the loaded cursor.</returns>
+        /// <returns><see langword="true" /> when the handle is the loaded cursor and it can be described.</returns>
         internal bool TryGetIconInfo(IntPtr cursorHandle, ref IconInfoEx iconInfo)
         {
-            if (cursorHandle != LoadedCursorHandle)
+            if (cursorHandle != LoadedCursorHandle || !HasIconInfo)
             {
                 return false;
             }
 
-            using var source = CreateSolidBitmap(new(LoadedSize.Width, LoadedSize.Height), PixelFormat.Format32bppArgb, Color.Blue);
-            using var color = new SafeHBitmapHandle(source.GetHbitmap(Color.FromArgb(Zero)), ownsHandle: false);
+            using var source = CreateSolidBitmap(
+                new(LoadedSize.Width, IsMonochrome ? LoadedSize.Height * Two : LoadedSize.Height),
+                PixelFormat.Format32bppArgb,
+                Color.Blue);
+            using var color = IsMonochrome ? null : new SafeHBitmapHandle(source.GetHbitmap(Color.FromArgb(Zero)), ownsHandle: false);
             using var mask = new SafeHBitmapHandle(source.GetHbitmap(Color.FromArgb(Zero)), ownsHandle: false);
             iconInfo = CreateIconInfo(color, mask, Hotspot, string.Empty, 0);
             return true;
