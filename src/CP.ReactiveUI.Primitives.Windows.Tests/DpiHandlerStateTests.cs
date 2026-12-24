@@ -220,6 +220,73 @@ public sealed class DpiHandlerStateTests
         await Assert.That(replacedImage.IsDisposed).IsTrue();
     }
 
+    /// <summary>Verifies the image of the provider is disposed as soon as the scaler replaced it, and the scaled image with the handler.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task BitmapScaleHandler_ReplacedProviderImage_IsDisposedAfterScalingAsync()
+    {
+        var api = new RecordingDpiApi();
+        using var installed = api.Install();
+        using var dpiHandler = new DpiHandler();
+        var provided = new List<TrackedImage>();
+        TrackedImage applied = null;
+        var scaleHandler = CreateScaleHandler(dpiHandler, provided, static (_, dpi) => new(dpi));
+
+        _ = scaleHandler.AddApplyAction(image => applied = image, ImageKey, execute: true);
+
+        await Assert.That(provided[Zero].DisposeCount).IsEqualTo(One);
+        await Assert.That(applied.IsDisposed).IsFalse();
+
+        scaleHandler.Dispose();
+
+        await Assert.That(provided[Zero].DisposeCount).IsEqualTo(One);
+        await Assert.That(applied.DisposeCount).IsEqualTo(One);
+    }
+
+    /// <summary>Verifies the image of the provider stays usable when the scaler returns the same image.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task BitmapScaleHandler_UnscaledProviderImage_IsDisposedWithHandlerAsync()
+    {
+        var api = new RecordingDpiApi();
+        using var installed = api.Install();
+        using var dpiHandler = new DpiHandler();
+        var provided = new List<TrackedImage>();
+        TrackedImage applied = null;
+        var scaleHandler = CreateScaleHandler(dpiHandler, provided, static (image, _) => image);
+
+        _ = scaleHandler.AddApplyAction(image => applied = image, ImageKey, execute: true);
+
+        await Assert.That(applied).IsSameReferenceAs(provided[Zero]);
+        await Assert.That(applied.IsDisposed).IsFalse();
+
+        scaleHandler.Dispose();
+
+        await Assert.That(applied.DisposeCount).IsEqualTo(One);
+    }
+
+    /// <summary>Verifies the image of the provider is disposed when the scaler returns no image or fails.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task BitmapScaleHandler_FailingScaler_DisposesProviderImageAsync()
+    {
+        var api = new RecordingDpiApi();
+        using var installed = api.Install();
+        using var dpiHandler = new DpiHandler();
+        var provided = new List<TrackedImage>();
+        using var emptyHandler = CreateScaleHandler(dpiHandler, provided, static (_, _) => null);
+        using var failingHandler = CreateScaleHandler(dpiHandler, provided, static (_, _) => throw new InvalidOperationException(ImageKey));
+        var applied = new List<TrackedImage>();
+
+        _ = emptyHandler.AddApplyAction(applied.Add, ImageKey, execute: true);
+
+        await Assert.That(() => _ = failingHandler.AddApplyAction(applied.Add, ImageKey, execute: true)).Throws<InvalidOperationException>();
+        await Assert.That(applied.Count).IsEqualTo(One);
+        await Assert.That(applied[Zero]).IsNull();
+        await Assert.That(provided[Zero].DisposeCount).IsEqualTo(One);
+        await Assert.That(provided[One].DisposeCount).IsEqualTo(One);
+    }
+
     /// <summary>Verifies there is no image without a provider or after disposal.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -334,6 +401,26 @@ public sealed class DpiHandlerStateTests
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static BitmapScaleHandler<string, TrackedImage> CreateScaleHandler(DpiHandler dpiHandler) =>
         BitmapScaleHandler.Create<string, TrackedImage>(dpiHandler, static (_, dpi) => new(dpi));
+
+    /// <summary>Creates a handler that records the images of its provider and scales them.</summary>
+    /// <param name="dpiHandler">The DPI handler to follow.</param>
+    /// <param name="provided">Receives each image of the provider.</param>
+    /// <param name="scaler">The function that scales an image.</param>
+    /// <returns>The bitmap scale handler.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static BitmapScaleHandler<string, TrackedImage> CreateScaleHandler(
+        DpiHandler dpiHandler,
+        List<TrackedImage> provided,
+        Func<TrackedImage, int, TrackedImage> scaler) =>
+        BitmapScaleHandler.Create(
+            dpiHandler,
+            (string _, int dpi) =>
+            {
+                TrackedImage image = new(dpi);
+                provided.Add(image);
+                return image;
+            },
+            scaler);
 
     /// <summary>Records the DPI of an image and its disposal.</summary>
     /// <param name="dpi">The DPI the image was made for.</param>

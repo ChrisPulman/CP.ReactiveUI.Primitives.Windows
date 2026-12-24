@@ -19,7 +19,7 @@ public static class BitmapScaleHandler
     /// <typeparam name="TKey">The bitmap key type.</typeparam>
     /// <typeparam name="TValue">The disposable bitmap value type.</typeparam>
     /// <param name="dpiHandler">The DPI handler that supplies change notifications.</param>
-    /// <param name="bitmapProvider">The function that provides a requested bitmap.</param>
+    /// <param name="bitmapProvider">The function that provides a requested bitmap. The handler disposes the bitmap, so return a new one from each call.</param>
     /// <returns>A bitmap scale handler.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static BitmapScaleHandler<TKey, TValue> Create<TKey, TValue>(DpiHandler dpiHandler, Func<TKey, int, TValue> bitmapProvider)
@@ -29,8 +29,11 @@ public static class BitmapScaleHandler
     /// <typeparam name="TKey">The bitmap key type.</typeparam>
     /// <typeparam name="TValue">The disposable bitmap value type.</typeparam>
     /// <param name="dpiHandler">The DPI handler that supplies change notifications.</param>
-    /// <param name="bitmapProvider">The function that provides a requested bitmap.</param>
-    /// <param name="bitmapScaler">The function that provides a newly scaled bitmap.</param>
+    /// <param name="bitmapProvider">The function that provides a requested bitmap. The handler disposes the bitmap, so return a new one from each call.</param>
+    /// <param name="bitmapScaler">
+    /// The function that provides a newly scaled bitmap, or the same bitmap when it needs no scaling. The handler disposes both bitmaps:
+    /// the bitmap of the provider as soon as a different one is returned, so the new bitmap must not use it.
+    /// </param>
     /// <returns>A bitmap scale handler.</returns>
     public static BitmapScaleHandler<TKey, TValue> Create<TKey, TValue>(DpiHandler dpiHandler, Func<TKey, int, TValue> bitmapProvider, Func<TValue, int, TValue> bitmapScaler)
         where TValue : IDisposable
@@ -51,7 +54,9 @@ public static class BitmapScaleHandler
     /// <typeparam name="TValue">The disposable bitmap value type.</typeparam>
     /// <param name="dpiHandler">The DPI handler that supplies change notifications.</param>
     /// <param name="resourceType">The type used to create the component resource manager.</param>
-    /// <param name="bitmapScaler">The function that provides a newly scaled bitmap.</param>
+    /// <param name="bitmapScaler">
+    /// The function that provides a newly scaled bitmap, or the same bitmap when it needs no scaling. The handler disposes both bitmaps.
+    /// </param>
     /// <returns>A bitmap scale handler.</returns>
 #if !NETFRAMEWORK
     [RequiresUnreferencedCode("Component resources are read with reflection. Use Create with a provider that opens the image from a manifest resource stream.")]
@@ -72,7 +77,7 @@ public static class BitmapScaleHandler
     /// </summary>
     /// <param name="bitmap">The bitmap to scale.</param>
     /// <param name="dpi">The DPI to scale for.</param>
-    /// <returns>The scaled bitmap.</returns>
+    /// <returns>A new scaled bitmap, or the bitmap itself at the default screen DPI.</returns>
     public static Bitmap SimpleBitmapScaler(Bitmap bitmap, int dpi)
     {
         Throw.IfNull(bitmap);

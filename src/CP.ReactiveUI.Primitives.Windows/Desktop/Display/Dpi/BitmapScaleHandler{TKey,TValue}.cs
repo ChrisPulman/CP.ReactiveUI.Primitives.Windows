@@ -209,7 +209,7 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
                 return default;
             }
 
-            result = ((_bitmapScaler is null) ? image : _bitmapScaler(image, _dpi));
+            result = _bitmapScaler is null ? image : ScaleImage(image);
             if (result is null)
             {
                 return default;
@@ -230,6 +230,27 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
         finally
         {
             _imagesLock.ExitUpgradeableReadLock();
+        }
+    }
+
+    /// <summary>Scales an image of the provider, and disposes it unless the scaler returned the same image.</summary>
+    /// <param name="image">The image of the provider.</param>
+    /// <returns>The image of the scaler.</returns>
+    private TValue ScaleImage(TValue image)
+    {
+        var isReplaced = true;
+        try
+        {
+            var result = _bitmapScaler(image, _dpi);
+            isReplaced = !EqualityComparer<TValue>.Default.Equals(image, result);
+            return result;
+        }
+        finally
+        {
+            if (isReplaced)
+            {
+                image.Dispose();
+            }
         }
     }
 
