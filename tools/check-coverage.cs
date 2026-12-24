@@ -2,7 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-// Merges the Cobertura reports of every test run, prints the uncovered lines and branches, and fails below the minimum.
+// Merges the Cobertura reports of every test run, prints the uncovered lines and branches, and fails below the minimum
+// or when a published package is missing from the reports.
 // Usage: dotnet run tools/check-coverage.cs -- <reports folder> [minimum percentage, 100 by default]
 using System.Globalization;
 using System.Text;
@@ -38,6 +39,20 @@ foreach (var package in reports.SelectMany(static report => XDocument.Load(repor
             lines[number] = lines.TryGetValue(number, out var known) ? known.Merge(line) : line;
         }
     }
+}
+
+string[] published =
+[
+    "CP.ReactiveUI.Primitives.Windows",
+    "CP.ReactiveUI.Primitives.Windows.Core",
+    "CP.ReactiveUI.Primitives.Windows.Integrations",
+    "CP.ReactiveUI.Primitives.Windows.Reactive",
+];
+var missing = published.Where(name => !packages.ContainsKey(name)).ToArray();
+if (missing.Length > 0)
+{
+    Console.Error.WriteLine($"The reports have no coverage for {string.Join(", ", missing)}.");
+    return 1;
 }
 
 var summary = new StringBuilder("| Package | Lines | Branches |\n|---|---|---|\n");

@@ -1897,10 +1897,10 @@ foreach ($run in $runs.Keys) {
 
 The tests are TUnit tests on Microsoft Testing Platform. `testconfig.json` turns parallel tests off and has the coverage settings, including the files that coverage leaves out. Do not add `--coverage-settings`.
 
-[`tools/check-coverage.cs`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/tools/check-coverage.cs) merges the coverage reports. A line counts as covered when one of the runs reaches it. The script prints the line and branch coverage of each package with the parts that are not covered, and fails when a package is below the minimum. Set `$minimum` to the number in the `Check coverage` step of `BuildOnly.yml`. Without a number the minimum is 100.
+[`tools/check-coverage.cs`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/tools/check-coverage.cs) merges the coverage reports. A line counts as covered when one of the runs reaches it. The script prints the line and branch coverage of each package with the parts that are not covered, and fails when a package is missing or has less than 100% line or branch coverage.
 
 ```powershell
-dotnet run .\tools\check-coverage.cs -- .\src\TestResults $minimum
+dotnet run .\tools\check-coverage.cs -- .\src\TestResults
 ```
 
 ### Run The Native AOT Test

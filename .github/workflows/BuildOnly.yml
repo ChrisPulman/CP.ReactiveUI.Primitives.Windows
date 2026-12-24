@@ -130,7 +130,7 @@ jobs:
 
       - name: Check coverage
         shell: pwsh
-        run: dotnet run .\tools\check-coverage.cs -- .\src\TestResults 70
+        run: dotnet run .\tools\check-coverage.cs -- .\src\TestResults 100
 
       - name: Upload coverage
         if: always()
