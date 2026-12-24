@@ -117,6 +117,32 @@ public sealed class DpiHandlerStateTests
         await Assert.That(completions).IsEqualTo(One);
     }
 
+    /// <summary>Verifies an observer that changes the DPI while it gets the last change also gets that change.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DpiChangedDuringTheLastChange_ReachesTheObserverAsync()
+    {
+        var api = new RecordingDpiApi();
+        using var installed = api.Install();
+        using var handler = new DpiHandler();
+        var changes = new List<(int PreviousDpi, int NewDpi)>();
+        api.Report(handler, OneHundredTwenty);
+
+        using var subscription = handler.ObserveDpiChanges().Subscribe(change =>
+        {
+            changes.Add((change.PreviousDpi, change.NewDpi));
+            if (changes.Count == One)
+            {
+                api.Report(handler, OneHundredFiftySix);
+            }
+        });
+        api.Report(handler, OneHundredNinetyTwo);
+
+        await Assert.That(changes[Zero]).IsEqualTo((Zero, OneHundredTwenty));
+        await Assert.That(changes[One]).IsEqualTo((OneHundredTwenty, OneHundredFiftySix));
+        await Assert.That(changes[Two]).IsEqualTo((OneHundredFiftySix, OneHundredNinetyTwo));
+    }
+
     /// <summary>Verifies a subscription from the completion of another observer completes without the last change.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

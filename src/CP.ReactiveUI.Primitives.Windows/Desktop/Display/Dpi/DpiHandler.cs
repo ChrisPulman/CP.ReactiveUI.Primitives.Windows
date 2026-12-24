@@ -120,9 +120,12 @@ public sealed class DpiHandler : IDisposable
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<DpiChangeInfo> ObserveDpiChanges() => ReactiveSignal.Create<DpiChangeInfo>(observer =>
     {
-        if (_lastDpiChange is not null)
+        // The observer can change the DPI while it gets the last change, for example when it moves the window to another screen.
+        DpiChangeInfo reportedChange = null;
+        while (_lastDpiChange is { } lastChange && !ReferenceEquals(lastChange, reportedChange))
         {
-            observer.OnNext(_lastDpiChange);
+            reportedChange = lastChange;
+            observer.OnNext(lastChange);
         }
 
         // The observer can also end this handler while it gets the last change.
