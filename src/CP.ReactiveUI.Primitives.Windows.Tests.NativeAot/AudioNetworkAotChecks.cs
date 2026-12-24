@@ -7,6 +7,7 @@ using CP.ReactiveUI.Primitives.Windows.Desktop.Media;
 using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 using CP.ReactiveUI.Primitives.Windows.Interop.Com;
 using ReactiveUI.Primitives;
+using Windows.Win32.NetworkManagement.WiFi;
 using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests.NativeAot;
@@ -25,6 +26,8 @@ internal static class AudioNetworkAotChecks
         new("Audio volume callback", ReceiveVolumeNotification),
         new("Audio level", static () => Observe(AudioTarget.DefaultInput.ObservePeak(TimeSpan.FromMilliseconds(1)))),
         new("Audio sessions", static () => Read(static () => $"{AudioTarget.DefaultOutput.GetSessions().Count} sessions")),
+        new("Wi-Fi adapters", static () => Read(static () => $"{WirelessMonitoring.Capture().Count} adapters")),
+        new("Wi-Fi callback", ReceiveWirelessNotification),
         new("Network connectivity", static () => Read(static () => $"{NetworkMonitoring.CaptureConnectivity()}")),
         new("Network connectivity changes", static () => Observe(NetworkMonitoring.ObserveConnectivity())),
         new("Network list callbacks", ReceiveNetworkNotifications),
@@ -113,6 +116,15 @@ internal static class AudioNetworkAotChecks
         var method = (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int>)(*(IntPtr**)sink.Pointer)[OnNotify];
         Marshal.ThrowExceptionForHR(method(sink.Pointer, 0));
         return Expect("1", $"{count}");
+    }
+
+    /// <summary>Calls the callback for Wi-Fi adapters with a notification of a part of Windows that the library does not observe.</summary>
+    /// <returns>The result.</returns>
+    private static unsafe string ReceiveWirelessNotification()
+    {
+        L2_NOTIFICATION_DATA data = new() { NotificationSource = WLAN_NOTIFICATION_SOURCES.WLAN_NOTIFICATION_SOURCE_MSM };
+        WindowsWirelessApi.NotificationCallbackPointer(&data, null);
+        return "ignored";
     }
 
     /// <summary>Calls one method of each callback interface for the network list through its native method table.</summary>
