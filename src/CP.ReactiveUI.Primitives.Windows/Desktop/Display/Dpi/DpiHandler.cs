@@ -408,8 +408,14 @@ public sealed class DpiHandler : IDisposable
     /// <summary>Completes the DPI changes and disposes the handler.</summary>
     internal void Complete()
     {
-        _onDpiChanged.OnCompleted();
-        Dispose();
+        try
+        {
+            _onDpiChanged.OnCompleted();
+        }
+        finally
+        {
+            Dispose();
+        }
     }
 
     /// <summary>Processes a non-client create message.</summary>

@@ -210,6 +210,31 @@ public sealed class DpiHandlerWindowProcedureTests
         await Assert.That(observer.Values[Zero].NewDpi).IsEqualTo(OneHundredTwenty);
     }
 
+    /// <summary>Verifies the end of the window ends the handler, also when an observer throws at the completion.</summary>
+    /// <param name="isMenu">A value indicating whether the handler follows a context menu.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task FailedCompletion_EndsTheHandlerAsync(bool isMenu)
+    {
+        var api = new RecordingDpiApi();
+        using var installed = api.Install();
+        using var handler = new DpiHandler { MessageHandler = api.DefaultScopedThreadDpiAwarenessContext() };
+        using var subscription = handler.ObserveDpiChanges().Subscribe(
+            static _ => { },
+            static _ => { },
+            static () => throw new InvalidOperationException());
+        var destroy = CreateMessage(WindowsMessages.WM_DESTROY);
+        Action end = isMenu ? () => _ = handler.HandleContextMenuMessages(destroy) : () => _ = handler.HandleWindowMessages(destroy);
+
+        await Assert.That(end).Throws<InvalidOperationException>();
+        api.Report(handler, OneHundredTwenty);
+
+        await Assert.That(api.ClosedScopes).IsEqualTo(One);
+        await Assert.That(handler.CurrentDpi).IsEqualTo(Zero);
+    }
+
     /// <summary>Verifies an observer can dispose the handler during a notification, and that all observers still get the change.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
