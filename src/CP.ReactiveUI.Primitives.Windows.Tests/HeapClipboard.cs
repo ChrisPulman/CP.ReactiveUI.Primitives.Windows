@@ -13,9 +13,6 @@ internal sealed class HeapClipboard : IDisposable
     /// <summary>The first identifier given to a registered format.</summary>
     private const int FirstRegisteredFormatId = 0xD000;
 
-    /// <summary>The number of formats registered by all instances, because the library caches the identifiers.</summary>
-    private static int _registeredFormats;
-
     /// <summary>The size of every live allocation.</summary>
     private readonly Dictionary<IntPtr, int> _sizes = new();
 
@@ -24,6 +21,9 @@ internal sealed class HeapClipboard : IDisposable
 
     /// <summary>The installed overrides.</summary>
     private readonly List<IDisposable> _scopes = new();
+
+    /// <summary>The number of registered formats.</summary>
+    private int _registeredFormats;
 
     /// <summary>Initializes a new instance of the <see cref="HeapClipboard" /> class.</summary>
     internal HeapClipboard()
@@ -94,7 +94,7 @@ internal sealed class HeapClipboard : IDisposable
     /// <summary>Gives a format a new identifier.</summary>
     /// <param name="format">The clipboard format name.</param>
     /// <returns>The identifier.</returns>
-    private static uint RegisterFormat(string format) =>
+    private uint RegisterFormat(string format) =>
         string.IsNullOrEmpty(format) ? 0U : (uint)(FirstRegisteredFormatId + Interlocked.Increment(ref _registeredFormats));
 
     /// <summary>Allocates zeroed memory.</summary>

@@ -80,6 +80,39 @@ public sealed class ClipboardFormatTests
         await Assert.That(registrations).IsEqualTo(Two);
     }
 
+    /// <summary>Verifies that formats which are known to replaced operations are forgotten with them.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ReplacedOperationsKeepTheirFormatsToThemselvesAsync()
+    {
+        var format = $"CP_{Guid.NewGuid():N}";
+        var heapFormat = $"CP_{Guid.NewGuid():N}";
+        uint heapFormatId;
+        using (ClipboardFormatExtensions.OverrideOperationsForTesting(
+            static _ => 0U,
+            static _ => FirstConcurrentFormatId,
+            static _ => null,
+            static () => 0))
+        {
+            await Assert.That(ClipboardFormatExtensions.RegisterFormat(format)).IsEqualTo(FirstConcurrentFormatId);
+            await Assert.That(ClipboardFormatExtensions.MapIdToFormat(FirstConcurrentFormatId)).IsEqualTo(format);
+            using (new HeapClipboard())
+            {
+                heapFormatId = ClipboardFormatExtensions.RegisterFormat(heapFormat);
+
+                await Assert.That(ClipboardFormatExtensions.MapIdToFormat(heapFormatId)).IsEqualTo(heapFormat);
+                await Assert.That(ClipboardFormatExtensions.MapIdToFormat(FirstConcurrentFormatId)).IsNull();
+            }
+
+            await Assert.That(ClipboardFormatExtensions.MapIdToFormat(FirstConcurrentFormatId)).IsEqualTo(format);
+            await Assert.That(ClipboardFormatExtensions.MapIdToFormat(heapFormatId)).IsNull();
+        }
+
+        await Assert.That(ClipboardFormatExtensions.MapIdToFormat(FirstConcurrentFormatId)).IsNull();
+        await Assert.That(ClipboardFormatExtensions.MapIdToFormat(heapFormatId)).IsNotEqualTo(heapFormat);
+        await Assert.That(ClipboardFormatExtensions.MapIdToFormat((uint)StandardClipboardFormats.UnicodeText)).IsEqualTo("CF_UNICODETEXT");
+    }
+
     /// <summary>Verifies that formats can be registered and named on several threads at the same time.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
