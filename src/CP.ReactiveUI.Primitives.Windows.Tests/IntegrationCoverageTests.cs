@@ -231,7 +231,7 @@ public sealed class IntegrationCoverageTests
         var different = new UserInfo("other", UserInfoDomainName, UserInfoConnectionName);
 
         await Assert.That(value.Username).IsEqualTo("user");
-        await Assert.That(value.DomainName).IsEqualTo(UserInfoDomainName);
+        await Assert.That(value.Domain).IsEqualTo(UserInfoDomainName);
         await Assert.That(value.Domainname).IsEqualTo(UserInfoDomainName);
         await Assert.That(value.ConnectionName).IsEqualTo(UserInfoConnectionName);
         await Assert.That(value.Equals((object)equal)).IsTrue();

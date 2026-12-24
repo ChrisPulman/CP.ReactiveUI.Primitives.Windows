@@ -707,7 +707,7 @@ List<SoftwareDetails> programs = InstallationInformation.InstalledSoftware()
 | --- | --- | --- |
 | `WinFrame.IsAvailabe` | Is `false` when WFAPI cannot answer a query about the current session. | Use the correctly spelled `WinFrame.IsAvailable`. The old name returns the same value. |
 | `WinFrame.GetClientIpAddress` | Returns `null` when the query fails or the address is not IPv4. | Test the result for `null`. |
-| `ClientLatency.Avarage`, `ClientLatency.Derivation`, `UserInfo.Domainname` | Return the values of the correctly spelled `Average`, `Deviation`, and `DomainName`. | Use the new names. Visual Basic can use neither `Domainname` nor `DomainName`, because the names differ only in case. Use `WinFrame.QuerySessionInformation(InfoClasses.DomainName)` there. |
+| `ClientLatency.Avarage`, `ClientLatency.Derivation`, `UserInfo.Domainname` | Return the values of the correctly named `Average`, `Deviation`, and `Domain`. | Use the new names. The old names still work. |
 | `CitrixWinFrameLifecycleEventSource.ObserveLifecycleEvents` | Also emits a `CitrixLogoffEvent` when a user logs off. | Accept the new event type if you handle all events. |
 | Citrix virtual channels | A channel that opens after you disposed the subscription is closed. | Nothing. |
 | `InternetExplorerVersion.GetEmbVersion` | Returns 8000 for Internet Explorer 8 and 9000 for Internet Explorer 9. 2.0.0 returned 8888 and 9999. | Pass `ignoreDoctype: true` to keep the earlier numbers. |
@@ -742,6 +742,6 @@ You do not have to change code for these.
 | Sound | `WinMm.Play(string, SoundSettings)`, `WinMm.TryPlay`, `WinMm.TryPlaySystemSound` |
 | Power | `PowerManagementApi.EnableShutdownPrivilege` |
 | WMI | `WindowsManagementException` |
-| Citrix | `WinFrame.IsAvailable`, `WinFrame.QueryClientDisplay`, `WinFrame.QueryClientLatency`, `WinFrame.QueryOsVersion`, `WinFrame.FlushSystemEvents`, `OnLogoff` for Citrix lifecycle events, `ClientLatency.Average`, `ClientLatency.Deviation`, `UserInfo.DomainName` |
+| Citrix | `WinFrame.IsAvailable`, `WinFrame.QueryClientDisplay`, `WinFrame.QueryClientLatency`, `WinFrame.QueryOsVersion`, `WinFrame.FlushSystemEvents`, `OnLogoff` for Citrix lifecycle events, `ClientLatency.Average`, `ClientLatency.Deviation`, `UserInfo.Domain` |
 
 The [API reference](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api-reference-generated.md) has the signatures.
