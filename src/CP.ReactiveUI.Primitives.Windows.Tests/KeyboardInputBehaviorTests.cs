@@ -31,6 +31,24 @@ public sealed class KeyboardInputBehaviorTests
     /// <summary>Half of the range of the native tick count.</summary>
     private const uint HalfTickRange = 0x80000000;
 
+    /// <summary>Checks which keys count as the Alt key of a combination.</summary>
+    /// <param name="key">The pressed key.</param>
+    /// <param name="isAlt">Whether the key completes the combination.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(VirtualKeyCode.Menu, true)]
+    [Arguments(VirtualKeyCode.LeftMenu, true)]
+    [Arguments(VirtualKeyCode.RightMenu, true)]
+    [Arguments(VirtualKeyCode.LeftControl, false)]
+    public async Task Combination_AcceptsBothAltKeysAsync(VirtualKeyCode key, bool isAlt)
+    {
+        var handler = new KeyCombinationHandler(VirtualKeyCode.Menu, VirtualKeyCode.KeyA);
+
+        _ = handler.Handle(KeyboardHookEventArgs.KeyDown(key));
+
+        await Assert.That(handler.Handle(KeyboardHookEventArgs.KeyDown(VirtualKeyCode.KeyA))).IsEqualTo(isAlt);
+    }
+
     /// <summary>Checks the parameter that selects the name of a key.</summary>
     /// <param name="key">The key.</param>
     /// <param name="scanCode">The scan code that Windows maps the key to.</param>

@@ -31,6 +31,15 @@ public sealed class InputOperationTests
     /// <summary>One mouse wheel detent.</summary>
     private const int WheelDelta = 120;
 
+    /// <summary>The handle of the simulated mouse.</summary>
+    private const long MouseHandle = 1;
+
+    /// <summary>The handle of the simulated game pad.</summary>
+    private const long GamePadHandle = 2;
+
+    /// <summary>The window that receives the raw input.</summary>
+    private static readonly IntPtr WindowHandle = new(FortyTwo);
+
     /// <summary>Checks that keyboard commands snapshot their keys and send once per subscription.</summary>
     /// <returns>The asynchronous test.</returns>
     [Test]
@@ -94,6 +103,86 @@ public sealed class InputOperationTests
         {
             _ = NativeInput.SetApiForTesting(previous);
         }
+    }
+
+    /// <summary>Checks that commands with a position move the pointer there and commands without one leave it alone.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task MouseCommandsUseTheirPositionAsync()
+    {
+        using var bounds = MouseInput.OverrideScreenBoundsForTesting(static () => new(0, 0, OneThousandTwentyFour, SevenHundredSixtyEight));
+        var fake = new InputCoverage2Tests.FakeNativeInputApi { SendReturn = 1U };
+        var previous = NativeInput.SetApiForTesting(fake);
+        try
+        {
+            var location = new NativePoint(MouseX, MouseY);
+            var expected = MouseInput.MouseMove(location);
+            var commands = new[]
+            {
+                (Positioned: InputOperations.MouseClick(MouseButtons.Left, location), Unpositioned: InputOperations.MouseClick(MouseButtons.Left), Action: MouseEventFlags.LeftDown),
+                (Positioned: InputOperations.MouseDown(MouseButtons.Left, location), Unpositioned: InputOperations.MouseDown(MouseButtons.Left), Action: MouseEventFlags.LeftDown),
+                (Positioned: InputOperations.MouseUp(MouseButtons.Left, location), Unpositioned: InputOperations.MouseUp(MouseButtons.Left), Action: MouseEventFlags.LeftUp),
+                (Positioned: InputOperations.MoveMouseWheel(WheelDelta, location), Unpositioned: InputOperations.MoveMouseWheel(WheelDelta), Action: MouseEventFlags.Wheel),
+            };
+            await Assert.That(fake.SendCalls).IsEqualTo(0);
+            foreach (var command in commands)
+            {
+                _ = command.Positioned.Capture();
+                var positioned = fake.LastInputs[0].InputUnion.MouseInput;
+                _ = command.Unpositioned.Capture();
+                var unpositioned = fake.LastInputs[0].InputUnion.MouseInput;
+
+                await Assert.That((positioned.Dx, positioned.Dy)).IsEqualTo((expected.Dx, expected.Dy));
+                await Assert.That(positioned.MouseEventFlags).IsEqualTo(expected.MouseEventFlags | command.Action);
+                await Assert.That(unpositioned.MouseEventFlags).IsEqualTo(command.Action);
+            }
+        }
+        finally
+        {
+            _ = NativeInput.SetApiForTesting(previous);
+        }
+    }
+
+    /// <summary>Checks that the raw input devices are read when the query runs.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task DeviceQueriesReadTheCurrentDevicesAsync()
+    {
+        using var host = new RawInputTestHost();
+        var allDevices = InputOperations.GetAllDevices();
+        var gamePad = InputOperations.GetDeviceInformation(new(GamePadHandle));
+        await Assert.That(allDevices.Capture()).IsEmpty();
+        await Assert.That(gamePad.Capture).Throws<Win32Exception>();
+
+        host.AddDevice(new(MouseHandle, RawInputDeviceTypes.Mouse, default, default));
+        host.AddDevice(new(GamePadHandle, RawInputDeviceTypes.HID, HidUsagePages.Generic, (ushort)HidUsagesGeneric.Gamepad));
+
+        await Assert.That(Array.ConvertAll(allDevices.Capture(), static device => device.ToIntPtr().ToInt64())).IsEquivalentTo([MouseHandle, GamePadHandle]);
+        await Assert.That(gamePad.Capture().ToIntPtr().ToInt64()).IsEqualTo(GamePadHandle);
+        await Assert.That(gamePad.Capture().DeviceInfo.Type).IsEqualTo(RawInputDeviceTypes.HID);
+    }
+
+    /// <summary>Checks that raw input registrations are copied when the command is created and when it returns.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task RegisterOperationSnapshotsRegistrationsAsync()
+    {
+        using var host = new RawInputTestHost();
+        var mouse = RawInputApi.CreateRawInputDevice(WindowHandle, RawInputDevices.Mouse);
+        var keyboard = RawInputApi.CreateRawInputDevice(WindowHandle, RawInputDevices.Keyboard);
+        RawInputDevice[] devices = [mouse];
+        var operation = devices.RegisterOperation();
+        devices[0] = keyboard;
+        await Assert.That(host.RegistrationCalls).IsEqualTo(0);
+
+        var registered = operation.Capture();
+        registered[0] = keyboard;
+        var registeredAgain = operation.Capture();
+
+        await Assert.That(host.RegistrationCalls).IsEqualTo(Two);
+        await Assert.That(host.Registered.Values).IsEquivalentTo([mouse]);
+        await Assert.That(registeredAgain).IsEquivalentTo([mouse]);
+        await Assert.That(static () => ((RawInputDevice[])null).RegisterOperation()).Throws<ArgumentNullException>();
     }
 
     /// <summary>Checks that native input records are captured when creating the command.</summary>
