@@ -23,8 +23,8 @@ public readonly struct ClientDisplay : IEquatable<ClientDisplay>
     /// <summary>The twenty-four-bit color-depth code.</summary>
     private const uint TwentyFourBitColorDepthCode = 8;
 
-    /// <summary>The thirty-two-bit color-depth code.</summary>
-    private const uint ThirtyTwoBitColorDepthCode = 16;
+    /// <summary>The fifteen-bit color-depth code.</summary>
+    private const uint FifteenBitColorDepthCode = 16;
 
     /// <summary>The four-bit color depth.</summary>
     private const uint FourBitColorDepth = 4;
@@ -38,8 +38,8 @@ public readonly struct ClientDisplay : IEquatable<ClientDisplay>
     /// <summary>The twenty-four-bit color depth.</summary>
     private const uint TwentyFourBitColorDepth = 24;
 
-    /// <summary>The thirty-two-bit color depth.</summary>
-    private const uint ThirtyTwoBitColorDepth = 32;
+    /// <summary>The fifteen-bit color depth.</summary>
+    private const uint FifteenBitColorDepth = 15;
 
     /// <summary>The horizontal resolution.</summary>
     private readonly uint _horizontalResolution;
@@ -65,6 +65,11 @@ public readonly struct ClientDisplay : IEquatable<ClientDisplay>
     public NativeSize ClientSize => new((int)_horizontalResolution, (int)_verticalResolution);
 
     /// <summary>Gets the color depth of the client in bits per pixel.</summary>
+    /// <remarks>
+    /// Citrix documents only the codes 1, 2, 4 and 8. They are 4, 8, 16 and 24 bits per pixel.
+    /// The code 16 is 15 bits per pixel, as Microsoft documents it for WTS_CLIENT_DISPLAY, which has the same layout.
+    /// Every other number is returned unchanged. Microsoft documents that 24 and 32 are the bits per pixel.
+    /// </remarks>
     public uint ColorDepth
     {
         get => _colorDepth switch
@@ -73,7 +78,7 @@ public readonly struct ClientDisplay : IEquatable<ClientDisplay>
             EightBitColorDepthCode => EightBitColorDepth,
             SixteenBitColorDepthCode => SixteenBitColorDepth,
             TwentyFourBitColorDepthCode => TwentyFourBitColorDepth,
-            ThirtyTwoBitColorDepthCode => ThirtyTwoBitColorDepth,
+            FifteenBitColorDepthCode => FifteenBitColorDepth,
             _ => _colorDepth
         };
     }

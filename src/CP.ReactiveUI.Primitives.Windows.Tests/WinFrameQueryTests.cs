@@ -18,8 +18,8 @@ public sealed class WinFrameQueryTests
     /// <summary>The expected display height.</summary>
     private const int DisplayHeight = 1080;
 
-    /// <summary>The WFAPI code of a display with 32 bits per pixel.</summary>
-    private const int ThirtyTwoBitCode = 16;
+    /// <summary>The native code of a display with 15 bits per pixel.</summary>
+    private const int FifteenBitCode = 16;
 
     /// <summary>The number of characters of the service pack name in OSVERSIONINFOW.</summary>
     private const int ServicePackLength = 128;
@@ -41,13 +41,13 @@ public sealed class WinFrameQueryTests
     [Test]
     public async Task ClientDisplayIsReadAsync()
     {
-        using var api = new FakeWinFrameApi(InfoClasses.ClientDisplay, ToBytes(DisplayWidth, DisplayHeight, ThirtyTwoBitCode));
+        using var api = new FakeWinFrameApi(InfoClasses.ClientDisplay, ToBytes(DisplayWidth, DisplayHeight, FifteenBitCode));
 
         var display = WinFrame.QueryClientDisplay();
 
         await Assert.That(display.Value.ClientSize.Width).IsEqualTo(DisplayWidth);
         await Assert.That(display.Value.ClientSize.Height).IsEqualTo(DisplayHeight);
-        await Assert.That(display.Value.ColorDepth).IsEqualTo((uint)ThirtyTwo);
+        await Assert.That(display.Value.ColorDepth).IsEqualTo((uint)Fifteen);
         await Assert.That(api.FreeCount).IsEqualTo(1);
     }
 

@@ -115,18 +115,20 @@ public sealed class IntegrationCoverageTests
         var different = new ClientDisplay(OneThousandTwentyFour, SevenHundredSixtyEight, Eight);
 
         await Assert.That(value.ClientSize).IsEqualTo(new(OneThousandTwentyFour, SevenHundredSixtyEight));
-        await Assert.That(value.ColorDepth).IsEqualTo(UIntThirtyTwo);
+        await Assert.That(value.ColorDepth).IsEqualTo(UIntFifteen);
         await Assert.That(new ClientDisplay(1, 1, 1).ColorDepth).IsEqualTo(UIntFour);
         await Assert.That(new ClientDisplay(1, 1, Two).ColorDepth).IsEqualTo(UIntEight);
         await Assert.That(new ClientDisplay(1, 1, Four).ColorDepth).IsEqualTo(UIntSixteen);
         await Assert.That(new ClientDisplay(1, 1, Eight).ColorDepth).IsEqualTo(UIntTwentyFour);
+        await Assert.That(new ClientDisplay(1, 1, TwentyFour).ColorDepth).IsEqualTo(UIntTwentyFour);
+        await Assert.That(new ClientDisplay(1, 1, ThirtyTwo).ColorDepth).IsEqualTo(UIntThirtyTwo);
         await Assert.That(new ClientDisplay(1, 1, NinetyNine).ColorDepth).IsEqualTo(UIntNinetyNine);
         await Assert.That(value.Equals((object)equal)).IsTrue();
         await Assert.That(value.Equals("not display")).IsFalse();
         await Assert.That(value == equal).IsTrue();
         await Assert.That(value != different).IsTrue();
         await Assert.That(value.GetHashCode()).IsEqualTo(equal.GetHashCode());
-        await Assert.That(value.ToString()).Contains("32");
+        await Assert.That(value.ToString()).EndsWith("|15");
     }
 
     /// <summary>Tests ClientLatency constructor, properties, equality, and string output.</summary>

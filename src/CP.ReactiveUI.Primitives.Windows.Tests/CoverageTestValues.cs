@@ -361,6 +361,9 @@ internal static class CoverageTestValues
     /// <summary>Defines the UIntTen test value.</summary>
     internal const uint UIntTen = 10U;
 
+    /// <summary>Defines the UIntFifteen test value.</summary>
+    internal const uint UIntFifteen = 15U;
+
     /// <summary>Defines the UIntSixteen test value.</summary>
     internal const uint UIntSixteen = 16U;
 
