@@ -27,6 +27,10 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);**\.codex-diagnostics\**;**/.codex-diagnostics/**;**\.codex-recovery\**;**/.codex-recovery/**;**\.codex-tools\**;**/.codex-tools/**</DefaultItemExcludes>
   </PropertyGroup>
 
+  <PropertyGroup Condition="$(MSBuildProjectName.Contains('Example'))">
+    <ApplicationIcon>$(MSBuildThisFileDirectory)assets\branding\icon.ico</ApplicationIcon>
+  </PropertyGroup>
+
   <PropertyGroup Condition="'$(MSBuildProjectName)' == 'CP.ReactiveUI.Primitives.Windows.Tests'">
     <IsTestProject>true</IsTestProject>
     <OutputType>Exe</OutputType>
@@ -101,6 +105,6 @@
   </ItemGroup>
 
   <ItemGroup Condition="!$(MSBuildProjectName.Contains('Tests')) And !$(MSBuildProjectName.Contains('Example'))">
-    <None Include="$(MSBuildThisFileDirectory)src\icon.png" Pack="true" PackagePath="\" />
+    <None Include="$(MSBuildThisFileDirectory)assets\branding\icon-256.png" Pack="true" PackagePath="icon.png" Link="icon.png" />
   </ItemGroup>
 </Project>

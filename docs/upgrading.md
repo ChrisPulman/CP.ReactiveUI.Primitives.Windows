@@ -1,3 +1,11 @@
+<a href="../README.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/branding/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/branding/logo-light.svg">
+    <img alt="CP.ReactiveUI.Primitives.Windows" src="../assets/branding/logo-light.svg" height="64">
+  </picture>
+</a>
+
 # Upgrading From 2.0.0
 
 This guide lists the changes since version 2.0.0 that an application can notice, and says what to do about each of them.

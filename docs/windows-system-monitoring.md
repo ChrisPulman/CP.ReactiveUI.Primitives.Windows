@@ -1,3 +1,11 @@
+<a href="../README.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../assets/branding/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="../assets/branding/logo-light.svg">
+    <img alt="CP.ReactiveUI.Primitives.Windows" src="../assets/branding/logo-light.svg" height="64">
+  </picture>
+</a>
+
 # Windows system monitoring
 
 The namespace `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring` reads the state of the computer, once or periodically, and controls processes, services, power plans, and display brightness. The `.Reactive` package has the same API in `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring`.

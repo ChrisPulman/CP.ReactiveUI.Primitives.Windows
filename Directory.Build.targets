@@ -12,4 +12,30 @@
           Condition="'$(DesignTimeBuild)' != 'true' And '$(MSBuildProjectName)' == 'CP.ReactiveUI.Primitives.Windows.Core' And '$(TargetFramework)' == 'net47'">
     <ValidateSourceIntegrity RepositoryRoot="$(MSBuildThisFileDirectory)" />
   </Target>
+
+  <UsingTask TaskName="CreatePackageReadme"
+             TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Code Source="$(MSBuildThisFileDirectory)tools/CreatePackageReadme.cs" />
+    </Task>
+  </UsingTask>
+
+  <!-- GitHub shows README.md with a picture for light and dark mode. nuget.org gets a copy with one image, taken from the packed commit. -->
+  <Target Name="AddPackageReadme"
+          BeforeTargets="_GetPackageFiles"
+          DependsOnTargets="InitializeSourceControlInformation"
+          Condition="'$(IsPackable)' == 'true' And '$(PackageReadmeFile)' != ''">
+    <PropertyGroup>
+      <_PackageReadme>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)package/$(PackageReadmeFile)</_PackageReadme>
+      <_PackageReadmeRevision>$(SourceRevisionId)</_PackageReadmeRevision>
+      <_PackageReadmeRevision Condition="'$(_PackageReadmeRevision)' == ''">main</_PackageReadmeRevision>
+    </PropertyGroup>
+    <CreatePackageReadme Source="$(MSBuildThisFileDirectory)README.md"
+                         Destination="$(_PackageReadme)"
+                         FileAddress="https://raw.githubusercontent.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/$(_PackageReadmeRevision)/" />
+    <ItemGroup>
+      <None Include="$(_PackageReadme)" Pack="true" PackagePath="\" />
+    </ItemGroup>
+  </Target>
 </Project>

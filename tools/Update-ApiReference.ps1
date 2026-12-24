@@ -24,7 +24,10 @@ try {
     $beginMarker = '<!-- BEGIN GENERATED API REFERENCE -->'
     $endMarker = '<!-- END GENERATED API REFERENCE -->'
     $readme = [IO.File]::ReadAllText($readmePath)
-    $reference = [IO.File]::ReadAllText($referencePath).TrimEnd().Replace('(api/', '(https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/')
+    $index = [IO.File]::ReadAllText($referencePath)
+
+    # README.md has its own picture, so the logo above the title stays out.
+    $reference = $index.Substring($index.IndexOf('# ', [StringComparison]::Ordinal)).TrimEnd().Replace('(api/', '(https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/')
     $beginIndex = $readme.IndexOf($beginMarker, [StringComparison]::Ordinal)
     $endIndex = $readme.IndexOf($endMarker, [StringComparison]::Ordinal)
     $replacement = $beginMarker + "`n" + $reference + "`n" + $endMarker

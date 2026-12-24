@@ -1,4 +1,12 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/branding/hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/branding/hero-light.svg">
+  <img alt="CP.ReactiveUI.Primitives.Windows: Windows events as observables" src="assets/branding/hero-dark.png">
+</picture>
+
 # CP.ReactiveUI.Primitives.Windows
+
+[![NuGet version](https://img.shields.io/nuget/v/CP.ReactiveUI.Primitives.Windows?color=1D4ED8&label=nuget)](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows) [![NuGet downloads](https://img.shields.io/nuget/dt/CP.ReactiveUI.Primitives.Windows?color=0EA5E9)](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows) [![Build](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/actions/workflows/BuildOnly.yml/badge.svg)](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/actions/workflows/BuildOnly.yml) [![MIT license](https://img.shields.io/github/license/ChrisPulman/CP.ReactiveUI.Primitives.Windows?color=FF5C72)](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/LICENSE)
 
 Composable Windows desktop primitives for .NET, built on `ReactiveUI.Primitives`.
 
