@@ -119,9 +119,9 @@ public sealed class CoreValueCoverageTests
         await Assert.That(point.ChangeX(Ten)).IsEqualTo(new(Ten, Four));
         await Assert.That(point.ChangeY(Eleven)).IsEqualTo(new(Three, Eleven));
         await Assert.That(point.Offset(new NativePoint(Seven, Eight))).IsEqualTo(new(Ten, Twelve));
-        await Assert.That(point.Offset()).IsEqualTo(new(0, 0));
-        await Assert.That(point.Offset(Nine)).IsEqualTo(new(Twelve, 0));
-        await Assert.That(point.Offset(null, Five)).IsEqualTo(new(0, Nine));
+        await Assert.That(point.Offset()).IsEqualTo(new(Three, Four));
+        await Assert.That(point.Offset(Nine)).IsEqualTo(new(Twelve, Four));
+        await Assert.That(point.Offset(null, Five)).IsEqualTo(new(Three, Nine));
     }
 
     /// <summary>Exercises NativePointFloat value semantics, conversions, and extension helpers.</summary>
@@ -156,9 +156,9 @@ public sealed class CoreValueCoverageTests
         await Assert.That(point.ToString()).IsEqualTo("3.25,4.75");
         await Assert.That(point.ChangeX(NineAndHalfFloat)).IsEqualTo(new(NineAndHalfFloat, FourAndThreeQuartersFloat));
         await Assert.That(point.ChangeY(EightAndHalfFloat)).IsEqualTo(new(ThreeAndQuarterFloat, EightAndHalfFloat));
-        await Assert.That(point.Offset()).IsEqualTo(new(0, 0));
-        await Assert.That(point.Offset(OneAndHalfFloat)).IsEqualTo(new(FourAndThreeQuartersFloat, 0));
-        await Assert.That(point.Offset(null, TwoAndHalfFloat)).IsEqualTo(new(0, SevenAndQuarterFloat));
+        await Assert.That(point.Offset()).IsEqualTo(new(ThreeAndQuarterFloat, FourAndThreeQuartersFloat));
+        await Assert.That(point.Offset(OneAndHalfFloat)).IsEqualTo(new(FourAndThreeQuartersFloat, FourAndThreeQuartersFloat));
+        await Assert.That(point.Offset(null, TwoAndHalfFloat)).IsEqualTo(new(ThreeAndQuarterFloat, SevenAndQuarterFloat));
         await Assert.That(point.Offset(new NativePointFloat(1, Two))).IsEqualTo(new(FourAndQuarterFloat, SixAndThreeQuartersFloat));
         await Assert.That(point.Round()).IsEqualTo(new(Three, Five));
     }
@@ -399,7 +399,7 @@ public sealed class CoreValueCoverageTests
         var dockedLeft = new NativeRectFloat(0, Ten, Nine, Twenty);
         var dockedRight = new NativeRectFloat(ThirtyOne, Ten, Nine, Twenty);
 
-        await Assert.That(rect.Contains(new NativePointFloat(Ten, Ten))).IsTrue();
+        await Assert.That(rect.Contains(new(Ten, Ten))).IsTrue();
         await Assert.That(rect.Contains(TwentyNineAndHalfFloat, TwentyNineAndHalfFloat)).IsTrue();
         await Assert.That(rect.Contains(Thirty, Thirty)).IsFalse();
         await Assert.That(rect.Contains(contained)).IsTrue();
@@ -443,7 +443,7 @@ public sealed class CoreValueCoverageTests
         await Assert.That(() => nativePointFloatConverter.ConvertFromInvariantString("1.5,broken")).Throws<NotSupportedException>();
 
         await Assert.That(nativeSizeConverter.ConvertFromInvariantString("3,4")).IsEqualTo(new NativeSize(Three, Four));
-        await Assert.That(nativeSizeConverter.ConvertToInvariantString(new NativeSize(Three, Four))).IsEqualTo("4,3");
+        await Assert.That(nativeSizeConverter.ConvertToInvariantString(new NativeSize(Three, Four))).IsEqualTo("3,4");
         await Assert.That(() => nativeSizeConverter.ConvertFromInvariantString("3")).Throws<NotSupportedException>();
 
         await Assert.That(nativeSizeFloatConverter.ConvertFromInvariantString("3.5,4.5")).IsEqualTo(new NativeSizeFloat(ThreeAndHalfFloat, FourAndHalfFloat));
@@ -526,7 +526,7 @@ public sealed class CoreValueCoverageTests
         var opaqueSource = new Bgra32(TwoHundred, Hundred, Fifty);
         Bgra32.AlphaBlend(ref opaqueTargetBgra, opaqueSource);
         await Assert.That(opaqueTargetBgra).IsEqualTo(opaqueSource);
-        var blendedTargetBgra = new Bgra32(0, 0, 0, Ten);
+        var blendedTargetBgra = new Bgra32(0, 0, 0);
         Bgra32.AlphaBlend(ref blendedTargetBgra, new(TwoHundredFiftyFive, OneHundredTwentySeven, 0, OneHundredTwentyEight));
         await Assert.That(blendedTargetBgra).IsEqualTo(new(OneHundredTwentyEight, SixtyThree, 0));
     }

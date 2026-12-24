@@ -206,23 +206,26 @@ public readonly struct NativeRectFloat : IEquatable<NativeRectFloat>
     }
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool Equals(NativeRectFloat other) =>
-        Math.Abs(other._x - _x) < float.Epsilon
-        && Math.Abs(other._y - _y) < float.Epsilon
-        && Math.Abs(other._width - _width) < float.Epsilon
-        && Math.Abs(other._height - _height) < float.Epsilon;
+        (_x, _y, _width, _height).Equals((other._x, other._y, other._width, other._height));
 
     /// <inheritdoc />
-    public override int GetHashCode() => System.HashCode.Combine(_x, _x, _y, _width, _height);
+    public override int GetHashCode() => HashCode.Combine(_x, _y, _width, _height);
 
-    /// <summary>Test if this NativeRectFloat contains the specified NativePoint.</summary>
-    /// <param name="point">NativePoint</param>
-    /// <returns>true if it contains.</returns>
-    public bool Contains(NativePoint point) =>
-        (float)point.X >= Left
-        && (float)point.X <= Right
-        && (float)point.Y >= Top
-        && (float)point.Y <= Bottom;
+    /// <summary>Tests whether an integer point is inside this rectangle. The right and bottom edges are outside.</summary>
+    /// <param name="point">The point to test.</param>
+    /// <returns>true when the point is inside the rectangle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool Contains(NativePoint point) => Contains((NativePointFloat)point);
+
+    /// <summary>Tests whether a point with fractional coordinates is inside this rectangle. The right and bottom edges are outside.</summary>
+    /// <param name="point">The point to test.</param>
+    /// <returns>true when the point is inside the rectangle.</returns>
+    [OverloadResolutionPriority(1)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool Contains(NativePointFloat point) =>
+        NativeRectangleGeometry<float>.Contains(NativeRectangleConversions.ToBounds(this), point.X, point.Y);
 
     /// <summary>Deconstructs this floating-point native rectangle into location and size values.</summary>
     /// <param name="location">NativePointFloat</param>

@@ -43,34 +43,26 @@ public readonly struct Bgra32(byte r, byte g, byte b, byte a = byte.MaxValue) : 
     /// <returns>true when the pixels have any different channel.</returns>
     public static bool operator !=(Bgra32 left, Bgra32 right) => !left.Equals(right);
 
-    /// <summary>Alpha blends a source pixel onto this target pixel.</summary>
+    /// <summary>Blends a source pixel over a target pixel, both with straight alpha, and stores the combined coverage in the target alpha.</summary>
     /// <param name="target">The target pixel to blend onto.</param>
     /// <param name="source">The source pixel to blend from.</param>
     public static void AlphaBlend(ref Bgra32 target, Bgra32 source)
     {
         checked
         {
-            if (source.A != 0)
+            if (source.A == 0)
             {
-                if (source.A == byte.MaxValue)
-                {
-                    target = source;
-                    return;
-                }
-
-                var alpha = source.A;
-                var inverseAlpha = MaxChannelValue - alpha;
-                var blue = (byte)
-                    unchecked(
-                        checked((source.B * alpha) + (target.B * inverseAlpha)) / MaxChannelValue);
-                var green = (byte)
-                    unchecked(
-                        checked((source.G * alpha) + (target.G * inverseAlpha)) / MaxChannelValue);
-                var red = (byte)
-                    unchecked(
-                        checked((source.R * alpha) + (target.R * inverseAlpha)) / MaxChannelValue);
-                target = new(red, green, blue);
+                return;
             }
+
+            var sourceWeight = source.A * MaxChannelValue;
+            var targetWeight = target.A * (MaxChannelValue - source.A);
+            var totalWeight = sourceWeight + targetWeight;
+            target = new(
+                (byte)(((source.R * sourceWeight) + (target.R * targetWeight)) / totalWeight),
+                (byte)(((source.G * sourceWeight) + (target.G * targetWeight)) / totalWeight),
+                (byte)(((source.B * sourceWeight) + (target.B * targetWeight)) / totalWeight),
+                (byte)(totalWeight / MaxChannelValue));
         }
     }
 
@@ -88,4 +80,14 @@ public readonly struct Bgra32(byte r, byte g, byte b, byte a = byte.MaxValue) : 
 
     /// <inheritdoc />
     public override string ToString() => $"Bgra32({R}, {G}, {B}, {A})";
+
+    /// <summary>Blends a source pixel over a target pixel which is always opaque, and ignores the target alpha.</summary>
+    /// <param name="target">The target pixel to blend onto.</param>
+    /// <param name="source">The source pixel to blend from.</param>
+    internal static void AlphaBlendOpaque(ref Bgra32 target, Bgra32 source)
+    {
+        var opaqueTarget = new Bgra32(target.R, target.G, target.B);
+        AlphaBlend(ref opaqueTarget, source);
+        target = opaqueTarget;
+    }
 }

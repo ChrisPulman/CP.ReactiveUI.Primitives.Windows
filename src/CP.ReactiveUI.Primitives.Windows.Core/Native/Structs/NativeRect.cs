@@ -127,7 +127,7 @@ public readonly struct NativeRect : IEquatable<NativeRect>
     public NativePoint TopRight => new(checked(X + Width), Y);
 
     /// <summary>Gets a value indicating whether this native rectangle has zero area.</summary>
-    public bool IsEmpty => Width * Height == 0;
+    public bool IsEmpty => _left == _right || _top == _bottom;
 
     /// <summary>Cast NativeRect to Rect</summary>
     /// <param name="rectangle">NativeRect</param>
@@ -201,8 +201,7 @@ public readonly struct NativeRect : IEquatable<NativeRect>
         && other.Bottom == _bottom;
 
     /// <inheritdoc />
-    public override int GetHashCode() =>
-        (((((_left * 397) ^ _top) * 397) ^ _right) * 397) ^ _bottom;
+    public override int GetHashCode() => HashCode.Combine(_left, _top, _right, _bottom);
 
     /// <summary>Deconstructs this native rectangle into location and size values.</summary>
     /// <param name="location">NativePoint</param>

@@ -77,7 +77,7 @@ public sealed class CoverageFinalValueTailTests
         await Assert.That(sizeConverter.CanConvertTo(typeof(string))).IsTrue();
         await Assert.That(sizeConverter.CanConvertTo(typeof(Size))).IsFalse();
         await Assert.That(sizeConverter.ConvertFromInvariantString(SizeText)).IsEqualTo(new NativeSize(Three, Four));
-        await Assert.That(sizeConverter.ConvertToInvariantString(new NativeSize(Three, Four))).IsEqualTo("4,3");
+        await Assert.That(sizeConverter.ConvertToInvariantString(new NativeSize(Three, Four))).IsEqualTo(SizeText);
 
         await Assert.That(sizeFloatConverter.CanConvertFrom(typeof(string))).IsTrue();
         await Assert.That(sizeFloatConverter.CanConvertFrom(typeof(int))).IsFalse();

@@ -61,7 +61,7 @@ public readonly struct NativePoint(int x, int y) : IEquatable<NativePoint>
     public static bool operator !=(NativePoint point1, NativePoint point2) => !point1.Equals(point2);
 
     /// <inheritdoc />
-    public override int GetHashCode() => (X * 397) ^ Y;
+    public override int GetHashCode() => HashCode.Combine(X, Y);
 
     /// <inheritdoc />
     public override string ToString() => $"{{X: {X}; Y: {Y};}}";

@@ -29,25 +29,25 @@ public static class NativePointExtensions
         public NativePoint Offset(NativePoint offset) =>
             checked(new NativePoint(point.X + offset.X, point.Y + offset.Y));
 
-        /// <summary>Create a new NativePoint using no nullable offset values.</summary>
-        /// <returns>A native point at the previous default offset result.</returns>
+        /// <summary>Create a new NativePoint without an offset.</summary>
+        /// <returns>A native point with the same coordinates.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativePoint Offset() => point.Offset(null, null);
 
         /// <summary>Create a new NativePoint using the specified nullable X offset.</summary>
-        /// <param name="offsetX">The nullable X offset.</param>
+        /// <param name="offsetX">The nullable X offset; null leaves the coordinate unchanged.</param>
         /// <returns>The offset native point.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativePoint Offset(int? offsetX) => point.Offset(offsetX, null);
 
         /// <summary>Create a new NativePoint by applying nullable coordinate offsets.</summary>
-        /// <param name="offsetX">The nullable horizontal offset.</param>
-        /// <param name="offsetY">The nullable vertical offset.</param>
+        /// <param name="offsetX">The nullable horizontal offset; null leaves the coordinate unchanged.</param>
+        /// <param name="offsetY">The nullable vertical offset; null leaves the coordinate unchanged.</param>
         /// <returns>A native point offset by the supplied nullable coordinates.</returns>
         public NativePoint Offset(int? offsetX, int? offsetY) =>
             checked(
                 new NativePoint(
-                    (point.X + offsetX).GetValueOrDefault(),
-                    (point.Y + offsetY).GetValueOrDefault()));
+                    point.X + offsetX.GetValueOrDefault(),
+                    point.Y + offsetY.GetValueOrDefault()));
     }
 }

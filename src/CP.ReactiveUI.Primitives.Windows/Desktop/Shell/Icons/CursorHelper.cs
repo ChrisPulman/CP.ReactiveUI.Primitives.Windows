@@ -884,6 +884,7 @@ public static class CursorHelper
         {
             using BitmapAccessor<TTarget> targetAccessor = new(targetBitmap, readOnly: false);
             using BitmapAccessor<Bgra32> cursorAccessor = new(cursorBitmap, readOnly: true);
+            var hasStraightAlpha = targetBitmap.PixelFormat == PixelFormat.Format32bppArgb;
             for (var cy = 0; cy < cursorBitmap.Height; cy++)
             {
                 var ty = y + cy;
@@ -905,7 +906,7 @@ public static class CursorHelper
                     ref var cursorPixel = ref cursorRow[cx];
                     if (cursorPixel.A != 0)
                     {
-                        BlendAlphaPixel(targetRow, tx, cursorPixel);
+                        BlendAlphaPixel(targetRow, tx, cursorPixel, hasStraightAlpha);
                     }
                 }
             }
@@ -917,16 +918,21 @@ public static class CursorHelper
     /// <param name="targetRow">The target row.</param>
     /// <param name="targetIndex">The target pixel index.</param>
     /// <param name="cursorPixel">The cursor pixel.</param>
-    private static void BlendAlphaPixel<TTarget>(Span<TTarget> targetRow, int targetIndex, Bgra32 cursorPixel)
+    /// <param name="hasStraightAlpha">true when the target stores a straight alpha channel; otherwise a 32-bit target is blended as opaque.</param>
+    private static void BlendAlphaPixel<TTarget>(Span<TTarget> targetRow, int targetIndex, Bgra32 cursorPixel, bool hasStraightAlpha)
         where TTarget : struct
     {
-        if (typeof(TTarget) == typeof(Bgra32))
+        if (typeof(TTarget) != typeof(Bgra32))
+        {
+            Bgr24.AlphaBlend(ref Unsafe.As<TTarget, Bgr24>(ref targetRow[targetIndex]), cursorPixel);
+        }
+        else if (hasStraightAlpha)
         {
             Bgra32.AlphaBlend(ref Unsafe.As<TTarget, Bgra32>(ref targetRow[targetIndex]), cursorPixel);
         }
         else
         {
-            Bgr24.AlphaBlend(ref Unsafe.As<TTarget, Bgr24>(ref targetRow[targetIndex]), cursorPixel);
+            Bgra32.AlphaBlendOpaque(ref Unsafe.As<TTarget, Bgra32>(ref targetRow[targetIndex]), cursorPixel);
         }
     }
 

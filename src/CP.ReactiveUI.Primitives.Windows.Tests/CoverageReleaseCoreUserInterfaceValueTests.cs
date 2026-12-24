@@ -155,8 +155,10 @@ public sealed class CoverageReleaseCoreUserInterfaceValueTests
         await Assert.That(value.Equals((object)value)).IsTrue();
         await Assert.That(value.Equals(new object())).IsFalse();
         await Assert.That(value.GetHashCode()).IsEqualTo(Zero);
-        await Assert.That(converter.ConvertToInvariantString(value)).IsEqualTo("Maximize|1,2|3,4|5,6,7,8");
+        await Assert.That(converter.ConvertToInvariantString(differentFlags)).IsEqualTo("Maximize|1,2|3,4|5,6,7,8");
         await Assert.That(converter.ConvertFromInvariantString("Maximize|1,2|3,4|5,6,7,8")).IsEqualTo(differentFlags);
+        await Assert.That(converter.ConvertToInvariantString(value)).IsEqualTo("Maximize|1,2|3,4|5,6,7,8|AsyncWindowPlacement");
+        await Assert.That(converter.ConvertFromInvariantString("Maximize|1,2|3,4|5,6,7,8|AsyncWindowPlacement")).IsEqualTo(value);
         await Assert.That(() => converter.ConvertFrom(null, CultureInfo.InvariantCulture, new())).Throws<NotSupportedException>();
         await Assert.That(converter.ConvertTo(null, CultureInfo.InvariantCulture, new(), typeof(string))).IsNotNull();
     }

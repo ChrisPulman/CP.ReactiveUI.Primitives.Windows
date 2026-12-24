@@ -175,9 +175,8 @@ public readonly struct NativeSizeFloat : IEquatable<NativeSizeFloat>, IComparabl
     }
 
     /// <inheritdoc />
-    public bool Equals(NativeSizeFloat other) =>
-        Math.Abs(_width - other._width) < float.Epsilon
-        && Math.Abs(_height - other._height) < float.Epsilon;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool Equals(NativeSizeFloat other) => (_width, _height).Equals((other._width, other._height));
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

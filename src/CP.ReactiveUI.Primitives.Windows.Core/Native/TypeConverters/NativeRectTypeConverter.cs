@@ -62,5 +62,10 @@ public class NativeRectTypeConverter : TypeConverter
         Type destinationType) =>
         destinationType != typeof(string) || value is not NativeRect nativeRect
             ? base.ConvertTo(context, culture, value, destinationType)
-            : $"{nativeRect.Left},{nativeRect.Top},{nativeRect.Width},{nativeRect.Height}";
+            : string.Join(
+                ",",
+                nativeRect.Left.ToString(CultureInfo.InvariantCulture),
+                nativeRect.Top.ToString(CultureInfo.InvariantCulture),
+                nativeRect.Width.ToString(CultureInfo.InvariantCulture),
+                nativeRect.Height.ToString(CultureInfo.InvariantCulture));
 }

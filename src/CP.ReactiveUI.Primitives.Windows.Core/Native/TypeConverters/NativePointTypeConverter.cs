@@ -52,5 +52,8 @@ public class NativePointTypeConverter : TypeConverter
         Type destinationType) =>
         destinationType != typeof(string) || value is not NativePoint nativePoint
             ? base.ConvertTo(context, culture, value, destinationType)
-            : $"{nativePoint.X},{nativePoint.Y}";
+            : string.Join(
+                ",",
+                nativePoint.X.ToString(CultureInfo.InvariantCulture),
+                nativePoint.Y.ToString(CultureInfo.InvariantCulture));
 }

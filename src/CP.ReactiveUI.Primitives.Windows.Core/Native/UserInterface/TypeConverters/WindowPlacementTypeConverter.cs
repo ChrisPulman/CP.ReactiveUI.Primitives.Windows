@@ -6,10 +6,16 @@ using CP.ReactiveUI.Primitives.Windows.Native.TypeConverters;
 
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.TypeConverters;
 
-/// <summary>This implements a TypeConverter for the WindowPlacement structur.</summary>
+/// <summary>Converts a WindowPlacement to and from the text "command|minimum|maximum|normal", followed by "|flags" when flags are set.</summary>
 [System.Diagnostics.DebuggerDisplay("WindowPlacementTypeConverter: {_nativePointTypeConverter}")]
 public class WindowPlacementTypeConverter : TypeConverter
 {
+    /// <summary>The number of segments every placement text has.</summary>
+    private const int RequiredSegmentCount = 4;
+
+    /// <summary>The number of segments of a placement text which has flags.</summary>
+    private const int SegmentCountWithFlags = 5;
+
     /// <summary>Stores the native point type converter value.</summary>
     private readonly NativePointTypeConverter _nativePointTypeConverter = new();
 
@@ -34,13 +40,15 @@ public class WindowPlacementTypeConverter : TypeConverter
         {
             var cmdMinMaxNormal = windowPlacementString.Split('|');
             if (
-                cmdMinMaxNormal.Length == 4
+                cmdMinMaxNormal.Length is RequiredSegmentCount or SegmentCountWithFlags
                 && Enum.TryParse<ShowWindowCommands>(
                     cmdMinMaxNormal[0],
                     ignoreCase: true,
-                    out var showCommand))
+                    out var showCommand)
+                && TryParseFlags(cmdMinMaxNormal, out var flags))
             {
                 var windowPlacement = WindowPlacement.Create();
+                windowPlacement.Flags = flags;
                 windowPlacement.ShowCmd = showCommand;
                 windowPlacement.MinPosition =
                     (NativePoint)_nativePointTypeConverter.ConvertFromInvariantString(cmdMinMaxNormal[1]);
@@ -70,9 +78,25 @@ public class WindowPlacementTypeConverter : TypeConverter
                 windowPlacement.MaxPosition);
             var normal = _nativeRectTypeConverter.ConvertToInvariantString(
                 windowPlacement.NormalPosition);
-            return $"{windowPlacement.ShowCmd}|{minimum}|{maximum}|{normal}";
+            var text = $"{windowPlacement.ShowCmd}|{minimum}|{maximum}|{normal}";
+            return windowPlacement.Flags == WindowPlacementFlags.None ? text : $"{text}|{windowPlacement.Flags}";
         }
 
         return base.ConvertTo(context, culture, value, destinationType);
+    }
+
+    /// <summary>Reads the optional flags segment of a placement text.</summary>
+    /// <param name="segments">The segments of the placement text.</param>
+    /// <param name="flags">The flags, or None when the text has no flags segment.</param>
+    /// <returns>true when the flags are missing or valid.</returns>
+    private static bool TryParseFlags(string[] segments, out WindowPlacementFlags flags)
+    {
+        if (segments.Length == RequiredSegmentCount)
+        {
+            flags = WindowPlacementFlags.None;
+            return true;
+        }
+
+        return Enum.TryParse(segments[RequiredSegmentCount], ignoreCase: true, out flags);
     }
 }

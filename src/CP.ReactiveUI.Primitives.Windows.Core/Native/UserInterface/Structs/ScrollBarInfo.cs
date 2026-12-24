@@ -18,11 +18,11 @@ public readonly struct ScrollBarInfo : IEquatable<ScrollBarInfo>
     /// <summary>Native _nativeLineButtonSize field.</summary>
     private readonly int _nativeLineButtonSize;
 
-    /// <summary>Native _nativeThumbBottom field.</summary>
-    private readonly int _nativeThumbBottom;
-
     /// <summary>Native _nativeThumbTop field.</summary>
     private readonly int _nativeThumbTop;
+
+    /// <summary>Native _nativeThumbBottom field.</summary>
+    private readonly int _nativeThumbBottom;
 
     /// <summary>Native _nativeReserved field.</summary>
     private readonly int _nativeReserved;
@@ -52,8 +52,8 @@ public readonly struct ScrollBarInfo : IEquatable<ScrollBarInfo>
         _nativeSize = nativeSize;
         _nativeScrollBarBounds = default;
         _nativeLineButtonSize = 0;
-        _nativeThumbBottom = 0;
         _nativeThumbTop = 0;
+        _nativeThumbBottom = 0;
         _nativeReserved = 0;
         _nativeState0 = ObjectStates.None;
         _nativeState1 = ObjectStates.None;

@@ -48,7 +48,7 @@ public readonly struct NativeSize : IEquatable<NativeSize>, IComparable<NativeSi
 
     /// <summary>Gets a value indicating whether the area is zero.</summary>
     /// <returns>true if the size is empty.</returns>
-    public bool IsEmpty => checked(_width * _height) == 0;
+    public bool IsEmpty => _width == 0 || _height == 0;
 
     /// <summary>Implicit cast from System.Windows.Size to NativeSize</summary>
     /// <param name="size">System.Windows.Size</param>
@@ -134,7 +134,7 @@ public readonly struct NativeSize : IEquatable<NativeSize>, IComparable<NativeSi
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int CompareTo(NativeSize other) =>
-        (other.Width * other.Height).CompareTo(Width * Height);
+        ((long)other.Width * other.Height).CompareTo((long)Width * Height);
 
     /// <inheritdoc />
     public override string ToString() => $"{{Width: {_width}; Height: {_height};}}";
@@ -165,7 +165,7 @@ public readonly struct NativeSize : IEquatable<NativeSize>, IComparable<NativeSi
     }
 
     /// <inheritdoc />
-    public override int GetHashCode() => _width * 397 ^ _height;
+    public override int GetHashCode() => HashCode.Combine(_width, _height);
 
     /// <summary>Returns this value as a native size.</summary>
     /// <returns>The current native size.</returns>
