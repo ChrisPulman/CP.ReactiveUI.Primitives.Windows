@@ -113,6 +113,10 @@ jobs:
             --coverage-output CP.ReactiveUI.Primitives.Windows.NetFramework.Tests.cobertura.xml `
             --coverage-output-format cobertura
 
+      - name: Check coverage
+        shell: pwsh
+        run: dotnet run .\tools\check-coverage.cs -- .\src\TestResults 70
+
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v7

@@ -1,0 +1,17 @@
+<Project>
+  <!-- The tools are standalone file-based programs, so the settings and packages of the libraries do not apply to them. -->
+  <PropertyGroup>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+    <ImportDirectoryPackagesProps>false</ImportDirectoryPackagesProps>
+    <LangVersion>preview</LangVersion>
+    <Nullable>enable</Nullable>
+    <PublishAot>false</PublishAot>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+
+  <!-- MSBuildLocator loads MSBuild from the installed SDK, so the package must not put its own copy next to the program. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'generate-api-reference.cs'">
+    <PackageReference Include="Microsoft.Build.Framework" Version="18.7.1" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NET.StringTools" Version="18.7.1" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

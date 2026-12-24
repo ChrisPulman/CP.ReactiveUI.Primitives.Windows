@@ -1,10 +1,6 @@
 #:package Microsoft.CodeAnalysis.CSharp.Workspaces@5.13.0
 #:package Microsoft.CodeAnalysis.Workspaces.MSBuild@5.13.0
 #:package Microsoft.Build.Locator@1.11.2
-#:property TargetFramework=net10.0
-#:property ImportDirectoryBuildProps=false
-#:property ImportDirectoryPackagesProps=false
-#:property ManagePackageVersionsCentrally=false
 
 using System.Text;
 using System.Text.Json.Nodes;
