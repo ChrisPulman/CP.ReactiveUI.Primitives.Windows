@@ -147,7 +147,7 @@ public class InputCoverageAdditionalTests
         args.IsCapsLockActive = true;
         args.IsNumLockActive = true;
         args.IsScrollLockActive = true;
-        args.TimeStamp = unchecked((uint)(Environment.TickCount - Hundred));
+        args.TimeStamp = unchecked(NativeEventTime.TickCount - (uint)Hundred);
         args.Flags = ExtendedKeyFlags.Injected | ExtendedKeyFlags.LowerIntegretyInjected;
 
         await Assert.That(args.IsShift).IsTrue();

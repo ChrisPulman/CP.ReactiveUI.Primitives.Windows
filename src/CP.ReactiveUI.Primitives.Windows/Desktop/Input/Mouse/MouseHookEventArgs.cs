@@ -55,5 +55,5 @@ public class MouseHookEventArgs : EventArgs
     /// <exception cref="ArgumentNullException"><paramref name="timeProvider"/> is <see langword="null"/>.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public DateTimeOffset GetEventTime(TimeProvider timeProvider) =>
-        NativeEventTime.GetEventTime(timeProvider, TimeStamp, unchecked((uint)Environment.TickCount));
+        NativeEventTime.GetEventTime(timeProvider, TimeStamp, NativeEventTime.TickCount);
 }

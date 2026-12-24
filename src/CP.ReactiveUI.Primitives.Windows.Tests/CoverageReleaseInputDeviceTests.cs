@@ -285,7 +285,7 @@ public sealed class CoverageReleaseInputDeviceTests
     public async Task KeyboardHookEventArgs_CoversEventTimeAndFalseValueBranchesAsync()
     {
         var noModifiers = KeyboardHookEventArgs.KeyUp(VirtualKeyCode.KeyA);
-        noModifiers.TimeStamp = unchecked((uint)Environment.TickCount);
+        noModifiers.TimeStamp = NativeEventTime.TickCount;
         var rightShift = KeyboardHookEventArgs.KeyDown(VirtualKeyCode.KeyB);
         rightShift.IsRightShift = true;
         rightShift.Flags = ExtendedKeyFlags.LowerIntegretyInjected;

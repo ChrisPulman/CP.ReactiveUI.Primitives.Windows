@@ -204,7 +204,7 @@ public sealed class LowLevelHookTests
         using var scope = new HookScope();
         List<MouseHookEventArgs> events = [];
         using var subscription = MouseHook.MouseHookEvents.SubscribeOnNext(events.Add);
-        var timeStamp = unchecked((uint)Environment.TickCount);
+        var timeStamp = NativeEventTime.TickCount;
 
         _ = InvokeMouse(scope.Api, WindowsMessages.WM_MOUSEMOVE, new() { Pt = new(Ten, Twenty), Flags = flags, TimeStamp = timeStamp });
 

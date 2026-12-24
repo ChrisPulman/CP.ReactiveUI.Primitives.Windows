@@ -153,8 +153,7 @@ public readonly record struct MouseInput
     public static MouseInput MouseMove(NativePoint location, uint? timestamp)
     {
         location = RemapLocation(location);
-        var messageTime = timestamp ?? unchecked((uint)Environment.TickCount);
-        return new(location.X, location.Y, 0U, MouseEventFlags.Move | MouseEventFlags.Virtualdesk | MouseEventFlags.Absolute, messageTime);
+        return new(location.X, location.Y, 0U, MouseEventFlags.Move | MouseEventFlags.Virtualdesk | MouseEventFlags.Absolute, timestamp ?? NativeEventTime.TickCount);
     }
 
     /// <summary>Create a MouseInput struct for a mouse button down.</summary>
@@ -180,8 +179,7 @@ public readonly record struct MouseInput
         location = RemapLocation(location);
         var mouseEventFlags = (location.HasValue ? (MouseEventFlags.Move | MouseEventFlags.Virtualdesk | MouseEventFlags.Absolute) : MouseEventFlags.None);
         var buttonData = GetButtonDownData(mouseButtons);
-        var messageTime = timestamp ?? unchecked((uint)Environment.TickCount);
-        return new(location?.X ?? 0, location?.Y ?? 0, buttonData.MouseData, mouseEventFlags | buttonData.Flags, messageTime);
+        return new(location?.X ?? 0, location?.Y ?? 0, buttonData.MouseData, mouseEventFlags | buttonData.Flags, timestamp ?? NativeEventTime.TickCount);
     }
 
     /// <summary>Create a MouseInput struct for a mouse button up.</summary>
@@ -207,8 +205,7 @@ public readonly record struct MouseInput
         location = RemapLocation(location);
         var mouseEventFlags = (location.HasValue ? (MouseEventFlags.Move | MouseEventFlags.Virtualdesk | MouseEventFlags.Absolute) : MouseEventFlags.None);
         var buttonData = GetButtonUpData(mouseButtons);
-        var messageTime = timestamp ?? unchecked((uint)Environment.TickCount);
-        return new(location?.X ?? 0, location?.Y ?? 0, buttonData.MouseData, mouseEventFlags | buttonData.Flags, messageTime);
+        return new(location?.X ?? 0, location?.Y ?? 0, buttonData.MouseData, mouseEventFlags | buttonData.Flags, timestamp ?? NativeEventTime.TickCount);
     }
 
     /// <summary>Overrides virtual-desktop bounds for deterministic tests.</summary>
@@ -232,8 +229,7 @@ public readonly record struct MouseInput
     {
         location = RemapLocation(location);
         var mouseEventFlags = (location.HasValue ? (MouseEventFlags.Move | MouseEventFlags.Virtualdesk | MouseEventFlags.Absolute) : MouseEventFlags.None);
-        var messageTime = timestamp ?? unchecked((uint)Environment.TickCount);
-        return new(location?.X ?? 0, location?.Y ?? 0, unchecked((uint)wheelDelta), mouseEventFlags | wheel, messageTime);
+        return new(location?.X ?? 0, location?.Y ?? 0, unchecked((uint)wheelDelta), mouseEventFlags | wheel, timestamp ?? NativeEventTime.TickCount);
     }
 
     /// <summary>The coordinates need to be mapped from 0-65535 where 0 is left and 65535 is right.</summary>

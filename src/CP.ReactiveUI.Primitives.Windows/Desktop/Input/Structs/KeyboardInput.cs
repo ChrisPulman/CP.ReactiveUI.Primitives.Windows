@@ -93,11 +93,9 @@ public readonly record struct KeyboardInput
     /// <param name="virtualKeyCode">Value from VirtualKeyCodes.</param>
     /// <param name="timestamp">The optional timestamp.</param>
     /// <returns>KeyboardInput.</returns>
-    public static KeyboardInput ForKeyDown(VirtualKeyCode virtualKeyCode, uint? timestamp)
-    {
-        var messageTime = timestamp ?? unchecked((uint)Environment.TickCount);
-        return new(virtualKeyCode, 0, KeyEventFlags.None, messageTime);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static KeyboardInput ForKeyDown(VirtualKeyCode virtualKeyCode, uint? timestamp) =>
+        new(virtualKeyCode, 0, KeyEventFlags.None, timestamp ?? NativeEventTime.TickCount);
 
     /// <summary>Create a KeyboardInput for a key up.</summary>
     /// <param name="virtualKeyCode">Value from VirtualKeyCodes.</param>
@@ -109,9 +107,7 @@ public readonly record struct KeyboardInput
     /// <param name="virtualKeyCode">Value from VirtualKeyCodes.</param>
     /// <param name="timestamp">The optional timestamp.</param>
     /// <returns>KeyboardInput.</returns>
-    public static KeyboardInput ForKeyUp(VirtualKeyCode virtualKeyCode, uint? timestamp)
-    {
-        var messageTime = timestamp ?? unchecked((uint)Environment.TickCount);
-        return new(virtualKeyCode, 0, KeyEventFlags.KeyUp, messageTime);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static KeyboardInput ForKeyUp(VirtualKeyCode virtualKeyCode, uint? timestamp) =>
+        new(virtualKeyCode, 0, KeyEventFlags.KeyUp, timestamp ?? NativeEventTime.TickCount);
 }

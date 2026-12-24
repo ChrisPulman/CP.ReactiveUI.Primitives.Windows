@@ -134,6 +134,17 @@ public sealed class KeyboardInputBehaviorTests
         await Assert.That(clock.GetLocalNow() - eventTime).IsEqualTo(TimeSpan.FromMilliseconds(EventAge));
     }
 
+    /// <summary>Checks that the current timestamp comes from the clock of Windows that keeps counting while the system is asleep.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TickCount_IsTheTickCountOfWindowsAsync()
+    {
+        const uint Tolerance = 10_000U;
+        var before = unchecked((uint)Kernel32Api.GetTickCount64());
+
+        await Assert.That(unchecked(NativeEventTime.TickCount - before)).IsLessThan(Tolerance);
+    }
+
     /// <summary>Checks that a keyboard event is never reported in the future, whatever the uptime is.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -142,7 +153,7 @@ public sealed class KeyboardInputBehaviorTests
         var clock = new ManualClock();
         foreach (var offset in new[] { 0U, HalfTickRange })
         {
-            var e = new KeyboardHookEventArgs { TimeStamp = unchecked((uint)Environment.TickCount + offset) };
+            var e = new KeyboardHookEventArgs { TimeStamp = unchecked(NativeEventTime.TickCount + offset) };
             await Assert.That(e.GetEventTime(clock)).IsLessThanOrEqualTo(clock.GetLocalNow());
         }
     }

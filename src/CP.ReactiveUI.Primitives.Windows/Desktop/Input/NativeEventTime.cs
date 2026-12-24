@@ -10,6 +10,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input;
 /// <summary>Converts native event timestamps, which count the milliseconds since Windows started.</summary>
 internal static class NativeEventTime
 {
+    /// <summary>Gets the current native timestamp. Like the timestamps of events, it includes the time that the system was asleep.</summary>
+    internal static uint TickCount => unchecked((uint)Kernel32Api.GetTickCount64());
+
     /// <summary>Gets the time of an event.</summary>
     /// <param name="timeProvider">The time provider.</param>
     /// <param name="timeStamp">The native timestamp of the event.</param>
