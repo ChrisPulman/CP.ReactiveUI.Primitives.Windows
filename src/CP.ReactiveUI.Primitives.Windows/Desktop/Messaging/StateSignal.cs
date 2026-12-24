@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using WindowChange = global::ReactiveUI.Primitives.RxVoid;
 
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging;
@@ -23,6 +24,48 @@ internal static class StateSignal
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<T> Create<TChange, T>(IObservable<TChange> changes, Func<T> read, IEqualityComparer<T> comparer) =>
         ReactiveSignal.Create<T>(observer => new StateObservation<TChange, T>(read, comparer, observer).Connect(changes));
+
+    /// <summary>
+    /// Creates the state stream for a value that changes with messages of the shared message window, for example a setting of Windows.
+    /// The first read runs on the subscribing thread, and a message causes a read on the thread of the window. When the window does not
+    /// exist yet, no message reports a change until it exists. So the value is then read once more, on a thread pool thread.
+    /// </summary>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <param name="messages">The messages of <see cref="SharedMessageWindow"/>.</param>
+    /// <param name="isChange">Whether a message can mean a new value.</param>
+    /// <param name="read">Reads the current value.</param>
+    /// <param name="comparer">Compares two values.</param>
+    /// <returns>A stream that starts with the current value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservable<T> CreateFromMessages<T>(
+        IObservable<WindowMessage> messages,
+        Func<WindowMessage, bool> isChange,
+        Func<T> read,
+        IEqualityComparer<T> comparer) => Create(ObserveWindowChanges(messages, isChange), read, comparer);
+
+    /// <summary>Observes the messages that can mean a new value, and the creation of a window that does not exist yet.</summary>
+    /// <param name="messages">The messages of <see cref="SharedMessageWindow"/>.</param>
+    /// <param name="isChange">Whether a message can mean a new value.</param>
+    /// <returns>The changes, which end with the messages.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<WindowChange> ObserveWindowChanges(IObservable<WindowMessage> messages, Func<WindowMessage, bool> isChange) =>
+        ReactiveSignal.Create<WindowChange>(observer =>
+        {
+            var isSubscribed = false;
+            DisposableBag subscriptions = new();
+            subscriptions.Add(messages.Where(isChange).Subscribe(_ => observer.OnNext(WindowChange.Default), observer.OnError, observer.OnCompleted));
+            subscriptions.Add(SharedMessageWindow.ObserveHandleChanges().Subscribe(windowHandle =>
+            {
+                // The first read runs after the subscription, so it already sees everything from before a window that exists by then.
+                if (windowHandle != 0 && Volatile.Read(ref isSubscribed))
+                {
+                    // The window publishes its handle under a lock, which an observer must not hold.
+                    _ = ThreadPool.UnsafeQueueUserWorkItem(static state => ((IObserver<WindowChange>)state!).OnNext(WindowChange.Default), observer);
+                }
+            }));
+            Volatile.Write(ref isSubscribed, true);
+            return subscriptions;
+        });
 
     /// <summary>Reads and delivers the value for one observer. Reads never overlap, and changes during a read cause one more read.</summary>
     /// <typeparam name="TChange">The notification type.</typeparam>

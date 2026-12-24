@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using System.Collections.Concurrent;
 using TUnit.Assertions.Enums;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
@@ -10,6 +11,12 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 /// <summary>Verifies streams that read a value again for each notification.</summary>
 public sealed class StateSignalTests
 {
+    /// <summary>The handle of a window that existed before the subscription.</summary>
+    private const int ExistingWindow = 0x1234;
+
+    /// <summary>The longest time to wait for the thread pool.</summary>
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+
     /// <summary>Verifies the current value arrives during the subscription, and equal values in a row once. Each notification reads once.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -166,6 +173,78 @@ public sealed class StateSignalTests
         await Assert.That(changes.Detachments).IsEqualTo(1);
     }
 
+    /// <summary>
+    /// Verifies a change before the shared window exists is not lost, although no message can report it. The observer does not run on
+    /// the thread of the window then, because that thread holds a lock.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CreateFromMessages_ChangeBeforeWindowExists_IsDeliveredAsync()
+    {
+        using var window = new FakeMessageWindow();
+        var state = One;
+        var values = new ConcurrentQueue<int>();
+        var isThreadPoolThread = false;
+        var isDelivered = false;
+        using var subscription = ObserveSettings(() => Volatile.Read(ref state)).Subscribe(value =>
+        {
+            isThreadPoolThread = Thread.CurrentThread.IsThreadPoolThread;
+            values.Enqueue(value);
+        });
+        await Assert.That(values).IsEquivalentTo([One], CollectionOrdering.Matching);
+
+        Volatile.Write(ref state, Two);
+        window.Enqueue(() => isDelivered = SpinWait.SpinUntil(() => values.Count == Two, Timeout));
+        window.RunMessageLoop();
+
+        await Assert.That(isDelivered).IsTrue();
+        await Assert.That(isThreadPoolThread).IsTrue();
+        await Assert.That(values).IsEquivalentTo([One, Two], CollectionOrdering.Matching);
+    }
+
+    /// <summary>Verifies only the selected messages cause a read when the window exists, and the end releases both streams of the window.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CreateFromMessages_ExistingWindow_ReadsForSelectedMessagesAsync()
+    {
+        using var messages = new ManualObservable<WindowMessage>();
+        using var handles = new BehaviorSignal<nint>(ExistingWindow);
+        using var streams = SharedMessageWindow.OverrideStreamsForTesting(messages, handles, ExistingWindow);
+        var reads = 0;
+        List<int> values = [];
+        using (ObserveSettings(() => ++reads).Subscribe(values.Add))
+        {
+            messages.OnNext(new(ExistingWindow, WindowsMessages.WM_APP, 0, 0));
+            messages.OnNext(new(ExistingWindow, WindowsMessages.WM_SETTINGCHANGE, 0, 0));
+            handles.OnNext(0);
+            await Assert.That(handles.HasObservers).IsTrue();
+        }
+
+        await Assert.That(values).IsEquivalentTo([One, Two], CollectionOrdering.Matching);
+        await Assert.That(reads).IsEqualTo(Two);
+        await Assert.That(messages.HasObservers).IsFalse();
+        await Assert.That(handles.HasObservers).IsFalse();
+    }
+
+    /// <summary>Verifies the real shared window: the state is whether the window exists, which no message reports.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CreateFromMessages_RealWindow_ReportsStateAfterCreationAsync()
+    {
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = StateSignal
+            .CreateFromMessages(SharedMessageWindow.ObserveWindowMessages(), static _ => false, static () => SharedMessageWindow.Handle != 0, EqualityComparer<bool>.Default)
+            .Subscribe(exists =>
+            {
+                if (exists)
+                {
+                    _ = completion.TrySetResult(exists);
+                }
+            });
+
+        await Assert.That(await TaskTimeout.WithinAsync(completion.Task, Timeout)).IsTrue();
+    }
+
     /// <summary>Verifies an observer that throws loses only its subscription, and the exception is logged.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -184,4 +263,14 @@ public sealed class StateSignalTests
         await Assert.That(log.ObserverFailures.Count).IsEqualTo(1);
         await Assert.That(log.ObserverFailures[0]).IsSameReferenceAs(failure);
     }
+
+    /// <summary>Observes a value that changes with the settings of Windows.</summary>
+    /// <param name="read">Reads the value.</param>
+    /// <returns>The stream.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<int> ObserveSettings(Func<int> read) => StateSignal.CreateFromMessages(
+        SharedMessageWindow.ObserveWindowMessages(),
+        static message => message.Msg == WindowsMessages.WM_SETTINGCHANGE,
+        read,
+        EqualityComparer<int>.Default);
 }
