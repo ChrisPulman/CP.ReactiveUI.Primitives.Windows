@@ -38,6 +38,7 @@ using IDisposable subscription = snapshots.Subscribe(
     {
         if (snapshot.Cpu.IsAvailable)
         {
+            // TotalPercent is null in the first snapshot, because a rate needs two readings.
             Console.WriteLine($"CPU: {snapshot.Cpu.Value.Total.TotalPercent:F0} %");
         }
         else
@@ -46,7 +47,12 @@ using IDisposable subscription = snapshots.Subscribe(
         }
     },
     error => Console.Error.WriteLine(error.Message));
+
+Console.WriteLine("Press Enter to stop.");
+Console.ReadLine();
 ```
+
+Disposing the subscription stops the monitoring, so a console application waits before it ends. A desktop application keeps the subscription in a field and disposes it when the window closes.
 
 | Member | Purpose |
 | --- | --- |
@@ -104,6 +110,9 @@ using IDisposable busyProcesses = ProcessMonitoring.Observe(TimeSpan.FromSeconds
         }
     },
     error => Console.Error.WriteLine(error.Message));
+
+Console.WriteLine("Press Enter to stop.");
+Console.ReadLine();
 ```
 
 A property is `null` when Windows does not supply the value. The CPU load, throughput, and other rates are calculated from two readings, so they are `null` in the first sample of a stream and after a single `Capture()`. Use a stream, or a [`PerformanceCounterQuery`](#performance-counters) that you keep, when you need them.
@@ -126,6 +135,7 @@ These commands change the system when you call them. Monitoring only reads.
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 
+// processId is the id of a running process, and planId is the Id of one of PowerPlans.GetPlans().
 ProcessTarget.ForId(processId)
     .WithPriority(System.Diagnostics.ProcessPriorityClass.BelowNormal);
 
@@ -171,10 +181,13 @@ using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 foreach (BrightnessSample display in BrightnessMonitoring.GetDisplays())
 {
     Console.WriteLine($"{display.Description}: {display.Current} ({display.Minimum} to {display.Maximum}) {display.Error}");
-}
 
-// displayInstanceName is the Id of an internal panel from the list above.
-BrightnessPanel.ForDisplay(displayInstanceName).SetBrightness(50);
+    // Only an internal panel is controlled through WMI. Its Id selects it.
+    if (display.Transport == BrightnessTransport.Wmi)
+    {
+        BrightnessPanel.ForDisplay(display.Id).SetBrightness(50);
+    }
+}
 ```
 
 `BrightnessPanel.SetBrightness` accepts 0 to 100 and throws:
@@ -197,6 +210,9 @@ using IDisposable addresses = NetworkMonitoring.ObserveAddressChanges().Subscrib
 
 using IDisposable availability = NetworkMonitoring.ObserveAvailabilityChanges().Subscribe(
     available => Console.WriteLine(available ? "Online" : "Offline"));
+
+Console.WriteLine("Press Enter to stop.");
+Console.ReadLine();
 ```
 
 Both streams emit only when something changes, without a first value. All subscribers of a stream share one Windows notification. An address change is skipped when Windows cannot read the interfaces at that moment, for example while an adapter is being removed.
@@ -229,6 +245,9 @@ using IDisposable processStarts = WindowsManagement
     .Subscribe(
         row => Console.WriteLine(row.Properties["ProcessName"]),
         error => Console.Error.WriteLine(error.Message));
+
+Console.WriteLine("Press Enter to stop.");
+Console.ReadLine();
 ```
 
 - The namespace is `root` or one below it. Another namespace or an empty query throws an `ArgumentException`.
@@ -245,12 +264,6 @@ Read any Windows performance counter by its English path, in every display langu
 using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 using ReactiveUI.Primitives;
 
-using IDisposable gpuEngines = PerformanceCounterMonitoring.Observe(
-    new[] { @"\GPU Engine(*)\Utilization Percentage" },
-    TimeSpan.FromSeconds(1)).Subscribe(
-        samples => Console.WriteLine($"{samples.Sum(sample => sample.Value ?? 0):F0} %"),
-        error => Console.Error.WriteLine(error.Message));
-
 using PerformanceCounterQuery query = new(new[]
 {
     @"\Processor Information(*)\% Processor Time",
@@ -264,6 +277,15 @@ foreach (PerformanceCounterSample sample in query.Capture())
 {
     Console.WriteLine($"{sample.CounterPath} {sample.InstanceName}: {sample.Value}");
 }
+
+using IDisposable gpuEngines = PerformanceCounterMonitoring.Observe(
+    new[] { @"\GPU Engine(*)\Utilization Percentage" },
+    TimeSpan.FromSeconds(1)).Subscribe(
+        samples => Console.WriteLine($"GPU: {samples.Sum(sample => sample.Value ?? 0):F0} %"),
+        error => Console.Error.WriteLine(error.Message));
+
+Console.WriteLine("Press Enter to stop.");
+Console.ReadLine();
 ```
 
 - A rate, such as `% Processor Time`, needs two calls of `Capture()` on the same query. Its `Value` is `null` in the first one, which does not mean zero.
@@ -280,6 +302,7 @@ Windows itself supplies only ACPI thermal zones. They describe zones of the firm
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 
+// Subscribe to the stream as in the first sample. The readings are in SystemSnapshot.Thermals.
 IObservable<SystemSnapshot> sensors = WindowsSystem.Monitor()
     .WithCpu().WithMemory().WithGraphics()
     .WithThermals(static () => new NvidiaSensorProvider())

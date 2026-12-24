@@ -411,7 +411,8 @@ using System.IO;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 using ReactiveUI.Primitives;
 
-using IDisposable keys = KeyboardHook.KeyboardHookEvents.Subscribe(
+// Subscribe on a thread that runs a message loop, and keep the subscription while you need the keys.
+IDisposable keys = KeyboardHook.KeyboardHookEvents.Subscribe(
     key =>
     {
         try
@@ -448,7 +449,7 @@ using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
 using ReactiveUI.Primitives;
 
 // One stream with the events of both devices.
-using IDisposable input = RawInputMonitor
+IDisposable input = RawInputMonitor
     .ObserveRawInput(RawInputDevices.Keyboard, RawInputDevices.Mouse)
     .Subscribe(
         args => Console.WriteLine($"{args.RawInput.Header.Type}: {args.HidData.Length} HID bytes"),
@@ -587,7 +588,7 @@ In 2.0.0, `ApplicationRestartManager.ObserveEndSessionMessages` never delivered 
 using CP.ReactiveUI.Primitives.Windows.Desktop.Devices;
 using ReactiveUI.Primitives;
 
-using IDisposable devices = DeviceNotification.DeviceNotificationEvents.Subscribe(change =>
+IDisposable devices = DeviceNotification.DeviceNotificationEvents.Subscribe(change =>
 {
     if (change.TryGetDevBroadcastDeviceInterface(out var device))
     {
@@ -650,7 +651,7 @@ List<SoftwareDetails> programs = InstallationInformation.InstalledSoftware()
  using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
  using ReactiveUI.Primitives;
 
- using IDisposable processes = WindowsManagement
+ IDisposable processes = WindowsManagement
      .ObserveChanges(@"root\CIMV2", "SELECT * FROM Win32_ProcessStartTrace")
      .Subscribe(
          row => Console.WriteLine(row.Properties["ProcessName"]),
