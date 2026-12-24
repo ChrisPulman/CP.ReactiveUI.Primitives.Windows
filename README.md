@@ -523,7 +523,7 @@ An `IInteropWindow` holds a window handle and the values that you read from the 
 | `InteropWindowFactory.CreateFor(...)` | Wrap a native `HWND` as an `InteropWindow`. |
 | `InteropWindowQueryExtensions.GetForegroundWindow()`, `GetDesktopWindow()` | Get the active window or the desktop window. |
 | `InteropWindowQueryExtensions.GetTopLevelWindows()` | Visible windows with a caption, without tool windows, minimized windows, and known system windows. |
-| `InteropWindowQueryExtensions.GetTopWindows()`, `GetWindowsForProcess(processId)` | All top windows in their display order, or the windows of one process. |
+| `InteropWindowQueryExtensions.GetTopWindows()`, `GetWindowsForProcess(processId)` | All top windows in their display order, or the windows of one process. `GetWindowsForProcess` throws an `ArgumentException` when the process does not exist. |
 | `Fill()`, `GetCaption()`, `GetText()`, `GetClassname()`, `GetInfo()`, `GetPlacement()`, `GetProcessId()`, `GetParentWindow()`, `GetChildren()` | Read a window. Each value is cached in the window object. Pass `forceUpdate: true` to read it again. |
 | `GetRegion()` | Get the region of a window with a special shape, or null. Dispose the region. |
 | `Exists()`, `IsVisible()`, `IsMinimized()`, `IsMaximized()`, `IsTopLevel()` | Test a window. `IsVisible()` is false for a cloaked window. |
@@ -538,7 +538,7 @@ An `IInteropWindow` holds a window handle and the values that you read from the 
 | `GetWindowScroller(...)` | Get a `WindowScroller` for the window, or null when it has nothing to scroll. |
 | `WindowsExtensions`, `FormsExtensions` | Use WPF windows and Windows Forms forms with this API. See [UI framework extensions](#shell-dialog-window-and-ui-framework-extensions). |
 
-`GetCaption()` and `GetTopLevelWindows()` are for the windows of other threads. For a window that the calling thread created, `GetCaption()` returns an empty string and `GetTopLevelWindows()` leaves the window out. Use `window.CaptionOperation().Capture()` to read the caption of such a window.
+`GetTopLevelWindows()` also returns the windows of your own application. For such a window, `GetCaption()` waits for the thread of the window, so that thread must process its messages.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
@@ -596,7 +596,7 @@ IDisposable environment = EnvironmentMonitor.EnvironmentChangeEvents.Subscribe(c
 });
 ```
 
-`WindowScroller` scrolls a window with scroll messages, the mouse wheel, or the page keys. `ScrollMode` selects the way. The methods return false when the request could not be sent. A window can ignore the request, so limit the number of steps:
+`WindowScroller` scrolls a window with scroll messages, the mouse wheel, or the page keys. `ScrollMode` selects the way. The methods return false when the request could not be sent. A result of true does not mean that the window scrolled, because it can ignore the request. So test `IsAtEnd` and limit the number of steps:
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
@@ -669,7 +669,7 @@ Namespaces:
 | `DpiHandler` | The DPI of one window: `CurrentDpi`, `ObserveDpiChanges()`, `ScaleWithCurrentDpi(...)`, `UnscaleWithCurrentDpi(...)`. Get it from an `AttachDpiHandler()` method. |
 | `BitmapScaleHandler` | Load bitmaps for the current DPI and assign them again when the DPI changes. |
 | `FormsDpiExtensions` | `AttachDpiHandler()` for a `Form` or a `ContextMenuStrip`, `AttachDpiAwareBehavior()`, and `AttachDpiUnawareBehavior()`. |
-| `WindowDpiExtensions` | `AttachDpiHandler()` for a WPF `Window`. It also applies the DPI as a layout transform to the content of the window. WPF scales itself, so most WPF windows do not need it. |
+| `WindowDpiExtensions` | `AttachDpiHandler()` for a WPF `Window`. WPF scales itself, so use it only to observe the DPI. The content gets a layout transform only when WPF does not follow the DPI, for example before Windows 10 version 1607. |
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Display;
@@ -698,6 +698,8 @@ IDisposable displayChanges = DisplayTopology.ObserveChanges().Subscribe(displays
 ```
 
 Attach a `DpiHandler` to a Windows Forms form on the UI thread. `CurrentDpi` is 0 until Windows reports the DPI of the form. Until then the scale methods use 96. The handler follows the form when its handle is recreated, and its stream completes when the form is disposed. A handler that you create with `new` is not connected to a window and reports nothing.
+
+`AttachDpiHandler()` creates the handle at once when the form, menu, or WPF window has none. WPF raises `SourceInitialized` during the call, so set `AllowsTransparency` and subscribe to `SourceInitialized` before it. A closed WPF window throws an `InvalidOperationException`. `ObserveDpiChanges()` starts with the last change when the DPI is already known.
 
 ```csharp
 using System.Drawing;
@@ -1227,7 +1229,7 @@ Many methods have a type parameter for the result: `Icon`, `Bitmap`, or WPF `Bit
 | API | Purpose |
 | --- | --- |
 | `window.GetIcon<TIcon>(...)` | Icon of an `IInteropWindow`: the app logo for a Store app, otherwise the icon of the window or its executable. |
-| `IconHelper.GetAppLogo<TBitmap>(...)` | Load a Store app logo as `Bitmap` or WPF `BitmapSource`. `Icon` is not supported and returns null. |
+| `IconHelper.GetAppLogo<TBitmap>(...)` | Load a Store app logo as `Bitmap`, `Icon`, or WPF `BitmapSource`. |
 | `IconHelper.ExtractAssociatedIcon<TIcon>(...)` | Extract an icon from an executable or DLL. |
 | `IconHelper.CountAssociatedIcons(...)` | Count the icons in a file. Returns 0 when the file cannot be read. |
 | `IconHelper.IconHandleTo<TIcon>(...)` | Convert native/safe icon handles. |

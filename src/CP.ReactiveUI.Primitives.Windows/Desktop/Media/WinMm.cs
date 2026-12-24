@@ -48,7 +48,10 @@ public static partial class WinMm
 
     /// <summary>Play a system sound and report whether it was started.</summary>
     /// <param name="systemSound">Value from the SystemSounds enum.</param>
-    /// <returns><see langword="true"/> when the sound was started; otherwise, <see langword="false"/>.</returns>
+    /// <returns>
+    /// <see langword="true"/> when a sound was started, which is the default sound when Windows does not find the system sound;
+    /// otherwise, <see langword="false"/>.
+    /// </returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryPlaySystemSound(SystemSounds systemSound) =>
         TryPlay(systemSound.ToString(), SoundSettings.Alias | SoundSettings.Async);
@@ -56,7 +59,10 @@ public static partial class WinMm
     /// <summary>Play a sound by its name and report whether it was started.</summary>
     /// <param name="soundName">The file name, alias or resource name, depending on the settings, or null to stop the current sound.</param>
     /// <param name="settings">Sound settings, for example <see cref="SoundSettings.Filename"/> combined with <see cref="SoundSettings.Async"/>.</param>
-    /// <returns><see langword="true"/> when the call succeeded; otherwise, <see langword="false"/>.</returns>
+    /// <returns>
+    /// <see langword="true"/> when the call succeeded; otherwise, <see langword="false"/>. Windows plays its default sound and the call
+    /// succeeds when the sound is not found, unless the settings contain <see cref="SoundSettings.NoDefault"/>.
+    /// </returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryPlay(string soundName, SoundSettings settings) => _operations.Play(soundName, settings);
 

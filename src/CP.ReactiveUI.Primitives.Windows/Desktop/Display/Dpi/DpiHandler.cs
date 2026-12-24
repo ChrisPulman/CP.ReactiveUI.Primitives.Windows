@@ -44,7 +44,8 @@ public sealed class DpiHandler : IDisposable
 
     /// <summary>
     /// Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler" /> class.
-    /// The calling thread uses a per-monitor DPI-awareness context until the first message arrives or the handler is disposed.
+    /// The handler is not connected to a window, so it reports no DPI. Use an <c>AttachDpiHandler</c> method to follow a window.
+    /// The calling thread uses a per-monitor DPI-awareness context until the handler is disposed.
     /// </summary>
     public DpiHandler()
         : this(needsListenerWorkaround: false)
@@ -53,7 +54,8 @@ public sealed class DpiHandler : IDisposable
 
     /// <summary>
     /// Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler" /> class.
-    /// The calling thread uses a per-monitor DPI-awareness context until the first message arrives or the handler is disposed.
+    /// The handler is not connected to a window, so it reports no DPI. Use an <c>AttachDpiHandler</c> method to follow a window.
+    /// The calling thread uses a per-monitor DPI-awareness context until the handler is disposed.
     /// </summary>
     /// <param name="needsListenerWorkaround">A value indicating whether the listener workaround should be used.</param>
     public DpiHandler(bool needsListenerWorkaround)

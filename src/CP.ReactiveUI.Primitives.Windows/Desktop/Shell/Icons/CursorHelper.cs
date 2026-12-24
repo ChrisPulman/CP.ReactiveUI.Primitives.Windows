@@ -219,10 +219,10 @@ public static class CursorHelper
     /// blending techniques based on the cursor type.
     /// </summary>
     /// <param name="targetGraphics">The graphics context where the cursor will be drawn. This must not be null.</param>
-    /// <param name="cursor">The cursor to be drawn, represented as a CapturedCursor containing the color and mask layers. This must not be
-    /// null, and the ColorLayer must be available.</param>
+    /// <param name="cursor">The cursor to be drawn. Nothing is drawn when it is null or has no color layer.</param>
     /// <param name="position">The position of the upper left corner of the cursor. Subtract the hotspot of the cursor from the mouse
     /// position to draw the cursor where Windows shows it.</param>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="targetGraphics" /> is <see langword="null" />.</exception>
     /// <remarks>This method supports both modern system cursors and legacy XOR/mask cursors, utilizing
     /// different drawing strategies based on the cursor's properties. It handles transparency and blending
     /// appropriately for each case.</remarks>
@@ -234,9 +234,9 @@ public static class CursorHelper
     /// blending techniques based on the cursor type.
     /// </summary>
     /// <param name="targetGraphics">The graphics context where the cursor will be drawn. This must not be null.</param>
-    /// <param name="cursor">The cursor to be drawn.</param>
-    /// <param name="position">The position of the upper left corner of the cursor.</param>
-    /// <param name="destinationSize">The destination size.</param>
+    /// <param name="cursor">The cursor to be drawn. Nothing is drawn when it is null or has no color layer.</param>
+    /// <param name="position">The position of the upper left corner of the cursor. The hotspot of the cursor is not subtracted.</param>
+    /// <param name="destinationSize">The destination size. If empty, uses the cursor's natural size.</param>
     /// <exception cref="T:System.ArgumentNullException"><paramref name="targetGraphics" /> is <see langword="null" />.</exception>
     public static void DrawCursorOnGraphics(Graphics targetGraphics, CapturedCursor cursor, NativePoint position, NativeSize destinationSize)
     {
@@ -304,10 +304,10 @@ public static class CursorHelper
     /// This method is more reliable than DrawCursorOnGraphics when working directly with Bitmap objects.
     /// </summary>
     /// <param name="targetBitmap">The bitmap to draw the cursor onto.</param>
-    /// <param name="cursor">The captured cursor data to draw.</param>
+    /// <param name="cursor">The captured cursor data to draw. Nothing is drawn when it is null or has no color layer.</param>
     /// <param name="position">The position of the upper left corner of the cursor. Subtract the hotspot of the cursor from the mouse
     /// position to draw the cursor where Windows shows it.</param>
-    /// <exception cref="T:System.ArgumentNullException">Thrown when targetBitmap or cursor is null.</exception>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="targetBitmap" /> is <see langword="null" />.</exception>
     /// <exception cref="T:System.NotSupportedException">Thrown when the target bitmap's pixel format is not supported.</exception>
     /// <remarks>
     /// This method uses typed Span-based pixel access (Bgra32/Bgr24) for efficient and readable bitmap manipulation.
@@ -338,10 +338,10 @@ public static class CursorHelper
     /// This method is more reliable than DrawCursorOnGraphics when working directly with Bitmap objects.
     /// </summary>
     /// <param name="targetBitmap">The bitmap to draw the cursor onto.</param>
-    /// <param name="cursor">The captured cursor data to draw.</param>
-    /// <param name="position">The position of the upper left corner of the cursor.</param>
+    /// <param name="cursor">The captured cursor data to draw. Nothing is drawn when it is null or has no color layer.</param>
+    /// <param name="position">The position of the upper left corner of the cursor. The hotspot of the cursor is not subtracted.</param>
     /// <param name="destinationSize">The destination size. If empty, uses the cursor's natural size.</param>
-    /// <exception cref="T:System.ArgumentNullException">Thrown when targetBitmap or cursor is null.</exception>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="targetBitmap" /> is <see langword="null" />.</exception>
     /// <exception cref="T:System.NotSupportedException">Thrown when the target bitmap's pixel format is not supported.</exception>
     public static void DrawCursorOnBitmap(Bitmap targetBitmap, CapturedCursor cursor, NativePoint position, NativeSize destinationSize)
     {

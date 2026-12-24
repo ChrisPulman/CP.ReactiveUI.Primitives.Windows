@@ -38,9 +38,12 @@ public static class DisplayTopology
     public static IObservable<IReadOnlyList<DisplayInfo>> ObserveChanges() =>
         ObserveChangesCore(_windowMessages(), _snapshotProvider);
 
-    /// <summary>Gets the display bounds containing the specified point.</summary>
+    /// <summary>Gets the bounds of the display that contains the specified point.</summary>
     /// <param name="point">The virtual-desktop point.</param>
-    /// <returns>The containing display bounds, or an empty rectangle when no display contains the point.</returns>
+    /// <returns>
+    /// The bounds of the display that contains the point, or of the primary display when no display contains it. The rectangle is empty
+    /// when there is no display.
+    /// </returns>
     public static NativeRect GetBounds(NativePoint point)
     {
         DisplayInfo candidate = null;

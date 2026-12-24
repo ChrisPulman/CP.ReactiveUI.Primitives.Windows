@@ -295,6 +295,7 @@ On .NET 10 and later, `IOleCommandTarget` and `IOleWindow` are source-generated 
 | `IconHelper.CountAssociatedIcons` | Returns the number of icons in the file, or 0 when the file cannot be read. | Remove your own correction of the number. |
 | Window icon lookup (`GetIconForWindowHandle`, `GetIconFromWindow`) | Returns the icon of the window class when the window has no icon of its own. | Nothing. |
 | `ExtractVistaIcon`, `IconHelper.GetAppLogo` | Return a 32-bit ARGB bitmap that does not depend on the source stream. | Remove code that keeps the stream open for the bitmap. |
+| `IconHelper.GetAppLogo`, and `GetIcon` for the window of a Store app | Can also return an `Icon`. 2.0.0 returned `null` for this type. | Dispose the icon. |
 | `ExtractVistaIcon` | Reads the stream to its end, and returns `null` for incomplete icon data. | Test the result for `null`. |
 | `CursorHelper.DrawCursorOnGraphics` | Applies the translation and scale of the graphics to every cursor. | Remove your own correction for masked cursors. |
 | `CursorHelper.DrawCursorOnBitmap` | Leaves the pixels and their alpha unchanged where the cursor is transparent. | Remove code that repaired the alpha. |
@@ -470,13 +471,15 @@ IDisposable input = RawInputMonitor
 
 | Member | What changed | What to do |
 | --- | --- | --- |
+| `GetCaption` | Returns the title of a window of the calling thread. 2.0.0 returned an empty string. | Remove your own code for these windows. |
+| `IsTopLevel`, `GetTopLevelWindows`, `GetLinkedWindows` | Include the windows of the calling thread, such as your own main window. | Compare the handle or the process ID to leave them out. |
 | `GetInfo` | Cuts the bounds only for child windows. Owned pop-up windows keep their full bounds. | Remove your own correction. |
 | `PrintWindow` | Captures the whole window rectangle, including the invisible borders. Returns `null` for an empty window. | Crop the bitmap if you need only the visible part. Test the result for `null`. |
 | `GetVisibleLocation` | Returns the origin of the working area when the window has to move. 2.0.0 returned the origin of the display. | Remove your own correction for the taskbar. |
 | `GetChildren` | Sets `ParentWindow` only on direct children. Deeper windows report their real parent. | Check code that expects the queried window as the parent of every result. |
 | `Maximize`, `Minimize`, `Restore` | Clear the cached information and placement of the window. | Remove your own refresh. |
 | `SetPlacement` | Clears the cached information, and the cached maximized and minimized state. | Remove your own refresh. |
-| `WindowScroller.Start`, `WindowScroller.End` | Return `false` in mouse wheel mode when the window does not reach the boundary. | Test the result. |
+| `WindowScroller.Start`, `WindowScroller.End` | Return `false` in mouse wheel mode when the window does not reach the boundary, and in keyboard mode when Windows does not accept the key input. | Test the result. |
 | `WindowScroller.WheelDelta` | `GetWindowScroller` sets a value from 120 to 32767. | Remove your own limit. |
 | `WindowScroller.ScrollWheelLinesFromRegistry` | Is -1 when Windows scrolls one page at a time. | Handle the negative value. |
 | `EnvironmentMonitor.EnvironmentChangeEvents` | Can be subscribed to again after the stream ended. | Nothing. |
@@ -502,8 +505,12 @@ IDisposable input = RawInputMonitor
 | `DpiHandler` scale and unscale methods | Use 96 DPI until the DPI is known. 2.0.0 used 0. `CurrentDpi` stays 0 until then. | Remove a special case for size 0. |
 | `DpiHandler` of a form | Follows the form when its handle is created again. Completes when the form is disposed. | Remove code that attached the handler again. |
 | `DpiHandler` of a context menu | Is disposed when the menu handle is destroyed. | Create a new handler for a new menu. |
-| `DpiHandler` | Restores the DPI awareness of the thread at its first message, and does not change it when the target already has a handle. | Set the DPI awareness of the thread yourself if later windows need it. |
+| `AttachDpiHandler` | Creates the handle at once when the form, menu, or WPF window has none. WPF raises `SourceInitialized` during the call. | Set `AllowsTransparency` and subscribe to `SourceInitialized` before the call. |
+| `AttachDpiHandler` | Leaves the DPI awareness of the thread as it was. 2.0.0 changed it until the handler was disposed. | Set the DPI awareness of the thread yourself if later windows need it. |
+| `AttachDpiHandler` for a WPF window | Scales the content once. 2.0.0 applied the DPI on top of the scale of WPF after a DPI change. | Remove your own transform that corrected the size. |
+| `DpiHandler.ObserveDpiChanges` | Starts with the last change when the DPI is already known. | Accept an earlier first report. |
 | `BitmapScaleHandler` | Requests bitmaps for 96 DPI while the DPI is unknown. Runs a new action at once when the DPI is known. | Accept an earlier first call of the action. |
+| `BitmapScaleHandler` with a scaler | Disposes the bitmap of the provider when the scaler returns a different bitmap. | Return a new bitmap from each call of the provider. |
 | `BitmapScaleHandler.SimpleBitmapScaler` | Returns a 32-bit ARGB bitmap for indexed formats and other formats that cannot be drawn on. | Check code that expects the source format. |
 
 **New exceptions**
@@ -512,6 +519,7 @@ IDisposable input = RawInputMonitor
 | --- | --- |
 | `AttachDpiHandler`, `BitmapScaleHandler.Create`, `BitmapScaleHandler.WithComponentResourceManager` | `ArgumentNullException` for a `null` argument. |
 | `AttachDpiHandler` for a form | `ObjectDisposedException` for a disposed form. |
+| `AttachDpiHandler` for a WPF window | `InvalidOperationException` for a closed window. |
 
 ## App Windows And Composition
 
