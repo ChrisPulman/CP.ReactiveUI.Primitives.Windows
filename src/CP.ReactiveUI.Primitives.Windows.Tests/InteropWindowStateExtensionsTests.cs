@@ -9,19 +9,21 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 /// <summary>Verifies topmost windows, windows that captures leave out, and window pictures with a window of the test.</summary>
 public sealed class InteropWindowStateExtensionsTests
 {
-    /// <summary>Verifies a window becomes topmost and normal again.</summary>
+    /// <summary>Verifies a window becomes topmost and normal again, at the same place.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task SetTopmost_RealWindow_ChangesTheStateAsync()
     {
         using var form = CreateForm();
         var window = form.AsInteropWindow();
+        var bounds = form.Bounds;
 
         await Assert.That(window.IsTopmost()).IsFalse();
         await Assert.That(window.SetTopmost(true)).IsTrue();
         await Assert.That(window.IsTopmost()).IsTrue();
         await Assert.That(window.SetTopmost(false)).IsTrue();
         await Assert.That(window.IsTopmost()).IsFalse();
+        await Assert.That(form.Bounds).IsEqualTo(bounds);
     }
 
     /// <summary>Verifies the exclusion is set and removed. Windows accepts it only while it composes the desktop.</summary>
@@ -51,11 +53,13 @@ public sealed class InteropWindowStateExtensionsTests
     {
         using var version = WindowsVersion.OverrideVersionProviderForTesting(() => new(Ten, Zero, build));
         using var form = CreateForm();
+        var window = form.AsInteropWindow();
 
-        var isAccepted = form.AsInteropWindow().SetExcludedFromCapture(true);
+        var isAccepted = window.SetExcludedFromCapture(true);
         _ = User32Api.GetWindowDisplayAffinity(form.Handle, out var affinity);
 
         await Assert.That(affinity).IsEqualTo(isAccepted ? expected : WindowDisplayAffinity.None);
+        await Assert.That(window.IsExcludedFromCapture()).IsEqualTo(isAccepted);
     }
 
     /// <summary>Verifies a picture has the size of the part that the flags select, also when an app combines them.</summary>
