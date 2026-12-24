@@ -18,7 +18,6 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="\" Link="README.md" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="ReactiveUI.Primitives" />
-    <PackageReference Include="System.Management" />
     <PackageReference Include="System.ComponentModel.Annotations" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'" />
   </ItemGroup>
   <ItemGroup>

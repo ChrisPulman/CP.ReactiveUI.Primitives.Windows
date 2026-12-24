@@ -69,6 +69,16 @@ var addresses = NetworkMonitoring.ObserveAddressChanges();
 
 Service results retain native method return codes, and their `Target` can be used for another explicit operation. Process control targets bind to creation time and retain a query handle throughout each command to prevent PID reuse during execution. This follows Windows' [process-object lifetime semantics](https://devblogs.microsoft.com/oldnewthing/20110107-00/?p=11803%2F). Telemetry requests query-only access rather than all-access rights, and native calls receive SafeHandle arguments so their lifetime is protected during marshalling. Process parent/command-line enrichment is optional because it adds WMI work to each sample; use `WithExtendedProcessIdentity()` deliberately. `WithProcesses(processId)` limits sampling to one process.
 
+### WMI access
+
+WMI runs through generated COM bindings, so these APIs work in trimmed and Native AOT applications and need no extra package.
+
+- `WindowsManagement.Query` reports provider failures in `WmiQueryResult.Status` and `Error`. Rows that arrived before a failure or timeout stay in `Rows`.
+- `WindowsManagement.ObserveChanges` delivers events in order on its own thread. A rejected query or a lost provider reaches `OnError` as a `WindowsManagementException`, or as an `UnauthorizedAccessException` when access is denied. After disposal the registration is released within about a quarter of a second.
+- `BrightnessPanel.SetBrightness` throws an `InvalidOperationException` when the panel has no WMI brightness control, an `UnauthorizedAccessException` when access is denied, a `WindowsManagementException` when the driver rejects the request, and a `Win32Exception` when the driver returns an error code.
+- `ServiceTarget` operations wait up to 40 seconds for the provider. A failed request has no `NativeCode`, and `Error` holds the reason.
+- `WindowsManagementException.HResult` holds the native status, and `Status` describes the availability in the same terms as a query result.
+
 Use `WithAll()` to select all built-in monitoring categories, or `WithoutSections(...)` to remove categories from an immutable configuration. Hardware and thermal refresh intervals can be changed independently with `RefreshHardwareEvery(...)` and `RefreshThermalsEvery(...)`. Individual `Capture` and `Observe` functions remain available when a composite snapshot is unnecessary.
 
 Supported external-monitor brightness is exposed through disposable `BrightnessDisplay.OpenForMonitor(...)` sessions. Dispose each returned session after use. DDC/CI support and value ranges are queried before adjustment; internal-panel WMI brightness uses percentage values. Changes can require elevation or provider-specific permissions, and native failures are reported rather than suppressed.

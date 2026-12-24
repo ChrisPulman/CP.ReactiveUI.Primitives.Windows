@@ -166,4 +166,55 @@ public sealed class ServiceMonitoringTests
     [Arguments("a\0b")]
     public async Task ForName_InvalidName_RejectsInput(string name) =>
         await Assert.That(() => ServiceTarget.ForName(name)).Throws<ArgumentException>();
+
+    /// <summary>Verifies a control invokes the exact instance and method, and releases the provider.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task InvokeProvider_WithoutStartMode_SendsNoInput()
+    {
+        const uint accepted = 0U;
+        var connection = new FakeWmiConnection { Output = FakeWmiConnection.CreateRow(("ReturnValue", accepted)) };
+        string? opened = null;
+        var code = ServiceTarget.InvokeProvider(ServiceName, "StopService", null, path =>
+        {
+            opened = path;
+            return connection;
+        });
+
+        await Assert.That(code).IsEqualTo(accepted);
+        await Assert.That(opened).IsEqualTo(WindowsManagement.CimNamespace);
+        await Assert.That(connection.ObjectPath).IsEqualTo(ServiceTarget.ObjectPath(ServiceName));
+        await Assert.That(connection.Method).IsEqualTo("StopService");
+        await Assert.That(connection.Arguments!.Count).IsEqualTo(0);
+        await Assert.That(connection.DisposeCount).IsEqualTo(1);
+    }
+
+    /// <summary>Verifies a startup change sends its mode, and a missing return code stays missing.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task InvokeProvider_StartMode_SendsInput()
+    {
+        const string mode = "Manual";
+        var connection = new FakeWmiConnection();
+        var code = ServiceTarget.InvokeProvider(ServiceName, "ChangeStartMode", mode, _ => connection);
+
+        await Assert.That(code).IsNull();
+        await Assert.That(connection.Arguments!["StartMode"]).IsEqualTo(mode);
+    }
+
+    /// <summary>Verifies provider and platform failures are invocation results, and other failures are not hidden.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task Control_InvocationFailures_AreDistinguishedFromErrors()
+    {
+        var provider = new ServiceTarget(ServiceName, static (name, method, value) => throw new WindowsManagementException(DeniedMessage));
+        var security = new ServiceTarget(ServiceName, static (name, method, value) => throw new System.Security.SecurityException(DeniedMessage));
+        var platform = new ServiceTarget(ServiceName, static (name, method, value) => throw new PlatformNotSupportedException(DeniedMessage));
+        var defect = new ServiceTarget(ServiceName, static (name, method, value) => throw new InvalidOperationException(DeniedMessage));
+
+        await Assert.That(provider.Start().Error).IsEqualTo(DeniedMessage);
+        await Assert.That(security.Start().Error).IsEqualTo(DeniedMessage);
+        await Assert.That(platform.Start().Error).IsEqualTo(DeniedMessage);
+        await Assert.That(defect.Start).Throws<InvalidOperationException>();
+    }
 }

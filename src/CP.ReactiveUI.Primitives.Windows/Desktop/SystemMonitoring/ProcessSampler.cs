@@ -137,11 +137,10 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
     }
 
     /// <summary>Adds optional WMI parent and command-line identity without crossing process lifetimes.</summary>
+    /// <param name="identity">The provider result.</param>
     /// <param name="samples">The samples to enrich.</param>
-    /// <returns>The provider result.</returns>
-    private static WmiQueryResult EnrichIdentity(Dictionary<int, ProcessInfo> samples)
+    internal static void ApplyIdentity(WmiQueryResult identity, Dictionary<int, ProcessInfo> samples)
     {
-        var identity = WindowsManagement.Query("root\\cimv2", "SELECT ProcessId, ParentProcessId, CommandLine, CreationDate FROM Win32_Process", IdentityTimeout);
         foreach (var row in identity.Rows)
         {
             var id = row.UInt32("ProcessId");
@@ -151,12 +150,11 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
             }
 
             var creation = row.String("CreationDate");
-            var errors = new List<string>(sample.Errors);
-            var created = creation is null ? null : ReadField<DateTimeOffset?>(
-                () => System.Management.ManagementDateTimeConverter.ToDateTime(creation).ToUniversalTime(),
-                nameof(ProcessInfo.StartTimeUtc),
-                errors);
-            sample.Errors = errors.AsReadOnly();
+            var created = WmiProjection.Date(creation);
+            if (creation is not null && !created.HasValue)
+            {
+                sample.Errors = new List<string>(sample.Errors) { $"{nameof(ProcessInfo.StartTimeUtc)}: The provider returned an invalid creation date." }.AsReadOnly();
+            }
 
             // WMI DMTF timestamps preserve microseconds; native creation times preserve 100 ns ticks.
             const int TicksPerMicrosecond = 10;
@@ -168,7 +166,15 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
             sample.ParentProcessId = row.UInt32("ParentProcessId");
             sample.CommandLine = row.String("CommandLine");
         }
+    }
 
+    /// <summary>Queries extended identity and applies it to the current samples.</summary>
+    /// <param name="samples">The samples to enrich.</param>
+    /// <returns>The provider result.</returns>
+    private static WmiQueryResult EnrichIdentity(Dictionary<int, ProcessInfo> samples)
+    {
+        var identity = WindowsManagement.Query(WindowsManagement.CimNamespace, "SELECT ProcessId, ParentProcessId, CommandLine, CreationDate FROM Win32_Process", IdentityTimeout);
+        ApplyIdentity(identity, samples);
         return identity;
     }
 

@@ -2,9 +2,14 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+#nullable enable
 using System.ComponentModel;
 using System.Diagnostics;
+#if REACTIVE_TEST_SHIM
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
+#else
 using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
+#endif
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
@@ -149,4 +154,65 @@ public class ProcessSamplerTests
         await Assert.That(sample.Architecture).IsNotNull();
         await Assert.That(sample.UserName).IsNotNull();
     }
+
+    /// <summary>Checks provider identity is applied only to the same process lifetime.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task ApplyIdentity_MatchingLifetime_AddsParentAndCommandLine()
+    {
+        const uint matching = 1U;
+        const uint recycled = 2U;
+        const uint unknownStart = 3U;
+        const uint missing = 4U;
+        const string creation = "20260101000000.123456+000";
+        const int creationTicks = 1_234_567;
+        var start = new DateTimeOffset(SampleYear, 1, 1, 0, 0, 0, TimeSpan.Zero).AddTicks(creationTicks);
+        var samples = new Dictionary<int, ProcessInfo>
+        {
+            [(int)matching] = new() { StartTimeUtc = start },
+            [(int)recycled] = new() { StartTimeUtc = start.AddSeconds(1) },
+            [(int)unknownStart] = new(),
+        };
+        WmiRow[] rows =
+        [
+            CreateIdentity(matching, creation),
+            CreateIdentity(recycled, creation),
+            CreateIdentity(unknownStart, creation),
+            CreateIdentity(missing, creation),
+            CreateIdentity(uint.MaxValue, creation),
+            CreateIdentity(null, creation),
+        ];
+        ProcessSampler.ApplyIdentity(new(WmiQueryStatus.Available, rows), samples);
+
+        await Assert.That(samples[(int)matching].ParentProcessId).IsEqualTo(uint.MaxValue);
+        await Assert.That(samples[(int)matching].CommandLine).IsEqualTo("fixture.exe");
+        await Assert.That(samples[(int)recycled].ParentProcessId).IsNull();
+        await Assert.That(samples[(int)recycled].CommandLine).IsNull();
+        await Assert.That(samples[(int)unknownStart].ParentProcessId).IsNull();
+    }
+
+    /// <summary>Checks an invalid creation date is recorded, and a missing date is not an error.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task ApplyIdentity_InvalidCreationDate_RecordsError()
+    {
+        const uint invalid = 1U;
+        const uint missing = 2U;
+        var start = new DateTimeOffset(SampleYear, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var samples = new Dictionary<int, ProcessInfo> { [(int)invalid] = new() { StartTimeUtc = start }, [(int)missing] = new() { StartTimeUtc = start } };
+        ProcessSampler.ApplyIdentity(new(WmiQueryStatus.Available, [CreateIdentity(invalid, "invalid"), CreateIdentity(missing, null)]), samples);
+
+        await Assert.That(samples[(int)invalid].Errors.Count).IsEqualTo(1);
+        await Assert.That(samples[(int)invalid].ParentProcessId).IsNull();
+        await Assert.That(samples[(int)missing].Errors.Count).IsEqualTo(0);
+        await Assert.That(samples[(int)missing].ParentProcessId).IsNull();
+    }
+
+    /// <summary>Creates a provider identity row.</summary>
+    /// <param name="processId">The process identifier.</param>
+    /// <param name="creation">The CIM creation date.</param>
+    /// <returns>The row.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static WmiRow CreateIdentity(uint? processId, string? creation) =>
+        FakeWmiConnection.CreateRow(("ProcessId", processId), ("ParentProcessId", uint.MaxValue), ("CommandLine", "fixture.exe"), ("CreationDate", creation));
 }

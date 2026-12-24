@@ -130,21 +130,6 @@ public sealed class SystemMonitorBuilderTests
         await Assert.That(secondProvider.DisposeCount).IsEqualTo(1);
     }
 
-    /// <summary>Verifies native watcher cancellation cannot run before native startup completes.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task WmiCancellationWaitsForStartupCompletionAsync()
-    {
-        var startup = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var releases = 0;
-        var release = WmiEventSubscription.ReleaseAfterStart(startup.Task, () => releases++);
-
-        await Assert.That(releases).IsEqualTo(0);
-        startup.SetResult(true);
-        await release;
-        await Assert.That(releases).IsEqualTo(1);
-    }
-
     /// <summary>Provides a resource-owning vendor sensor for lifetime verification.</summary>
     private sealed class DisposableSensorProvider : IThermalSensorProvider, IDisposable
     {

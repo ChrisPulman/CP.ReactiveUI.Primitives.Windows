@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
-using System.Management;
 using System.Security;
 
 #if REACTIVE_SHIM
@@ -16,8 +15,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 [System.Diagnostics.DebuggerDisplay("ServiceTarget: {Name}")]
 public sealed class ServiceTarget
 {
-    /// <summary>The provider operation timeout in seconds.</summary>
-    private const int OperationTimeoutSeconds = 10;
+    /// <summary>The provider operation timeout in seconds, which leaves the service control manager its own thirty seconds to report a slow service.</summary>
+    private const int OperationTimeoutSeconds = 40;
 
     /// <summary>The provider invocation used by this target.</summary>
     private readonly Func<string, string, string?, uint?> _invoke;
@@ -48,7 +47,8 @@ public sealed class ServiceTarget
     /// <summary>Creates a target using the service key name, rather than its display name.</summary>
     /// <param name="name">The local service name.</param>
     /// <returns>The target, without modifying the service.</returns>
-    public static ServiceTarget ForName(string name) => new(name, InvokeProvider);
+    public static ServiceTarget ForName(string name) =>
+        new(name, static (service, method, startMode) => InvokeProvider(service, method, startMode, WmiConnection.Open));
 
     /// <summary>Explicitly requests service startup. Observe state to determine completion.</summary>
     /// <returns>The unmodified provider result.</returns>
@@ -88,33 +88,32 @@ public sealed class ServiceTarget
         return Execute("ChangeStartMode", value);
     }
 
-    /// <summary>Creates a quoted CIM object key, without constructing a WQL query.</summary>
-    /// <param name="name">The service key name.</param>
-    /// <returns>The escaped relative object path.</returns>
-    internal static string ObjectPath(string name)
-    {
-        var escapedName = name.Replace("\\", "\\\\").Replace("\"", "\\\"");
-        return $"Win32_Service.Name=\"{escapedName}\"";
-    }
-
     /// <summary>Invokes a documented method on the exact local service instance.</summary>
     /// <param name="name">The service key name.</param>
     /// <param name="method">The fixed provider method.</param>
     /// <param name="startMode">The startup mode for ChangeStartMode, or null.</param>
+    /// <param name="connect">Opens the provider namespace.</param>
     /// <returns>The native return code, when provided.</returns>
-    private static uint? InvokeProvider(string name, string method, string? startMode)
+    internal static uint? InvokeProvider(string name, string method, string? startMode, Func<string, IWmiConnection> connect)
     {
-        var scope = new ManagementScope(@"\\.\root\cimv2");
-        using var service = new ManagementObject(scope, new ManagementPath(ObjectPath(name)), null);
-        using var input = startMode is null ? null : service.GetMethodParameters(method);
-        if (input is not null)
+        var arguments = new Dictionary<string, object>();
+        if (startMode is not null)
         {
-            input["StartMode"] = startMode;
+            arguments["StartMode"] = startMode;
         }
 
-        using var output = service.InvokeMethod(method, input, new InvokeMethodOptions { Timeout = TimeSpan.FromSeconds(OperationTimeoutSeconds) });
-        return output?["ReturnValue"] is uint code ? code : null;
+        return WmiApartment.Run(() =>
+        {
+            using var connection = connect(WindowsManagement.CimNamespace);
+            return connection.InvokeMethod(ObjectPath(name), method, arguments, TimeSpan.FromSeconds(OperationTimeoutSeconds)).UInt32("ReturnValue");
+        });
     }
+
+    /// <summary>Creates a quoted CIM object key, without constructing a WQL query.</summary>
+    /// <param name="name">The service key name.</param>
+    /// <returns>The escaped relative object path.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static string ObjectPath(string name) => WmiProjection.ObjectPath("Win32_Service", nameof(Name), name);
 
     /// <summary>Submits one operation while preserving provider errors and native return values.</summary>
     /// <param name="method">The fixed provider method.</param>
@@ -127,7 +126,7 @@ public sealed class ServiceTarget
             var code = _invoke(Name, method, startMode);
             return new(this, method, code, code.HasValue ? null : "The provider returned no native status code.");
         }
-        catch (Exception exception) when (exception is ManagementException or UnauthorizedAccessException or SecurityException or COMException or PlatformNotSupportedException)
+        catch (Exception exception) when (WmiError.IsProviderFailure(exception) || exception is SecurityException or PlatformNotSupportedException)
         {
             return new(this, method, null, exception.Message);
         }
