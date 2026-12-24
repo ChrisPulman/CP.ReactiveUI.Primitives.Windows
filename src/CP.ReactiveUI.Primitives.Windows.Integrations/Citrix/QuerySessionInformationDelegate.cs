@@ -11,6 +11,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
 /// <param name="buffer">The returned buffer pointer.</param>
 /// <param name="bytesReturned">The number of bytes returned.</param>
 /// <returns><see langword="true"/> when the query succeeds.</returns>
+[UnmanagedFunctionPointer(CallingConvention.StdCall, SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
 internal delegate bool QuerySessionInformationDelegate(
     IntPtr serverHandle,
     int sessionId,

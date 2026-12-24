@@ -142,17 +142,6 @@ public sealed class WinFrameQueryTests
         await Assert.That(error.NativeErrorCode).IsEqualTo(AccessDeniedError);
     }
 
-    /// <summary>Verifies that the imports keep the error code that the failures report.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task ImportsKeepTheLastErrorAsync()
-    {
-        var methods = NativeImportMetadata.ReadMethodsThatKeepTheLastError(typeof(WinFrame).Assembly);
-
-        await Assert.That(methods).Contains("WFQuerySessionInformation");
-        await Assert.That(methods).Contains("WFWaitSystemEvent");
-    }
-
 #endif
     /// <summary>Lays numbers out as consecutive 32-bit fields.</summary>
     /// <param name="values">The numbers.</param>

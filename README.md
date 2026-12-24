@@ -1719,7 +1719,7 @@ Citrix sessions and the legacy `WebBrowser` control. Package: `CP.ReactiveUI.Pri
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Integrations.Citrix`
 
-`WinFrame` wraps Citrix WFAPI session information. It uses the `WFAPI.dll` of the Citrix installation. Check `IsAvailable` first: the other members throw `DllNotFoundException` when the DLL is missing.
+`WinFrame` wraps Citrix WFAPI session information. It uses `WFAPI64.dll` in a 64-bit process and `WFAPI.dll` in a 32-bit process. Citrix installs both with the Virtual Delivery Agent. The library is loaded from the Windows system directory or from a folder of the `PATH` variable of the computer. Folders that only the `PATH` of the user or of the process contains are not used. Check `IsAvailable` first: the other members throw `DllNotFoundException` when the DLL is missing.
 
 | API | Purpose |
 | --- | --- |

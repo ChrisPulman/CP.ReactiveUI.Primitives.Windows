@@ -734,6 +734,7 @@ List<SoftwareDetails> programs = InstallationInformation.InstalledSoftware()
 | Member | What changed | What to do |
 | --- | --- | --- |
 | `WinFrame.IsAvailabe` | Is `false` when WFAPI cannot answer a query about the current session. | Use the correctly spelled `WinFrame.IsAvailable`. The old name returns the same value. |
+| `WinFrame` | Works in 64-bit processes: it loads `WFAPI64.dll` there and `WFAPI.dll` in 32-bit processes. The DLL is found in the Windows system directory or in a folder of the `PATH` variable of the computer. | If your application added the Citrix folder to its own `PATH`, add it to the `PATH` of the computer. |
 | `WinFrame.GetClientIpAddress` | Returns `null` when the query fails or the address is not IPv4. | Test the result for `null`. |
 | `ClientLatency.Avarage`, `ClientLatency.Derivation`, `UserInfo.Domainname` | Return the values of the correctly named `Average`, `Deviation`, and `Domain`. | Use the new names. The old names still work. |
 | `SessionTime.ConnectTime`, `DisconnectTime`, `LastInputTime`, `LogonTime`, `CurrentTime` | Are `DateTimeOffset?` in UTC. 2.0.0 had `double` properties that did not hold a time. The value is `null` when WFAPI gives no valid time. | Use the time directly. Test it for `null`. |

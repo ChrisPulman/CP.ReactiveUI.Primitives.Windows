@@ -9,4 +9,6 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
 /// <param name="eventMask">The events to observe.</param>
 /// <param name="eventFlags">The events that occurred.</param>
 /// <returns><see langword="true"/> when an event is returned.</returns>
+[UnmanagedFunctionPointer(CallingConvention.StdCall, SetLastError = true)]
+[return: MarshalAs(UnmanagedType.Bool)]
 internal delegate bool WaitSystemEventDelegate(IntPtr serverHandle, EventMask eventMask, out EventMask eventFlags);
