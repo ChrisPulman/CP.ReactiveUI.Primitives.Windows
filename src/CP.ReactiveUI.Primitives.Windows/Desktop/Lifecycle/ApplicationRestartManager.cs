@@ -112,8 +112,9 @@ public static class ApplicationRestartManager
     ///     This allows applications to be notified when the system is about to shut down or restart.
     /// </summary>
     /// <returns>
-    ///     An observable stream that emits EndSessionMessage values when a session end event occurs.
-    ///     Subscribe to this observable to handle shutdown requests gracefully.
+    ///     An observable stream that emits an <see cref="EndSessionMessage"/> when a session end event occurs.
+    ///     To refuse the end of the session, set <see cref="EndSessionMessage.Handled"/> to <see langword="true"/> and
+    ///     <see cref="EndSessionMessage.Result"/> to zero for WM_QUERYENDSESSION, before your observer returns.
     /// </returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<EndSessionMessage> ObserveEndSessionMessages() => ObserveEndSessionMessages(null, null);
@@ -124,7 +125,7 @@ public static class ApplicationRestartManager
     ///     Return <see langword="true"/> to let the session end, or <see langword="false"/> to refuse.
     /// </param>
     /// <returns>
-    ///     An observable stream that emits an EndSessionMessage when the session ends.
+    ///     An observable stream that emits an <see cref="EndSessionMessage"/> when the session ends.
     ///     Messages that the handler answered are not emitted. The handler is called while the stream has subscribers.
     /// </returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -143,9 +144,9 @@ public static class ApplicationRestartManager
     ///     The system ignores the returned value.
     /// </param>
     /// <returns>
-    ///     An observable stream that emits EndSessionMessage values when a session end event occurs.
-    ///     Messages that a handler answered are not emitted. The handlers are called while the stream has subscribers,
-    ///     and calls with different handlers return independent streams.
+    ///     An observable stream that emits an <see cref="EndSessionMessage"/> when a session end event occurs.
+    ///     Messages that a handler answered are not emitted, and an observer can answer the other ones. The handlers are called
+    ///     while the stream has subscribers, and calls with different handlers return independent streams.
     /// </returns>
     public static IObservable<EndSessionMessage> ObserveEndSessionMessages(
         Func<EndSessionReasons, bool> onQuerySession,
@@ -270,8 +271,9 @@ public static class ApplicationRestartManager
     }
 
     /// <summary>
-    /// Forwards native window session messages to the end-session observable. The answer to WM_QUERYENDSESSION is one when the
-    /// session may end and zero when any handler refused. The answer to WM_ENDSESSION is always zero.
+    /// Forwards native window session messages to the end-session observable. The answer of a handler to WM_QUERYENDSESSION is one when
+    /// the session may end, and its answer to WM_ENDSESSION is always zero. Without a handler, an observer can answer through the emitted
+    /// message. When one handler or observer refused, the answer to WM_QUERYENDSESSION stays zero.
     /// </summary>
     /// <param name="observer">Observer that receives end-session messages.</param>
     /// <param name="handlers">Handlers used to pre-handle end-session messages.</param>
@@ -305,7 +307,7 @@ public static class ApplicationRestartManager
         {
             if (value.Msg == WindowsMessages.WM_QUERYENDSESSION)
             {
-                Answer(value, handlers.OnQuerySession, value.Handled && value.Result == 0 ? 0UL : 1UL);
+                Answer(value, handlers.OnQuerySession, 1UL);
             }
             else if (value.Msg == WindowsMessages.WM_ENDSESSION && value.WParam != 0)
             {
@@ -313,21 +315,40 @@ public static class ApplicationRestartManager
             }
         }
 
-        /// <summary>Answers a message through its handler, or emits it when there is no handler.</summary>
+        /// <summary>Sets the answer to a message. An earlier refusal of WM_QUERYENDSESSION by another stream stays.</summary>
+        /// <param name="message">The window message to answer.</param>
+        /// <param name="result">The answer.</param>
+        private static void SetResult(WindowMessage message, ulong result)
+        {
+            var isRefused = message.Msg == WindowsMessages.WM_QUERYENDSESSION && message.Handled && message.Result == 0UL;
+            message.Result = isRefused ? 0UL : result;
+            message.Handled = true;
+        }
+
+        /// <summary>
+        /// Answers a message through its handler. Without a handler it emits the message and passes on the answer of the observer, if any.
+        /// The observer is a shared stream that catches the exceptions of its own observers, so an answer before an exception also counts.
+        /// </summary>
         /// <param name="message">The window message to answer.</param>
         /// <param name="handler">The optional handler to invoke.</param>
         /// <param name="acceptedResult">The answer when the handler returns <see langword="true"/>. Otherwise the answer is zero.</param>
         private void Answer(WindowMessage message, Func<EndSessionReasons, bool> handler, ulong acceptedResult)
         {
             var reason = EndSessionReasons.FromInt32(unchecked((int)message.LParam));
-            if (handler is null)
+            if (handler is not null)
             {
-                observer.OnNext(new(message.Msg, reason));
+                SetResult(message, handler(reason) ? acceptedResult : 0UL);
                 return;
             }
 
-            message.Result = handler(reason) ? acceptedResult : 0UL;
-            message.Handled = true;
+            EndSessionMessage endSessionMessage = new(message.Msg, reason);
+            observer.OnNext(endSessionMessage);
+            if (!endSessionMessage.Handled)
+            {
+                return;
+            }
+
+            SetResult(message, unchecked((ulong)endSessionMessage.Result));
         }
     }
 

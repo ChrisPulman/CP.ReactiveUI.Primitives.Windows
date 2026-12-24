@@ -38,7 +38,7 @@ Start with [Steps for every application](#steps-for-every-application). Then rea
 2. **Update `ReactiveUI.Primitives` to 11.2.0 or later** when your project references it directly. For the `.Reactive` package, this applies to `ReactiveUI.Primitives.Reactive`. Version 2.0.0 used 10.4.1; a direct reference to an older version than the packages need makes the restore fail with a package downgrade error.
 3. **Add your own references to log4net and System.Management** if your code uses them. The packages do not install them any more. See [Logging](#logging) and [System monitoring and WMI](#system-monitoring-and-wmi).
 4. **Rebuild every assembly that was compiled against 2.0.0**, including your own libraries and plug-ins. The compiler copies enumeration values into the calling assembly, and the values in the table below are different.
-5. **Fix the compile errors.** Only two public signatures changed, both on [`IOleCommandTarget`](#com-contracts). Trimmed and Native AOT applications can also get [new warnings](#trimming-and-native-aot).
+5. **Fix the compile errors.** Two public signatures changed on [`IOleCommandTarget`](#com-contracts), and [`EndSessionMessage`](#restart-and-end-of-session) is a class now. Trimmed and Native AOT applications can also get [new warnings](#trimming-and-native-aot).
 
 ### Changed Constants
 
@@ -560,6 +560,32 @@ IDisposable input = RawInputMonitor
 
 ## Restart And End Of Session
 
+**Compile errors**
+
+`EndSessionMessage` is a sealed class in place of a record struct, so an observer can answer the system through it. All observers of a stream get the same object.
+
+| Member | What changed | What to do |
+| --- | --- | --- |
+| `Handled` and `Result` of `EndSessionMessage` | Can be set at any time, not only in an object initializer. | Set them on the message that your observer gets. |
+| `with` expression, deconstruction, `==`, and `!=` | `with` and deconstruction do not compile. `==`, `!=`, and `Equals` compare the reference, not the values. | Set the properties, and compare `Msg` and `EndSessionReason`. |
+| Constructor of `EndSessionMessage` | The parameters are named `msg` and `endSessionReason`. | Change named arguments. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations;
+using ReactiveUI.Primitives;
+
+bool hasUnsavedChanges = true;
+IDisposable endSession = ApplicationRestartManager.ObserveEndSessionMessages().Subscribe(message =>
+{
+    if (message.Msg == WindowsMessages.WM_QUERYENDSESSION && hasUnsavedChanges)
+    {
+        message.Handled = true;
+        message.Result = 0; // Refuses the end of the session.
+    }
+});
+```
+
 **Different results**
 
 In 2.0.0, `ApplicationRestartManager.ObserveEndSessionMessages` never delivered an event and never called a handler. Both work, so check code that did not run before.
@@ -568,6 +594,7 @@ In 2.0.0, `ApplicationRestartManager.ObserveEndSessionMessages` never delivered 
 | --- | --- | --- |
 | `onQuerySession` | `true` lets the session end and `false` refuses. The code of 2.0.0 had the opposite meaning. When several handlers answer, one refusal is final. | Check the value that you return, as shown below. |
 | `onEndSession` | Is not called when the end of the session was cancelled. Windows ignores the returned value. | Do not use the return value to refuse. |
+| `Handled` and `Result` of `EndSessionMessage` | Answer the system. Nothing read them in 2.0.0. `Result` starts at 1 for `WM_QUERYENDSESSION`, and 0 refuses. One refusal is final. | Set them before your observer returns, not after an operator such as `ObserveOn`. |
 | `ObserveEndSessionMessages` with a handler | Returns an independent stream for each call. The handlers run only while the stream has a subscriber. A message that a handler answers is not emitted. | Subscribe to the returned stream and keep the subscription. |
 
 ```diff
@@ -742,6 +769,7 @@ You do not have to change code for these.
 | Devices | `DeviceNotificationEvent.TryGetDevBroadcastPort`, `TryGetDevBroadcastHandle`; `DevBroadcastHandle.Handle`, `DeviceNotificationHandle`, `EventGuid`, `NameOffset`, `GetData` |
 | Sound | `WinMm.Play(string, SoundSettings)`, `WinMm.TryPlay`, `WinMm.TryPlaySystemSound` |
 | Power | `PowerManagementApi.EnableShutdownPrivilege` |
+| End of session | Setters for `EndSessionMessage.Handled` and `EndSessionMessage.Result` |
 | WMI | `WindowsManagementException` |
 | Citrix | `WinFrame.IsAvailable`, `WinFrame.QueryClientDisplay`, `WinFrame.QueryClientLatency`, `WinFrame.QueryOsVersion`, `WinFrame.FlushSystemEvents`, `OnLogoff` for Citrix lifecycle events, `ClientLatency.Average`, `ClientLatency.Deviation`, `UserInfo.Domain` |
 

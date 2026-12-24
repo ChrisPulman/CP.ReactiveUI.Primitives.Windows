@@ -1589,6 +1589,37 @@ IDisposable endSession = ApplicationRestartManager.ObserveEndSessionMessages(
 - `onEndSession` is called when the session really ends, not when the end was canceled. Its return value has no effect.
 - A message that a handler answered is not emitted. Without handlers, `ObserveEndSessionMessages()` emits an `EndSessionMessage` for each message, with its `Msg` and `EndSessionReason`.
 
+Without handlers, answer through the `EndSessionMessage`. Refuse the end of the session while there are unsaved changes, or delay it until your data is saved:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations;
+using ReactiveUI.Primitives;
+
+bool hasUnsavedChanges = true;
+IDisposable endSession = ApplicationRestartManager.ObserveEndSessionMessages().Subscribe(
+    message =>
+    {
+        if (message.Msg == WindowsMessages.WM_ENDSESSION)
+        {
+            // The session really ends. Windows waits until this call returns, but only for a few seconds.
+            SaveDocuments();
+        }
+        else if (hasUnsavedChanges)
+        {
+            // Refuse WM_QUERYENDSESSION.
+            message.Handled = true;
+            message.Result = 0;
+        }
+    },
+    error => Console.Error.WriteLine(error.Message));
+```
+
+- Set `Handled` to `true` to answer. `Result` starts with the default answer of Windows: 1 for `WM_QUERYENDSESSION`, which lets the session end, and 0 for `WM_ENDSESSION`.
+- One refusal is final. Another observer, handler, or stream cannot take it back.
+- Answer before your observer returns. An operator that changes the thread, such as `ObserveOn`, delivers the message too late for an answer.
+- Return quickly from `WM_QUERYENDSESSION`. After five seconds Windows shows the user which applications block the end of the session, and the user can end it anyway. Windows does not accept a refusal from an application without a visible window.
+
 ### Software Inventory
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Software`
