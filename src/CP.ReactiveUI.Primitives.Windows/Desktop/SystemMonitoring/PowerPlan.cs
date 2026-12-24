@@ -35,17 +35,16 @@ public sealed class PowerPlan
     {
         get
         {
-            var id = Id;
-            uint size = 0;
-            var result = PowerNativeMethods.NativeMethods.PowerReadFriendlyName(IntPtr.Zero, ref id, IntPtr.Zero, IntPtr.Zero, null, ref size);
-            if (result != MoreData)
+            var probe = _operations.ReadName(Id, null);
+            if (probe.ErrorCode != MoreData)
             {
-                PowerNativeMethods.Check(result);
+                PowerNativeMethods.Check(probe.ErrorCode);
             }
 
-            var bytes = new byte[size];
-            PowerNativeMethods.Check(PowerNativeMethods.NativeMethods.PowerReadFriendlyName(IntPtr.Zero, ref id, IntPtr.Zero, IntPtr.Zero, bytes, ref size));
-            return Encoding.Unicode.GetString(bytes, 0, checked((int)size)).TrimEnd('\0');
+            var bytes = new byte[probe.Size];
+            var name = _operations.ReadName(Id, bytes);
+            PowerNativeMethods.Check(name.ErrorCode);
+            return Encoding.Unicode.GetString(bytes, 0, checked((int)name.Size)).TrimEnd('\0');
         }
     }
 
