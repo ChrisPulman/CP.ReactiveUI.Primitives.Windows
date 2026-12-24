@@ -16,7 +16,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
 [Flags]
 public enum ExtendedMouseFlags
 {
-    /// <summary>Test the event-injected (from any process) flag.</summary>
+    /// <summary>No flags.</summary>
     None = 0,
     /// <summary>Test the event-injected (from any process) flag.</summary>
     Injected = 1 << 0,

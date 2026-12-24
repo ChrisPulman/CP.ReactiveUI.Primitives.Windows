@@ -49,7 +49,7 @@ public sealed class InputCoverage2Tests
 
             try
             {
-                var data = AllocateKeyboardHookData(VirtualKeyCode.KeyA, ExtendedKeyFlags.Injected, UIntNinetyNine);
+                var data = AllocateKeyboardHookData(VirtualKeyCode.KeyA, ExtendedKeyFlags.Injected | ExtendedKeyFlags.AltDown, UIntNinetyNine);
                 try
                 {
                     var handledResult = fake.Invoke(0, (IntPtr)WmSysKeyDown, data);
@@ -314,8 +314,8 @@ public sealed class InputCoverage2Tests
         /// <summary>Gets the simulated active lock keys.</summary>
         internal HashSet<VirtualKeyCode> LockKeys { get; } = [];
 
-        /// <summary>Gets the hook handle returned by hook registration.</summary>
-        internal IntPtr HookHandle { get; } = new(OneThousandTwoHundredThirtyFour);
+        /// <summary>Gets or sets the hook handle returned by hook registration.</summary>
+        internal IntPtr HookHandle { get; set; } = new(OneThousandTwoHundredThirtyFour);
 
         /// <summary>Gets the result returned when a hook forwards to the next hook.</summary>
         internal IntPtr NextResult { get; } = new(FourThousandThreeHundredTwentyOne);

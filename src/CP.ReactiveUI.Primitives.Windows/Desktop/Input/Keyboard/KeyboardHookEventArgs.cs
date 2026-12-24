@@ -103,12 +103,10 @@ public class KeyboardHookEventArgs : EventArgs
     /// <summary>Gets the event time using the supplied time provider.</summary>
     /// <param name="timeProvider">The time provider.</param>
     /// <returns>The calculated event time.</returns>
-    public DateTimeOffset GetEventTime(TimeProvider timeProvider)
-    {
-        Throw.IfNull(timeProvider);
-        var runningTimeSpan = TimeSpan.FromMilliseconds(checked(Environment.TickCount - TimeStamp));
-        return timeProvider.GetLocalNow().Subtract(runningTimeSpan);
-    }
+    /// <exception cref="ArgumentNullException"><paramref name="timeProvider"/> is <see langword="null"/>.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public DateTimeOffset GetEventTime(TimeProvider timeProvider) =>
+        NativeEventTime.GetEventTime(timeProvider, TimeStamp, unchecked((uint)Environment.TickCount));
 
     /// <inheritdoc />
     public override string ToString()
