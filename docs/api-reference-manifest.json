@@ -39561,7 +39561,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ShutdownBlockReason.Create(System.IntPtr,System.String)",
       "signature": "public static System.IDisposable CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ShutdownBlockReason.Create(System.IntPtr windowHandle, string reason)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:43",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:44",
       "targets": [
         "net47",
         "net471",
@@ -39576,7 +39576,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ShutdownBlockReason.Create(System.IntPtr,System.String)",
       "signature": "public static System.IDisposable CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ShutdownBlockReason.Create(nint windowHandle, string reason)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:43",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:44",
       "targets": [
         "net10.0-windows",
         "net11.0-windows"
@@ -39588,7 +39588,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ShutdownBlockReason.Query(System.IntPtr)",
       "signature": "public static string CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ShutdownBlockReason.Query(System.IntPtr windowHandle)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:66",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:67",
       "targets": [
         "net47",
         "net471",
@@ -39603,7 +39603,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ShutdownBlockReason.Query(System.IntPtr)",
       "signature": "public static string CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ShutdownBlockReason.Query(nint windowHandle)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:66",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:67",
       "targets": [
         "net10.0-windows",
         "net11.0-windows"
@@ -73839,7 +73839,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ShutdownBlockReason.Create(System.IntPtr,System.String)",
       "signature": "public static System.IDisposable CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ShutdownBlockReason.Create(System.IntPtr windowHandle, string reason)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:43",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:44",
       "targets": [
         "net47",
         "net471",
@@ -73854,7 +73854,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ShutdownBlockReason.Create(System.IntPtr,System.String)",
       "signature": "public static System.IDisposable CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ShutdownBlockReason.Create(nint windowHandle, string reason)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:43",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:44",
       "targets": [
         "net10.0-windows",
         "net11.0-windows"
@@ -73866,7 +73866,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ShutdownBlockReason.Query(System.IntPtr)",
       "signature": "public static string CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ShutdownBlockReason.Query(System.IntPtr windowHandle)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:66",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:67",
       "targets": [
         "net47",
         "net471",
@@ -73881,7 +73881,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ShutdownBlockReason.Query(System.IntPtr)",
       "signature": "public static string CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ShutdownBlockReason.Query(nint windowHandle)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:66",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ShutdownBlockReason.cs:67",
       "targets": [
         "net10.0-windows",
         "net11.0-windows"
