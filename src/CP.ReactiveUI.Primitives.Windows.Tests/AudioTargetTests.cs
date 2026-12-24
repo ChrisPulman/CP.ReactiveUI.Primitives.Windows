@@ -48,6 +48,8 @@ public sealed class AudioTargetTests
         var volumes = new WaitingObserver<AudioVolume?>();
         using var deviceSubscription = target.ObserveDevice().Subscribe(devices);
         using var volumeSubscription = target.ObserveVolume().Subscribe(volumes);
+        var peaks = new WaitingObserver<float?>();
+        using var peakSubscription = target.ObservePeak(TimeSpan.FromMilliseconds(1)).Subscribe(peaks);
 
         await Assert.That(HardwareCall.Try(target.GetDevice).Value).IsNull();
         await Assert.That(HardwareCall.Try(target.GetVolume).Value).IsNull();
@@ -55,8 +57,10 @@ public sealed class AudioTargetTests
         await Assert.That(HardwareCall.Try(() => target.TrySetMuted(true)).Value).IsFalse();
         await Assert.That(HardwareCall.Try(target.TryStepUp).Value).IsFalse();
         await Assert.That(HardwareCall.Try(target.TryStepDown).Value).IsFalse();
-        await Assert.That(devices.Values is [null] || devices.WaitForError() is NativeWin32Exception).IsTrue();
-        await Assert.That(volumes.Values is [null] || volumes.WaitForError() is NativeWin32Exception).IsTrue();
+        await Assert.That((devices.Values.Length == 1 && devices.Values[0] is null) || devices.WaitForError() is NativeWin32Exception).IsTrue();
+        await Assert.That((volumes.Values.Length == 1 && volumes.Values[0] is null) || volumes.WaitForError() is NativeWin32Exception).IsTrue();
+        await Assert.That(SpinWait.SpinUntil(() => peaks.Values.Length > 0 || peaks.Error is NativeWin32Exception, TimeSpan.FromSeconds(Thirty))).IsTrue();
+        await Assert.That(Array.TrueForAll(peaks.Values, static peak => peak is null)).IsTrue();
     }
 
     /// <summary>Verifies wrong directions, roles, identifiers and levels are refused before Windows is asked.</summary>
@@ -164,6 +168,25 @@ public sealed class AudioTargetTests
 
         await Assert.That(api.VolumeEvents.Registrations).IsEqualTo(1);
         await Assert.That(devices.Values[0]!.Id).IsEqualTo(DeviceId);
+    }
+
+    /// <summary>Verifies every subscription reads its own meter, and a wrong interval is refused.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObservePeak_ReadsMeterAsync()
+    {
+        var api = new FakeAudioApi { Volume = new AudioVolume(DeviceId, Level, false) };
+        var target = new AudioTarget(Selection, api);
+        var observer = new WaitingObserver<float?>();
+        float?[] values;
+        using (target.ObservePeak(TimeSpan.FromMilliseconds(1)).Subscribe(observer))
+        {
+            values = observer.WaitForValues(Two);
+        }
+
+        await Assert.That(values[1]).IsEqualTo(Level);
+        await Assert.That(api.Calls).IsEquivalentTo([$"OpenPeakMeter {Selection}"]);
+        await Assert.That(() => target.ObservePeak(TimeSpan.Zero)).ThrowsExactly<ArgumentOutOfRangeException>();
     }
 
     /// <summary>Verifies the percentage is rounded like the one that Windows shows.</summary>

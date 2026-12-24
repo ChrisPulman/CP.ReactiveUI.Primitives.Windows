@@ -131,6 +131,11 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public ISystemSampler<float?> OpenPeakMeter(AudioSelection selection) =>
+        new AudioPeakSampler(() => Open(selection, IAudioMeterInformation.IID_Guid), () => ReadDeviceId(selection));
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public INativeEventSource<AudioDeviceChange?> WatchVolume(AudioSelection selection, Action<AudioDeviceChange?> post) =>
         new AudioVolumeWatcher((IMMDeviceEnumerator*)createEnumerator(), () => Open(selection, IAudioEndpointVolume.IID_Guid), post);
 
@@ -292,6 +297,27 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
         try
         {
             return (IntPtr)Activate(device, interfaceId);
+        }
+        finally
+        {
+            _ = device->Release();
+        }
+    }
+
+    /// <summary>Reads the identifier of the selected device.</summary>
+    /// <param name="selection">The selected device.</param>
+    /// <returns>The identifier, or null when there is no such device.</returns>
+    private string? ReadDeviceId(AudioSelection selection)
+    {
+        var device = Resolve(selection);
+        if (device is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return ReadId(device);
         }
         finally
         {

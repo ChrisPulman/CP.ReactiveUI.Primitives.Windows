@@ -18,11 +18,12 @@ internal static class AudioNetworkAotChecks
     internal static IReadOnlyList<AotCheck> All { get; } =
     [
         new("Audio devices", static () => Read(static () => $"{AudioDevices.GetDevices(AudioDeviceKind.Output, AudioDeviceStates.All).Count} devices")),
-        new("Audio device changes", static () => Observe(AudioDevices.ObserveChanges())),
+        new("Audio device changes", RegisterForDeviceChanges),
         new("Audio device callback", ReceiveDeviceNotification),
         new("Audio volume", static () => Read(static () => $"{AudioTarget.DefaultOutput.GetVolume()?.Percent} %, unknown device: {AudioTarget.ForDevice("unknown").TryStepUp()}")),
         new("Audio volume changes", static () => Observe(AudioTarget.DefaultOutput.ObserveVolume())),
         new("Audio volume callback", ReceiveVolumeNotification),
+        new("Audio level", static () => Observe(AudioTarget.DefaultInput.ObservePeak(TimeSpan.FromMilliseconds(1)))),
         new("Network connectivity", static () => Read(static () => $"{NetworkMonitoring.CaptureConnectivity()}")),
         new("Network connectivity changes", static () => Observe(NetworkMonitoring.ObserveConnectivity())),
         new("Network list callbacks", ReceiveNetworkNotifications),
@@ -44,23 +45,46 @@ internal static class AudioNetworkAotChecks
         }
     }
 
-    /// <summary>Registers for native notifications and ends the registration.</summary>
-    /// <typeparam name="T">The event type.</typeparam>
-    /// <param name="stream">The notifications.</param>
+    /// <summary>Observes a stream that starts with the current value.</summary>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <param name="stream">The stream.</param>
     /// <returns>The first value, or the Windows error of a computer without the hardware.</returns>
-    /// <exception cref="InvalidOperationException">The stream failed with another exception.</exception>
     private static string Observe<T>(IObservable<T> stream)
     {
-        var result = "registered";
+        using var received = new ManualResetEventSlim();
+        string result = null;
         Exception failure = null;
-        stream.Subscribe(value => result = $"{value}", error => failure = error).Dispose();
-        return failure switch
-        {
-            null => result,
-            System.ComponentModel.Win32Exception error => $"Windows error {error.NativeErrorCode}",
-            _ => throw new InvalidOperationException("The registration failed.", failure),
-        };
+        using var subscription = stream.Subscribe(
+            value =>
+            {
+                result ??= $"value: {value}";
+                received.Set();
+            },
+            error =>
+            {
+                failure = error;
+                received.Set();
+            });
+        Wait(received, "first value");
+        return result ?? Describe(failure);
     }
+
+    /// <summary>Registers for the changes of the audio devices and ends the registration.</summary>
+    /// <returns>The result, or the Windows error of a computer without the hardware.</returns>
+    private static string RegisterForDeviceChanges()
+    {
+        Exception failure = null;
+        AudioDevices.ObserveChanges().Subscribe(static _ => { }, error => failure = error).Dispose();
+        return failure is null ? "registered" : Describe(failure);
+    }
+
+    /// <summary>Describes the failure of a stream.</summary>
+    /// <param name="failure">The failure.</param>
+    /// <returns>The Windows error of a computer without the hardware.</returns>
+    /// <exception cref="InvalidOperationException">The stream failed with another exception.</exception>
+    private static string Describe(Exception failure) => failure is System.ComponentModel.Win32Exception error
+        ? $"Windows error {error.NativeErrorCode}"
+        : throw new InvalidOperationException("The stream failed.", failure);
 
     /// <summary>Calls the callback for audio devices through its native method table, as Windows does.</summary>
     /// <returns>The received change.</returns>

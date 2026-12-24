@@ -120,4 +120,17 @@ public sealed class AudioTarget
     /// </returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<AudioVolume?> ObserveVolume() => StateSignal.Create(_changes, GetVolume, EqualityComparer<AudioVolume?>.Default);
+
+    /// <summary>
+    /// Observes the loudest sample of the last device period, for a level meter. Windows measures one short period after the other, so a
+    /// peak between two readings is not reported. Each subscription has its own meter, which follows the default device.
+    /// </summary>
+    /// <param name="interval">The time between two readings, for example 50 milliseconds.</param>
+    /// <returns>
+    /// A stream of levels from 0 to 1, before the device volume is applied, on the thread pool. The value is null while there is no usable
+    /// device. A recording device usually reports 0 until an application records from it.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or longer than a Windows timer allows.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IObservable<float?> ObservePeak(TimeSpan interval) => SystemPolling.Observe(() => _api.OpenPeakMeter(_selection), interval);
 }

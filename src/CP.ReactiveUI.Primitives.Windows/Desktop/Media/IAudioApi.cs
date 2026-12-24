@@ -35,6 +35,11 @@ internal interface IAudioApi
     /// <returns><see langword="false"/> when there is no usable device; otherwise, <see langword="true"/>.</returns>
     bool ChangeVolume(AudioSelection selection, AudioVolumeChange change);
 
+    /// <summary>Opens a level meter.</summary>
+    /// <param name="selection">The selected device.</param>
+    /// <returns>The meter, which finds its device again after a change.</returns>
+    ISystemSampler<float?> OpenPeakMeter(AudioSelection selection);
+
     /// <summary>Registers for device changes, and for volume changes of the selected device, on the current thread.</summary>
     /// <param name="selection">The selected device.</param>
     /// <param name="post">Stores a device change, or null for a volume change. It is called on a thread of Windows.</param>

@@ -3,6 +3,11 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+#if REACTIVE_TEST_SHIM
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
+#else
+using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
+#endif
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
@@ -59,6 +64,13 @@ internal sealed class FakeAudioApi : IAudioApi
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public INativeEventSource<AudioDeviceChange?> WatchVolume(AudioSelection selection, Action<AudioDeviceChange?> post) => VolumeEvents.Open(post);
+
+    /// <inheritdoc />
+    public ISystemSampler<float?> OpenPeakMeter(AudioSelection selection)
+    {
+        Calls.Add($"{nameof(OpenPeakMeter)} {selection}");
+        return new DelegateSampler<float?>(() => Volume?.Level);
+    }
 
     /// <summary>Creates a device.</summary>
     /// <param name="id">The identifier.</param>
