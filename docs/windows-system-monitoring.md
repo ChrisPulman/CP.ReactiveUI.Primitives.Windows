@@ -5,6 +5,8 @@ The `Desktop.SystemMonitoring` namespace adds cold observable monitoring to the 
 The equivalent APIs are available under `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring` in the Reactive package.
 
 ```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
+
 var snapshots = WindowsSystem.Monitor()
     .WithCpu()
     .WithMemory()
@@ -46,6 +48,8 @@ var snapshots = WindowsSystem.Monitor()
 Commands execute only when explicitly called. Creating a monitor or subscribing to a stream performs reads rather than settings changes.
 
 ```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
+
 ProcessTarget.ForId(processId)
     .WithPriority(System.Diagnostics.ProcessPriorityClass.BelowNormal);
 
@@ -116,6 +120,8 @@ Use a vendor-supported sensor implementation through `IThermalSensorProvider` wh
 The built-in NVIDIA provider reads the installed driver's `nvml.dll` only from System32. It does not install a driver or write hardware settings. Native GPU UUIDs identify sensors; fallback ordinal identities are explicitly NVML identities, not WMI indices or PDH LUID mappings. GPU power is converted from milliwatts to watts, and fan speed is a percentage rather than fabricated RPM. Every unsupported native reading retains its status.
 
 ```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
+
 var sensors = WindowsSystem.Monitor()
     .WithCpu().WithMemory().WithGraphics()
     .WithThermals(static () => new NvidiaSensorProvider())

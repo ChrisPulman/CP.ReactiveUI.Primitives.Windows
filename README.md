@@ -194,7 +194,12 @@ Three limits come from Windows desktop frameworks, not from these packages:
 
 ## Upgrading
 
-Earlier previews logged through Apache log4net. The packages no longer reference it, so log4net configuration has no effect on them. Assign [`WindowsLogging.LoggerFactory`](#logging) to receive the same diagnostics. If your application used log4net through these packages, add your own reference to it.
+Two dependencies were replaced to support Native AOT:
+
+- **log4net.** The packages now write to `Microsoft.Extensions.Logging`. log4net configuration no longer affects them, so assign [`WindowsLogging.LoggerFactory`](#logging) to receive the same diagnostics.
+- **System.Management.** WMI access now uses generated COM bindings. Catch `WindowsManagementException` or `UnauthorizedAccessException` where you caught `ManagementException`.
+
+If your application used either library through these packages, add your own reference to it.
 
 ## Fluent operations and observable results
 
