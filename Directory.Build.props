@@ -6,9 +6,9 @@
     <Copyright>Copyright © Chris Pulman 2026</Copyright>
     <PackageIcon>icon.png</PackageIcon>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/chrispulman/CP.Reactive.Windows</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows</PackageProjectUrl>
     <RepositoryType>git</RepositoryType>
-    <RepositoryUrl>https://github.com/chrispulman/CP.Reactive.Windows</RepositoryUrl>
+    <RepositoryUrl>https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows</RepositoryUrl>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
 
     <LangVersion>latest</LangVersion>

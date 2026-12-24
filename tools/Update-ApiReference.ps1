@@ -20,7 +20,7 @@ try {
     $beginMarker = '<!-- BEGIN GENERATED API REFERENCE -->'
     $endMarker = '<!-- END GENERATED API REFERENCE -->'
     $readme = [IO.File]::ReadAllText($readmePath)
-    $reference = [IO.File]::ReadAllText($referencePath).TrimEnd().Replace('(api/', '(docs/api/')
+    $reference = [IO.File]::ReadAllText($referencePath).TrimEnd().Replace('(api/', '(https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/')
     $beginIndex = $readme.IndexOf($beginMarker, [StringComparison]::Ordinal)
     $endIndex = $readme.IndexOf($endMarker, [StringComparison]::Ordinal)
     $replacement = $beginMarker + "`n" + $reference + "`n" + $endMarker
