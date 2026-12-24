@@ -2,7 +2,6 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
@@ -21,8 +20,20 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs;
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
 public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterface>
 {
-    /// <summary>The number of leading characters to trim from a device path before display conversion.</summary>
-    private const int DevicePathPrefixLength = 3;
+    /// <summary>The size of the marshalled structure in bytes, rounded up to the alignment of its members.</summary>
+    internal const int MarshalledSize = (NameOffset + (NameCapacity * sizeof(char)) + sizeof(int) - 1) / sizeof(int) * sizeof(int);
+
+    /// <summary>The byte offset of the device interface class GUID.</summary>
+    private const int ClassGuidOffset = DeviceBroadcastPayload.HeaderSize;
+
+    /// <summary>The byte offset of the device name.</summary>
+    private const int NameOffset = ClassGuidOffset + 16;
+
+    /// <summary>The number of characters in the marshalled device name, including the terminating null character.</summary>
+    private const int NameCapacity = 255;
+
+    /// <summary>The prefix that Windows puts in front of a device path.</summary>
+    private const string DevicePathPrefix = @"\\?\";
 
     /// <summary>The expected number of regex groups for single-value identifiers.</summary>
     private const int IdentifierGroupCount = 2;
@@ -60,11 +71,14 @@ public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterfa
     /// <summary>The device type.</summary>
     private DeviceBroadcastDeviceType _deviceType;
 
+    /// <summary>The reserved value.</summary>
+    private int _reserved;
+
     /// <summary>The device class GUID.</summary>
     private Guid _classGuid;
 
     /// <summary>The device name.</summary>
-    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 255)]
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = NameCapacity)]
     private string _name;
 
     /// <summary>
@@ -87,12 +101,14 @@ public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterfa
     {
         get
         {
-            if (string.IsNullOrEmpty(_name) || _name.Length <= DevicePathPrefixLength)
+            if (string.IsNullOrEmpty(_name))
             {
                 return _name;
             }
 
-            var displayName = SpanText.Slice(_name, DevicePathPrefixLength);
+            var displayName = _name.StartsWith(DevicePathPrefix, StringComparison.Ordinal)
+                ? SpanText.Slice(_name, DevicePathPrefix.Length)
+                : _name;
             var classMarkerIndex = displayName.LastIndexOf("#{", StringComparison.Ordinal);
             if (classMarkerIndex >= 0)
             {
@@ -167,16 +183,18 @@ public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterfa
     /// <summary>Gets try to generate a Uri which might include more information about the device.</summary>
     public readonly Uri UsbDeviceInfoUri => CreateUsbDeviceInfoUri();
 
-    /// <summary>Gets or sets use an enum for handling the device class, instead of guid.</summary>
+    /// <summary>
+    /// Gets or sets the device class as an enum value instead of a GUID.
+    /// Setting a value without a GUID, such as <see cref="DeviceInterfaceClass.Unknown" />, keeps the current GUID.
+    /// </summary>
     public DeviceInterfaceClass DeviceClass
     {
-        get => GetDeviceClass();
+        readonly get => DeviceInterfaceClassGuids.GetDeviceClass(_classGuid);
         set
         {
-            var descriptionAttribute = GetDescriptionAttribute(value);
-            if (!string.IsNullOrEmpty(descriptionAttribute?.Description))
+            if (DeviceInterfaceClassGuids.TryGetGuid(value, out var classGuid))
             {
-                _classGuid = Guid.Parse(descriptionAttribute.Description);
+                _classGuid = classGuid;
             }
         }
     }
@@ -184,11 +202,7 @@ public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterfa
     /// <summary>Factory for an empty, but initialized, DevBroadcastDeviceInterface.</summary>
     /// <returns>A DevBroadcastDeviceInterface value.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static DevBroadcastDeviceInterface Create() => new DevBroadcastDeviceInterface
-    {
-        _deviceType = DeviceBroadcastDeviceType.DeviceInterface,
-        _size = Marshal.SizeOf<DevBroadcastDeviceInterface>(),
-    };
+    public static DevBroadcastDeviceInterface Create() => new DevBroadcastDeviceInterface { _deviceType = DeviceBroadcastDeviceType.DeviceInterface, _size = MarshalledSize };
 
     /// <summary>Used for testing.</summary>
     /// <param name="deviceName">string</param>
@@ -202,14 +216,8 @@ public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterfa
     /// <returns>DevBroadcastDeviceInterface.</returns>
     public static DevBroadcastDeviceInterface Test(string deviceName, DeviceInterfaceClass deviceClass)
     {
-        Guid deviceClassGuid = default;
-        var descriptionAttribute = GetDescriptionAttribute(deviceClass);
-        if (!string.IsNullOrEmpty(descriptionAttribute?.Description))
-        {
-            deviceClassGuid = Guid.Parse(descriptionAttribute.Description);
-        }
-
-        return new DevBroadcastDeviceInterface { _name = deviceName, _deviceType = DeviceBroadcastDeviceType.DeviceInterface, _classGuid = deviceClassGuid };
+        _ = DeviceInterfaceClassGuids.TryGetGuid(deviceClass, out var deviceClassGuid);
+        return new DevBroadcastDeviceInterface { _size = MarshalledSize, _deviceType = DeviceBroadcastDeviceType.DeviceInterface, _classGuid = deviceClassGuid, _name = deviceName };
     }
 
     /// <summary>Determines whether two values are equal.</summary>
@@ -236,11 +244,25 @@ public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterfa
     public readonly bool Equals(DevBroadcastDeviceInterface other) =>
         _size == other._size
         && _deviceType == other._deviceType
+        && _reserved == other._reserved
         && _classGuid == other._classGuid
         && string.Equals(_name, other._name, StringComparison.Ordinal);
 
     /// <inheritdoc />
     public override readonly int GetHashCode() => typeof(DevBroadcastDeviceInterface).GetHashCode();
+
+    /// <summary>Creates a value from a copied DEV_BROADCAST_DEVICEINTERFACE_W structure.</summary>
+    /// <param name="payload">The copied structure.</param>
+    /// <returns>The device interface with its complete name.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static DevBroadcastDeviceInterface FromPayload(ReadOnlySpan<byte> payload) => new DevBroadcastDeviceInterface
+    {
+        _size = DeviceBroadcastPayload.Read<int>(payload, DeviceBroadcastPayload.SizeOffset),
+        _deviceType = DeviceBroadcastPayload.Read<DeviceBroadcastDeviceType>(payload, DeviceBroadcastPayload.DeviceTypeOffset),
+        _reserved = DeviceBroadcastPayload.Read<int>(payload, DeviceBroadcastPayload.ReservedOffset),
+        _classGuid = DeviceBroadcastPayload.Read<Guid>(payload, ClassGuidOffset),
+        _name = DeviceBroadcastPayload.ReadText(payload, NameOffset),
+    };
 
     /// <summary>Overrides device-registry value reads for deterministic tests.</summary>
     /// <param name="readRegistryValue">The replacement registry-value reader.</param>
@@ -251,6 +273,18 @@ public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterfa
         var previousReadRegistryValue = _readRegistryValue;
         _readRegistryValue = readRegistryValue;
         return new ActionDisposable(() => _readRegistryValue = previousReadRegistryValue);
+    }
+
+    /// <summary>Writes the marshalled form of this value.</summary>
+    /// <param name="destination">The zeroed memory of <see cref="MarshalledSize" /> bytes that receives the structure.</param>
+    internal readonly void WriteTo(Span<byte> destination)
+    {
+        DeviceBroadcastPayload.Write(destination, DeviceBroadcastPayload.SizeOffset, _size);
+        DeviceBroadcastPayload.Write(destination, DeviceBroadcastPayload.DeviceTypeOffset, _deviceType);
+        DeviceBroadcastPayload.Write(destination, DeviceBroadcastPayload.ReservedOffset, _reserved);
+        DeviceBroadcastPayload.Write(destination, ClassGuidOffset, _classGuid);
+        var name = _name.AsSpan();
+        name.Slice(0, Math.Min(name.Length, NameCapacity - 1)).CopyTo(MemoryMarshal.Cast<byte, char>(destination.Slice(NameOffset)));
     }
 
     /// <summary>
@@ -301,31 +335,6 @@ public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterfa
     {
         using var key = TryOpenDeviceRegistryKey(name);
         return RegistryValueReader.GetValue(key, valueName);
-    }
-
-    /// <summary>Gets the description attribute for a device interface class value.</summary>
-    /// <param name="deviceClass">The device class value.</param>
-    /// <returns>The description attribute, or <c>null</c> when the value has none.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static DescriptionAttribute GetDescriptionAttribute(DeviceInterfaceClass deviceClass) =>
-        typeof(DeviceInterfaceClass).GetField(deviceClass.ToString())?.GetCustomAttribute<DescriptionAttribute>(inherit: false);
-
-    /// <summary>Gets the device class associated with the native class GUID.</summary>
-    /// <returns>The device interface class.</returns>
-    private readonly DeviceInterfaceClass GetDeviceClass()
-    {
-        var guidToFind = _classGuid.ToString();
-        var array = EnumValues.Get<DeviceInterfaceClass>();
-        foreach (var deviceClass in array)
-        {
-            var descriptionAttribute = GetDescriptionAttribute(deviceClass);
-            if (!string.IsNullOrEmpty(descriptionAttribute?.Description) && string.Equals(guidToFind, descriptionAttribute.Description, StringComparison.OrdinalIgnoreCase))
-            {
-                return deviceClass;
-            }
-        }
-
-        return DeviceInterfaceClass.Unknown;
     }
 
     /// <summary>Gets a friendly device name from the registry when one is available.</summary>

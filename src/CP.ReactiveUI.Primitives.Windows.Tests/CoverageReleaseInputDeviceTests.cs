@@ -159,7 +159,7 @@ public sealed class CoverageReleaseInputDeviceTests
     [Test]
     public async Task DevBroadcastDeviceInterface_UsesInjectedRegistryValuesAndValuePathsAsync()
     {
-        const string deviceName = @"\?\USB#VID_1234&PID_ABCD#INSTANCE#{class}";
+        const string deviceName = @"\\?\USB#VID_1234&PID_ABCD#INSTANCE#{class}";
         const string classGuid = "a5dcbf10-6530-11d2-901f-00c04fb951ed";
         var device = DevBroadcastDeviceInterface.Test(deviceName, DeviceInterfaceClass.UsbDevice);
         var emptyNameDevice = DevBroadcastDeviceInterface.Test(string.Empty);

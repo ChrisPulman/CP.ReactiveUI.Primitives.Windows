@@ -33,7 +33,7 @@ public sealed class DeviceEnvironmentCoverage2Tests
     [Test]
     public async Task DeviceNotificationObservableCoversRegistrationFilteringTeardownAndErrorsAsync()
     {
-        const string deviceName = @"\?\USB#VID_1234&PID_5678#1#{a5dcbf10-6530-11d2-901f-00c04fb951ed}";
+        const string deviceName = @"\\?\USB#VID_1234&PID_5678#1#{a5dcbf10-6530-11d2-901f-00c04fb951ed}";
         using var deviceMemory = DeviceBroadcastMemory.CreateInterface(DevBroadcastDeviceInterface.Test(deviceName, DeviceInterfaceClass.UsbDevice));
         using var ignoredVolumeMemory = DeviceBroadcastMemory.CreateVolume(TestVolumeMask, TestVolumeFlags);
         var source = new DeviceNotificationSource(
@@ -90,7 +90,7 @@ public sealed class DeviceEnvironmentCoverage2Tests
     [Test]
     public async Task DeviceNotificationFiltersCoverArrivalRemovalAndVolumeSelectionsAsync()
     {
-        const string deviceName = @"\?\USB#VID_1234&PID_5678#1#{a5dcbf10-6530-11d2-901f-00c04fb951ed}";
+        const string deviceName = @"\\?\USB#VID_1234&PID_5678#1#{a5dcbf10-6530-11d2-901f-00c04fb951ed}";
         using var deviceMemory = DeviceBroadcastMemory.CreateInterface(DevBroadcastDeviceInterface.Test(deviceName, DeviceInterfaceClass.UsbDevice));
         using var volumeMemory = DeviceBroadcastMemory.CreateVolume(TestVolumeMask, TestVolumeFlags);
         var source = new ArrayObservable<DeviceNotificationEvent>(
@@ -126,7 +126,7 @@ public sealed class DeviceEnvironmentCoverage2Tests
     [Test]
     public async Task DeviceBroadcastStructsCoverFactoriesEqualityAndInvalidPathsAsync()
     {
-        const string deviceName = @"\?\PCI#VEN_10DE&DEV_1FB8#4&32af3f68&0&0008#{1ca05180-a699-450a-9a0c-de4fbe3ddd89}";
+        const string deviceName = @"\\?\PCI#VEN_10DE&DEV_1FB8#4&32af3f68&0&0008#{1ca05180-a699-450a-9a0c-de4fbe3ddd89}";
         var first = DevBroadcastDeviceInterface.Test(deviceName, DeviceInterfaceClass.DisplayDeviceArrival);
         var second = DevBroadcastDeviceInterface.Test(deviceName, DeviceInterfaceClass.DisplayDeviceArrival);
         var created = DevBroadcastDeviceInterface.Create();
@@ -141,7 +141,7 @@ public sealed class DeviceEnvironmentCoverage2Tests
         await Assert.That(first == second).IsTrue();
         await Assert.That(first != created).IsTrue();
         await Assert.That(first.GetHashCode()).IsEqualTo(typeof(DevBroadcastDeviceInterface).GetHashCode());
-        await Assert.That(created.DeviceClass).IsEqualTo(DeviceInterfaceClass.Hid);
+        await Assert.That(created.DeviceClass).IsEqualTo(DeviceInterfaceClass.Keyboard);
         await Assert.That(defaultHeader.Equals((object)defaultHeader)).IsTrue();
         await Assert.That(defaultHeader == default).IsTrue();
         await Assert.That(defaultHeader != default).IsFalse();

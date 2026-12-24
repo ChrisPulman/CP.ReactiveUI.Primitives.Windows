@@ -16,10 +16,16 @@ public static partial class DeviceNotification
 public static class DeviceNotification
 #endif
 {
+    /// <summary>The bit that marks an event whose second message parameter points to a device broadcast structure.</summary>
+    private const long StructureEventFlag = 0x8000;
+
     /// <summary>The registration operation used by native device notifications.</summary>
     private static Func<IntPtr, IntPtr, DeviceNotifyFlags, IntPtr> _registerDeviceNotification = NativeMethods.RegisterDeviceNotification;
 
-    /// <summary>Gets the shared observable device-notification stream.</summary>
+    /// <summary>
+    /// Gets the shared observable device-notification stream. It includes the events without a device broadcast structure,
+    /// such as <see cref="DeviceChangeEvent.DevNodesChanged"/> and <see cref="DeviceChangeEvent.ConfigChanged"/>.
+    /// </summary>
     public static IObservable<DeviceNotificationEvent> DeviceNotificationEvents { get; } = ObserveDeviceNotifications();
 
     /// <summary>Creates a device-notification observable.</summary>
@@ -135,7 +141,7 @@ public static class DeviceNotification
         Func<Action<long>, Action<long>, IObservable<WindowMessage>> listen,
         Func<IntPtr, DevBroadcastDeviceInterface, DeviceNotifyFlags, IntPtr> register,
         Func<IntPtr, bool> unregister) =>
-        ReactiveSignal.Create((IObserver<DeviceNotificationEvent> observer) =>
+        new RestartableShare<DeviceNotificationEvent>(ReactiveSignal.Create((IObserver<DeviceNotificationEvent> observer) =>
         {
             var devBroadcastDeviceInterface = DevBroadcastDeviceInterface.Create();
             var deviceNotifyFlags = DeviceNotifyFlags.None;
@@ -167,12 +173,12 @@ public static class DeviceNotification
                     }
                 })
                     where message.Msg == WindowsMessages.WM_DEVICECHANGE
-                        && message.LParam != 0
+                        && (message.LParam != 0 || (message.WParam & StructureEventFlag) == 0)
                     select message).Subscribe(
                 message => observer.OnNext(new((nint)message.WParam, (nint)message.LParam)),
                 observer.OnError,
                 observer.OnCompleted);
-        }).ShareLatest();
+        }));
 
     /// <summary>Registers a device-notification recipient through the supplied registration operation.</summary>
     /// <param name="recipientHandle">The recipient window handle.</param>
@@ -180,21 +186,17 @@ public static class DeviceNotification
     /// <param name="flags">The notification flags.</param>
     /// <param name="register">The native registration operation.</param>
     /// <returns>The device-notification handle.</returns>
-    internal static IntPtr RegisterDeviceNotificationCore(
+    internal static unsafe IntPtr RegisterDeviceNotificationCore(
         IntPtr recipientHandle,
         DevBroadcastDeviceInterface notificationFilter,
         DeviceNotifyFlags flags,
         Func<IntPtr, IntPtr, DeviceNotifyFlags, IntPtr> register)
     {
-        var notificationFilterPointer = Marshal.AllocHGlobal(Marshal.SizeOf<DevBroadcastDeviceInterface>());
-        try
+        var marshalledFilter = new byte[DevBroadcastDeviceInterface.MarshalledSize];
+        notificationFilter.WriteTo(marshalledFilter);
+        fixed (byte* notificationFilterPointer = &marshalledFilter[0])
         {
-            Marshal.StructureToPtr(notificationFilter, notificationFilterPointer, fDeleteOld: false);
-            return register(recipientHandle, notificationFilterPointer, flags);
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(notificationFilterPointer);
+            return register(recipientHandle, (IntPtr)notificationFilterPointer, flags);
         }
     }
 

@@ -12,7 +12,7 @@ public class DeviceTests
     [Test]
     public async Task TestParseAsync()
     {
-        const string appleDeviceName = @"\?\USB#VID_05AC&PID_1294&MI_00#0#{6bdd1fc6-810F-11d0-bec7-08002be2092F}";
+        const string appleDeviceName = @"\\?\USB#VID_05AC&PID_1294&MI_00#0#{6bdd1fc6-810F-11d0-bec7-08002be2092F}";
         var devBroadcastDeviceInterface = DevBroadcastDeviceInterface.Test(appleDeviceName, DeviceInterfaceClass.StillImage);
         await Assert.That(devBroadcastDeviceInterface.ProductId).IsEqualTo("1294");
         await Assert.That(devBroadcastDeviceInterface.VendorId).IsEqualTo("05AC");
@@ -27,7 +27,7 @@ public class DeviceTests
     public async Task TestParse_2Async()
     {
         const string graphicsCard =
-            @"\?\PCI#VEN_10DE&DEV_1FB8&SUBSYS_09061028&REV_A1#4&32af3f68&0&0008#{1ca05180-a699-450a-9a0c-de4fbe3ddd89}";
+            @"\\?\PCI#VEN_10DE&DEV_1FB8&SUBSYS_09061028&REV_A1#4&32af3f68&0&0008#{1ca05180-a699-450a-9a0c-de4fbe3ddd89}";
         var devBroadcastDeviceInterface = DevBroadcastDeviceInterface.Test(graphicsCard, DeviceInterfaceClass.DisplayDeviceArrival);
         await Assert.That(devBroadcastDeviceInterface.VendorId).IsEqualTo("10DE");
         await Assert.That(StringComparer.OrdinalIgnoreCase.Equals(devBroadcastDeviceInterface.DeviceClassGuid.ToString(), "1ca05180-a699-450a-9a0c-de4fbe3ddd89")).IsTrue();
@@ -48,7 +48,7 @@ public class DeviceTests
         const string displayDeviceArrivalGuid = "1ca05180-a699-450a-9a0c-de4fbe3ddd89";
 
         const string graphicsCard =
-            @"\?\PCI#VEN_10DE&DEV_1FB8&SUBSYS_09061028&REV_A1#4&32af3f68&0&0008#{1ca05180-a699-450a-9a0c-de4fbe3ddd89}";
+            @"\\?\PCI#VEN_10DE&DEV_1FB8&SUBSYS_09061028&REV_A1#4&32af3f68&0&0008#{1ca05180-a699-450a-9a0c-de4fbe3ddd89}";
         var devBroadcastDeviceInterface = DevBroadcastDeviceInterface.Test(graphicsCard, DeviceInterfaceClass.DisplayDeviceArrival);
 
         // DeviceClassGuid should be the interface class from the notification
