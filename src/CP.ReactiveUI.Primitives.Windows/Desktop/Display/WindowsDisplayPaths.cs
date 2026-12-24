@@ -2,7 +2,6 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using Windows.Win32;
 using Windows.Win32.Devices.Display;
 using Windows.Win32.Foundation;
 
@@ -21,7 +20,14 @@ internal static class WindowsDisplayPaths
     /// <summary>Retrieves paths, retrying when the topology changes during enumeration.</summary>
     /// <returns>The active display paths.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IReadOnlyList<DisplayPath> GetPaths() => Capture(Query);
+    internal static IReadOnlyList<DisplayPath> GetPaths() => GetPaths(new WindowsDisplayConfigApi());
+
+    /// <summary>Retrieves paths from a display configuration, retrying when it changes during enumeration.</summary>
+    /// <param name="api">The native display configuration methods.</param>
+    /// <returns>The active display paths.</returns>
+    /// <exception cref="Win32Exception">The native query failed or topology remained unstable.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IReadOnlyList<DisplayPath> GetPaths(IDisplayConfigApi api) => Capture(() => Query(api));
 
     /// <summary>Applies the native status and retry contract to a query operation.</summary>
     /// <param name="query">A single enumeration attempt.</param>
@@ -47,11 +53,11 @@ internal static class WindowsDisplayPaths
     }
 
     /// <summary>Reads one native snapshot, including source and target device metadata.</summary>
+    /// <param name="api">The native display configuration methods.</param>
     /// <returns>The Win32 status and any complete snapshot.</returns>
-    private static (int Status, IReadOnlyList<DisplayPath> Paths) Query()
+    private static (int Status, IReadOnlyList<DisplayPath> Paths) Query(IDisplayConfigApi api)
     {
-        const QUERY_DISPLAY_CONFIG_FLAGS flags = QUERY_DISPLAY_CONFIG_FLAGS.QDC_ONLY_ACTIVE_PATHS;
-        var status = PInvoke.GetDisplayConfigBufferSizes(flags, out var pathCount, out var modeCount);
+        var status = api.GetBufferSizes(out var pathCount, out var modeCount);
         if (status != WIN32_ERROR.ERROR_SUCCESS)
         {
             return ((int)status, []);
@@ -63,8 +69,7 @@ internal static class WindowsDisplayPaths
         }
 
         var paths = new DISPLAYCONFIG_PATH_INFO[pathCount];
-        var modes = new DISPLAYCONFIG_MODE_INFO[modeCount];
-        status = PInvoke.QueryDisplayConfig(flags, ref pathCount, paths, ref modeCount, modes);
+        status = api.QueryPaths(paths, new DISPLAYCONFIG_MODE_INFO[modeCount], out pathCount);
         if (status != WIN32_ERROR.ERROR_SUCCESS)
         {
             return ((int)status, []);
@@ -73,8 +78,7 @@ internal static class WindowsDisplayPaths
         var result = new DisplayPath[pathCount];
         for (var index = 0; index < pathCount; index++)
         {
-            var path = paths[index];
-            var target = ReadPath(path);
+            var target = ReadPath(api, paths[index]);
             if (target.Status != 0)
             {
                 return (target.Status, []);
@@ -87,9 +91,10 @@ internal static class WindowsDisplayPaths
     }
 
     /// <summary>Reads the device metadata for one source-to-target connection.</summary>
+    /// <param name="api">The native display configuration methods.</param>
     /// <param name="path">The native connection.</param>
     /// <returns>The Win32 status and the complete managed connection on success.</returns>
-    private static unsafe (int Status, DisplayPath Path) ReadPath(DISPLAYCONFIG_PATH_INFO path)
+    private static unsafe (int Status, DisplayPath Path) ReadPath(IDisplayConfigApi api, DISPLAYCONFIG_PATH_INFO path)
     {
         var source = new DISPLAYCONFIG_SOURCE_DEVICE_NAME
         {
@@ -111,13 +116,13 @@ internal static class WindowsDisplayPaths
                 id = path.targetInfo.id,
             },
         };
-        var deviceStatus = PInvoke.DisplayConfigGetDeviceInfo(&source.header);
+        var deviceStatus = api.GetSourceName(ref source);
         if (deviceStatus != 0)
         {
             return (deviceStatus, null);
         }
 
-        deviceStatus = PInvoke.DisplayConfigGetDeviceInfo(&target.header);
+        deviceStatus = api.GetTargetName(ref target);
         return deviceStatus != 0 ? (deviceStatus, null) : (0, new DisplayPath(
             ((long)path.sourceInfo.adapterId.HighPart << 32) | path.sourceInfo.adapterId.LowPart,
             path.sourceInfo.id,

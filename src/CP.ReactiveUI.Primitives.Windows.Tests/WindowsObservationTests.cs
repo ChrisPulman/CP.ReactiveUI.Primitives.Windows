@@ -200,6 +200,43 @@ public sealed class WindowsObservationTests
         await Assert.That(completions).IsEqualTo(fail ? 0 : 1);
     }
 
+    /// <summary>Ignores everything that a source sends after its first terminal notification.</summary>
+    /// <param name="fail">Whether the source ends with an error.</param>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task DisplayTopology_IgnoresNotificationsAfterTheEndAsync(bool fail)
+    {
+        var captures = 0;
+        var expected = new InvalidOperationException("Source failed.");
+        var messages = new UncheckedObservable<WindowMessage>();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<IReadOnlyList<DisplayInfo>>();
+        using var subscription = DisplayTopology.ObserveChangesCore(messages, () =>
+        {
+            captures++;
+            return [];
+        }).Subscribe(observer);
+        if (fail)
+        {
+            messages.Observer.OnError(expected);
+        }
+        else
+        {
+            messages.Observer.OnCompleted();
+        }
+
+        messages.Observer.OnError(new NotSupportedException());
+        messages.Observer.OnCompleted();
+        messages.Observer.OnNext(new(0, WindowsMessages.WM_DISPLAYCHANGE, 0, 0));
+
+        await Assert.That(captures).IsEqualTo(1);
+        await Assert.That(observer.Values.Count).IsEqualTo(1);
+        await Assert.That(observer.Error).IsSameReferenceAs(fail ? expected : null);
+        await Assert.That(observer.Completed).IsEqualTo(!fail);
+        await Assert.That(messages.Detachments).IsEqualTo(1);
+    }
+
     /// <summary>Creates synthetic native event data without installing a hook.</summary>
     /// <param name="handle">The source window handle.</param>
     /// <param name="eventType">The event type.</param>
