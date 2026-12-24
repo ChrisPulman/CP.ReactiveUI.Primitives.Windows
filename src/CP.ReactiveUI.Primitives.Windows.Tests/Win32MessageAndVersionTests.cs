@@ -80,38 +80,36 @@ public sealed class Win32MessageAndVersionTests
         await Assert.That(Win32.GetMessage((Win32Error)UnusedErrorCode)).IsEqualTo("Unknown error (0x2fffffff)");
     }
 
-    /// <summary>Verifies that the age of a message is right when the tick count becomes negative or starts again.</summary>
+    /// <summary>Verifies that the age of a message is right when the 32-bit tick count passes its middle or starts again.</summary>
     /// <param name="currentTickCount">The current tick count.</param>
     /// <param name="messageTime">The tick count of the message.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [Arguments(5000, 4000U)]
-    [Arguments(int.MinValue + MessageAge, 0x8000_0000U)]
-    [Arguments(int.MinValue + 500, 0x7FFF_FE0CU)]
-    [Arguments(500, 0xFFFF_FE0CU)]
-    [Arguments(-1, 0xFFFF_FC17U)]
-    public async Task Msg_GetAge_HandlesEveryTickCountAsync(int currentTickCount, uint messageTime) =>
+    [Arguments(5000UL, 4000U)]
+    [Arguments(0x8000_03E8UL, 0x8000_0000U)]
+    [Arguments(0x8000_01F4UL, 0x7FFF_FE0CU)]
+    [Arguments(0x1_0000_01F4UL, 0xFFFF_FE0CU)]
+    [Arguments(0x5_FFFF_FFFFUL, 0xFFFF_FC17U)]
+    public async Task Msg_GetAge_HandlesEveryTickCountAsync(ulong currentTickCount, uint messageTime) =>
         await Assert.That(Msg.GetAge(currentTickCount, messageTime)).IsEqualTo(TimeSpan.FromMilliseconds(MessageAge));
 
-    /// <summary>Verifies that a message of the current tick has the current time.</summary>
+    /// <summary>Verifies that the time of a message is its age before the current time.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Msg_GetTime_SubtractsTheAgeFromTheCurrentTimeAsync()
+    {
+        const uint MessageTime = 4000U;
+        var now = new DateTimeOffset(2026, One, Two, Three, Four, Five, TimeSpan.Zero);
+
+        await Assert.That(CreateMessage(MessageTime).GetTime(now, MessageTime + MessageAge)).IsEqualTo(now.AddMilliseconds(-MessageAge));
+    }
+
+    /// <summary>Verifies that a message with the tick count of Windows, which includes the time asleep, has the current time.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Msg_Time_IsTheTimeOfTheTickAsync()
     {
-        const int TimeOffsetFor64Bit = 32;
-        const int TimeOffsetFor32Bit = 16;
-        var buffer = Marshal.AllocHGlobal(Marshal.SizeOf<Msg>());
-        Msg message;
-        try
-        {
-            Marshal.StructureToPtr(default(Msg), buffer, fDeleteOld: false);
-            Marshal.WriteInt32(buffer, IntPtr.Size == Eight ? TimeOffsetFor64Bit : TimeOffsetFor32Bit, Environment.TickCount);
-            message = Marshal.PtrToStructure<Msg>(buffer);
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(buffer);
-        }
+        var message = CreateMessage(unchecked((uint)Kernel32Api.GetTickCount64()));
 
         var difference = TimeProvider.System.GetLocalNow() - message.Time;
 
@@ -152,6 +150,26 @@ public sealed class Win32MessageAndVersionTests
 
         await Assert.That(WindowsVersion.WinVersion).IsEqualTo(new(One, Two, Three));
         await Assert.That(WindowsVersion.SystemVersion).IsEqualTo(expected);
+    }
+
+    /// <summary>Creates a window message with a time.</summary>
+    /// <param name="time">The tick count of the message in milliseconds.</param>
+    /// <returns>The window message.</returns>
+    private static Msg CreateMessage(uint time)
+    {
+        const int TimeOffsetFor64Bit = 32;
+        const int TimeOffsetFor32Bit = 16;
+        var buffer = Marshal.AllocHGlobal(Marshal.SizeOf<Msg>());
+        try
+        {
+            Marshal.StructureToPtr(default(Msg), buffer, fDeleteOld: false);
+            Marshal.WriteInt32(buffer, IntPtr.Size == Eight ? TimeOffsetFor64Bit : TimeOffsetFor32Bit, unchecked((int)time));
+            return Marshal.PtrToStructure<Msg>(buffer);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
     }
 
     /// <summary>Writes a message the way FormatMessage does: nothing when the message and its null character do not fit.</summary>

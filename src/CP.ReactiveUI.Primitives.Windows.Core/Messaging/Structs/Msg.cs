@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using CP.ReactiveUI.Primitives.Windows.Native.Kernel;
+
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Structs;
 
 /// <summary>
@@ -46,10 +48,7 @@ public readonly struct Msg : IEquatable<Msg>
     public ulong LParam => _longParam.ToUInt64();
 
     /// <summary>Gets the time of the message.</summary>
-    public DateTimeOffset Time =>
-        Clock
-            .GetLocalNow()
-            .Subtract(GetAge(Environment.TickCount, _time));
+    public DateTimeOffset Time => GetTime(Clock.GetLocalNow(), Kernel32Api.GetTickCount64());
 
     /// <summary>Gets the cursor position, in screen coordinates, when the message was posted.</summary>
     public NativePoint CursorPosition => _cursorPosition;
@@ -87,11 +86,18 @@ public readonly struct Msg : IEquatable<Msg>
     public override int GetHashCode() =>
         HashCode.Combine(_windowHandle, _message, _wordParam, _longParam, _time, _cursorPosition);
 
-    /// <summary>Gets the time between a message and the current tick count, which both start at zero again after 49.7 days.</summary>
-    /// <param name="currentTickCount">The current tick count in milliseconds.</param>
+    /// <summary>Gets the time between a message and the current tick count. The message time starts at zero again after 49.7 days.</summary>
+    /// <param name="currentTickCount">The milliseconds since the system started, including the time that it was asleep.</param>
     /// <param name="messageTime">The tick count of the message in milliseconds.</param>
     /// <returns>The age of the message.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    internal static TimeSpan GetAge(int currentTickCount, uint messageTime) =>
+    internal static TimeSpan GetAge(ulong currentTickCount, uint messageTime) =>
         TimeSpan.FromMilliseconds(unchecked((uint)currentTickCount - messageTime));
+
+    /// <summary>Gets the time of the message from a moment and its tick count.</summary>
+    /// <param name="now">The current time.</param>
+    /// <param name="currentTickCount">The milliseconds since the system started, including the time that it was asleep.</param>
+    /// <returns>The time of the message.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal DateTimeOffset GetTime(DateTimeOffset now, ulong currentTickCount) => now.Subtract(GetAge(currentTickCount, _time));
 }
