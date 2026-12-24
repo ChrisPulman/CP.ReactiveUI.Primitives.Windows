@@ -154,7 +154,7 @@ internal sealed class User32Operations
     private static unsafe int InvokeGetWindowText(IntPtr windowHandle, IntPtr text, int capacity) =>
         User32Api.NativeMethods.GetWindowText(windowHandle, (char*)text, capacity);
 
-    /// <summary>Invokes the native message-sending operation with a time limit.</summary>
+    /// <summary>Invokes the native message-sending operation with a time limit. The caller answers messages of other threads while it waits.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="message">The window message.</param>
     /// <param name="wordParameter">The message word parameter.</param>
@@ -173,7 +173,7 @@ internal sealed class User32Operations
             unchecked((uint)message),
             wordParameter,
             longParameter,
-            SendMessageTimeoutFlags.AbortIfHung | SendMessageTimeoutFlags.Block,
+            SendMessageTimeoutFlags.AbortIfHung | SendMessageTimeoutFlags.ErrorOnExit,
             MessageTimeoutMilliseconds,
             out result);
 

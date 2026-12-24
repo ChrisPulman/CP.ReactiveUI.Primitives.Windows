@@ -104,6 +104,29 @@ public sealed class User32ApiMessageTests
         await Assert.That(User32Api.IsWindow(handle)).IsTrue();
     }
 
+    /// <summary>Verifies that the caller answers a window which needs an answer from the caller before it gives its text.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetTextFromWindow_WhenTheWindowAsksTheCaller_ReturnsTheTextAsync()
+    {
+        using var owner = new RespondingWindow();
+        var window = await TaskTimeout.WithinAsync(owner.Window, TimeSpan.FromSeconds(Sixty));
+
+        // Only the thread which reads the text can answer for its own window.
+        using var callerWindow = new OverreportingWindow("caller");
+        window.AskedWindow = callerWindow.Handle;
+        string text = null;
+
+        // A busy computer can exceed the time limit of one call.
+        for (var attempt = 0; attempt < Ten && text is null; attempt++)
+        {
+            text = User32Api.GetTextFromWindow(window.Handle);
+        }
+
+        await Assert.That(callerWindow.WordParameter).IsNotEqualTo(IntPtr.Zero);
+        await Assert.That(text).IsEqualTo(window.Text);
+    }
+
     /// <summary>Verifies that a window which copies its text after the time limit still writes to valid memory.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -433,6 +456,46 @@ public sealed class User32ApiMessageTests
         }
     }
 
+    /// <summary>Owns a window whose thread reads messages until the window is disposed.</summary>
+    private sealed class RespondingWindow : IDisposable
+    {
+        /// <summary>Provides the window after it is created.</summary>
+        private readonly TaskCompletionSource<OverreportingWindow> _window = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Stores the thread which owns the window.</summary>
+        private readonly Thread _thread;
+
+        /// <summary>Stores the message loop of the window thread.</summary>
+        private System.Windows.Threading.Dispatcher _dispatcher;
+
+        /// <summary>Initializes a new instance of the <see cref="RespondingWindow"/> class.</summary>
+        internal RespondingWindow()
+        {
+            _thread = new(Run) { IsBackground = true, Name = "User32 test window with message loop" };
+            _thread.SetApartmentState(ApartmentState.STA);
+            _thread.Start();
+        }
+
+        /// <summary>Gets the window.</summary>
+        internal Task<OverreportingWindow> Window => _window.Task;
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            _dispatcher.BeginInvokeShutdown(System.Windows.Threading.DispatcherPriority.Send);
+            _thread.Join();
+        }
+
+        /// <summary>Creates the window and reads its messages.</summary>
+        private void Run()
+        {
+            _dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+            using var window = new OverreportingWindow("text");
+            _window.SetResult(window);
+            System.Windows.Threading.Dispatcher.Run();
+        }
+    }
+
     /// <summary>Reports a text length which is larger than its text, and records the parameters of application messages.</summary>
     private sealed class OverreportingWindow : System.Windows.Forms.NativeWindow, IDisposable
     {
@@ -449,6 +512,9 @@ public sealed class User32ApiMessageTests
 
         /// <summary>Gets or sets the window text.</summary>
         internal string Text { get; set; }
+
+        /// <summary>Gets or sets the window which has to answer an application message before the text is copied, or zero.</summary>
+        internal IntPtr AskedWindow { get; set; }
 
         /// <summary>Gets the word parameter of the last application message.</summary>
         internal IntPtr WordParameter { get; private set; }
@@ -473,6 +539,11 @@ public sealed class User32ApiMessageTests
 
                 case WindowsMessages.WM_GETTEXT:
                 {
+                    if (AskedWindow != IntPtr.Zero)
+                    {
+                        _ = User32Api.SendMessage(AskedWindow, WindowsMessages.WM_APP, m.WParam, IntPtr.Zero);
+                    }
+
                     m.Result = new(CopyText(Text, m.LParam, m.WParam.ToInt32()));
                     return;
                 }
