@@ -4,6 +4,7 @@
 
 using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 using ReactiveUI.Primitives;
 using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
 
@@ -18,6 +19,7 @@ internal static class LifecycleAotChecks
         new("Single instance", ForwardStart),
         new("Start at sign-in", ReadStartupState),
         new("Power request", KeepAwake),
+        new("Changes of time and region", SubscribeToTimeAndRegion),
     ];
 
     /// <summary>Keeps the computer awake for a short time.</summary>
@@ -27,6 +29,18 @@ internal static class LifecycleAotChecks
         using (PowerRequest.KeepSystemAwake("Running a check"))
         {
             return "The request was accepted.";
+        }
+    }
+
+    /// <summary>Subscribes to the changes of the time and the regional formats, which do not happen during the check.</summary>
+    /// <returns>The result.</returns>
+    private static string SubscribeToTimeAndRegion()
+    {
+        var errors = string.Empty;
+        using (EnvironmentMonitor.ObserveSystemTimeChanges().Subscribe(static _ => { }, error => errors += error.Message))
+        using (EnvironmentMonitor.ObserveRegionChanges().Subscribe(static _ => { }, error => errors += error.Message))
+        {
+            return Expect("No errors.", $"No errors.{errors}");
         }
     }
 
