@@ -38,9 +38,9 @@ public static class WindowsVersion
     private static readonly AsyncLocal<Func<Version>> VersionProvider = new();
 
     /// <summary>Provides the production operating-system version.</summary>
-    private static readonly Func<Version> SystemVersionProvider = static () => Environment.OSVersion.Version;
+    private static readonly Func<Version> SystemVersionProvider = static () => SystemVersion;
 
-    /// <summary>Gets get the current windows version.</summary>
+    /// <summary>Gets the version of the running Windows. It does not depend on the manifest of the application.</summary>
     public static Version WinVersion => (VersionProvider.Value ?? SystemVersionProvider)();
 
     /// <summary>Gets test if the current OS is Windows 10.</summary>
@@ -113,6 +113,9 @@ public static class WindowsVersion
         WinVersion.Major > WindowsXpMajor
         || (WinVersion.Major == WindowsXpMajor && WinVersion.Minor >= WindowsXpMinor);
 
+    /// <summary>Gets the version of the running operating system, which test overrides do not change.</summary>
+    internal static Version SystemVersion { get; } = ReadSystemVersion();
+
     /// <summary>
     ///     Test if the current Windows version is 10 and the build number or later
     ///     See the build numbers <a href="https://en.wikipedia.org/wiki/Windows_10_version_history">here</a>
@@ -132,4 +135,47 @@ public static class WindowsVersion
         VersionProvider.Value = versionProvider;
         return Scope.Create(previousProvider, static previous => VersionProvider.Value = previous);
     }
+
+#if NETFRAMEWORK
+    /// <summary>Reads the operating-system version from the kernel, because Environment.OSVersion depends on the application manifest.</summary>
+    /// <returns>The operating-system version.</returns>
+    private static Version ReadSystemVersion()
+    {
+        var information = new OperatingSystemInformation { Size = checked((uint)Marshal.SizeOf<OperatingSystemInformation>()) };
+        _ = NativeMethods.RtlGetVersion(ref information);
+        return checked(new((int)information.MajorVersion, (int)information.MinorVersion, (int)information.BuildNumber, 0));
+    }
+
+    /// <summary>Represents the native RTL_OSVERSIONINFOW structure.</summary>
+    [StructLayout(LayoutKind.Sequential, Size = 276)]
+    private struct OperatingSystemInformation
+    {
+        /// <summary>Gets or sets the size of the structure in bytes.</summary>
+        internal uint Size { get; set; }
+
+        /// <summary>Gets or sets the major version number.</summary>
+        internal uint MajorVersion { get; set; }
+
+        /// <summary>Gets or sets the minor version number.</summary>
+        internal uint MinorVersion { get; set; }
+
+        /// <summary>Gets or sets the build number.</summary>
+        internal uint BuildNumber { get; set; }
+    }
+
+    /// <summary>Contains the native version entry point.</summary>
+    private static class NativeMethods
+    {
+        /// <summary>Invokes the native <c>RtlGetVersion</c> entry point, which always succeeds.</summary>
+        /// <param name="information">The version information.</param>
+        /// <returns>The native status.</returns>
+        [DllImport("ntdll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static extern int RtlGetVersion(ref OperatingSystemInformation information);
+    }
+#else
+    /// <summary>Reads the operating-system version.</summary>
+    /// <returns>The operating-system version.</returns>
+    private static Version ReadSystemVersion() => Environment.OSVersion.Version;
+#endif
 }

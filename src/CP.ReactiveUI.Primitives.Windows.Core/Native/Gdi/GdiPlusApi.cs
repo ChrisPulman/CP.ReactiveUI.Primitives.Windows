@@ -217,7 +217,7 @@ public static class GdiPlusApi
     /// <summary>Gets the current operating-system version.</summary>
     /// <returns>The current operating-system version.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Version GetOperatingSystemVersion() => Environment.OSVersion.Version;
+    internal static Version GetOperatingSystemVersion() => WindowsVersion.SystemVersion;
 
 #if NETFRAMEWORK
     /// <summary>Creates a configured native GDI+ blur effect.</summary>

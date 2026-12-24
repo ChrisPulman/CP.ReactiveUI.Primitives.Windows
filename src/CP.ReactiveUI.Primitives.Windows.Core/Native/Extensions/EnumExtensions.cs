@@ -18,6 +18,8 @@ public static class EnumExtensions
         /// <returns>The matching attribute, or null when the value does not have it, is undefined, or combines several flags.</returns>
         public Attribute GetAttributeOfType(Type attributeType)
         {
+            Throw.IfNull(enumVal);
+            Throw.IfNull(attributeType);
             var field = enumVal.GetType().GetField(enumVal.ToString());
             return field is null ? null : Attribute.GetCustomAttribute(field, attributeType, inherit: false);
         }

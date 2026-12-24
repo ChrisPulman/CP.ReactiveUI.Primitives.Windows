@@ -49,7 +49,7 @@ public readonly struct Msg : IEquatable<Msg>
     public DateTimeOffset Time =>
         Clock
             .GetLocalNow()
-            .Subtract(TimeSpan.FromMilliseconds(checked(Environment.TickCount - _time)));
+            .Subtract(GetAge(Environment.TickCount, _time));
 
     /// <summary>Gets the cursor position, in screen coordinates, when the message was posted.</summary>
     public NativePoint CursorPosition => _cursorPosition;
@@ -86,4 +86,12 @@ public readonly struct Msg : IEquatable<Msg>
     /// <inheritdoc />
     public override int GetHashCode() =>
         HashCode.Combine(_windowHandle, _message, _wordParam, _longParam, _time, _cursorPosition);
+
+    /// <summary>Gets the time between a message and the current tick count, which both start at zero again after 49.7 days.</summary>
+    /// <param name="currentTickCount">The current tick count in milliseconds.</param>
+    /// <param name="messageTime">The tick count of the message in milliseconds.</param>
+    /// <returns>The age of the message.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal static TimeSpan GetAge(int currentTickCount, uint messageTime) =>
+        TimeSpan.FromMilliseconds(unchecked((uint)currentTickCount - messageTime));
 }

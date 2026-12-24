@@ -17,7 +17,7 @@ internal static class WindowsRuntimeVersion
     {
 #if NETFRAMEWORK
         return Environment.OSVersion.Platform == PlatformID.Win32NT
-            && Environment.OSVersion.Version.CompareTo(new(major, minor, build, revision)) >= 0;
+            && WindowsVersion.SystemVersion.CompareTo(new(major, minor, build, revision)) >= 0;
 #else
         return OperatingSystem.IsWindowsVersionAtLeast(major, minor, build, revision);
 #endif
