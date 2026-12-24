@@ -298,40 +298,52 @@ dotnet run --project src/CP.ReactiveUI.Primitives.Windows.Example.TaskManager/CP
 
 ### Core Native Primitives
 
-Namespace: `CP.ReactiveUI.Primitives.Windows.Native`
+Package: `CP.ReactiveUI.Primitives.Windows.Core`. The other three packages install it. The namespaces in the table start with `CP.ReactiveUI.Primitives.Windows`.
 
 Core provides reusable interop building blocks:
 
-| Area | Main APIs |
-| --- | --- |
-| Geometry and pixels | `NativePoint`, `NativePointFloat`, `NativeSize`, `NativeSizeFloat`, `NativeRect`, `NativeRectFloat`, `Bgr24`, `Bgra32`, `Indexed8`, conversion extensions. |
-| Win32 status | `Win32.GetLastErrorCode()`, `Win32.GetHResult()`, `Win32.GetMessage(...)`, `WindowsVersion.IsWindows10OrLater`, `IsWindows11OrLater`, and other version checks. |
-| Bitmap access | `BitmapAccessor<TPixel>`, `BitmapAccessorExtensions`, row-span processing for high-performance pixel reads/writes. |
-| Handles | Safe handles for GDI, Shell, User32, monitors, cursors, icons, DCs, regions, bitmaps, and selected objects. |
-| COM | `ComWrapper`, `DisposableCom`, `IUnknown`, `IDispatch`, `IOleWindow`, `IOleCommandTarget`, `ComProgIdAttribute`. |
-| Registry | `RegistryMonitor.ObserveChanges()` and Advapi32 registry access enums. |
-| GDI/GDI+ | `Gdi32Api`, `GdiPlusApi`, `GdiExtensions`, bitmap/header structs, raster and device capability enums. |
-| Kernel32 | `Kernel32Api`, `PsApi`, native restart-manager helpers, package information, version/product/suite enums. |
-| Shell32 | `Shell32Api`, app-bar structs/enums, shell file info, `SafeIconHandle`. |
-| User32 | `User32Api`, `DisplayInfo`, window/message/scroll/cursor/monitor structs and enums. |
+| Area | Namespace | Main APIs |
+| --- | --- | --- |
+| Geometry | `.Native.Structs`, `.Native.Extensions` | `NativePoint`, `NativeSize`, `NativeRect`, and their `Float` variants. They convert implicitly to the `System.Drawing` and WPF types, and from `Point`, `Size`, and `Rectangle` of `System.Drawing`. Extension methods such as `Contains`, `Intersect`, `Union`, `Offset`, and `Inflate` return a new value. |
+| Text for settings files | `.Native.TypeConverters` | `NativePointTypeConverter` (`x,y`), `NativeSizeTypeConverter` (`width,height`), `NativeRectTypeConverter` (`x,y,width,height`). The text does not depend on the culture. |
+| Pixels | `.Native`, `.Native.Structs.PixelFormats` | `BitmapAccessor<TPixel>` with `Bgra32`, `Bgr24`, or `Indexed8` pixels, and the `Bitmap` extension method `ProcessPixelRows<TPixel>(...)`. |
+| Win32 status | `.Native`, `.Native.Extensions` | `Win32.GetLastErrorCode()`, `Win32.GetMessage(...)`, `Win32.GetHResult(...)`, and `Succeeded()`, `Failed()`, and `ThrowOnFailure()` for an `HResult`. |
+| Windows version | `.Native` | `WindowsVersion.WinVersion`, `IsWindows10OrLater`, `IsWindows11OrLater`, `IsWindows10BuildOrLater(int)`. They report the real version, whatever the application manifest says. `IsWindows10` is also true on Windows 11. |
+| Kernel32 | `.Native.Kernel` | `Kernel32Api.GetProcessPath(int)` (null when the process cannot be opened), `PreventDllHijacking()`, `AttachConsole()`, `AllocConsole()`, `FreeConsole()`, `PackageInfo.CurrentPackageFullName` (null for an application without a package), and `PsApi`. |
+| Restart Manager | `.Native.Kernel` | `RestartManager` finds, closes, and restarts the applications that use a file. |
+| Registry and security | `.Native.Security` | `RegistryMonitor.ObserveChanges(...)`, and `Advapi32Api.CurrentSessionId`, which returns the security identifier (SID) of the logon session. |
+| User32 | `.Native.UserInterface` | `User32Api.EnumDisplays()`, `GetSystemMetrics(...)`, `GetCursorLocation()`, `GetText(IntPtr)`, `GetTextFromWindow(IntPtr)`, `TrySendMessage(...)`, `SetWindowDisplayAffinity(...)`. |
+| Shell32 | `.Native.Shell` | `Shell32Api.TaskbarPosition`, `TaskbarState`, `SetTaskbarState(...)`, `RegisterAppBar(...)`, `UnregisterAppBar(...)`, `GetIconCount(...)`. |
+| GDI and GDI+ | `.Native.Gdi` | `Gdi32Api`, `GdiPlusApi.ApplyBlur(...)` and `DrawWithBlur(...)`, and the `Graphics` extension methods `BitBlt(...)` and `StretchBlt(...)`. The blur methods return false when GDI+ cannot apply the blur. Windows 10 and later need a radius of at least 20. |
+| Safe handles | `.Native.Gdi.SafeHandles`, `.Native.Shell.SafeHandles`, `.Native.UserInterface.SafeHandles` | Handles that release bitmaps, regions, device contexts, selected objects, and icons when you dispose them. |
+| COM | `.Interop.Com` | `DisposableCom.Create(comObject)` releases a COM object on `Dispose`. `OleAut32Api.GetActiveObject(progId)` returns a running COM server, or null. `Ole32Api`, `IOleWindow`, `IOleCommandTarget`, `ComProgIdAttribute`. |
 
-Core examples:
+Read the Windows version, the last Win32 error, and the monitors. Call `GetLastErrorCode()` directly after the native call that failed:
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Native;
+using CP.ReactiveUI.Primitives.Windows.Native.Enums;
+using CP.ReactiveUI.Primitives.Windows.Native.Extensions;
 using CP.ReactiveUI.Primitives.Windows.Native.Structs;
 using CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
 using CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 
 bool modernWindows = WindowsVersion.IsWindows10OrLater;
-string lastErrorText = Win32.GetMessage(Win32.GetLastErrorCode());
 
-NativeRect bounds = new(left: 0, top: 0, width: 1920, height: 1080);
-NativePoint topLeft = bounds.TopLeft;
+Win32Error error = Win32.GetLastErrorCode();
+Console.WriteLine($"{error}: {Win32.GetMessage(error)}");
 
 int screenWidth = User32Api.GetSystemMetrics(SystemMetric.SM_CXSCREEN);
-IReadOnlyList<DisplayInfo> displays = User32Api.EnumDisplays();
+
+NativeRect selection = new(left: 100, top: 100, width: 800, height: 600);
+foreach (DisplayInfo display in User32Api.EnumDisplays())
+{
+    NativeRect visible = display.WorkingArea.Intersect(selection);
+    Console.WriteLine($"{display.DeviceName}: {display.Bounds}, shows {visible.Size} of the selection");
+}
 ```
+
+`BitmapAccessor<TPixel>` locks the bitmap until you dispose it. The constructor throws `NotSupportedException` when the pixel format of the bitmap does not match the pixel type: `Bgra32` needs a 32-bit format, `Bgr24` needs `Format24bppRgb`, and `Indexed8` needs `Format8bppIndexed`. Pass `readOnly: true` when you only read. Do not use a row after the accessor is disposed.
 
 ```csharp
 using System.Drawing;
@@ -344,75 +356,132 @@ using BitmapAccessor<Bgra32> accessor = new(bitmap);
 accessor.ProcessRows(static (_, row) => row.Fill(new Bgra32(r: 255, g: 0, b: 0)));
 ```
 
+`RegistryMonitor.ObserveChanges(...)` reports that something changed in a key or in one of its subkeys. It does not say which value changed, so read the values again. The changes arrive on a thread-pool thread. The stream ends with a `Win32Exception` when the key cannot be opened. Its `NativeErrorCode` is 2 when the key does not exist.
+
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Native.Security;
 using CP.ReactiveUI.Primitives.Windows.Native.Security.Enums;
+using Microsoft.Win32;
 using ReactiveUI.Primitives;
 
 IDisposable changes = RegistryMonitor.ObserveChanges(
-    Microsoft.Win32.RegistryHive.CurrentUser,
+    RegistryHive.CurrentUser,
     @"Software\MyCompany\MyApp",
-    RegistryNotifyFilter.ChangeLastSet)
-    .Subscribe(_ =>
+    RegistryNotifyFilter.ChangeName | RegistryNotifyFilter.ChangeLastSet)
+    .Subscribe(
+        _ => Console.WriteLine("A key or a value changed."),
+        error => Console.WriteLine($"The key cannot be watched: {error.Message}"));
+```
+
+`RestartManager` lists the applications and services that use a file. `Shutdown()` closes them and `Restart()` starts them again. Both calls block until they finish. Another thread can stop them with `CancelCurrentTask()`. All methods throw `Win32Exception` when Windows reports an error. Dispose the session to end it.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Native.Kernel;
+using CP.ReactiveUI.Primitives.Windows.Native.Kernel.Structs;
+
+using RestartManager session = RestartManager.CreateSession();
+session.RegisterFile(@"C:\Program Files\MyApp\MyApp.Plugin.dll");
+
+foreach (RmProcessInfo application in session.GetProcessesUsingResources())
 {
-    Console.WriteLine("Registry value changed.");
-});
+    Console.WriteLine($"{application.ApplicationName} (process {application.Process.ProcessId}) uses the file.");
+}
+
+// These calls close and start real applications.
+// session.Shutdown(percent => Console.WriteLine($"{percent} %"));
+// session.Restart();
+```
+
+Read the position and the state of the taskbar:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Native.Shell;
+using CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums;
+using CP.ReactiveUI.Primitives.Windows.Native.Shell.Structs;
+
+AppBarData taskbar = Shell32Api.TaskbarPosition;
+bool hidesItself = Shell32Api.TaskbarState.HasFlag(AppBarStates.AutoHide);
+
+Console.WriteLine($"The taskbar is at the {taskbar.AppBarEdge} edge: {taskbar.Bounds}, auto-hide: {hidesItself}");
 ```
 
 ### Desktop Windows
 
-Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Windows`
+Find, read, change, and observe the windows of any application. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Windows`
+
+An `IInteropWindow` holds a window handle and the values that you read from the window. It does not own the window, so there is nothing to dispose.
 
 | API | Purpose |
 | --- | --- |
 | `InteropWindowFactory.CreateFor(...)` | Wrap a native `HWND` as an `InteropWindow`. |
-| `InteropWindowQueryExtensions.GetForegroundWindow()`, `GetDesktopWindow()`, `GetTopLevelWindows(...)`, `GetTopWindows(...)`, `GetWindowsForProcess(...)` | Query common desktop windows. |
-| `InteropWindowExtensions` | Fill/query cached window data, get caption/text/class/children/parent/process/placement/region/scroll info, move, restore, minimize, maximize, print, set style, bring to foreground. |
-| `WindowsEnumerator.EnumerateWindowHandles(...)`, `EnumerateWindows(...)` | Enumerate windows as `IEnumerable<T>`. |
-| `WindowsEnumerator.ObserveWindowHandles(...)`, `ObserveWindows(...)` | Enumerate windows on a background thread as `IObservable<T>`. |
-| `WinEventHook.ObserveWinEvents(...)`, `ObserveWindowTitleChanges()`, `ObserveWindowLifecycleEvents()` | Observe WinEvent callbacks. |
-| `EnvironmentMonitor.EnvironmentChangeEvents` | Observe `WM_SETTINGCHANGE` environment and system parameter updates. |
-| `WindowScroller` | Scroll a target window by message, mouse wheel, or keyboard page keys. |
-| `WindowsExtensions` / `FormsExtensions` | Convert WPF/WinForms windows to `InteropWindow`; apply/retrieve placement. |
+| `InteropWindowQueryExtensions.GetForegroundWindow()`, `GetDesktopWindow()` | Get the active window or the desktop window. |
+| `InteropWindowQueryExtensions.GetTopLevelWindows()` | Visible windows with a caption, without tool windows, minimized windows, and known system windows. |
+| `InteropWindowQueryExtensions.GetTopWindows()`, `GetWindowsForProcess(processId)` | All top windows in their display order, or the windows of one process. |
+| `Fill()`, `GetCaption()`, `GetText()`, `GetClassname()`, `GetInfo()`, `GetPlacement()`, `GetProcessId()`, `GetParentWindow()`, `GetChildren()` | Read a window. Each value is cached in the window object. Pass `forceUpdate: true` to read it again. |
+| `GetRegion()` | Get the region of a window with a special shape, or null. Dispose the region. |
+| `Exists()`, `IsVisible()`, `IsMinimized()`, `IsMaximized()`, `IsTopLevel()` | Test a window. `IsVisible()` is false for a cloaked window. |
+| `MoveTo(...)`, `Maximize()`, `Minimize()`, `Restore()`, `SetPlacement(...)`, `SetStyle(...)`, `SetExtendedStyle(...)` | Change a window. Each method returns the window, so calls can be chained. |
+| `ToForegroundAsync()` | Restore the window if it is minimized and ask Windows to activate it. |
+| `PrintWindow()` | Copy the window, with its borders, to a new `Bitmap`, or return null. Dispose the bitmap. |
+| `ObserveCaptionChanges()`, `ObserveBoundsChanges()` | Observe one window. The current value is not reported first. |
+| `WindowsEnumerator.EnumerateWindowHandles(...)`, `EnumerateWindows(...)` | List top-level windows, or all descendants of a parent window, with an optional filter. |
+| `WindowsEnumerator.ObserveWindowHandles(...)`, `ObserveWindows(...)` | Enumerate the windows on a thread-pool thread as `IObservable<T>`. The stream completes after the last window. |
+| `WinEventHook.ObserveWinEvents(...)`, `ObserveWindowTitleChanges()`, `ObserveWindowLifecycleEvents()` | Observe WinEvents of all processes, or of one process or thread. |
+| `EnvironmentMonitor.EnvironmentChangeEvents` | Observe `WM_SETTINGCHANGE`: environment variables and system parameters. |
+| `GetWindowScroller(...)` | Get a `WindowScroller` for the window, or null when it has nothing to scroll. |
+| `WindowsExtensions`, `FormsExtensions` | Use WPF windows and Windows Forms forms with this API. See [UI framework extensions](#shell-dialog-window-and-ui-framework-extensions). |
+
+`GetCaption()` and `GetTopLevelWindows()` are for the windows of other threads. For a window that the calling thread created, `GetCaption()` returns an empty string and `GetTopLevelWindows()` leaves the window out. Use `window.CaptionOperation().Capture()` to read the caption of such a window.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
-
-IInteropWindow foreground = InteropWindowQueryExtensions.GetForegroundWindow();
-foreground.Fill();
-
-Console.WriteLine(foreground.GetCaption());
-Console.WriteLine(foreground.GetClassname());
-Console.WriteLine(foreground.GetPlacement().ShowCmd);
-
-await foreground.ToForegroundAsync();
-foreground.MoveTo(new(100, 100));
-foreground.Restore();
-```
-
-```csharp
-using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
-using ReactiveUI.Primitives;
 
 foreach (IInteropWindow window in InteropWindowQueryExtensions.GetTopLevelWindows())
 {
-    Console.WriteLine($"{window.Handle}: {window.GetCaption()}");
+    Console.WriteLine($"{window.Handle}: {window.GetCaption()} ({window.GetClassname()})");
 }
 
-IDisposable enumeration = WindowsEnumerator.ObserveWindows().Subscribe(window =>
-{
-    Console.WriteLine(window.GetCaption());
-});
+IInteropWindow foreground = InteropWindowQueryExtensions.GetForegroundWindow();
+Console.WriteLine(foreground.GetInfo().Bounds);
+Console.WriteLine(foreground.GetPlacement().ShowCmd);
+
+foreground.Restore().MoveTo(new(100, 100));
+await foreground.ToForegroundAsync();
 ```
+
+Find a window and copy it to a file:
+
+```csharp
+using System.Drawing;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
+
+IInteropWindow notepad = WindowsEnumerator
+    .EnumerateWindows(null, static window => window.GetClassname() == "Notepad" && window.IsVisible())
+    .FirstOrDefault();
+
+using Bitmap picture = notepad?.PrintWindow();
+picture?.Save("notepad.png");
+```
+
+WinEvents need a message loop. Subscribe on the UI thread, or on another thread that runs a message loop, and dispose the subscription there. The stream ends with a `Win32Exception` when Windows does not install the hook.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Windows.Enums;
 using ReactiveUI.Primitives;
 
 IDisposable titleChanges = WinEventHook.ObserveWindowTitleChanges().Subscribe(info =>
 {
-    Console.WriteLine($"{info.Window.GetCaption()} changed title");
+    Console.WriteLine($"New title: {info.Window.GetCaption()}");
 });
+
+IDisposable activations = WinEventHook.ObserveWinEvents(WinEvents.EVENT_SYSTEM_FOREGROUND).Subscribe(
+    info => Console.WriteLine($"Active window: {info.Window.Handle}"),
+    error => Console.WriteLine(error.Message));
+
+IInteropWindow foreground = InteropWindowQueryExtensions.GetForegroundWindow();
+IDisposable bounds = foreground.ObserveBoundsChanges().Subscribe(
+    rectangle => Console.WriteLine($"The window is at {rectangle}"));
 
 IDisposable environment = EnvironmentMonitor.EnvironmentChangeEvents.Subscribe(change =>
 {
@@ -420,11 +489,37 @@ IDisposable environment = EnvironmentMonitor.EnvironmentChangeEvents.Subscribe(c
 });
 ```
 
+`WindowScroller` scrolls a window with scroll messages, the mouse wheel, or the page keys. `ScrollMode` selects the way. The methods return false when the request could not be sent. A window can ignore the request, so limit the number of steps:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
+
+WindowScroller scroller = InteropWindowQueryExtensions.GetForegroundWindow().GetWindowScroller();
+
+if (scroller is not null && scroller.Start())
+{
+    for (int page = 1; page <= 50 && !scroller.IsAtEnd && scroller.Next(); page++)
+    {
+        Console.WriteLine($"Page {page}");
+    }
+
+    // Back to the position that the window had before.
+    scroller.Reset();
+}
+```
+
 ### Store App Visibility
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Apps`
 
 `AppQueryExtensions` identifies Windows Store app host windows and launcher windows.
+
+| API | Purpose |
+| --- | --- |
+| `AppQueryExtensions.WindowsStoreApps` | The windows of Store apps. The sequence is empty when Windows does not provide app visibility. |
+| `AppQueryExtensions.IsLauncherVisible` | Whether the app launcher is open. |
+| `AppQueryExtensions.GetAppLauncher()` | The launcher window, whether it is open or not. Null when Windows has no launcher window. |
+| `window.IsApp()`, `IsWin10App()`, `IsBackgroundWin10App()`, `IsAppLauncher()` | Classify an `IInteropWindow`. |
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Apps;
@@ -437,9 +532,13 @@ foreach (IInteropWindow appWindow in AppQueryExtensions.WindowsStoreApps)
 
 bool launcherVisible = AppQueryExtensions.IsLauncherVisible;
 IInteropWindow launcher = AppQueryExtensions.GetAppLauncher();
+
+bool activeWindowIsApp = InteropWindowQueryExtensions.GetForegroundWindow().IsApp();
 ```
 
 ### Display And DPI
+
+Read the monitors, follow display changes, and scale to the DPI of a window or monitor.
 
 Namespaces:
 
@@ -452,14 +551,18 @@ Namespaces:
 | --- | --- |
 | `DisplayTopology.ScreenBounds` | Virtual desktop bounds. |
 | `DisplayTopology.GetSnapshot()` | Current monitor snapshot. |
-| `DisplayTopology.GetPaths()` | Active source-to-monitor paths with adapter and target IDs, monitor names, exact refresh ratios, rotation, and connector technology. Mirrored monitors appear as separate paths. |
-| `DisplayTopology.GetBounds(NativePoint)` | Monitor bounds containing a point. |
-| `DisplayTopology.ObserveChanges()` | Current display snapshot plus later topology changes. |
-| `DpiApi` / `NativeDpiMethods` | DPI awareness and per-window/monitor DPI functions. |
+| `DisplayTopology.GetPaths()` | Active source-to-monitor paths with adapter and target IDs, monitor names, exact refresh ratios, rotation, and connector technology. Mirrored monitors appear as separate paths. Throws `Win32Exception` when Windows cannot read the paths. |
+| `DisplayTopology.GetBounds(NativePoint)` | Bounds of the monitor that contains the point. When no monitor contains it, the bounds of the primary monitor. |
+| `DisplayTopology.ObserveChanges()` | The current monitor snapshot first, then a new snapshot after each display change. |
+| `NativeDpiMethods.IsDpiAware`, `EnableDpiAware()` | Read or set the DPI awareness of the process. `EnableDpiAware()` returns false when Windows refuses, for example because the application manifest already sets it. |
+| `NativeDpiMethods.GetDpi(IntPtr)`, `GetDpi(NativePoint)` | DPI of a window or of the monitor at a point. |
+| `NativeDpiMethods.ScopedThreadDpiAwarenessContext(...)` | Change the DPI awareness of the current thread until you dispose the scope. |
+| `DpiApi` | System metrics, system parameters, and window sizes for a DPI. `AdjustWindowRect(...)` returns null when Windows reports an error. |
 | `DpiCalculator` | Pure scale/unscale helpers. |
-| `DpiHandler` | Per-window DPI message handling and `ObserveDpiChanges()`. |
-| `BitmapScaleHandler` | Cache bitmaps by DPI. |
-| `FormsDpiExtensions` / `WindowDpiExtensions` | Attach DPI handling to WinForms and WPF windows. |
+| `DpiHandler` | The DPI of one window: `CurrentDpi`, `ObserveDpiChanges()`, `ScaleWithCurrentDpi(...)`, `UnscaleWithCurrentDpi(...)`. Get it from an `AttachDpiHandler()` method. |
+| `BitmapScaleHandler` | Load bitmaps for the current DPI and assign them again when the DPI changes. |
+| `FormsDpiExtensions` | `AttachDpiHandler()` for a `Form` or a `ContextMenuStrip`, `AttachDpiAwareBehavior()`, and `AttachDpiUnawareBehavior()`. |
+| `WindowDpiExtensions` | `AttachDpiHandler()` for a WPF `Window`. It also applies the DPI as a layout transform to the content of the window. WPF scales itself, so most WPF windows do not need it. |
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Display;
@@ -467,7 +570,16 @@ using CP.ReactiveUI.Primitives.Windows.Native.Structs;
 using ReactiveUI.Primitives;
 
 NativeRect virtualDesktop = DisplayTopology.ScreenBounds;
-NativeRect activeMonitor = DisplayTopology.GetBounds(new NativePoint(10, 10));
+NativeRect monitor = DisplayTopology.GetBounds(new NativePoint(10, 10));
+
+foreach (DisplayPath path in DisplayTopology.GetPaths())
+{
+    // The denominator is 0 when Windows does not report a refresh rate.
+    double refreshRate = path.RefreshRateDenominator == 0
+        ? 0
+        : (double)path.RefreshRateNumerator / path.RefreshRateDenominator;
+    Console.WriteLine($"{path.TargetFriendlyName} on {path.SourceDeviceName}: {refreshRate:F2} Hz");
+}
 
 IDisposable displayChanges = DisplayTopology.ObserveChanges().Subscribe(displays =>
 {
@@ -478,21 +590,60 @@ IDisposable displayChanges = DisplayTopology.ObserveChanges().Subscribe(displays
 });
 ```
 
+Attach a `DpiHandler` to a Windows Forms form on the UI thread. `CurrentDpi` is 0 until Windows reports the DPI of the form. Until then the scale methods use 96. The handler follows the form when its handle is recreated, and its stream completes when the form is disposed. A handler that you create with `new` is not connected to a window and reports nothing.
+
 ```csharp
+using System.Drawing;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Forms;
 using CP.ReactiveUI.Primitives.Windows.Native.Structs;
 using ReactiveUI.Primitives;
 
-using DpiHandler dpi = new();
+// "myForm" is your form.
+DpiHandler dpi = myForm.AttachDpiHandler();
 
 IDisposable dpiChanges = dpi.ObserveDpiChanges().Subscribe(change =>
 {
+    // PreviousDpi is 0 in the first report.
     Console.WriteLine($"DPI changed from {change.PreviousDpi} to {change.NewDpi}");
+    NativeSize toolbar = dpi.ScaleWithCurrentDpi(new NativeSize(200, 24));
+    Console.WriteLine($"Toolbar size: {toolbar}");
 });
 
-int scaled = dpi.ScaleWithCurrentDpi(24);
-NativeSize scaledSize = dpi.ScaleWithCurrentDpi(new NativeSize(200, 100));
-NativeSize originalSize = dpi.UnscaleWithCurrentDpi(scaledSize);
+// The handler caches the bitmaps and disposes them, so return a new bitmap from each call.
+BitmapScaleHandler<string, Bitmap> images = BitmapScaleHandler.Create<string, Bitmap>(
+    dpi,
+    static (name, currentDpi) => new Bitmap(currentDpi > 96 ? $"{name}@2x.png" : $"{name}.png"));
+images.AddApplyAction(bitmap => myForm.BackgroundImage = bitmap, "background");
+
+// Dispose the three objects together with the form.
+myForm.Disposed += (_, _) =>
+{
+    images.Dispose();
+    dpiChanges.Dispose();
+    dpi.Dispose();
+};
+```
+
+For a form that scales its title bar and borders per monitor, call `AttachDpiAwareBehavior()` before the form has a handle, for example at the end of its constructor. The call creates the handle. It returns a `DpiAwareFormBehavior`, whose `DpiHandler` property gives you the handler. Dispose the behavior together with the form.
+
+Read physical pixels in an application that is not DPI aware. Dispose the scope on the thread that created it. The scope changes nothing before Windows 10 version 1607.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
+
+IInteropWindow window = InteropWindowQueryExtensions.GetForegroundWindow();
+
+using (NativeDpiMethods.ScopedThreadDpiAwarenessContext(
+    DpiAwarenessContext.PerMonitorAwareV2,
+    DpiAwarenessContext.PerMonitorAware))
+{
+    int dpi = NativeDpiMethods.GetDpi(window.Handle);
+    int iconSize = DpiCalculator.ScaleWithDpi(16, dpi);
+    Console.WriteLine($"{window.GetInfo().Bounds}, DPI {dpi}, icon size {iconSize}");
+}
 ```
 
 ### Messaging And Session State
@@ -706,18 +857,23 @@ MouseInputGenerator.MoveMouse(new(200, 200));
 
 ### Shell Dialogs
 
-Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs`
+Show the Windows file and folder dialogs. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs`
 
 | API | Purpose |
 | --- | --- |
-| `FileDialog.PickFileToOpen(...)` | Convenience open-file dialog. |
-| `FileDialog.PickFilesToOpen(...)` | Convenience multi-select open-file dialog. |
-| `FileDialog.PickFileToSave(...)` | Convenience save-file dialog. |
-| `FileDialog.PickFolder(...)` | Convenience folder-picker dialog. |
+| `FileDialog.PickFileToOpen(...)` | Convenience open-file dialog. Returns the path, or null when the user cancels. |
+| `FileDialog.PickFilesToOpen(...)` | Convenience multi-select open-file dialog. Returns the paths, or an empty list when the user cancels. |
+| `FileDialog.PickFileToSave(...)` | Convenience save-file dialog. Returns the path, or null when the user cancels. |
+| `FileDialog.PickFolder(...)` | Convenience folder-picker dialog. Returns the path, or null when the user cancels. |
 | `FileOpenDialogBuilder` | Fluent open-file dialog configuration. |
 | `FileSaveDialogBuilder` | Fluent save-file dialog configuration. |
 | `FolderPickerBuilder` | Fluent folder picker configuration. |
-| `FileDialogResult` | Cancellation and selection result. |
+| `FileDialogResult` | `WasCancelled`, `SelectedPath`, and `SelectedPaths`. |
+| `AsOperation(...)` | Return the dialog of a builder as a [`WindowsOperation<FileDialogResult>`](#fluent-operations-and-observable-results). |
+
+Call the dialogs from an STA thread, such as the UI thread. The call returns when the user closes the dialog. Pass the handle of your window as the owner to block that window while the dialog is open. The dialogs throw `COMException` when Windows cannot show them. A cancelled dialog does not throw.
+
+Each `FileDialog` method has an overload without parameters and one with all parameters:
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs;
@@ -734,6 +890,8 @@ if (path is not null)
     Console.WriteLine(path);
 }
 ```
+
+`SelectedPaths` has a value only after `AllowMultipleSelection()`. Without it, `SelectedPaths` is null and `SelectedPath` holds the file.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs;
@@ -756,7 +914,10 @@ if (!result.WasCancelled)
 }
 ```
 
+The save dialog asks the user before it accepts an existing file. It does not create the file.
+
 ```csharp
+using System.IO;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs;
 
 FileDialogResult save = new FileSaveDialogBuilder()
@@ -766,73 +927,154 @@ FileDialogResult save = new FileSaveDialogBuilder()
     .AddFilter("Text", "*.txt")
     .ShowDialog();
 
+if (!save.WasCancelled)
+{
+    File.WriteAllText(save.SelectedPath, "The report");
+}
+
 FileDialogResult folder = new FolderPickerBuilder()
     .WithTitle("Output folder")
     .ShowDialog();
+
+if (!folder.WasCancelled)
+{
+    Console.WriteLine(folder.SelectedPath);
+}
 ```
 
 ### Icons, Cursors, And Shell Images
 
-Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons`
+Load, convert, and write icons, and capture the mouse cursor. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons`
+
+Many methods have a type parameter for the result: `Icon`, `Bitmap`, or WPF `BitmapSource`. Pass a null value of that type, such as `(Icon)null`. The methods return null when there is no icon. Dispose the icons and bitmaps that you get.
 
 | API | Purpose |
 | --- | --- |
-| `IconHelper.GetAppLogo<TBitmap>(...)` | Load a Store app logo as `Bitmap`, `Icon`, or WPF `BitmapSource` where supported. |
+| `window.GetIcon<TIcon>(...)` | Icon of an `IInteropWindow`: the app logo for a Store app, otherwise the icon of the window or its executable. |
+| `IconHelper.GetAppLogo<TBitmap>(...)` | Load a Store app logo as `Bitmap` or WPF `BitmapSource`. `Icon` is not supported and returns null. |
 | `IconHelper.ExtractAssociatedIcon<TIcon>(...)` | Extract an icon from an executable or DLL. |
-| `IconHelper.CountAssociatedIcons(...)` | Count associated icons in a file. |
+| `IconHelper.CountAssociatedIcons(...)` | Count the icons in a file. Returns 0 when the file cannot be read. |
 | `IconHelper.IconHandleTo<TIcon>(...)` | Convert native/safe icon handles. |
-| `IconHelper.GetFileExtensionIcon<TIcon>(...)` | Resolve shell icon for an extension. |
+| `IconHelper.GetFileExtensionIcon<TIcon>(...)` | Resolve shell icon for an extension. The file does not have to exist. |
 | `IconHelper.GetFolderIcon<TIcon>(...)` | Resolve system folder icons. |
-| `IconHelper.GetSystemIconSize(...)` and metric methods | Query recommended icon sizes. |
-| `IconHelper.LoadIconWithSystemMetrics(...)`, `LoadIconWithScaleDown(...)` | Load resources at DPI-aware sizes. |
-| `IconLoader` and `IconStreamExtensions` | Load icons from files/streams. |
+| `IconHelper.GetSystemIconSize(...)` | Query the recommended size of small and standard icons. |
+| `IconHelper.LoadIconWithSystemMetrics(...)`, `LoadIconWithScaleDown(...)` | Load an icon resource at a system size or at any size. |
+| `stream.ExtractVistaIcon()` | Read the 256 x 256 PNG image of an `.ico` stream as a `Bitmap`, or null when it has none. |
 | `IconFileWriter.WriteIconFile(...)`, `IconHelper.WriteIcon(...)` | Create `.ico` files from images. |
-| `CursorHelper.TryGetCurrentCursor(...)`, `DrawCursorOnGraphics(...)`, `DrawCursorOnBitmap(...)` | Capture and render current cursor layers. |
+| `IconFileWriter.WriteCursorFile(...)` | Create `.cur` files from images and their hot spots. |
+| `icon.ToBitmapSource()` | Convert an `Icon` to a WPF image. |
+| `CursorHelper.TryGetCurrentCursor(...)` | Capture the current cursor. Returns false when the cursor is hidden. |
+| `CursorHelper.DrawCursorOnGraphics(...)`, `DrawCursorOnBitmap(...)` | Draw a captured cursor. |
 
 ```csharp
 using System.Drawing;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 
-Icon notepadIcon = IconHelper.ExtractAssociatedIcon(
+using Icon notepadIcon = IconHelper.ExtractAssociatedIcon(
     @"C:\Windows\System32\notepad.exe",
     iconType: (Icon)null);
 
-Bitmap txtIcon = IconHelper.GetFileExtensionIcon(
+using Bitmap txtIcon = IconHelper.GetFileExtensionIcon(
     "example.txt",
     iconType: (Bitmap)null,
     size: IconSize.Small,
     linkOverlay: false);
 
+using Bitmap windowIcon = InteropWindowQueryExtensions.GetForegroundWindow()
+    .GetIcon((Bitmap)null, useLargeIcons: true);
+
 Size smallIconSize = IconHelper.GetSystemIconSize(IconMetricSize.SmallIcon);
 ```
 
+Write an icon file that contains two sizes:
+
 ```csharp
+using System.Drawing;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons;
 
-if (CursorHelper.TryGetCurrentCursor(out CapturedCursor cursor)
-    && cursor.ColorLayer is not null)
+using Bitmap small = new("logo16.png");
+using Bitmap large = new("logo256.png");
+
+IconFileWriter.WriteIconFile("logo.ico", new[] { small, large });
+```
+
+Draw the cursor on a screenshot. The draw methods take the position of the top left corner of the cursor image, so subtract the hot spot from the location of the cursor:
+
+```csharp
+using System.Drawing;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons;
+using CP.ReactiveUI.Primitives.Windows.Native.Structs;
+using CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
+
+// The screenshot shows the primary monitor, which starts at 0, 0.
+using Bitmap screenshot = new("screenshot.png");
+
+if (CursorHelper.TryGetCurrentCursor(out CapturedCursor cursor))
 {
-    cursor.ColorLayer.Save("cursor.png");
+    using (cursor)
+    {
+        NativePoint location = User32Api.GetCursorLocation();
+        CursorHelper.DrawCursorOnBitmap(
+            screenshot,
+            cursor,
+            new NativePoint(location.X - cursor.HotSpot.X, location.Y - cursor.HotSpot.Y));
+    }
 }
+
+screenshot.Save("screenshot-with-cursor.png");
 ```
 
 ### Desktop Composition
 
-Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Composition`
+`DwmApi` wraps Desktop Window Manager (DWM) calls for thumbnails, window attributes, blur, and corner preferences. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Composition`
 
-`DwmApi` wraps Desktop Window Manager calls for thumbnails, iconic previews, window attributes, composition, blur, and corner preferences. `DwmBlurBehind` and `DwmThumbnailProperties` are managed structures for the native DWM values.
+| API | Purpose |
+| --- | --- |
+| `DwmApi.SetWindowCornerPreference(...)`, `GetWindowCornerPreference(...)` | Rounded or square window corners. `SetWindowCornerPreference(...)` returns false before Windows 11. |
+| `DwmApi.GetExtendedFrameBounds(...)` | Visible bounds of a window, without its invisible resize borders. Returns false when DWM cannot read them. |
+| `DwmApi.IsWindowCloaked(...)` | Whether a window is hidden by DWM, such as a window on another virtual desktop. |
+| `DwmApi.ColorizationColor`, `ColorizationDrawingColor` | Accent color of the window frames as a WPF or `System.Drawing` color. |
+| `DwmApi.DwmRegisterThumbnail(...)`, `DwmUpdateThumbnailProperties(...)`, `DwmQueryThumbnailSourceSize(...)`, `DwmUnregisterThumbnail(...)` | Show a live thumbnail of a window in your window. |
+| `DwmApi.DwmGetWindowAttribute(...)`, `DwmSetWindowAttribute(...)` | Read or set any `DwmWindowAttributes` value. |
+| `DwmApi.DwmEnableBlurBehindWindow(...)` | Blur behind a window, described by a `DwmBlurBehind` value. |
+
+The methods whose names start with `Dwm` return an `HResult` and do not throw. Call `Succeeded()`, `Failed()`, or `ThrowOnFailure()` on it.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Composition;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums;
-using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 
-IntPtr hwnd = InteropWindowQueryExtensions.GetForegroundWindow().Handle;
-
+// "myForm" is your form.
 bool applied = DwmApi.SetWindowCornerPreference(
-    hwnd,
+    myForm.Handle,
     DwmWindowCornerPreference.Round);
+```
+
+Show a live thumbnail of another window. Both windows must be top-level windows. The destination rectangle uses the client coordinates of your window.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Composition;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
+using CP.ReactiveUI.Primitives.Windows.Native.Extensions;
+using CP.ReactiveUI.Primitives.Windows.Native.Structs;
+
+IInteropWindow source = InteropWindowQueryExtensions.GetTopLevelWindows().First();
+
+if (DwmApi.DwmRegisterThumbnail(myForm.Handle, source.Handle, out IntPtr thumbnail).Succeeded())
+{
+    DwmThumbnailProperties properties = new()
+    {
+        Destination = new NativeRect(left: 10, top: 10, width: 320, height: 180),
+        Visible = true
+    };
+    DwmApi.DwmUpdateThumbnailProperties(thumbnail, ref properties).ThrowOnFailure();
+
+    // Remove the thumbnail when the form closes.
+    myForm.FormClosed += (_, _) => DwmApi.DwmUnregisterThumbnail(thumbnail);
+}
 ```
 
 ### Power, Timers, And Multimedia
@@ -951,6 +1193,18 @@ foreach (SoftwareDetails software in InstallationInformation.InstalledSoftware()
 
 ### Shell Dialog, Window, And UI Framework Extensions
 
+Use your own Windows Forms forms and WPF windows with the window API. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Windows`
+
+`FormsExtensions` and `WindowsExtensions` have the same methods. Call them on the UI thread. They throw `ArgumentNullException` for a null form or window.
+
+| API | Purpose |
+| --- | --- |
+| `AsInteropWindow()` | Get an `IInteropWindow` for the form or WPF window. |
+| `RetrievePlacement()`, `ApplyPlacement(WindowPlacement)` | Save and restore the position, the size, and the minimized or maximized state. |
+| `BlockMove(...)`, `BlockMoveAndResize(...)` | Stop the user from moving or resizing the window while a subscription is active. |
+| `window.Handle` | Native handle of a WPF window. It is zero until the native window exists. |
+| `bitmap.ToBitmapSource()` | Convert a `Bitmap` or `Image` to a WPF `BitmapSource`. |
+
 WinForms:
 
 ```csharp
@@ -973,81 +1227,180 @@ WindowPlacement placement = myWindow.RetrievePlacement();
 myWindow.ApplyPlacement(placement);
 ```
 
+`WindowPlacementTypeConverter` converts a placement to text for a settings file, and back. It throws `NotSupportedException` when the text is not a placement.
+
+```csharp
+using System.IO;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
+using CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs;
+using CP.ReactiveUI.Primitives.Windows.Native.UserInterface.TypeConverters;
+
+WindowPlacementTypeConverter converter = new();
+
+string text = converter.ConvertToInvariantString(myForm.RetrievePlacement());
+File.WriteAllText("window.txt", text);
+
+var saved = (WindowPlacement)converter.ConvertFromInvariantString(File.ReadAllText("window.txt"));
+myForm.ApplyPlacement(saved);
+```
+
+`BlockMove()` and `BlockMoveAndResize()` do nothing until you subscribe. Dispose the subscription to let the user move the window again. An optional function returns true when the operation is allowed. It runs for each attempt.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
+using ReactiveUI.Primitives;
+
+bool locked = true;
+
+IDisposable fixedForm = myForm.BlockMoveAndResize(() => !locked).Subscribe();
+IDisposable fixedWindow = myWindow.BlockMove().Subscribe();
+```
+
 ### Optional Integrations
+
+Citrix sessions and the legacy `WebBrowser` control. Package: `CP.ReactiveUI.Primitives.Windows.Integrations`. It references Core only, so you can use it without a desktop package.
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Integrations.Citrix`
 
-`WinFrame` wraps Citrix WFAPI session information:
+`WinFrame` wraps Citrix WFAPI session information. It uses the `WFAPI.dll` of the Citrix installation. Check `IsAvailable` first: the other members throw `DllNotFoundException` when the DLL is missing.
 
 | API | Purpose |
 | --- | --- |
-| `WinFrame.IsAvailable` | Returns whether WFAPI answers queries about the current session. |
-| `GetClientIpAddress()` | Citrix client IPv4 address, or null. |
-| `GetClientName()` | Citrix client name. |
+| `WinFrame.IsAvailable` | Returns whether WFAPI answers queries about the current session. It does not throw. |
+| `GetClientIpAddress()` | Citrix client IPv4 address, or null when the query fails or the client has no IPv4 address. |
+| `GetClientName()` | Citrix client name, or null when the query fails. |
 | `QueryClientDisplay()` | Citrix client display size and color depth, or null. |
 | `QueryClientLatency()` | Citrix client latency, or null. |
 | `QueryOsVersion()` | Operating system version of the server, or null. |
-| `QuerySessionConnectState()` | Current Citrix connection state. |
-| `QuerySessionInformation(InfoClasses)` | Raw string query by Citrix info class. |
-| `WaitSystemEvent(EventMask)` | Block until a Citrix system event occurs. |
-| `FlushSystemEvents()` | Release the `WaitSystemEvent` calls that are in progress. |
+| `QuerySessionConnectState()` | Current Citrix connection state, or null. |
+| `QuerySessionInformation(InfoClasses)` | Raw string query by Citrix info class, or null. Use it for classes that hold text, such as `InfoClasses.UserName`. |
+| `WaitSystemEvent(EventMask)` | Block the calling thread until a Citrix system event occurs, and return the events. Throws `Win32Exception` when the wait fails. |
+| `FlushSystemEvents()` | Release the `WaitSystemEvent` calls that are in progress. Throws `Win32Exception` when the request fails. |
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
+using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums;
 
 if (WinFrame.IsAvailable)
 {
     Console.WriteLine(WinFrame.GetClientName());
     Console.WriteLine(WinFrame.GetClientIpAddress());
     Console.WriteLine(WinFrame.QuerySessionConnectState());
+    Console.WriteLine(WinFrame.QuerySessionInformation(InfoClasses.UserName));
 }
 ```
 
-Additional Citrix integrations are split into composable, testable surfaces:
+The other Citrix APIs are in their own namespaces:
 
-| Namespace | Surface |
+| Namespace | Main APIs |
 | --- | --- |
-| `.Citrix.Lifecycle` | Typed `OnConnect`, `OnDisconnect`, `OnLogin`, window, ICA-file parse, and session-state observables. `OnWindowDestroyed` is the preferred spelling; `OnWindowDistroyed` is retained as an alias. |
-| `.Citrix.Ipc` | `DriverOpen`, `DriverClose`, `DriverWrite`, `VdRegisterFeature`, incoming-data, and driver-event streams over an injected virtual-driver adapter. |
-| `.Citrix.Host` | Reactive CCM session information, disconnect, logoff, and disposable WTS session-notification registration. |
-| `.Citrix.Telemetry` | Polling streams for sessions, machine resource utilization, connection failures, and application failures through an injected Citrix Monitor transport. |
+| `.Citrix.Lifecycle` | `CitrixLifecycleObservables.OnConnect()`, `OnDisconnect()`, `OnLogin()`, and `OnSessionStateChange()`. |
+| `.Citrix.Host` | `CitrixHostSessionManagement`: session information, disconnect, and logoff through the Citrix CCM SDK, and WTS session notifications for a window. |
+| `.Citrix.Telemetry` | `CitrixMonitorTelemetry`: polling streams for sessions, machine resource utilization, connection failures, and application failures. |
+| `.Citrix.Ipc` | `CitrixVirtualChannelIpc`: open, write to, and close a virtual channel, and observe its data and events. |
 
-The SDK-dependent surfaces accept interfaces or delegates so tests can use deterministic adapters. Host-management overloads without an adapter securely load the architecture-matched CCM SDK from the registered Citrix Workspace installation. Disposing a native CCM adapter, IPC session, WTS registration, or telemetry subscription also disposes its underlying lifetime.
+All of them work with an interface or a delegate that you can replace in tests.
+
+#### Citrix session events
+
+Each subscription waits for WFAPI events on its own background thread and calls your code on that thread. The stream ends with an error when WFAPI fails or is not installed. The events contain the time and the connection state. The user name, domain name, client name, and client address of the event are null. Read them with `WinFrame`.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
+using ReactiveUI.Primitives;
+
+IDisposable connected = CitrixLifecycleObservables.OnConnect().Subscribe(
+    connect => Console.WriteLine($"{connect.Timestamp}: connected"),
+    error => Console.WriteLine($"No session events: {error.Message}"));
+
+IDisposable stateChanges = CitrixLifecycleObservables.OnSessionStateChange().Subscribe(
+    change => Console.WriteLine($"{change.PreviousState} -> {change.CurrentState}"),
+    error => Console.WriteLine($"No session events: {error.Message}"));
+```
+
+WFAPI does not report windows or ICA files. For `OnWindowCreated()`, `OnWindowDestroyed()`, and `OnICAFileParse()`, implement `ICitrixLifecycleEventSource`, or pass your own stream of events to `CitrixObservableLifecycleEventSource`. `OnWindowDistroyed()` is an alias of `OnWindowDestroyed()`.
+
+#### Citrix sessions of the client
+
+`CCMGetSessionInformation(...)`, `CCMDisconnectSession(...)`, and `CCMLogoffSession(...)` run when you subscribe, on the subscribing thread. They report one result and complete. A CCM error is a result with `Succeeded` set to false. The overloads without an adapter load the CCM SDK for the process architecture from the registered Citrix Workspace installation. The stream ends with a `FileNotFoundException` when the SDK is missing. For several calls, create one `NativeCitrixCcmHostSessionApi`, pass it to each call, and dispose it.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
+using ReactiveUI.Primitives;
+
+using IDisposable session = CitrixHostSessionManagement.CCMGetSessionInformation(sessionId: 1).Subscribe(
+    result => Console.WriteLine(result.Succeeded ? "Session found" : $"CCM error {result.ResultCode}"),
+    error => Console.WriteLine($"The CCM SDK cannot be used: {error.Message}"));
+
+// Windows sends WM_WTSSESSION_CHANGE to the form until you dispose the subscription.
+IDisposable notifications = CitrixHostSessionManagement
+    .WTSRegisterSessionNotification(myForm.Handle, WtsSessionNotificationScope.ThisSession)
+    .Subscribe(registration => Console.WriteLine($"Registered: {registration.Succeeded}"));
+```
+
+#### Citrix Monitor telemetry
+
+You supply the transport that sends the request and returns the JSON text. Each subscription sends its first request at once and then one per `CitrixMonitorTelemetryOptions.PollingInterval`, which is one minute by default. A failed request ends the stream with that error. Disposing the subscription cancels the request in progress.
 
 ```csharp
 using System.Net.Http;
-using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
-using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
-using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry;
 using ReactiveUI.Primitives;
 
 // Your HttpClient adds the authentication that your Citrix Monitor service needs.
-using HttpClient http = new();
+HttpClient http = new();
 CitrixMonitorTelemetryUriBuilder monitor = new(new Uri("https://director.example.com/Citrix/Monitor/OData/v4/Data/"));
 CitrixMonitorTelemetry telemetry = new(new DelegateCitrixMonitorTelemetryTransport(
     (request, cancellationToken) => http.GetStringAsync(monitor.CreateRequestUri(request), cancellationToken)));
 
-using IDisposable connected = CitrixLifecycleObservables.OnConnect().Subscribe(
-    connect => Console.WriteLine($"{connect.Session.UserName} connected"));
-using IDisposable session = CitrixHostSessionManagement.CCMGetSessionInformation(sessionId: 1).Subscribe(
-    result => Console.WriteLine(result.Succeeded ? "Session found" : $"CCM error {result.ResultCode}"));
-using IDisposable sessions = telemetry.Sessions.Subscribe(
-    snapshot => Console.WriteLine(snapshot.Json));
-
-// "driver" is your ICitrixVirtualDriverAdapter implementation over the Citrix Virtual Channel SDK.
-using IDisposable channel = CitrixVirtualChannelIpc.DriverOpen(driver, new CitrixVirtualChannelOpenRequest("MYCHAN")).Subscribe(
-    opened => Console.WriteLine("The virtual channel is open."));
+IDisposable sessions = telemetry.Sessions.Subscribe(
+    snapshot => Console.WriteLine(snapshot.Json),
+    error => Console.WriteLine($"Polling stopped: {error.Message}"));
 ```
+
+#### Citrix virtual channels
+
+You supply an `ICitrixVirtualDriverAdapter` over the Citrix Virtual Channel SDK. `DriverOpen(...)` reports one `CitrixVirtualChannelSession` on a thread-pool thread. Check `IsOpen`: a refused channel is reported as a session that is not open. The session belongs to you. Dispose it to close the channel. Disposing the subscription does not close a session that you have received.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
+using ReactiveUI.Primitives;
+
+CitrixVirtualChannelSession channel = null;
+
+// "driver" is your ICitrixVirtualDriverAdapter.
+IDisposable opening = CitrixVirtualChannelIpc.DriverOpen(driver, new CitrixVirtualChannelOpenRequest("MYCHAN")).Subscribe(
+    session =>
+    {
+        channel = session;
+        if (!session.IsOpen)
+        {
+            Console.WriteLine($"The channel is not open: {session.OpenResult.Status}");
+            return;
+        }
+
+        CitrixVirtualChannelIpc.DriverWrite(driver, new CitrixVirtualChannelWriteRequest(session.Channel, new byte[] { 1, 2, 3 }))
+            .Subscribe(written => Console.WriteLine(written.Status));
+    },
+    error => Console.WriteLine(error.Message));
+
+// Close the channel together with the form.
+myForm.FormClosed += (_, _) => channel?.Dispose();
+```
+
+#### WebBrowser control
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Integrations.Browser`
 
-`InternetExplorerVersion` configures the legacy WinForms `WebBrowser` emulation mode. `ExtendedWebBrowser` hosts a `WebBrowser` control that suppresses script-error command handling through `IOleCommandTarget`.
+`InternetExplorerVersion` configures the emulation mode of the legacy WinForms `WebBrowser` control. `ChangeEmbeddedVersion(...)` writes the mode of your executable to the registry of the current user. Pass the name without `.exe`, and call it before you create the first `WebBrowser`. When the registry key cannot be written because access is denied, the method does nothing.
+
+`ExtendedWebBrowser` is a `WebBrowser` that does not show script error dialogs. Create it on the UI thread. It does not work in trimmed or Native AOT applications.
 
 ```csharp
 using System.Windows.Forms;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Browser;
 
+// Version is 0 when Internet Explorer is not installed.
 int installedMajor = InternetExplorerVersion.Version;
 int emulationVersion = InternetExplorerVersion.GetEmbVersion(ignoreDoctype: true);
 
@@ -1064,31 +1417,30 @@ var browser = new ExtendedWebBrowser
 
 ## Reactive Package Variant
 
-Use `CP.ReactiveUI.Primitives.Windows.Reactive` when your consuming project already uses System.Reactive-flavoured ReactiveUI.Primitives packages.
+Use `CP.ReactiveUI.Primitives.Windows.Reactive` when your project already uses System.Reactive.
 
 ```powershell
 dotnet add package CP.ReactiveUI.Primitives.Windows.Reactive
 ```
 
-The package recompiles the `CP.ReactiveUI.Primitives.Windows` desktop source with `REACTIVE_SHIM`; it does not maintain a second implementation. Project-level aliases bind shared factory and scheduler/unit names to the System.Reactive-flavoured ReactiveUI.Primitives surface. Only the desktop namespace changes:
+It contains the same desktop API as `CP.ReactiveUI.Primitives.Windows`, compiled from the same source. Install one of the two packages in a project, not both. Two things are different:
 
-| Lean package | System.Reactive package |
+| `CP.ReactiveUI.Primitives.Windows` | `CP.ReactiveUI.Primitives.Windows.Reactive` |
 |---|---|
-| `CP.ReactiveUI.Primitives.Windows.Desktop.*` | `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.*` |
-| `ReactiveUI.Primitives` | `ReactiveUI.Primitives.Reactive` |
-| `ReactiveUI.Primitives.RxVoid` | `System.Reactive.Unit` |
-| `ReactiveUI.Primitives.Concurrency.ISequencer` | `System.Reactive.Concurrency.IScheduler` |
+| Namespaces `CP.ReactiveUI.Primitives.Windows.Desktop.*` | Namespaces `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.*` |
+| `ReactiveUI.Primitives.RxVoid` for a stream without a value, such as `BlockMove()` | `System.Reactive.Unit` |
 
-Core types are referenced, not recompiled, by both variants:
+Both packages use the same Core package, so its types and namespaces do not change:
+
+- Everything in `CP.ReactiveUI.Primitives.Windows.Native` and `CP.ReactiveUI.Primitives.Windows.Interop.Com`. `RegistryMonitor.ObserveChanges(...)` returns `IObservable<RxVoid>` in both variants.
+- The message types in `CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations`, `.Structs`, and `.Native`, such as `WindowsMessages`.
+
+All streams are ordinary `IObservable<T>` values. Import `System.Reactive.Linq` and use the System.Reactive operators:
 
 ```csharp
-using CP.ReactiveUI.Primitives.Windows.Native;
-using CP.ReactiveUI.Primitives.Windows.Native.Structs;
-using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power;
 using System.Reactive.Linq;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power;
 
-// WaitableTimer is emitted by the .Reactive desktop assembly.
-// NativeRect and the other Win32 value types retain their Core identity.
 using var timer = new WaitableTimer();
 using var subscription = timer
     .ObserveSignals()
@@ -1100,19 +1452,10 @@ if (!timer.SetOnce(TimeSpan.FromSeconds(1)))
 {
     throw new InvalidOperationException("The Windows waitable timer could not be armed.");
 }
+
+// The timer signals on a thread-pool thread. Keep it until then.
+await Task.Delay(TimeSpan.FromSeconds(2));
 ```
-
-The shared source declares its package namespace with the following boundary:
-
-```csharp
-#if REACTIVE_SHIM
-namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power;
-#else
-namespace CP.ReactiveUI.Primitives.Windows.Desktop.Power;
-#endif
-```
-
-Choose one desktop variant per consumer project. Reference `CP.ReactiveUI.Primitives.Windows` for lean pipelines, or `CP.ReactiveUI.Primitives.Windows.Reactive` when the consumer standardizes on System.Reactive operators and scheduler/unit conventions.
 
 ## Quality Gates For Contributors
 
