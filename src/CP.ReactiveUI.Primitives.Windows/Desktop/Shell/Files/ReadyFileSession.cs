@@ -341,6 +341,12 @@ internal sealed class ReadyFileSession : IObserver<FileSystemChange>, IDisposabl
     /// <param name="folder">The folder.</param>
     private void List(string folder)
     {
+        // Links can form a circle, and Windows does not report the changes behind one. Only the watched folder itself can be a link.
+        if (folder != _request.Options.Directory && _probe.IsLink(folder))
+        {
+            return;
+        }
+
         foreach (var (path, stamp) in EnumerateFiles(folder))
         {
             lock (_gate)

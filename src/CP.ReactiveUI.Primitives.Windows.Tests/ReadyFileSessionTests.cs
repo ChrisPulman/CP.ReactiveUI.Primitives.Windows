@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using TUnit.Assertions.Enums;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files;
 #else
@@ -16,6 +17,9 @@ public sealed class ReadyFileSessionTests
 {
     /// <summary>The watched folder.</summary>
     private const string Folder = @"C:\Import";
+
+    /// <summary>The name pattern of the filters.</summary>
+    private const string Pattern = "*.csv";
 
     /// <summary>A file that matches the filters.</summary>
     private const string FileA = @"C:\Import\a.csv";
@@ -74,7 +78,7 @@ public sealed class ReadyFileSessionTests
         fixture.Probe.Write(FileA, Two);
         fixture.Publish(FileSystemChangeKind.Changed, FileA);
         fixture.Time.Advance(QuietPeriod);
-        await Assert.That(fixture.Values).IsEquivalentTo([FileB, FileA]);
+        await Assert.That(fixture.Values).IsEquivalentTo([FileB, FileA], CollectionOrdering.Matching);
     }
 
     /// <summary>Verifies each change starts the quiet period again, and that files are checked in the order of their last changes.</summary>
@@ -98,7 +102,7 @@ public sealed class ReadyFileSessionTests
         await Assert.That(fixture.Values).IsEquivalentTo([FileB]);
         await Assert.That(fixture.Probe.Probes).IsEquivalentTo([FileB]);
         fixture.Time.Advance(QuietPeriod);
-        await Assert.That(fixture.Values).IsEquivalentTo([FileB, FileA]);
+        await Assert.That(fixture.Values).IsEquivalentTo([FileB, FileA], CollectionOrdering.Matching);
     }
 
     /// <summary>Verifies a file in use is checked again after a longer time each.</summary>
@@ -175,7 +179,7 @@ public sealed class ReadyFileSessionTests
         fixture.Publish(FileSystemChangeKind.Deleted, @"C:\Import\unknown.csv");
         fixture.Time.Advance(QuietPeriod);
 
-        await Assert.That(fixture.Values).IsEquivalentTo([FileA, FileA, FileB]);
+        await Assert.That(fixture.Values).IsEquivalentTo([FileA, FileA, FileB], CollectionOrdering.Matching);
     }
 
     /// <summary>Verifies a file that is gone at the time of its check is left out.</summary>
@@ -198,20 +202,79 @@ public sealed class ReadyFileSessionTests
     [Test]
     public async Task Subfolder_Moves_FindsFilesAsync()
     {
-        using var fixture = new Fixture(ExistingFiles.Include, new FileSystemMonitorOptions(Folder).WithSubdirectories().WithFilters("*.csv"));
+        using var fixture = CreateFixtureWithSubfolders();
         fixture.Observe();
         fixture.Probe.Write(FileA, One);
         fixture.Publish(FileSystemChangeKind.Created, FileA);
         fixture.Probe.Write(FileInSubfolder, One);
         fixture.Publish(FileSystemChangeKind.Created, Subfolder);
         fixture.Time.Advance(QuietPeriod);
-        await Assert.That(fixture.Values).IsEquivalentTo([FileA, FileInSubfolder]);
+        await Assert.That(fixture.Values).IsEquivalentTo([FileA, FileInSubfolder], CollectionOrdering.Matching);
 
         fixture.Publish(FileSystemChangeKind.Deleted, Subfolder);
         fixture.Publish(FileSystemChangeKind.Created, Subfolder);
         fixture.Publish(FileSystemChangeKind.Created, FileA);
         fixture.Time.Advance(QuietPeriod);
-        await Assert.That(fixture.Values).IsEquivalentTo([FileA, FileInSubfolder, FileInSubfolder]);
+        await Assert.That(fixture.Values).IsEquivalentTo([FileA, FileInSubfolder, FileInSubfolder], CollectionOrdering.Matching);
+    }
+
+    /// <summary>Verifies the files of a renamed folder are reported with their new paths, and that only the files of this folder are forgotten.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Subfolder_Renamed_FindsFilesAsync()
+    {
+        const string Sibling = @"C:\Import\Sub2\c.csv";
+        const string Moved = @"C:\Import\New\c.csv";
+        using var fixture = CreateFixtureWithSubfolders();
+        fixture.Probe.Write(FileInSubfolder, One);
+        fixture.Probe.Write(Sibling, One);
+        fixture.Observe();
+        fixture.Time.Advance(QuietPeriod);
+        fixture.Probe.Delete(FileInSubfolder);
+        fixture.Probe.Write(Moved, One);
+        fixture.Changes.OnNext(new() { Kind = FileSystemChangeKind.Renamed, FullPath = @"C:\Import\New", PreviousFullPath = Subfolder });
+        fixture.Publish(FileSystemChangeKind.Rescan, Folder);
+        fixture.Time.Advance(QuietPeriod);
+
+        await Assert.That(fixture.Values).IsEquivalentTo([FileInSubfolder, Sibling, Moved], CollectionOrdering.Matching);
+    }
+
+    /// <summary>Verifies a new link to a folder is left out, and that the watched folder itself can be a link.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task NewLink_IsLeftOutAsync()
+    {
+        using var fixture = CreateFixtureWithSubfolders();
+        fixture.Probe.Links.AddRange([Folder, Subfolder]);
+        fixture.Probe.Write(FileA, One);
+        fixture.Observe();
+        fixture.Time.Advance(QuietPeriod);
+        fixture.Probe.Write(FileInSubfolder, One);
+        fixture.Publish(FileSystemChangeKind.Created, Subfolder);
+        fixture.Time.Advance(QuietPeriod);
+
+        await Assert.That(fixture.Values).IsEquivalentTo([FileA]);
+        await Assert.That(fixture.Probe.Listings).IsEquivalentTo([Folder]);
+    }
+
+    /// <summary>Verifies a file that appears while the subscription starts is not lost.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Start_ListsFolderAfterSubscriptionAsync()
+    {
+        var time = new ManualTimeProvider();
+        var probe = new FakeFileProbe();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<string>();
+        using var session = new ReadyFileSession(CreateRequest(ExistingFiles.Ignore), probe, time, observer);
+        session.Start(new StartingWatcher(() =>
+        {
+            // Nobody reports this file, because the watcher starts only after this moment.
+            time.Advance(TimeSpan.Zero);
+            probe.Write(FileA, One);
+        }));
+        time.Advance(QuietPeriod);
+
+        await Assert.That(observer.Values).IsEquivalentTo([FileA]);
     }
 
     /// <summary>Verifies an unavailable folder changes nothing, and that a rescan finds the files that were missed.</summary>
@@ -304,7 +367,25 @@ public sealed class ReadyFileSessionTests
     /// <param name="existingFiles">Whether existing files are reported.</param>
     /// <returns>The rules.</returns>
     private static ReadyFileRequest CreateRequest(ExistingFiles existingFiles) =>
-        new(new FileSystemMonitorOptions(Folder).WithFilters("*.csv"), QuietPeriod, existingFiles);
+        new(new FileSystemMonitorOptions(Folder).WithFilters(Pattern), QuietPeriod, existingFiles);
+
+    /// <summary>Creates a stream for a folder and its subfolders.</summary>
+    /// <returns>The stream, which reports existing files.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Fixture CreateFixtureWithSubfolders() =>
+        new(ExistingFiles.Include, new FileSystemMonitorOptions(Folder).WithSubdirectories().WithFilters(Pattern));
+
+    /// <summary>Changes of a watcher that does some work before it watches, and that never reports anything.</summary>
+    /// <param name="start">The work.</param>
+    private sealed class StartingWatcher(Action start) : IObservable<FileSystemChange>
+    {
+        /// <inheritdoc />
+        public IDisposable Subscribe(IObserver<FileSystemChange> observer)
+        {
+            start();
+            return Scope.Empty;
+        }
+    }
 
     /// <summary>A stream with files in memory.</summary>
     private sealed class Fixture : IDisposable

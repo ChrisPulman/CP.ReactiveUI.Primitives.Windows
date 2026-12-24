@@ -11,19 +11,20 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
 
 /// <summary>Reads the files and folders of this computer.</summary>
 /// <param name="readFolder">Lists the files and folders directly in a folder.</param>
-internal sealed class FileProbe(Func<DirectoryInfo, FileSystemInfo[]> readFolder) : IFileProbe
+/// <param name="isLink">Decides with the attributes and the path whether a folder is a link to another folder.</param>
+internal sealed class FileProbe(Func<string, FileSystemInfo[]> readFolder, Func<FileAttributes, string, bool> isLink) : IFileProbe
 {
     /// <summary>Initializes a new instance of the <see cref="FileProbe"/> class.</summary>
     internal FileProbe()
-        : this(static folder => folder.GetFileSystemInfos())
+        : this(static path => new DirectoryInfo(path).GetFileSystemInfos(), FolderLink.IsLink)
     {
     }
 
     /// <inheritdoc />
     public IEnumerable<(string Path, FileStamp Stamp)> EnumerateFiles(string directory, bool includesSubdirectories)
     {
-        var folders = new Stack<DirectoryInfo>();
-        folders.Push(new(directory));
+        var folders = new Stack<string>();
+        folders.Push(directory);
         while (folders.Count != 0)
         {
             foreach (var entry in Read(folders.Pop()))
@@ -32,13 +33,17 @@ internal sealed class FileProbe(Func<DirectoryInfo, FileSystemInfo[]> readFolder
                 {
                     yield return (file.FullName, new(file.Length, file.LastWriteTimeUtc));
                 }
-                else if (includesSubdirectories && !IsLink(entry.Attributes))
+                else if (includesSubdirectories && !isLink(entry.Attributes, entry.FullName))
                 {
-                    folders.Push((DirectoryInfo)entry);
+                    folders.Push(entry.FullName);
                 }
             }
         }
     }
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool IsLink(string path) => isLink(FileAttributes.ReparsePoint, path);
 
     /// <inheritdoc />
     public FileProbeStatus Probe(string path, out FileStamp stamp)
@@ -62,15 +67,6 @@ internal sealed class FileProbe(Func<DirectoryInfo, FileSystemInfo[]> readFolder
         }
     }
 
-    /// <summary>
-    /// Decides whether a folder is a link to another folder. Windows does not report changes behind a link, and links can form a circle, so
-    /// they are left out.
-    /// </summary>
-    /// <param name="attributes">The attributes of the folder.</param>
-    /// <returns><see langword="true"/> for a link.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool IsLink(FileAttributes attributes) => (attributes & FileAttributes.ReparsePoint) != 0;
-
     /// <summary>Decides whether an exception means that a file or folder cannot be read now.</summary>
     /// <param name="exception">The exception.</param>
     /// <returns><see langword="true"/> when another attempt can work.</returns>
@@ -78,13 +74,13 @@ internal sealed class FileProbe(Func<DirectoryInfo, FileSystemInfo[]> readFolder
     private static bool IsRefused(Exception exception) => exception is IOException or UnauthorizedAccessException;
 
     /// <summary>Lists a folder.</summary>
-    /// <param name="folder">The folder, which can be a file or missing.</param>
+    /// <param name="path">The folder, which can be a file or missing.</param>
     /// <returns>The files and folders in it, or nothing when it cannot be read.</returns>
-    private FileSystemInfo[] Read(DirectoryInfo folder)
+    private FileSystemInfo[] Read(string path)
     {
         try
         {
-            return folder.Exists ? readFolder(folder) : [];
+            return Directory.Exists(path) ? readFolder(path) : [];
         }
         catch (Exception exception) when (IsRefused(exception))
         {

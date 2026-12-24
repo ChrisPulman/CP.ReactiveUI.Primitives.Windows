@@ -61,8 +61,39 @@ public sealed class FileProbeTests
         await Assert.That(GetPaths(probe.EnumerateFiles(folder.FullPath, true))).IsEquivalentTo([file, nested]);
         await Assert.That(probe.EnumerateFiles(file, true)).IsEmpty();
         await Assert.That(probe.EnumerateFiles(folder.GetPath("None"), true)).IsEmpty();
-        await Assert.That(FileProbe.IsLink(FileAttributes.Directory)).IsFalse();
-        await Assert.That(FileProbe.IsLink(FileAttributes.Directory | FileAttributes.ReparsePoint)).IsTrue();
+        await Assert.That(probe.IsLink(folder.FullPath)).IsFalse();
+        await Assert.That(probe.IsLink(folder.GetPath("None"))).IsTrue();
+    }
+
+    /// <summary>Verifies the files behind a link are left out. The attributes of each folder decide together with its path.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task EnumerateFiles_Link_IsLeftOutAsync()
+    {
+        using var folder = new TemporaryFolder();
+        var file = folder.WriteFile(@"Sub\b.csv");
+        _ = folder.WriteFile(@"Link\c.csv");
+        List<(FileAttributes Attributes, string Path)> questions = [];
+        var probe = new FileProbe(static path => new DirectoryInfo(path).GetFileSystemInfos(), (attributes, path) =>
+        {
+            questions.Add((attributes & FileAttributes.Directory, path));
+            return path.EndsWith("Link", StringComparison.Ordinal);
+        });
+
+        await Assert.That(GetPaths(probe.EnumerateFiles(folder.FullPath, true))).IsEquivalentTo([file]);
+        await Assert.That(questions).IsEquivalentTo([(FileAttributes.Directory, folder.GetPath("Sub")), (FileAttributes.Directory, folder.GetPath("Link"))]);
+    }
+
+    /// <summary>Verifies a real link to its own parent does not cause an endless listing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task EnumerateFiles_RealCircle_EndsAsync()
+    {
+        using var folder = new TemporaryFolder();
+        var file = folder.WriteFile(FileName);
+        _ = folder.CreateLink("Link", folder.FullPath);
+
+        await Assert.That(GetPaths(new FileProbe().EnumerateFiles(folder.FullPath, true))).IsEquivalentTo([file]);
     }
 
     /// <summary>Verifies a folder that cannot be read has no files, and that other errors are not hidden.</summary>
@@ -73,12 +104,18 @@ public sealed class FileProbeTests
         using var folder = new TemporaryFolder();
         foreach (var refusal in new Exception[] { new IOException(), new UnauthorizedAccessException() })
         {
-            await Assert.That(new FileProbe(_ => throw refusal).EnumerateFiles(folder.FullPath, true)).IsEmpty();
+            await Assert.That(CreateProbe(_ => throw refusal).EnumerateFiles(folder.FullPath, true)).IsEmpty();
         }
 
-        _ = await Assert.That(() => GetPaths(new FileProbe(static _ => throw new InvalidOperationException()).EnumerateFiles(folder.FullPath, true)))
+        _ = await Assert.That(() => GetPaths(CreateProbe(static _ => throw new InvalidOperationException()).EnumerateFiles(folder.FullPath, true)))
             .ThrowsExactly<InvalidOperationException>();
     }
+
+    /// <summary>Creates a probe that knows no links.</summary>
+    /// <param name="readFolder">Lists a folder.</param>
+    /// <returns>The probe.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static FileProbe CreateProbe(Func<string, FileSystemInfo[]> readFolder) => new(readFolder, static (_, _) => false);
 
     /// <summary>Reads the paths of a listing.</summary>
     /// <param name="files">The files.</param>

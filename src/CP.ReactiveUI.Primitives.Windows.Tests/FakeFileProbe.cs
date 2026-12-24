@@ -23,6 +23,9 @@ internal sealed class FakeFileProbe : IFileProbe
     /// <summary>Gets the folders that were listed.</summary>
     internal List<string> Listings { get; } = [];
 
+    /// <summary>Gets the folders that are links.</summary>
+    internal List<string> Links { get; } = [];
+
     /// <summary>Gets or sets the work at the end of a check.</summary>
     internal Action<string>? OnProbe { get; set; }
 
@@ -52,6 +55,10 @@ internal sealed class FakeFileProbe : IFileProbe
 
         return result;
     }
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool IsLink(string path) => Links.Contains(path);
 
     /// <inheritdoc />
     public FileProbeStatus Probe(string path, out FileStamp stamp)

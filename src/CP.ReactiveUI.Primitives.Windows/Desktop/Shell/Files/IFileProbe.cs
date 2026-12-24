@@ -18,6 +18,11 @@ internal interface IFileProbe
     /// <returns>The files with their current version.</returns>
     IEnumerable<(string Path, FileStamp Stamp)> EnumerateFiles(string directory, bool includesSubdirectories);
 
+    /// <summary>Decides whether a folder is a link to another folder.</summary>
+    /// <param name="path">The folder.</param>
+    /// <returns><see langword="true"/> for a link, and for a folder that Windows does not find.</returns>
+    bool IsLink(string path);
+
     /// <summary>Checks whether a program writes a file.</summary>
     /// <param name="path">The file.</param>
     /// <param name="stamp">Receives the version of a file that is ready.</param>
