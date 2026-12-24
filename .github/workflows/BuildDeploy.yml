@@ -344,6 +344,11 @@ jobs:
 
   create-release:
     needs: [release, publish-nuget]
+    # GitHub does not start the run when the called workflow asks for a permission that is not granted here.
+    permissions:
+      contents: write # create the release and its tag
+      id-token: write # sign the attestations
+      attestations: write # store the attestations of the packages on nuget.org
     uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@main
     with:
       version: ${{ needs.release.outputs.semver2 }}
