@@ -55,9 +55,14 @@ public sealed class ReadyFileSessionTests
         fixture.Time.Advance(QuietPeriod);
         await Assert.That(fixture.Values).IsEquivalentTo([FileA]);
 
+        // A file that is known is not opened again without a reason, because that disturbs other programs.
         fixture.Publish(FileSystemChangeKind.Rescan, Folder);
+        fixture.Time.Advance(QuietPeriod + QuietPeriod);
+        await Assert.That(fixture.Probe.Probes.Count).IsEqualTo(One);
+
         fixture.Publish(FileSystemChangeKind.Changed, FileA);
         fixture.Time.Advance(QuietPeriod + QuietPeriod);
+        await Assert.That(fixture.Probe.Probes.Count).IsEqualTo(Two);
         await Assert.That(fixture.Values.Count).IsEqualTo(One);
         await Assert.That(fixture.Time.ActiveTimers).IsEqualTo(0);
     }
@@ -178,8 +183,26 @@ public sealed class ReadyFileSessionTests
         fixture.Changes.OnNext(new() { Kind = FileSystemChangeKind.Renamed, FullPath = FileB, PreviousFullPath = FileA });
         fixture.Publish(FileSystemChangeKind.Deleted, @"C:\Import\unknown.csv");
         fixture.Time.Advance(QuietPeriod);
+        fixture.Probe.Write(FileA, One);
+        fixture.Publish(FileSystemChangeKind.Created, FileA);
+        fixture.Time.Advance(QuietPeriod);
 
-        await Assert.That(fixture.Values).IsEquivalentTo([FileA, FileA, FileB], CollectionOrdering.Matching);
+        await Assert.That(fixture.Values).IsEquivalentTo([FileA, FileA, FileB, FileA], CollectionOrdering.Matching);
+    }
+
+    /// <summary>Verifies a new folder is not listed when only the watched folder itself is of interest.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task NewSubfolder_WithoutSubdirectories_IsIgnoredAsync()
+    {
+        using var fixture = new Fixture(ExistingFiles.Include);
+        fixture.Probe.Write(FileInSubfolder, One);
+        fixture.Observe();
+        fixture.Publish(FileSystemChangeKind.Created, Subfolder);
+        fixture.Time.Advance(QuietPeriod + QuietPeriod);
+
+        await Assert.That(fixture.Values.Count).IsEqualTo(0);
+        await Assert.That(fixture.Probe.Listings).IsEquivalentTo([Folder]);
     }
 
     /// <summary>Verifies a file that is gone at the time of its check is left out.</summary>

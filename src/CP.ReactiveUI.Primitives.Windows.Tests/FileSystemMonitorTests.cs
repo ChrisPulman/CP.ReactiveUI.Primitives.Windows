@@ -17,6 +17,9 @@ public sealed class FileSystemMonitorTests
     /// <summary>The name pattern of the tests.</summary>
     private const string Pattern = "*.csv";
 
+    /// <summary>The name of a file that is there before the subscription.</summary>
+    private const string ExistingName = "existing.csv";
+
     /// <summary>A short time without a change.</summary>
     private static readonly TimeSpan QuietPeriod = TimeSpan.FromMilliseconds(Fifty);
 
@@ -78,7 +81,7 @@ public sealed class FileSystemMonitorTests
     public async Task ObserveReadyFiles_RealFolder_ReportsCompleteFilesAsync()
     {
         using var folder = new TemporaryFolder();
-        var existing = folder.WriteFile("existing.csv");
+        var existing = folder.WriteFile(ExistingName);
         var observer = new QueueObserver<string>();
         using var subscription = FileSystemMonitor.ObserveReadyFiles(folder.FullPath, Pattern).Subscribe(observer);
         await Assert.That(await observer.NextAsync()).IsEqualTo(existing);
@@ -104,13 +107,33 @@ public sealed class FileSystemMonitorTests
         }
     }
 
+    /// <summary>Verifies the files of a folder that moves in are found, although Windows reports only the folder, whose name does not match.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveReadyFiles_MovedFolder_ReportsItsFilesAsync()
+    {
+        const string FolderName = "Sub";
+        const string FileName = @"Sub\moved.csv";
+        using var source = new TemporaryFolder();
+        using var folder = new TemporaryFolder();
+        _ = source.WriteFile(FileName);
+        var existing = folder.WriteFile(ExistingName);
+        var observer = new QueueObserver<string>();
+        var options = new FileSystemMonitorOptions(folder.FullPath).WithSubdirectories().WithFilters(Pattern);
+        using var subscription = FileSystemMonitor.ObserveReadyFiles(options, QuietPeriod, ExistingFiles.Include).Subscribe(observer);
+        await Assert.That(await observer.NextAsync()).IsEqualTo(existing);
+
+        Directory.Move(source.GetPath(FolderName), folder.GetPath(FolderName));
+        await Assert.That(await observer.NextAsync()).IsEqualTo(folder.GetPath(FileName));
+    }
+
     /// <summary>Verifies a file that is still written is reported only after its writer closed it.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task ObserveReadyFiles_OpenFile_WaitsForWriterAsync()
     {
         using var folder = new TemporaryFolder();
-        _ = folder.WriteFile("existing.csv");
+        _ = folder.WriteFile(ExistingName);
         var observer = new QueueObserver<string>();
         var options = new FileSystemMonitorOptions(folder.FullPath).WithSubdirectories().WithFilters(Pattern);
         using var subscription = FileSystemMonitor.ObserveReadyFiles(options, QuietPeriod, ExistingFiles.Ignore).Subscribe(observer);

@@ -164,17 +164,31 @@ public sealed class KnownFolderPathsTests
         await Assert.That(changes.HasObservers).IsFalse();
     }
 
-    /// <summary>Verifies the real stream delivers the current path during the subscription.</summary>
+    /// <summary>Verifies the real stream delivers the current path during the subscription, also of a folder that does not exist.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task ObservePath_Windows_StartsWithCurrentPathAsync()
     {
-        var observer = new CoreInteropCoverageTests.RecordingObserver<string>();
-        using (KnownFolderPaths.ObservePath(KnownFolder.Documents).Subscribe(observer))
+        foreach (var folder in EnumValues.Get<KnownFolder>())
         {
-            await Assert.That(observer.Values).IsEquivalentTo([KnownFolderPaths.GetPath(KnownFolder.Documents, KnownFolderOptions.DoNotVerify)]);
-        }
+            string expected;
+            try
+            {
+                expected = KnownFolderPaths.GetPath(folder, KnownFolderOptions.DoNotVerify);
+            }
+            catch (NativeWin32Exception)
+            {
+                // This version of Windows does not have the folder.
+                continue;
+            }
 
-        await Assert.That(observer.Error).IsNull();
+            var observer = new CoreInteropCoverageTests.RecordingObserver<string>();
+            using (KnownFolderPaths.ObservePath(folder).Subscribe(observer))
+            {
+                await Assert.That(observer.Values).IsEquivalentTo([expected]);
+            }
+
+            await Assert.That(observer.Error).IsNull();
+        }
     }
 }

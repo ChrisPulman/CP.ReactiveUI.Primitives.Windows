@@ -166,6 +166,24 @@ public sealed class FileSystemMonitorSessionTests
         await Assert.That(fixture.Observer.Count).IsEqualTo(0);
     }
 
+    /// <summary>Verifies the end of the subscription stops the attempts to watch an unavailable folder again.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Dispose_UnavailableFolder_StopsAttemptsAsync()
+    {
+        var fixture = new Fixture(new FileSystemMonitorOptions(Folder).WithRetryInterval(RetryInterval));
+        var subscription = fixture.Observe();
+        fixture.Sink.OnFailed(new IOException());
+        var timersBefore = fixture.Time.ActiveTimers;
+        subscription.Dispose();
+        var timersAfterwards = fixture.Time.ActiveTimers;
+        fixture.Time.Advance(RetryInterval);
+
+        await Assert.That(timersBefore).IsEqualTo(One);
+        await Assert.That(timersAfterwards).IsEqualTo(0);
+        await Assert.That(fixture.Watchers.Count).IsEqualTo(One);
+    }
+
     /// <summary>Verifies a subscription that ends during an attempt releases the new watcher.</summary>
     /// <param name="hasFailed">Whether the attempt also fails.</param>
     /// <returns>A task representing the asynchronous test.</returns>

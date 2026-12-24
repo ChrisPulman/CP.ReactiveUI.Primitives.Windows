@@ -264,6 +264,31 @@ public sealed class ShellFileOperationBuilderTests
         await Assert.That(observer.Error).IsNull();
     }
 
+    /// <summary>Verifies a cancelled operation reports nothing to its observer, however it ends.</summary>
+    /// <param name="hasFailed">Whether the operation fails after the end of the subscription.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Subscription_Cancelled_ReportsNothingAsync(bool hasFailed)
+    {
+        ShellFileOperationSubscription? subscription = null;
+        var engine = new FakeFileOperationEngine(monitor =>
+        {
+            subscription!.Dispose();
+            monitor!.Report(new() { Kind = ShellFileOperationProgressKind.Started });
+            return hasFailed ? throw new NativeWin32Exception(Two) : new();
+        });
+        var observer = new CoreInteropCoverageTests.RecordingObserver<ShellFileOperationProgress>();
+        subscription = new(new ShellFileOperationBuilder().Delete(Source).CreateRequest(), engine, observer);
+        subscription.Run();
+
+        await Assert.That(engine.Requests.Count).IsEqualTo(One);
+        await Assert.That(observer.Values.Count).IsEqualTo(0);
+        await Assert.That(observer.Completed).IsFalse();
+        await Assert.That(observer.Error).IsNull();
+    }
+
     /// <summary>Verifies an exception of the observer cancels the operation and goes to its error handler, not to Windows.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
