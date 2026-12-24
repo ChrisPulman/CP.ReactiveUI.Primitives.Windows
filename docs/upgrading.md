@@ -578,6 +578,7 @@ In 2.0.0, `ApplicationRestartManager.ObserveEndSessionMessages` never delivered 
 | Member | What changed | What to do |
 | --- | --- | --- |
 | `DeviceNotification.DeviceNotificationEvents` | Also emits events that have no device structure, such as `DevNodesChanged` and `ConfigChanged`. The `TryGet` methods return `false` for them. | Test the result of the `TryGet` method, as shown below. |
+| `DeviceNotification.ObserveDeviceNotifications(deviceClass)` | Has no device interfaces of other classes, and has each event once, also while other device streams are active. | Nothing. |
 | `DeviceNotificationEvent` | Copies its data, so you can keep it after the message. | Remove your own copy. |
 | `DeviceInterfaceClass.Keyboard` | Has the identifier of the keyboard class, `884B96C3-56EF-11D1-BC8C-00A0C91405DD`. 2.0.0 used the identifier of the HID class. | Use `DeviceInterfaceClass.Hid` to keep the earlier result. |
 | `DeviceInterfaceClass.BluetoothLeDevice` | Has the identifier `781AEE18-7733-4CE4-ADD0-91F41C67B592`. | Replace a stored identifier. |

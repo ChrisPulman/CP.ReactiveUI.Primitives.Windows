@@ -47,7 +47,6 @@ public sealed class DeviceEnvironmentCoverage2Tests
         var observer = new CollectingObserver<DeviceNotificationEvent>();
 
         using (DeviceNotification.ObserveDeviceNotifications(
-            DeviceInterfaceClass.UsbDevice,
             source.Listen,
             (recipientHandle, notificationFilter, flags) =>
             {
@@ -68,15 +67,14 @@ public sealed class DeviceEnvironmentCoverage2Tests
         await Assert.That(source.SetupHandle).IsEqualTo(TestWindowHandle);
         await Assert.That(source.TeardownHandle).IsEqualTo(TestWindowHandle);
         await Assert.That(source.RegistrationRecipientValue).IsEqualTo(TestWindowHandle);
-        await Assert.That(source.RegistrationFilter.DeviceClass).IsEqualTo(DeviceInterfaceClass.UsbDevice);
-        await Assert.That(source.RegistrationFlags).IsEqualTo(DeviceNotifyFlags.None);
+        await Assert.That(source.RegistrationFilter.DeviceClass).IsEqualTo(DeviceInterfaceClass.Unknown);
+        await Assert.That(source.RegistrationFlags).IsEqualTo(DeviceNotifyFlags.AllInterfaceClasses);
         await Assert.That(unregisterHandle).IsEqualTo((nint)TestDeviceNotificationHandle);
         await Assert.That(observer.Values[0].EventType).IsEqualTo(DeviceChangeEvent.DeviceArrival);
         await Assert.That(observer.Values[1].EventType).IsEqualTo(DeviceChangeEvent.DeviceRemoveComplete);
 
         var errorObserver = new CollectingObserver<DeviceNotificationEvent>();
         using var errorSubscription = DeviceNotification.ObserveDeviceNotifications(
-            DeviceInterfaceClass.Unknown,
             new DeviceNotificationSource([]).Listen,
             static (_, _, _) => IntPtr.Zero,
             static _ => true)

@@ -966,7 +966,7 @@ Observe devices and drives that are connected or removed, read raw keyboard, mou
 | API | Purpose |
 | --- | --- |
 | `DeviceNotification.DeviceNotificationEvents` | Observe all device notifications. |
-| `DeviceNotification.ObserveDeviceNotifications(deviceClass)` | Register only for the notifications of one `DeviceInterfaceClass`. |
+| `DeviceNotification.ObserveDeviceNotifications(deviceClass)` | Observe the device interfaces of one `DeviceInterfaceClass`, and the events that belong to no class, such as those of drives. |
 | `ObserveDeviceArrivals(...)`, `ObserveDeviceRemovals(...)` | Observe devices that are connected or removed. Without an argument they use `DeviceNotificationEvents`. |
 | `ObserveVolumeChanges(...)`, `ObserveVolumeAdditions(...)`, `ObserveVolumeRemovals(...)` | Observe drives that are added or removed. |
 | `RawInputMonitor.ObserveRawInput(devices)` | Observe the input of the given kinds of devices, also while your application is in the background. |
@@ -985,8 +985,8 @@ IDisposable arrivals = DeviceNotification.ObserveDeviceArrivals().Subscribe(
     change => Console.WriteLine($"Arrived: {change.Device.DisplayName}"),
     error => Console.Error.WriteLine(error.Message));
 
-IDisposable usbRemovals = DeviceNotification.ObserveDeviceRemovals()
-    .Where(change => change.Device.DeviceClass == DeviceInterfaceClass.UsbDevice)
+IDisposable usbRemovals = DeviceNotification
+    .ObserveDeviceRemovals(DeviceNotification.ObserveDeviceNotifications(DeviceInterfaceClass.UsbDevice))
     .Subscribe(
         change => Console.WriteLine($"USB device removed: {change.Device.FriendlyDeviceName}"),
         error => Console.Error.WriteLine(error.Message));
@@ -996,7 +996,7 @@ IDisposable volumes = DeviceNotification.ObserveVolumeAdditions().Subscribe(
     error => Console.Error.WriteLine(error.Message));
 ```
 
-A device can belong to several classes, so one device can cause several events. Check `Device.DeviceClass` to select a class, as in the sample. `ObserveDeviceNotifications(deviceClass)` alone is not enough: all device streams receive the messages of the same hidden window. While another one is active, the stream also has the events of the other classes, and an event can arrive twice.
+A device can belong to several classes, so one device can cause several events. Use `ObserveDeviceNotifications(deviceClass)` to select a class, as in the sample. All device streams share one registration with Windows.
 
 `DeviceNotificationEvents` also emits events that describe no device, such as `DevNodesChanged`. The `TryGetDevBroadcast...` methods of the event return `false` for them.
 

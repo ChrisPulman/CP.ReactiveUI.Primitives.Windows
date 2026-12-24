@@ -286,7 +286,6 @@ public sealed class DeviceBroadcastTests
         using var messages = new ManualObservable<WindowMessage>();
         var events = new List<DeviceChangeEvent>();
         using var subscription = DeviceNotification.ObserveDeviceNotifications(
-            DeviceInterfaceClass.Unknown,
             (_, _) => messages,
             static (_, _, _) => (IntPtr)One,
             static _ => true).Subscribe(deviceEvent => events.Add(deviceEvent.EventType));
@@ -352,6 +351,61 @@ public sealed class DeviceBroadcastTests
         await Assert.That(registrations).IsEqualTo(One);
     }
 
+    /// <summary>Verifies that streams of all classes and of single classes share one registration, so each gets a change once.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveDeviceNotifications_RegistersOnceForAllStreamsAsync()
+    {
+        using var usbMemory = DeviceBroadcastMemory.CreateInterface(DevBroadcastDeviceInterface.Test(LongDeviceName, DeviceInterfaceClass.UsbDevice));
+        using var messages = new ManualObservable<WindowMessage>();
+        var registrations = 0;
+        var allEvents = 0;
+        var usbEvents = 0;
+        var monitorEvents = 0;
+        var devices = ObserveAll(messages, () => registrations++);
+        using var all = devices.Subscribe(_ => allEvents++);
+        using var usb = DeviceNotification.ObserveDeviceNotifications(devices, DeviceInterfaceClass.UsbDevice).Subscribe(_ => usbEvents++);
+        using var monitor = DeviceNotification.ObserveDeviceNotifications(devices, DeviceInterfaceClass.Monitor).Subscribe(_ => monitorEvents++);
+
+        messages.OnNext(CreateArrival(usbMemory));
+
+        await Assert.That(registrations).IsEqualTo(One);
+        await Assert.That(allEvents).IsEqualTo(One);
+        await Assert.That(usbEvents).IsEqualTo(One);
+        await Assert.That(monitorEvents).IsEqualTo(Zero);
+    }
+
+    /// <summary>Verifies that a class that the library does not know gets only the changes that belong to no class.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveDeviceNotifications_GivesUndefinedClassesNoInterfacesAsync()
+    {
+        using var usbMemory = DeviceBroadcastMemory.CreateInterface(DevBroadcastDeviceInterface.Test(LongDeviceName, DeviceInterfaceClass.UsbDevice));
+        using var volumeMemory = DeviceBroadcastMemory.CreateVolume(One, 0);
+        using var messages = new ManualObservable<WindowMessage>();
+        var events = new List<DeviceNotificationEvent>();
+        using var subscription = ObserveClass((DeviceInterfaceClass)(-1), messages, static () => { }).Subscribe(events.Add);
+
+        messages.OnNext(CreateArrival(usbMemory));
+        messages.OnNext(CreateArrival(volumeMemory));
+
+        await Assert.That(events.Count).IsEqualTo(One);
+        await Assert.That(events[Zero].Is(DeviceBroadcastDeviceType.Volume)).IsTrue();
+    }
+
+    /// <summary>Verifies that observers of device changes that throw end alone.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveDeviceNotifications_ThrowingObserversEndAloneAsync()
+    {
+        using var usbMemory = DeviceBroadcastMemory.CreateInterface(DevBroadcastDeviceInterface.Test(LongDeviceName, DeviceInterfaceClass.UsbDevice));
+        using var messages = new ManualObservable<WindowMessage>();
+
+        await SharedStreamAssertions.ThrowingObserversEndAloneAsync(ObserveAll(messages, static () => { }), () => messages.OnNext(CreateArrival(usbMemory)));
+
+        await Assert.That(messages.HasObservers).IsFalse();
+    }
+
     /// <summary>Observes a device class on a message window that receives the supplied messages.</summary>
     /// <param name="deviceClass">The device interface class.</param>
     /// <param name="messages">The messages of the window.</param>
@@ -359,8 +413,15 @@ public sealed class DeviceBroadcastTests
     /// <returns>The device notifications.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<DeviceNotificationEvent> ObserveClass(DeviceInterfaceClass deviceClass, ManualObservable<WindowMessage> messages, Action onRegister) =>
+        DeviceNotification.ObserveDeviceNotifications(ObserveAll(messages, onRegister), deviceClass);
+
+    /// <summary>Observes all device classes on a message window that receives the supplied messages.</summary>
+    /// <param name="messages">The messages of the window.</param>
+    /// <param name="onRegister">Runs for every registration.</param>
+    /// <returns>The device notifications.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<DeviceNotificationEvent> ObserveAll(ManualObservable<WindowMessage> messages, Action onRegister) =>
         DeviceNotification.ObserveDeviceNotifications(
-            deviceClass,
             (onSetup, _) =>
             {
                 onSetup(WindowHandle);
