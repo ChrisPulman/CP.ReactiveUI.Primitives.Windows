@@ -639,24 +639,35 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Return a bitmap of the whole window rectangle, including invisible resize borders, as GDI+ draws it.</summary>
         /// <returns>A bitmap capture, or null when capture fails or the window is empty.</returns>
-        public Bitmap PrintWindow()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public Bitmap PrintWindow() => interopWindow.PrintWindow(PrintWindowFlags.PW_COMPLETE);
+
+        /// <summary>Return a bitmap of the window as the flags select it.</summary>
+        /// <param name="flags">
+        /// One value, because Windows documents no combination.
+        /// <see cref="PrintWindowFlags.PW_RENDERFULLCONTENT" /> includes content that the graphics card draws, as in WPF windows and browsers, from Windows 8.1 on.
+        /// <see cref="PrintWindowFlags.PW_CLIENTONLY" /> leaves out the title bar and the border.
+        /// </param>
+        /// <returns>A bitmap capture, or null when capture fails or the window is empty.</returns>
+        public Bitmap PrintWindow(PrintWindowFlags flags)
         {
             Throw.IfNull(interopWindow);
             var windowInfo = WindowInfo.Create();
             _ = Volatile.Read(ref _operations).GetWindowInfo(interopWindow.Handle, ref windowInfo);
-            var windowRect = windowInfo.Bounds;
+            var isClientOnly = flags == PrintWindowFlags.PW_CLIENTONLY;
+            var windowRect = isClientOnly ? windowInfo.ClientBounds : windowInfo.Bounds;
             if (windowRect.Width <= 0 || windowRect.Height <= 0)
             {
                 return null;
             }
 
             Win32Exception failure;
-            using var region = interopWindow.GetRegion();
+            using var region = isClientOnly ? null : interopWindow.GetRegion();
             var pixelFormat = GetCapturePixelFormat(region);
             Bitmap printWindowBitmap = new(windowRect.Width, windowRect.Height, pixelFormat);
             using (Graphics graphics = Graphics.FromImage(printWindowBitmap))
             {
-                failure = RenderWindow(interopWindow, graphics);
+                failure = RenderWindow(interopWindow, graphics, flags);
                 ApplyRegionTransparency(region, graphics);
                 graphics.Flush();
             }
@@ -1009,13 +1020,14 @@ public static partial class InteropWindowExtensions
     /// <summary>Renders a window into a graphics device context.</summary>
     /// <param name="interopWindow">The window to render.</param>
     /// <param name="graphics">The graphics surface.</param>
+    /// <param name="flags">The copy flags.</param>
     /// <returns>The Windows error, or null when the window was rendered.</returns>
-    private static Win32Exception RenderWindow(IInteropWindow interopWindow, Graphics graphics)
+    private static Win32Exception RenderWindow(IInteropWindow interopWindow, Graphics graphics, PrintWindowFlags flags)
     {
         var deviceContext = graphics.GetHdc();
         try
         {
-            return Volatile.Read(ref _operations).PrintWindow(interopWindow.Handle, deviceContext) ? null : new Win32Exception();
+            return Volatile.Read(ref _operations).PrintWindow(interopWindow.Handle, deviceContext, flags) ? null : new Win32Exception();
         }
         finally
         {
@@ -1120,12 +1132,13 @@ public static partial class InteropWindowExtensions
         /// <returns>true when the window was visible before.</returns>
         internal virtual bool ShowWindow(IntPtr windowHandle, ShowWindowCommands command) => User32Api.ShowWindow(windowHandle, command);
 
-        /// <summary>Renders a complete window into a device context.</summary>
+        /// <summary>Renders a window into a device context.</summary>
         /// <param name="windowHandle">The window handle.</param>
         /// <param name="deviceContext">The target device context.</param>
+        /// <param name="flags">The copy flags.</param>
         /// <returns>true when the window was rendered.</returns>
-        internal virtual bool PrintWindow(IntPtr windowHandle, IntPtr deviceContext) =>
-            User32Api.PrintWindow(windowHandle, deviceContext, PrintWindowFlags.PW_COMPLETE);
+        internal virtual bool PrintWindow(IntPtr windowHandle, IntPtr deviceContext, PrintWindowFlags flags) =>
+            User32Api.PrintWindow(windowHandle, deviceContext, flags);
 
         /// <summary>Sets the placement of a window.</summary>
         /// <param name="windowHandle">The window handle.</param>

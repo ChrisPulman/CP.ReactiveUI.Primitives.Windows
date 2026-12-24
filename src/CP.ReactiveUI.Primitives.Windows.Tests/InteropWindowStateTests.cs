@@ -399,6 +399,7 @@ public sealed class InteropWindowStateTests
         await Assert.That(static () => MissingWindow.GetRegion()).Throws<ArgumentNullException>();
         await Assert.That(static () => MissingWindow.GetVisibleLocation(out _)).Throws<ArgumentNullException>();
         await Assert.That(static () => MissingWindow.PrintWindow()).Throws<ArgumentNullException>();
+        await Assert.That(static () => MissingWindow.PrintWindow(PrintWindowFlags.PW_CLIENTONLY)).Throws<ArgumentNullException>();
     }
 
     /// <summary>Verifies the default operations report failure when there is no window.</summary>
@@ -556,8 +557,9 @@ public sealed class InteropWindowStateTests
         /// <summary>Fails as Windows does for a window that does not exist.</summary>
         /// <param name="windowHandle">The window handle.</param>
         /// <param name="deviceContext">The target device context.</param>
+        /// <param name="flags">The copy flags.</param>
         /// <returns><see langword="false" />.</returns>
-        internal override bool PrintWindow(IntPtr windowHandle, IntPtr deviceContext)
+        internal override bool PrintWindow(IntPtr windowHandle, IntPtr deviceContext, PrintWindowFlags flags)
         {
             var windowInfo = WindowInfo.Create();
             return base.GetWindowInfo(IntPtr.Zero, ref windowInfo);
