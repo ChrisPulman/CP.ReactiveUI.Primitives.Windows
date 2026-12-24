@@ -109,7 +109,7 @@ public static class IntegrationOperationExtensions
         {
             Throw.IfNull(adapter);
             Throw.IfNull(request);
-            return WindowsOperation.From(() => new CitrixVirtualChannelSession(adapter, adapter.DriverOpen(request, cancellationToken)));
+            return WindowsOperation.From(() => CitrixVirtualChannelIpc.OpenSession(adapter, request, cancellationToken));
         }
 
         /// <summary>Defers closing a virtual channel.</summary>

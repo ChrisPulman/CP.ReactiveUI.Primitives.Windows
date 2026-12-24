@@ -288,6 +288,7 @@ public static class CitrixHostSessionManagement
         internal IDisposable Subscribe(
             IObserver<WtsSessionNotificationRegistration> observer)
         {
+            IDisposable registration = null;
             try
             {
                 if (!_wtsApi.WTSRegisterSessionNotification(
@@ -304,20 +305,22 @@ public static class CitrixHostSessionManagement
                     return Scope.Create(static () => { });
                 }
 
+                registration = Scope.Create<WtsRegistrationState>(
+                    new(
+                        _windowHandle.ToInt64(),
+                        _wtsApi),
+                    static state => state.Unregister());
                 observer.OnNext(
                     new(
                         _windowHandle.ToInt64(),
                         _scope,
                         Succeeded: true,
                         LastError: 0));
-                return Scope.Create<WtsRegistrationState>(
-                    new(
-                        _windowHandle.ToInt64(),
-                        _wtsApi),
-                    static state => state.Unregister());
+                return registration;
             }
             catch (Exception error)
             {
+                registration?.Dispose();
                 observer.OnError(error);
                 return Scope.Create(static () => { });
             }

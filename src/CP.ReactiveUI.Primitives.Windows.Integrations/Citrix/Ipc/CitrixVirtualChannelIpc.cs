@@ -21,12 +21,7 @@ public static class CitrixVirtualChannelIpc
     {
         Throw.IfNull(adapter);
         Throw.IfNull(request);
-        return new OneShotObservable<CitrixVirtualChannelSession>(cancellationToken =>
-        {
-            var result = adapter.DriverOpen(request, cancellationToken)
-                ?? throw new InvalidOperationException("The Citrix virtual-driver adapter returned no DriverOpen result.");
-            return new CitrixVirtualChannelSession(adapter, result);
-        });
+        return new OneShotObservable<CitrixVirtualChannelSession>(cancellationToken => OpenSession(adapter, request, cancellationToken));
     }
 
     /// <summary>Composes a DriverClose call as a single-value observable.</summary>
@@ -117,6 +112,30 @@ public static class CitrixVirtualChannelIpc
             ObserveEvents(adapter),
             data => data.Channel == channel);
 
+    /// <summary>Opens a channel and closes it again when its lifetime cannot be created.</summary>
+    /// <param name="adapter">The injected virtual-driver adapter.</param>
+    /// <param name="request">The open request.</param>
+    /// <param name="cancellationToken">A token that cancels the open operation.</param>
+    /// <returns>The channel lifetime.</returns>
+    /// <exception cref="InvalidOperationException">The adapter does not supply a result, a data stream or an event stream.</exception>
+    internal static CitrixVirtualChannelSession OpenSession(
+        ICitrixVirtualDriverAdapter adapter,
+        CitrixVirtualChannelOpenRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = adapter.DriverOpen(request, cancellationToken)
+            ?? throw new InvalidOperationException("The Citrix virtual-driver adapter returned no DriverOpen result.");
+        try
+        {
+            return new(adapter, result);
+        }
+        catch (InvalidOperationException) when (result.Status == CitrixVirtualChannelStatus.Success)
+        {
+            _ = adapter.DriverClose(result.Channel, CancellationToken.None);
+            throw;
+        }
+    }
+
     /// <summary>Represents a cancellable single-value observable.</summary>
     /// <typeparam name="T">The emitted value type.</typeparam>
     private sealed class OneShotObservable<T> : IObservable<T>
@@ -151,11 +170,14 @@ public static class CitrixVirtualChannelIpc
             try
             {
                 var value = _operation(subscription.Token);
-                if (!subscription.IsCancellationRequested)
+                if (subscription.IsCancellationRequested)
                 {
-                    observer.OnNext(value);
-                    observer.OnCompleted();
+                    (value as IDisposable)?.Dispose();
+                    return;
                 }
+
+                observer.OnNext(value);
+                observer.OnCompleted();
             }
             catch (OperationCanceledException) when (subscription.IsCancellationRequested)
             {
