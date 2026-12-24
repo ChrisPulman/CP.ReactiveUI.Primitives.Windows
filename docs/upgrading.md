@@ -774,7 +774,7 @@ You do not have to change code for these.
 | Devices | `DeviceNotificationEvent.TryGetDevBroadcastPort`, `TryGetDevBroadcastHandle`; `DevBroadcastHandle.Handle`, `DeviceNotificationHandle`, `EventGuid`, `NameOffset`, `GetData` |
 | Sound | `WinMm.Play(string, SoundSettings)`, `WinMm.TryPlay`, `WinMm.TryPlaySystemSound` |
 | Power | `PowerManagementApi.EnableShutdownPrivilege` |
-| End of session | Setters for `EndSessionMessage.Handled` and `EndSessionMessage.Result` |
+| End of session | Setters for `EndSessionMessage.Handled` and `EndSessionMessage.Result`; `ShutdownBlockReason.Create` and `ShutdownBlockReason.Query` for the reason that Windows shows to the user |
 | WMI | `WindowsManagementException` |
 | Citrix | `WinFrame.IsAvailable`, `WinFrame.QueryClientDisplay`, `WinFrame.QueryClientLatency`, `WinFrame.QueryAppInfo`, `WinFrame.QueryClientInfo`, `WinFrame.QueryUserInfo`, `WinFrame.QuerySessionTime`, `WinFrame.QueryOsVersion`, `WinFrame.FlushSystemEvents`, `OnLogoff` for Citrix lifecycle events, `ClientLatency.Average`, `ClientLatency.Deviation`, `UserInfo.Domain` |
 

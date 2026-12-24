@@ -17,7 +17,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 /// To refuse the end of the session, set <see cref="Handled" /> to <see langword="true" /> and <see cref="Result" /> to zero for
 /// WM_QUERYENDSESSION. Answer before your observer returns: the system does not see an answer that is set later, for example by an
 /// observer behind an operator that changes the thread, such as ObserveOn. Windows does not accept a refusal from an application
-/// without a visible window, and the user can end the session in spite of a refusal.
+/// without a visible window, and the user can end the session in spite of a refusal. Set the reason that Windows shows to the user with
+/// <see cref="ShutdownBlockReason" />.
 /// </remarks>
 [System.Diagnostics.DebuggerDisplay("EndSessionMessage: {Msg}, Handled = {Handled}, Result = {Result}")]
 public sealed class EndSessionMessage(WindowsMessages msg, EndSessionReasons endSessionReason)

@@ -1557,6 +1557,7 @@ Let Windows restart your application after a crash or an update, and save your d
 | `WasRestartRequested()` | Check whether the command line contains `/restart`, `-restart`, or `--restart`. |
 | `GetRestartCommandLineArgs()` | Get the command-line arguments without the executable. |
 | `ObserveEndSessionMessages(...)` | Answer or observe `WM_QUERYENDSESSION` and `WM_ENDSESSION`. |
+| `ShutdownBlockReason.Create(...)`, `Query(...)` | Set or read the reason that Windows shows to the user while your application refuses the end of the session. |
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
@@ -1630,6 +1631,29 @@ IDisposable endSession = ApplicationRestartManager.ObserveEndSessionMessages().S
 - One refusal is final. No observer, handler, or stream can take it back, also not the one that refused. Set `Result` to 0 only after you decided.
 - Answer before your observer returns. An operator that changes the thread, such as `ObserveOn`, delivers the message too late for an answer.
 - Return quickly from `WM_QUERYENDSESSION`. After five seconds Windows shows the user which applications block the end of the session, and the user can end it anyway. Windows does not accept a refusal from an application without a visible window.
+
+Tell the user why your application refuses. Set the reason for your main window when the first change is made, and remove it after saving:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
+
+IDisposable blockReason = null;
+
+// Call both methods on the thread that created the window.
+void OnDocumentChanged() => blockReason ??= ShutdownBlockReason.Create(myForm.Handle, "A document is not saved.");
+
+void OnDocumentsSaved()
+{
+    blockReason?.Dispose();
+    blockReason = null;
+}
+```
+
+- Call `Create` and `Query`, and dispose the result, on the thread that created the window. On another thread `Create` throws a `Win32Exception`, `Query` returns `null`, and the reason stays when you dispose the result.
+- Do not set the reason in the observer of `ObserveEndSessionMessages()`. It runs on the thread of the shared message window, not on the thread of your main window.
+- Windows shows the reason only when your application refuses the end of the session and has a visible window. So also answer the `EndSessionMessage` as above.
+- A window has one reason, and a new one replaces it. Disposing the result of the earlier call then does nothing.
+- Keep the text short, because the user reads it in a hurry. Windows cuts off a long text.
 
 ### Software Inventory
 
