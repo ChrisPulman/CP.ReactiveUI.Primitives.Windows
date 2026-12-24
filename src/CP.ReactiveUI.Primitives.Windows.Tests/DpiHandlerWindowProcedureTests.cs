@@ -174,6 +174,42 @@ public sealed class DpiHandlerWindowProcedureTests
         await Assert.That(observer.Values).IsEmpty();
     }
 
+    /// <summary>Verifies the DPI of a change that starts while the window moves stays the current one, because it is the newest.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DpiChangeDuringTheMove_StaysCurrentAsync()
+    {
+        using var handler = new DpiHandler();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<DpiChangeInfo>();
+        using var subscription = handler.ObserveDpiChanges().Subscribe(observer);
+        Func<IntPtr, IntPtr, bool> sendToHandler = (wordParameter, longParameter) => handler.HandleWindowMessages(
+            WindowMessageInfo.Create(One, (int)WindowsMessages.WM_DPICHANGED, wordParameter.ToInt64(), longParameter.ToInt64()));
+        var isNestedHandled = false;
+        var moves = Zero;
+        var previousPositionOperation = DpiHandler.ExchangeWindowPositionOperation((_, _, _, _, _, _, _) =>
+        {
+            moves++;
+            isNestedHandled = moves != One || WithDpiChange(OneHundredTwenty, sendToHandler);
+            return true;
+        });
+        bool isHandled;
+        try
+        {
+            isHandled = WithDpiChange(OneHundredNinetyTwo, sendToHandler);
+        }
+        finally
+        {
+            _ = DpiHandler.ExchangeWindowPositionOperation(previousPositionOperation);
+        }
+
+        await Assert.That(isHandled).IsTrue();
+        await Assert.That(isNestedHandled).IsTrue();
+        await Assert.That(moves).IsEqualTo(Two);
+        await Assert.That(handler.CurrentDpi).IsEqualTo(OneHundredTwenty);
+        await Assert.That(observer.Values.Count).IsEqualTo(One);
+        await Assert.That(observer.Values[Zero].NewDpi).IsEqualTo(OneHundredTwenty);
+    }
+
     /// <summary>Verifies an observer can dispose the handler during a notification, and that all observers still get the change.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

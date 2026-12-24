@@ -38,6 +38,9 @@ public sealed class DpiHandler : IDisposable
     /// <summary>The last DPI change, or null while no message has reported the DPI and after disposal.</summary>
     private DpiChangeInfo _lastDpiChange;
 
+    /// <summary>The DPI of the newest WM_DPICHANGED message.</summary>
+    private int _announcedDpi;
+
     /// <summary>Stores whether the handler is running via a listener workaround.</summary>
     private bool _needsListenerWorkaround;
 
@@ -420,29 +423,6 @@ public sealed class DpiHandler : IDisposable
         return default;
     }
 
-    /// <summary>Processes a DPI changed message.</summary>
-    /// <param name="windowMessageInfo">The window message information.</param>
-    /// <returns>The DPI change result.</returns>
-    private static DpiMessageResult ProcessWindowDpiChanged(WindowMessageInfo windowMessageInfo)
-    {
-        var windowHandle = (nint)windowMessageInfo.Handle;
-        Log.DpiMessageHandled(windowMessageInfo.Message, windowHandle);
-        var advisedRectangle = Marshal.PtrToStructure<NativeRect>((nint)windowMessageInfo.LongParam);
-        _ = _setWindowPosition(
-            windowHandle,
-            IntPtr.Zero,
-            advisedRectangle.Left,
-            advisedRectangle.Top,
-            advisedRectangle.Width,
-            advisedRectangle.Height,
-            WindowPos.SWP_NOACTIVATE | WindowPos.SWP_NOOWNERZORDER | WindowPos.SWP_NOZORDER);
-        checked
-        {
-            var currentDpi = (int)unchecked((nint)windowMessageInfo.WordParam) & LowWordMask;
-            return new(DpiChanged: true, currentDpi, Handled: true);
-        }
-    }
-
     /// <summary>Processes a parent DPI notification message.</summary>
     /// <param name="windowMessageInfo">The window message information.</param>
     /// <param name="position">The parent notification position.</param>
@@ -488,6 +468,32 @@ public sealed class DpiHandler : IDisposable
         WindowsMessages.WM_DESTROY => ProcessContextMenuDestroy(),
         _ => default(DpiMessageResult),
     };
+
+    /// <summary>Processes a DPI changed message.</summary>
+    /// <param name="windowMessageInfo">The window message information.</param>
+    /// <returns>The DPI change result.</returns>
+    private DpiMessageResult ProcessWindowDpiChanged(WindowMessageInfo windowMessageInfo)
+    {
+        var windowHandle = (nint)windowMessageInfo.Handle;
+        Log.DpiMessageHandled(windowMessageInfo.Message, windowHandle);
+        var advisedRectangle = Marshal.PtrToStructure<NativeRect>((nint)windowMessageInfo.LongParam);
+        checked
+        {
+            _announcedDpi = (int)unchecked((nint)windowMessageInfo.WordParam) & LowWordMask;
+        }
+
+        _ = _setWindowPosition(
+            windowHandle,
+            IntPtr.Zero,
+            advisedRectangle.Left,
+            advisedRectangle.Top,
+            advisedRectangle.Width,
+            advisedRectangle.Height,
+            WindowPos.SWP_NOACTIVATE | WindowPos.SWP_NOOWNERZORDER | WindowPos.SWP_NOZORDER);
+
+        // The new position can cause another WM_DPICHANGED during the call, and the window then has the DPI of that message.
+        return new(DpiChanged: true, _announcedDpi, Handled: true);
+    }
 
     /// <summary>Processes a paint message.</summary>
     /// <param name="windowMessageInfo">The window message information.</param>
