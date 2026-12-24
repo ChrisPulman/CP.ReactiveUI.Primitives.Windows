@@ -3,7 +3,7 @@
              TaskFactory="RoslynCodeTaskFactory"
              AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <Task>
-      <Code Source="$(MSBuildThisFileDirectory)tools\ValidateSourceIntegrity.cs" />
+      <Code Source="$(MSBuildThisFileDirectory)tools/ValidateSourceIntegrity.cs" />
     </Task>
   </UsingTask>
 
