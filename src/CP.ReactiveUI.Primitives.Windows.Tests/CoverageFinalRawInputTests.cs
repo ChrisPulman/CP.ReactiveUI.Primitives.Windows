@@ -30,14 +30,11 @@ public sealed class CoverageFinalRawInputTests
     /// <summary>The native mouse Y delta offset.</summary>
     private const int RawMouseYOffset = 16;
 
-    /// <summary>The number of bits used by the native mouse button-state field.</summary>
-    private const int MouseButtonStateBits = 16;
-
     /// <summary>The native HID input count offset.</summary>
     private const int RawHidInputCountOffset = 4;
 
-    /// <summary>The native HID data pointer offset.</summary>
-    private const int RawHidDataPointerOffset = 8;
+    /// <summary>The native HID report offset.</summary>
+    private const int RawHidDataOffset = 8;
 
     /// <summary>The last-input timestamp offset.</summary>
     private const int LastInputTimeOffset = 4;
@@ -174,21 +171,11 @@ public sealed class CoverageFinalRawInputTests
     [Test]
     public async Task RawInputStructs_ReadNativeMouseAndHidPayloadsAsync()
     {
-        var rawData = Marshal.AllocHGlobal(Three);
-        try
-        {
-            Marshal.Copy([(byte)One, (byte)Two, (byte)Three], 0, rawData, Three);
-            var hid = CreateRawHid(One, Three, rawData);
-            await Assert.That(hid.GetData()).IsEquivalentTo([(byte)One, (byte)Two, (byte)Three]);
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(rawData);
-        }
+        var hid = CreateRawHid(One, Three, [(byte)One, (byte)Two, (byte)Three]);
+        await Assert.That(hid.GetData()).IsEquivalentTo([(byte)One, (byte)Two, (byte)Three]);
 
-        const MouseButtonStates expectedButtonState = (MouseButtonStates)((OneHundredTwenty << MouseButtonStateBits) | (int)MouseButtonStates.Wheel);
         var mouse = CreateRawMouse(MouseButtonStates.Wheel, OneHundredTwenty, Ten, -Twenty);
-        await Assert.That(mouse.ButtonState).IsEqualTo(expectedButtonState);
+        await Assert.That(mouse.ButtonState).IsEqualTo(MouseButtonStates.Wheel);
         await Assert.That(mouse.WheelData).IsEqualTo((short)OneHundredTwenty);
         await Assert.That(mouse.X).IsEqualTo(Ten);
         await Assert.That(mouse.Y).IsEqualTo(-Twenty);
@@ -377,9 +364,9 @@ public sealed class CoverageFinalRawInputTests
             await Assert.That(observed[0].IsForeground).IsTrue();
             await Assert.That(observed[1].IsForeground).IsFalse();
             await Assert.That(observed[0].RawInput.Header.ToIntPtr()).IsEqualTo(FirstDeviceHandle);
-            await Assert.That(foregroundMessage.Handled).IsTrue();
-            await Assert.That(backgroundMessage.Handled).IsTrue();
-            await Assert.That(failedMessage.Handled).IsTrue();
+            await Assert.That(foregroundMessage.Handled).IsFalse();
+            await Assert.That(backgroundMessage.Handled).IsFalse();
+            await Assert.That(failedMessage.Handled).IsFalse();
         }
         finally
         {
@@ -405,7 +392,7 @@ public sealed class CoverageFinalRawInputTests
             using var sourceScope = RawInputMonitor.Infrastructure.OverrideMessageSourceForTesting(source);
             var initialSnapshot = RawInputDeviceMonitor.GetDevicesSnapshot();
             var observed = new List<RawInputDeviceChangeEventArgs>();
-            using var subscription = RawInputDeviceMonitor.ObserveDeviceChanges(RawInputDevices.Keyboard).SubscribeOnNext(observed.Add);
+            using var subscription = RawInputDeviceMonitor.ObserveDeviceChanges(RawInputDevices.Keyboard, RawInputDevices.Mouse).SubscribeOnNext(observed.Add);
 
             source.PublishHandle(MessageWindowHandle);
             _ = source.PublishMessage(WindowsMessages.WM_INPUT_DEVICE_CHANGE, One, SecondDeviceHandle);
@@ -579,16 +566,16 @@ public sealed class CoverageFinalRawInputTests
     /// <summary>Creates a raw HID struct with native fields populated.</summary>
     /// <param name="inputSize">The HID input size.</param>
     /// <param name="inputCount">The HID input count.</param>
-    /// <param name="rawData">The native data pointer.</param>
+    /// <param name="reports">The report bytes.</param>
     /// <returns>The populated raw HID struct.</returns>
-    private static RawHID CreateRawHid(int inputSize, int inputCount, IntPtr rawData)
+    private static RawHID CreateRawHid(int inputSize, int inputCount, byte[] reports)
     {
         var buffer = Marshal.AllocHGlobal(Marshal.SizeOf<RawHID>());
         try
         {
             Marshal.WriteInt32(buffer, inputSize);
             Marshal.WriteInt32(buffer, RawHidInputCountOffset, inputCount);
-            Marshal.WriteIntPtr(buffer, RawHidDataPointerOffset, rawData);
+            Marshal.Copy(reports, 0, IntPtr.Add(buffer, RawHidDataOffset), reports.Length);
             return Marshal.PtrToStructure<RawHID>(buffer);
         }
         finally
@@ -843,11 +830,16 @@ public sealed class CoverageFinalRawInputTests
         }
 
         /// <inheritdoc />
-        public int GetRawInputData(IntPtr rawInputHandle, RawInputDataCommands command, ref RawInput data, ref int size, int headerSize)
+        public int GetRawInputData(IntPtr rawInputHandle, RawInputDataCommands command, IntPtr data, ref int size, int headerSize)
         {
             RawInputDataCalls++;
-            data = NextRawInput;
             size = Marshal.SizeOf<RawInput>();
+            if (data == IntPtr.Zero)
+            {
+                return Math.Min(RawInputDataReturn, 0);
+            }
+
+            Marshal.StructureToPtr(NextRawInput, data, false);
             return RawInputDataReturn;
         }
 

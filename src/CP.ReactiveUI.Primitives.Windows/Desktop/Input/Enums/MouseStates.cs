@@ -20,6 +20,8 @@ public enum MouseStates
     MoveAbsolute = 1 << 0,
     /// <summary>Mouse coordinates are mapped to the virtual desktop (for a multiple monitor system).</summary>
     VirtualDesktop = 1 << 1,
-    /// <summary>The left button was released.</summary>
+    /// <summary>The mouse attributes changed. The application has to query them again.</summary>
     AttributesChanged = 1 << 2,
+    /// <summary>This mouse movement event was not coalesced. Mouse movement events can be coalesced by default.</summary>
+    NoCoalesce = 1 << 3,
 }

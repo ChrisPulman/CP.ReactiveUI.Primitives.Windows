@@ -299,15 +299,19 @@ public class InputCoverageAdditionalTests
     [Test]
     public async Task RawInputMonitors_ReturnSharedObservableInstancesBeforeSubscriptionAsync()
     {
-        var keyboardStream = RawInputMonitor.ObserveRawInput(RawInputDevices.Keyboard);
+        var bothStream = RawInputMonitor.ObserveRawInput(RawInputDevices.Keyboard, RawInputDevices.Mouse);
+        var sameDevicesStream = RawInputMonitor.ObserveRawInput(RawInputDevices.Mouse, RawInputDevices.Keyboard, RawInputDevices.Mouse);
         var mouseStream = RawInputMonitor.ObserveRawInput(RawInputDevices.Mouse);
-        var deviceChanges = RawInputDeviceMonitor.ObserveDeviceChanges(RawInputDevices.Keyboard);
-        var secondDeviceChanges = RawInputDeviceMonitor.ObserveDeviceChanges(RawInputDevices.Mouse);
+        var keyboardChanges = RawInputDeviceMonitor.ObserveDeviceChanges(RawInputDevices.Keyboard);
+        var sameKeyboardChanges = RawInputDeviceMonitor.ObserveDeviceChanges(RawInputDevices.Keyboard);
+        var mouseChanges = RawInputDeviceMonitor.ObserveDeviceChanges(RawInputDevices.Mouse);
 
-        await Assert.That(keyboardStream).IsNotNull();
-        await Assert.That(ReferenceEquals(keyboardStream, mouseStream)).IsTrue();
-        await Assert.That(deviceChanges).IsNotNull();
-        await Assert.That(ReferenceEquals(deviceChanges, secondDeviceChanges)).IsTrue();
+        await Assert.That(bothStream).IsNotNull();
+        await Assert.That(ReferenceEquals(bothStream, sameDevicesStream)).IsTrue();
+        await Assert.That(ReferenceEquals(bothStream, mouseStream)).IsFalse();
+        await Assert.That(keyboardChanges).IsNotNull();
+        await Assert.That(ReferenceEquals(keyboardChanges, sameKeyboardChanges)).IsTrue();
+        await Assert.That(ReferenceEquals(keyboardChanges, mouseChanges)).IsFalse();
     }
 
     /// <summary>Materializes an enumerable without using LINQ.</summary>

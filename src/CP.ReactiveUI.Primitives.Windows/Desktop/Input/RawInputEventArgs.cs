@@ -16,4 +16,10 @@ public class RawInputEventArgs : EventArgs
 
     /// <summary>Gets or sets the actual raw input.</summary>
     public RawInput RawInput { get; set; }
+
+    /// <summary>
+    /// Gets or sets the bytes of all reports from a Human Interface Device (HID), which is empty for a mouse or keyboard.
+    /// The reports follow each other. <see cref="RawHID.ReportSize" /> and <see cref="RawHID.ReportCount" /> describe them.
+    /// </summary>
+    public ReadOnlyMemory<byte> HidData { get; set; }
 }

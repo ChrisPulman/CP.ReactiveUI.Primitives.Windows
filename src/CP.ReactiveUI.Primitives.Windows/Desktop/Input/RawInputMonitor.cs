@@ -13,36 +13,31 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input;
 /// <summary>Reactive access to RawInput.</summary>
 public static class RawInputMonitor
 {
-    /// <summary>The cached shared raw-input observable.</summary>
-    private static IObservable<RawInputEventArgs> _rawInputObservable;
+    /// <summary>The bits of the WM_INPUT word parameter that hold the input code.</summary>
+    private const int InputCodeMask = 0xFF;
+
+    /// <summary>Writes the messages of this class.</summary>
+    private static readonly HostLogger Log = new(typeof(RawInputMonitor));
+
+    /// <summary>The shared raw-input streams.</summary>
+    private static readonly RawInputStreamCache<RawInputEventArgs> Streams = new();
 
     /// <summary>
-    /// Gets the shared observable for Raw Input.
-    /// Multiple subscribers will share the same underlying hook, and the hook
-    /// is automatically disposed when the subscriber count reaches zero.
+    /// Observes the raw input of the supplied devices.
+    /// Subscribers that ask for the same devices share one stream. The devices are registered when the first subscriber
+    /// arrives and are released when the last subscriber leaves.
     /// </summary>
-    /// <param name="devices">The raw input device types to register.</param>
-    /// <returns>A shared stream of raw input events.</returns>
-    public static IObservable<RawInputEventArgs> ObserveRawInput(params RawInputDevices[] devices)
-    {
-        if (_rawInputObservable is not null)
-        {
-            return _rawInputObservable;
-        }
+    /// <param name="devices">The raw input device types to observe, in any order.</param>
+    /// <returns>A shared stream of raw input events, which contains only events of the supplied devices.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="devices"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="devices"/> is empty.</exception>
+    /// <exception cref="NotSupportedException"><paramref name="devices"/> contains an unknown device.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservable<RawInputEventArgs> ObserveRawInput(params RawInputDevices[] devices) => Streams.GetOrAdd(new(devices), Subscribe);
 
-        IDisposable Subscribe(IObserver<RawInputEventArgs> observer) => CreateObservation(
-                Infrastructure.MessageSource,
-                WindowsMessages.WM_INPUT,
-                handle => RawInputApi.RegisterRawInput((nint)handle, RawInputDeviceFlags.InputSink | RawInputDeviceFlags.DeviceNotify, devices),
-                ReadInput,
-                static () => _rawInputObservable = null).Subscribe(observer);
-
-        _rawInputObservable = ReactiveSignal.CreateSafe<RawInputEventArgs>(Subscribe).Publish().RefCount();
-        return _rawInputObservable;
-    }
-
-    /// <summary>Resets the cached raw-input observable for deterministic tests.</summary>
-    internal static void ResetForTesting() => _rawInputObservable = null;
+    /// <summary>Resets the cached raw-input observables for deterministic tests.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void ResetForTesting() => Streams.Clear();
 
     /// <summary>Composes message observation with registration and input reads.</summary>
     /// <typeparam name="T">The observed input event type.</typeparam>
@@ -79,15 +74,45 @@ public static class RawInputMonitor
             }
         });
 
+    /// <summary>Subscribes an observer to the raw input of a device set.</summary>
+    /// <param name="devices">The observed devices.</param>
+    /// <param name="observer">The raw input observer.</param>
+    /// <param name="onStopped">Releases the shared stream.</param>
+    /// <returns>The owned subscription.</returns>
+    private static IDisposable Subscribe(RawInputDeviceSet devices, IObserver<RawInputEventArgs> observer, Action onStopped)
+    {
+        var registration = new RawInputRegistration(RawInputDeviceFlags.InputSink | RawInputDeviceFlags.DeviceNotify, devices);
+        return CreateObservation(
+            Infrastructure.MessageSource,
+            WindowsMessages.WM_INPUT,
+            registration.Register,
+            message => ReadInput(message, devices),
+            () =>
+            {
+                onStopped();
+                registration.Release();
+            }).Subscribe(observer);
+    }
+
     /// <summary>Reads a raw-input message while its native payload is valid.</summary>
     /// <param name="message">The native input message.</param>
-    /// <returns>The input record, or null when the native read fails.</returns>
-    private static RawInputEventArgs ReadInput(WindowMessage message)
+    /// <param name="devices">The observed devices.</param>
+    /// <returns>The input record, or null when it cannot be read or comes from another device.</returns>
+    /// <remarks>The message is not marked as handled, because the default window procedure has to release the native input.</remarks>
+    private static RawInputEventArgs ReadInput(WindowMessage message, RawInputDeviceSet devices)
     {
-        var dataSize = Marshal.SizeOf<RawInput>();
-        return RawInputApi.GetRawInputData((nint)message.LParam, RawInputDataCommands.Input, out var data, ref dataSize, Marshal.SizeOf<RawInputHeader>()) != -1
-            ? new RawInputEventArgs { IsForeground = checked((int)message.WParam) == 0, RawInput = data }
-            : null;
+        try
+        {
+            var data = RawInputApi.ReadRawInput((nint)message.LParam, out var hidData);
+            return devices.Selects(data.Header)
+                ? new RawInputEventArgs { IsForeground = (message.WParam & InputCodeMask) == 0, RawInput = data, HidData = hidData }
+                : null;
+        }
+        catch (Win32Exception error)
+        {
+            Log.RawInputReadFailed(error);
+            return null;
+        }
     }
 
     /// <summary>Raw-input monitor infrastructure shared by the raw-input monitor types.</summary>
@@ -181,7 +206,6 @@ public static class RawInputMonitor
                     return;
                 }
 
-                value.Handled = true;
                 T input;
                 try
                 {

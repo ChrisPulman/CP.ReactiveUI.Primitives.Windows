@@ -35,9 +35,9 @@ internal interface IRawInputNativeApi
     /// <summary>Gets raw input data for a raw input message handle.</summary>
     /// <param name="rawInputHandle">The raw input message handle.</param>
     /// <param name="command">The requested data command.</param>
-    /// <param name="data">The destination raw input data.</param>
+    /// <param name="data">The destination, or zero to get the required size.</param>
     /// <param name="size">The destination size.</param>
     /// <param name="headerSize">The raw input header size.</param>
-    /// <returns>The number of copied bytes.</returns>
-    int GetRawInputData(IntPtr rawInputHandle, RawInputDataCommands command, ref RawInput data, ref int size, int headerSize);
+    /// <returns>The number of copied bytes, or -1 when the call fails.</returns>
+    int GetRawInputData(IntPtr rawInputHandle, RawInputDataCommands command, IntPtr data, ref int size, int headerSize);
 }

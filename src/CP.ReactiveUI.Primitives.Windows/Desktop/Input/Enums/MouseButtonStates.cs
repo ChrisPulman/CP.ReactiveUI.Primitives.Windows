@@ -14,7 +14,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
 [Flags]
 public enum MouseButtonStates
 {
-    /// <summary>Left button changed to down.</summary>
+    /// <summary>No button changed.</summary>
     None = 0,
     /// <summary>Left button changed to down.</summary>
     LeftButtonDown = 1 << 0,
@@ -38,4 +38,6 @@ public enum MouseButtonStates
     Buttonx2Up = 1 << 9,
     /// <summary>Raw input comes from a mouse wheel. The wheel delta is stored in usButtonData.</summary>
     Wheel = 1 << 10,
+    /// <summary>Raw input comes from a horizontal mouse wheel. The wheel delta is stored in usButtonData.</summary>
+    HorizontalWheel = 1 << 11,
 }

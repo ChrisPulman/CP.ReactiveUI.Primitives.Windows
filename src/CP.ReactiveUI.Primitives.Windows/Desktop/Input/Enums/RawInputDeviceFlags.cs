@@ -16,10 +16,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
 [Flags]
 public enum RawInputDeviceFlags
 {
-    /// <summary>
-    ///     RIDEV_REMOVE: If set, this removes the top level collection from the inclusion list.
-    ///     This tells the operating system to stop reading from a device which matches the top level collection.
-    /// </summary>
+    /// <summary>The window receives raw input from the device while it has the keyboard focus.</summary>
     None = 0,
     /// <summary>
     ///     RIDEV_REMOVE: If set, this removes the top level collection from the inclusion list.
