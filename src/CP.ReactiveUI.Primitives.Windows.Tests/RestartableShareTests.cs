@@ -156,6 +156,44 @@ public sealed class RestartableShareTests
         await Assert.That(source.DisposeCount).IsEqualTo(One);
     }
 
+    /// <summary>Verifies that observers that throw, with and without an operator in front of them, are logged and do not affect the others.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ThrowingObservers_AreLoggedAndEndAloneAsync()
+    {
+        var source = new CountingSource();
+
+        await SharedStreamAssertions.ThrowingObserversEndAloneAsync(new RestartableShare<int>(source), () => source.Observer.OnNext(One));
+
+        await Assert.That(source.SubscribeCount).IsEqualTo(One);
+        await Assert.That(source.DisposeCount).IsEqualTo(One);
+    }
+
+    /// <summary>Verifies that an exception of an error handler is logged once, also when the handler throws the exception that it got.</summary>
+    /// <param name="isSameException">Whether the error handler throws the exception of the observer again.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ThrowingErrorHandler_IsLoggedOnceAsync(bool isSameException)
+    {
+        using var log = new RecordedLog();
+        var source = new CountingSource();
+        var share = new RestartableShare<int>(source);
+        var failure = new InvalidOperationException("observer");
+        var handlerFailure = isSameException ? failure : new InvalidOperationException("handler");
+        var other = new CoreInteropCoverageTests.RecordingObserver<int>();
+        using var failing = share.Subscribe(new CallbackObserver(_ => throw failure, _ => throw handlerFailure, static () => { }));
+        using var subscription = share.Subscribe(other);
+
+        source.Observer.OnNext(One);
+
+        await Assert.That(log.ObserverFailures.Count).IsEqualTo(isSameException ? One : Two);
+        await Assert.That(log.ObserverFailures[Zero]).IsSameReferenceAs(failure);
+        await Assert.That(log.ObserverFailures[log.ObserverFailures.Count - One]).IsSameReferenceAs(handlerFailure);
+        await Assert.That(other.Values.Count).IsEqualTo(One);
+    }
+
     /// <summary>Verifies that exceptions of the error and completion handlers are logged and the other observers are notified.</summary>
     /// <param name="isError">A value indicating whether the source ends with an error.</param>
     /// <returns>A task representing the asynchronous test.</returns>

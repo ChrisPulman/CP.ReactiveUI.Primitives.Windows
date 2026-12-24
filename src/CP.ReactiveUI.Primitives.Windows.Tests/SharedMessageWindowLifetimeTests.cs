@@ -173,6 +173,51 @@ public sealed class SharedMessageWindowLifetimeTests
         await Assert.That(entries[0].Exception).IsSameReferenceAs(failure);
     }
 
+    /// <summary>Verifies that a handle observer that throws does not end the handle changes of the others.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ThrowingHandleObserver_EndsAloneAsync()
+    {
+        using var log = new RecordedLog();
+        using var window = new FakeMessageWindow();
+        List<long> before = [];
+        List<long> after = [];
+        var failingCount = 0;
+        using var beforeSubscription = SharedMessageWindow.ObserveHandleChanges().Subscribe(before.Add);
+        using var failingSubscription = SharedMessageWindow.ObserveHandleChanges().Where(static handle => handle != 0).Subscribe(_ =>
+        {
+            failingCount++;
+            throw new InvalidOperationException("handle");
+        });
+        using var afterSubscription = SharedMessageWindow.ObserveHandleChanges().Subscribe(after.Add);
+        for (var windowCount = 0; windowCount < Two; windowCount++)
+        {
+            using var subscription = SharedMessageWindow.WindowMessageEvents.Subscribe(new CoreInteropCoverageTests.RecordingObserver<WindowMessage>());
+            window.RunMessageLoop();
+        }
+
+        await Assert.That(before.FindAll(static handle => handle == FakeMessageWindow.WindowHandle).Count).IsEqualTo(Two);
+        await Assert.That(after.FindAll(static handle => handle == FakeMessageWindow.WindowHandle).Count).IsEqualTo(Two);
+        await Assert.That(failingCount).IsEqualTo(One);
+        await Assert.That(log.ObserverFailures.Count).IsEqualTo(One);
+    }
+
+    /// <summary>Verifies that observers that throw end alone and never throw into the window procedure.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ThrowingMessageObservers_EndAloneAsync()
+    {
+        using var window = new FakeMessageWindow();
+        using var isolation = SharedMessageWindow.WindowMessageEvents.Subscribe(new CoreInteropCoverageTests.RecordingObserver<WindowMessage>());
+        Task assertions = null;
+        window.Enqueue(() => assertions = SharedStreamAssertions.ThrowingObserversEndAloneAsync(
+            SharedMessageWindow.WindowMessageEvents,
+            () => _ = window.Send(WindowsMessages.WM_APP)));
+        window.RunMessageLoop();
+
+        await assertions;
+    }
+
     /// <summary>Verifies that an observer exception stays inside the window procedure and reaches the error handler.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -201,12 +246,13 @@ public sealed class SharedMessageWindowLifetimeTests
     {
         using var window = new FakeMessageWindow();
         var failure = new InvalidOperationException("direct");
-        var observer = new ThrowingObserver(failure);
+        var observer = new ThrowingObserver<WindowMessage>(failure);
         var defaultResult = SharedMessageWindow.ProcessWindowMessageForTesting(observer, 0, WindowsMessages.WM_APP, 0, 0);
         var largeResult = SharedMessageWindow.ProcessWindowMessageForTesting(new AnsweringObserver(ulong.MaxValue), 0, WindowsMessages.WM_APP, 0, 0);
 
         await Assert.That(defaultResult).IsEqualTo((nuint)FakeMessageWindow.DefaultResult);
-        await Assert.That(observer.Error).IsSameReferenceAs(failure);
+        await Assert.That(observer.Errors.Count).IsEqualTo(One);
+        await Assert.That(observer.Errors[Zero]).IsSameReferenceAs(failure);
         await Assert.That(largeResult).IsEqualTo(unchecked((nuint)ulong.MaxValue));
     }
 
@@ -294,25 +340,6 @@ public sealed class SharedMessageWindowLifetimeTests
     {
         await Assert.That(static () => SharedMessageWindow.ObserveWindowMessages(null, static _ => { })).Throws<ArgumentNullException>();
         await Assert.That(static () => SharedMessageWindow.ObserveWindowMessages(static _ => { }, null)).Throws<ArgumentNullException>();
-    }
-
-    /// <summary>Throws for every message.</summary>
-    /// <param name="failure">The exception to throw.</param>
-    private sealed class ThrowingObserver(Exception failure) : IObserver<WindowMessage>
-    {
-        /// <summary>Gets the observed error.</summary>
-        public Exception Error { get; private set; }
-
-        /// <inheritdoc />
-        public void OnCompleted()
-        {
-        }
-
-        /// <inheritdoc />
-        public void OnError(Exception error) => Error = error;
-
-        /// <inheritdoc />
-        public void OnNext(WindowMessage value) => throw failure;
     }
 
     /// <summary>Answers every message.</summary>

@@ -201,6 +201,59 @@ public class WindowsSessionListenerTests
         await Assert.That(source.UnregistrationCount).IsEqualTo(1 + 1);
     }
 
+    /// <summary>Verifies that observers that throw end alone, and that the listener keeps running.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ThrowingObservers_EndAloneAsync()
+    {
+        var source = new SessionListenerTestSource();
+        using var listener = CreateListener(source);
+        listener.Start();
+
+        await SharedStreamAssertions.ThrowingObserversEndAloneAsync(
+            listener.ObserveSessionChanges(),
+            () => source.Publish(WtsSessionChangeEvents.WTS_SESSION_LOCK));
+
+        await Assert.That(source.RegistrationCount).IsEqualTo(1);
+        await Assert.That(source.UnregistrationCount).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that a failed registration of a listener without observers is logged.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FailedRegistration_WithoutObservers_IsLoggedAsync()
+    {
+        using var log = new RecordedLog();
+        using var messages = new ManualObservable<WindowMessage>();
+        using var handles = new ManualObservable<nint>();
+        using var streams = SharedMessageWindow.OverrideStreamsForTesting(messages, handles, 0);
+        var source = new SessionListenerTestSource { CanRegister = false };
+        using var listener = new WindowsSessionListener(SharedMessageWindow.ObserveWindowMessages, source.Register, source.Unregister);
+        listener.Start();
+
+        handles.OnNext(TestValue123);
+
+        await Assert.That(log.ObserverFailures.Count).IsEqualTo(1);
+        await Assert.That(log.ObserverFailures[0].InnerException).IsTypeOf<Win32Exception>();
+    }
+
+    /// <summary>Verifies that a message with values that Windows does not use, which every process can send, does not end the events.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task UnknownSessionChange_DoesNotEndTheEventsAsync()
+    {
+        var source = new SessionListenerTestSource();
+        using var listener = CreateListener(source);
+        var observer = new CoreInteropCoverageTests.RecordingObserver<SessionChangeEventArgs>();
+        using var subscription = listener.ObserveSessionChanges().Subscribe(observer);
+
+        source.Publish((WtsSessionChangeEvents)(-1), long.MaxValue);
+        source.Publish(WtsSessionChangeEvents.WTS_SESSION_LOCK);
+
+        await Assert.That(observer.Error).IsNull();
+        await Assert.That(observer.Values.Count).IsEqualTo(1 + 1);
+    }
+
     /// <summary>Test that WtsSessionChangeEvents enum has expected values.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -290,13 +343,14 @@ public class WindowsSessionListenerTests
 
         /// <summary>Publishes a deterministic session event.</summary>
         /// <param name="eventType">The event type to publish.</param>
-        public void Publish(WtsSessionChangeEvents eventType)
+        /// <param name="sessionId">The session identifier to publish.</param>
+        public void Publish(WtsSessionChangeEvents eventType, long sessionId = SessionId)
         {
             var message = new WindowMessage(
                 (nint)WindowHandle,
                 WindowsMessages.WM_WTSSESSION_CHANGE,
                 (nint)eventType,
-                (nint)SessionId);
+                unchecked((nint)sessionId));
             foreach (var observer in _observers.ToArray())
             {
                 observer.OnNext(message);

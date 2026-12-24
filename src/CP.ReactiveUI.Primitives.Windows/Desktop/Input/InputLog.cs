@@ -21,11 +21,4 @@ internal static partial class InputLog
     /// <param name="exception">The native error.</param>
     [LoggerMessage(EventId = 2202, Level = LogLevel.Warning, Message = "Windows did not return a raw input record, and the event is skipped")]
     internal static partial void RawInputReadFailed(this ILogger logger, Exception exception);
-
-    /// <summary>Logs a hook subscriber failure that cannot be rethrown on the synchronization context.</summary>
-    /// <param name="logger">The logger to write to.</param>
-    /// <param name="exception">The subscriber failure.</param>
-    /// <param name="reason">The reason the synchronization context rejects the failure.</param>
-    [LoggerMessage(EventId = 2201, Level = LogLevel.Error, Message = "A subscriber of a low-level hook failed, and the synchronization context rejects the exception: {Reason}")]
-    internal static partial void HookSubscriberFailed(this ILogger logger, Exception exception, string reason);
 }

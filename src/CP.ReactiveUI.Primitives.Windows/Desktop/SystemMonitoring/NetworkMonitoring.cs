@@ -95,7 +95,7 @@ public static class NetworkMonitoring
         Action<NetworkAddressChangedEventHandler> hook,
         Action<NetworkAddressChangedEventHandler> unhook,
         Func<NetworkSnapshot> capture) =>
-        ReactiveSignal.CreateSafe<NetworkSnapshot>(observer =>
+        new RestartableShare<NetworkSnapshot>(ReactiveSignal.Create<NetworkSnapshot>(observer =>
         {
             NetworkAddressChangedEventHandler handler = (_, _) =>
             {
@@ -106,7 +106,12 @@ public static class NetworkMonitoring
                 }
                 catch (NetworkInformationException)
                 {
-                    // An error would end the stream for every current and later subscriber. The next change captures again.
+                    // An error would end the stream for all of its subscribers. The next change captures again.
+                    return;
+                }
+                catch (Exception error)
+                {
+                    observer.OnError(error);
                     return;
                 }
 
@@ -114,7 +119,7 @@ public static class NetworkMonitoring
             };
             hook(handler);
             return Scope.Create((unhook, handler), static hooked => hooked.unhook(hooked.handler));
-        }).Publish().RefCount();
+        }));
 
     /// <summary>Creates an availability-change stream that hooks the event once for all of its subscribers.</summary>
     /// <param name="hook">Adds an event handler.</param>
@@ -124,12 +129,12 @@ public static class NetworkMonitoring
     internal static IObservable<bool> CreateAvailabilityChanges(
         Action<NetworkAvailabilityChangedEventHandler> hook,
         Action<NetworkAvailabilityChangedEventHandler> unhook) =>
-        ReactiveSignal.CreateSafe<bool>(observer =>
+        new RestartableShare<bool>(ReactiveSignal.Create<bool>(observer =>
         {
             NetworkAvailabilityChangedEventHandler handler = (_, change) => observer.OnNext(change.IsAvailable);
             hook(handler);
             return Scope.Create((unhook, handler), static hooked => hooked.unhook(hooked.handler));
-        }).Publish().RefCount();
+        }));
 
     /// <summary>Copies cumulative protocol counters.</summary>
     /// <param name="tcp">The TCP statistics.</param>

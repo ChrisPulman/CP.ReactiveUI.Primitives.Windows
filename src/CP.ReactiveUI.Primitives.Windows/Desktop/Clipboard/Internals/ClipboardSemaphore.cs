@@ -25,12 +25,14 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// <summary>The default retry interval between clipboard open attempts.</summary>
     private static readonly TimeSpan DefaultRetryInterval = TimeSpan.FromMilliseconds(100.0);
 
-    /// <summary>Keeps the default clipboard-owner window alive for process-lifetime clipboard ownership.</summary>
-    private static Func<IDisposable> _messageWindowLifetimeFactory =
-        static () => SharedMessageWindow.ObserveWindowMessages().Subscribe(GC.KeepAlive);
+    /// <summary>Synchronizes the subscription that keeps the message window alive.</summary>
+    private static readonly Lock LifetimeGate = new();
 
-    /// <summary>Keeps the deferred message-window lifetime.</summary>
-    private static Lazy<IDisposable> _messageWindowLifetime = CreateMessageWindowLifetime();
+    /// <summary>
+    /// Keeps the default clipboard-owner window alive for process-lifetime clipboard ownership. It is <see langword="null" />
+    /// until the window is needed for the first time.
+    /// </summary>
+    private static KeepAliveSubscription<WindowMessage> _messageWindowLifetime;
 
     /// <summary>Native clipboard semaphore operations used by this type.</summary>
     private static ClipboardSemaphoreOperations _operations =
@@ -75,28 +77,29 @@ internal sealed partial class ClipboardSemaphore : IDisposable
         return Scope.Create(sharedMessageWindowOperations, static previous => _sharedMessageWindowOperations = previous);
     }
 
-    /// <summary>Overrides the deferred default message-window lifetime factory for deterministic tests.</summary>
-    /// <param name="messageWindowLifetimeFactory">The replacement message-window lifetime factory.</param>
-    /// <returns>A scope that restores the previous factory and deferred lifetime.</returns>
-    internal static IDisposable OverrideMessageWindowLifetimeFactoryForTesting(Func<IDisposable> messageWindowLifetimeFactory)
+    /// <summary>Sets the subscription that keeps the message window alive aside for deterministic tests.</summary>
+    /// <returns>A scope that releases the subscription of the test and restores the previous one.</returns>
+    internal static IDisposable IsolateMessageWindowLifetimeForTesting()
     {
-        Throw.IfNull(messageWindowLifetimeFactory);
-        (Func<IDisposable> Factory, Lazy<IDisposable> Lifetime) previous = (_messageWindowLifetimeFactory, _messageWindowLifetime);
-        _messageWindowLifetimeFactory = messageWindowLifetimeFactory;
-        _messageWindowLifetime = CreateMessageWindowLifetime();
-        return Scope.Create(
-            previous,
-            static state =>
+        lock (LifetimeGate)
+        {
+            var previousLifetime = _messageWindowLifetime;
+            _messageWindowLifetime = null;
+            return Scope.Create(previousLifetime, static previous =>
             {
-                _messageWindowLifetimeFactory = state.Factory;
-                _messageWindowLifetime = state.Lifetime;
+                lock (LifetimeGate)
+                {
+                    _messageWindowLifetime?.Dispose();
+                    _messageWindowLifetime = previous;
+                }
             });
+        }
     }
 
-    /// <summary>Gets the deferred default message-window lifetime through its deterministic test seam.</summary>
-    /// <returns>The initialized message-window lifetime subscription.</returns>
+    /// <summary>Gets the subscription that keeps the message window alive through its deterministic test seam.</summary>
+    /// <returns>The active message-window subscription.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IDisposable GetMessageWindowLifetimeForTesting() => _messageWindowLifetime.Value;
+    internal static IDisposable GetMessageWindowLifetimeForTesting() => KeepMessageWindowAlive();
 
     /// <summary>Uses the default native clipboard operation composition for deterministic construction coverage.</summary>
     /// <returns>A scope that restores the previous operations without invoking a native entry point.</returns>
@@ -293,12 +296,22 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// <summary>Composes the default shared message-window operations without invoking them.</summary>
     /// <returns>The default shared message-window operations.</returns>
     private static SharedMessageWindowOperations CreateDefaultSharedMessageWindowOperations() =>
-        new(static () => _messageWindowLifetime.Value, static () => SharedMessageWindow.NativeHandle);
+        new(KeepMessageWindowAlive, static () => SharedMessageWindow.NativeHandle);
 
-    /// <summary>Creates the message-window lifetime subscription without initializing it.</summary>
-    /// <returns>A deferred message-window lifetime subscription.</returns>
-    private static Lazy<IDisposable> CreateMessageWindowLifetime() =>
-        new(static () => _messageWindowLifetimeFactory());
+    /// <summary>Subscribes to the shared message window, and does so again after the window ended.</summary>
+    /// <returns>The subscription that keeps the window alive.</returns>
+    private static KeepAliveSubscription<WindowMessage> KeepMessageWindowAlive()
+    {
+        lock (LifetimeGate)
+        {
+            if (_messageWindowLifetime is not { HasEnded: false })
+            {
+                _messageWindowLifetime = new(SharedMessageWindow.ObserveWindowMessages());
+            }
+
+            return _messageWindowLifetime;
+        }
+    }
 
     /// <summary>
     /// Opens the clipboard for examination and prevents other applications from modifying the clipboard content.

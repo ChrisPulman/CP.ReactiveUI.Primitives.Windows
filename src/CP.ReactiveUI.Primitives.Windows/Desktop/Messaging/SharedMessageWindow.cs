@@ -36,7 +36,7 @@ public static class SharedMessageWindow
     private static readonly BehaviorSignal<nint> HandleSubject = new((IntPtr)0);
 
     /// <summary>Rejects handle publications from retired message-loop generations.</summary>
-    private static readonly MessageWindowHandleState HandleState = new(PublishHandle);
+    private static readonly MessageWindowHandleState HandleState = new(HandleSubject.OnNext);
 
     /// <summary>The operations that host the message loop of the native window.</summary>
     private static readonly MessageLoopHost NativeHost = new(StartMessageLoopThread, static () => Kernel32Api.GetModuleHandle(null), NativeMethods.PostMessage);
@@ -69,8 +69,8 @@ public static class SharedMessageWindow
     /// <remarks>The returned observable is shared among all subscribers. Subscribing to this property allows
     /// monitoring of window messages as they occur. Unsubscribing from all observers will automatically release
     /// resources associated with the stream. When the window cannot be created, observers receive a
-    /// <see cref="Win32Exception"/>; the next subscription tries to create it again. An observer that throws receives
-    /// the exception through its error handler and is removed, and the other observers continue.</remarks>
+    /// <see cref="Win32Exception"/>; the next subscription tries to create it again. An observer that throws is removed,
+    /// and the other observers continue. The exception is logged and passed to the error handler of that observer.</remarks>
     public static IObservable<WindowMessage> WindowMessageEvents
     {
         get
@@ -194,23 +194,13 @@ public static class SharedMessageWindow
         nint longParam) =>
         ProcessWindowMessage(observer, windowHandle, message, wordParam, longParam, canClose: true);
 
-    /// <summary>Publishes the window handle. An exception of an observer is logged, because the caller can be the message loop.</summary>
-    /// <param name="windowHandle">The window handle, or zero when there is no window.</param>
-    private static void PublishHandle(nint windowHandle)
-    {
-        try
-        {
-            HandleSubject.OnNext(windowHandle);
-        }
-        catch (Exception exception)
-        {
-            GuardedDelivery.Report(exception);
-        }
-    }
-
-    /// <summary>Gets native handle changes, using an override when one is active.</summary>
+    /// <summary>
+    /// Gets native handle changes, using an override when one is active. Each observer has its own share, so that it gets the
+    /// current handle first and an exception that it throws reaches neither the message loop nor the other observers.
+    /// </summary>
     /// <returns>The handle changes.</returns>
-    private static IObservable<nint> ObserveNativeHandleChanges() => _handleChangesOverride ?? HandleSubject;
+    private static IObservable<nint> ObserveNativeHandleChanges() =>
+        _handleChangesOverride ?? ReactiveSignal.Defer(static () => new RestartableShare<nint>(HandleSubject));
 
     /// <summary>Creates a lifecycle-aware shared message subscription.</summary>
     /// <param name="onSetup">The setup callback.</param>

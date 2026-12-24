@@ -198,7 +198,10 @@ public sealed class WaitableTimer : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<DateTimeOffset> ObserveSignals() => ObserveSignals(Timeout.InfiniteTimeSpan);
 
-    /// <summary>Observes each waitable timer signal until the subscription is disposed or a wait times out.</summary>
+    /// <summary>
+    /// Observes each waitable timer signal until the subscription is disposed or a wait times out.
+    /// An exception that the observer throws ends the subscription. It is logged and passed to the error handler.
+    /// </summary>
     /// <param name="timeout">Maximum time to wait between timer signals.</param>
     /// <returns>An observable sequence of signal timestamps.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -214,11 +217,14 @@ public sealed class WaitableTimer : IDisposable
                     {
                         if (!(await WaitAsync(timeout, cancellationTokenSource.Token).ConfigureAwait(continueOnCapturedContext: false)))
                         {
-                            observer.OnCompleted();
+                            GuardedDelivery.Completed(observer);
                             break;
                         }
 
-                        observer.OnNext(TimeProvider.System.GetUtcNow());
+                        if (!GuardedDelivery.TryNext(observer, TimeProvider.System.GetUtcNow()))
+                        {
+                            break;
+                        }
                     }
                 }
                 catch (OperationCanceledException) when (cancellationTokenSource.IsCancellationRequested)
@@ -227,7 +233,7 @@ public sealed class WaitableTimer : IDisposable
                 }
                 catch (Exception error)
                 {
-                    observer.OnError(error);
+                    GuardedDelivery.Error(observer, error);
                 }
             },
                 CancellationToken.None);

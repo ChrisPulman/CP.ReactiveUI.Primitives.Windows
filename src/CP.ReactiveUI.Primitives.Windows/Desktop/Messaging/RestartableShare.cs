@@ -10,7 +10,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 /// <summary>
 /// Shares one subscription to a source between all observers. The first observer starts it, and it is released when the last
 /// observer leaves or the source ends. The next observer then starts a new subscription.
-/// An observer that throws gets the exception through its error handler and is removed; the other observers are not affected.
+/// An observer that throws is removed; the other observers are not affected. The exception is logged and passed to the error
+/// handler of that observer.
 /// </summary>
 /// <typeparam name="T">The value type.</typeparam>
 /// <param name="source">The source to share.</param>

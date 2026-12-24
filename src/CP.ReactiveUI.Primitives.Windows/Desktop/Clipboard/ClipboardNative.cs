@@ -19,10 +19,10 @@ public static class ClipboardNative
     private static readonly HostLogger Log = new(typeof(ClipboardNative));
 
     /// <summary>The shared clipboard update stream.</summary>
-    private static readonly SharedClipboardStream<ClipboardUpdateInformation> UpdateStream = new(ObserveUpdates);
+    private static RestartableShare<ClipboardUpdateInformation> _updateStream = CreateUpdateStream();
 
     /// <summary>The shared render-format request stream.</summary>
-    private static readonly SharedClipboardStream<ClipboardRenderFormatRequest> RenderRequestStream = new(ObserveRenderRequests);
+    private static RestartableShare<ClipboardRenderFormatRequest> _renderRequestStream = CreateRenderRequestStream();
 
     /// <summary>Native clipboard operations used by this type.</summary>
     private static ClipboardNativeOperations _operations = new(
@@ -38,13 +38,13 @@ public static class ClipboardNative
     /// An update is skipped while another application keeps the clipboard open.
     /// Best to use SubscribeOn with the UI SynchronizationContext.
     /// </summary>
-    public static IObservable<ClipboardUpdateInformation> ClipboardUpdateEvents => UpdateStream;
+    public static IObservable<ClipboardUpdateInformation> ClipboardUpdateEvents => _updateStream;
 
     /// <summary>
     /// Gets an observable that can be subscribed to be informed if a certain clipboard format is requested.
     /// Best to use SubscribeOn with the UI SynchronizationContext.
     /// </summary>
-    public static IObservable<ClipboardRenderFormatRequest> ClipboardRenderFormatRequests => RenderRequestStream;
+    public static IObservable<ClipboardRenderFormatRequest> ClipboardRenderFormatRequests => _renderRequestStream;
 
     /// <summary>Gets whether the clipboard currently has an owner window.</summary>
     public static bool HasOwner => _operations.GetOwner() != IntPtr.Zero;
@@ -191,11 +191,11 @@ public static class ClipboardNative
         return Scope.Create(operations, static previous => _operations = previous);
     }
 
-    /// <summary>Resets cached clipboard observables for deterministic tests.</summary>
+    /// <summary>Replaces the shared clipboard observables for deterministic tests.</summary>
     internal static void ResetObservablesForTesting()
     {
-        UpdateStream.Reset();
-        RenderRequestStream.Reset();
+        _updateStream = CreateUpdateStream();
+        _renderRequestStream = CreateRenderRequestStream();
         _previousSequence = 0U;
     }
 
@@ -206,31 +206,26 @@ public static class ClipboardNative
     internal static ClipboardRenderFormatRequest CreateRenderFormatRequestForTesting(WindowMessage message) =>
         CreateRenderFormatRequest(message);
 
-    /// <summary>Observes the clipboard changes that the shared message window reports.</summary>
-    /// <param name="observer">The observer that receives the clipboard contents.</param>
-    /// <returns>The subscription to the shared message window.</returns>
+    /// <summary>Creates the stream of the clipboard changes that the shared message window reports.</summary>
+    /// <returns>The shared stream.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IDisposable ObserveUpdates(IObserver<ClipboardUpdateInformation> observer) =>
+    private static RestartableShare<ClipboardUpdateInformation> CreateUpdateStream() => new(ReactiveSignal.Create<ClipboardUpdateInformation>(static observer =>
         SharedMessageWindow.ObserveWindowMessages(
             hwnd => StartListening(observer, (nint)hwnd),
             static hwnd => _ = NativeMethods.RemoveClipboardFormatListener((nint)hwnd))
         .Where(static message => message.Msg == WindowsMessages.WM_CLIPBOARDUPDATE)
-        .Subscribe(message => PublishChange(observer, (nint)message.Hwnd), observer.OnError, observer.OnCompleted);
+        .Subscribe(message => PublishChange(observer, (nint)message.Hwnd), observer.OnError, observer.OnCompleted)));
 
-    /// <summary>Observes the clipboard render messages that the shared message window receives.</summary>
-    /// <param name="observer">The observer that receives the requests.</param>
-    /// <returns>The subscription to the shared message window.</returns>
+    /// <summary>Creates the stream of the clipboard render messages that the shared message window receives.</summary>
+    /// <returns>The shared stream.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IDisposable ObserveRenderRequests(IObserver<ClipboardRenderFormatRequest> observer) =>
+    private static RestartableShare<ClipboardRenderFormatRequest> CreateRenderRequestStream() => new(ReactiveSignal.Defer(static () =>
         SharedMessageWindow.ObserveWindowMessages()
         .Where(static message =>
             message.Msg is WindowsMessages.WM_RENDERALLFORMATS
                 or WindowsMessages.WM_RENDERFORMAT
                 or WindowsMessages.WM_DESTROYCLIPBOARD)
-        .Subscribe(
-            message => observer.OnNext(CreateRenderFormatRequest(message)),
-            observer.OnError,
-            observer.OnCompleted);
+        .Select(CreateRenderFormatRequest)));
 
     /// <summary>Registers a window for clipboard changes and publishes the current contents.</summary>
     /// <param name="observer">The observer that receives the clipboard contents.</param>
@@ -297,7 +292,7 @@ public static class ClipboardNative
             WindowsMessages.WM_RENDERALLFORMATS => new ClipboardRenderFormatRequest { AccessToken = Access() },
             WindowsMessages.WM_RENDERFORMAT => new ClipboardRenderFormatRequest
             {
-                RequestedFormatId = checked((uint)message.WParam),
+                RequestedFormatId = unchecked((uint)message.WParam),
                 AccessToken = new ClipboardAccessToken { CanAccess = true, IsLockTimeout = true },
             },
             WindowsMessages.WM_DESTROYCLIPBOARD => new ClipboardRenderFormatRequest { IsDestroyClipboard = true },

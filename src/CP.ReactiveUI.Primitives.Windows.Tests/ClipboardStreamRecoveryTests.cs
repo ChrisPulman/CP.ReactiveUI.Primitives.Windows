@@ -110,6 +110,33 @@ public sealed class ClipboardStreamRecoveryTests
         await Assert.That(second.Values.Count).IsEqualTo(1);
     }
 
+    /// <summary>Verifies that observers that throw end alone, for the updates and for the render requests.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ThrowingObserversEndAloneAsync()
+    {
+        using var source = new ClipboardSource(static _ => true, static () => true);
+
+        await SharedStreamAssertions.ThrowingObserversEndAloneAsync(
+            ClipboardNative.ClipboardUpdateEvents,
+            () => source.Publish(WindowsMessages.WM_CLIPBOARDUPDATE));
+        await SharedStreamAssertions.ThrowingObserversEndAloneAsync(
+            ClipboardNative.ClipboardRenderFormatRequests,
+            () => source.Publish(WindowsMessages.WM_DESTROYCLIPBOARD));
+    }
+
+    /// <summary>Verifies that a message with an invalid format, which every process can send, is a request and not a failure.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task InvalidFormatIsDeliveredAsync()
+    {
+        using var source = new ClipboardSource(static _ => true, static () => true);
+
+        var request = ClipboardNative.CreateRenderFormatRequestForTesting(new(WindowHandle, WindowsMessages.WM_RENDERFORMAT, -1, IntPtr.Zero));
+
+        await Assert.That(request.RequestedFormatId).IsEqualTo(uint.MaxValue);
+    }
+
     /// <summary>Verifies that all observers share one listener.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

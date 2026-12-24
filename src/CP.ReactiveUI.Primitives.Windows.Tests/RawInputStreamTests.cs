@@ -193,6 +193,62 @@ public sealed class RawInputStreamTests
         await Assert.That(host.GetRegistration(RawInputDevices.Mouse).Flags).IsEqualTo(InputFlags);
     }
 
+    /// <summary>Checks that observers of input that throw end alone, and that the input of the others continues.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveRawInput_ThrowingObserversEndAloneAsync()
+    {
+        using var host = new RawInputTestHost();
+        var record = RawInputTestHost.CreateRecord(RawInputDeviceTypes.Keyboard, FirstHandle, new byte[PayloadSize]);
+
+        await SharedStreamAssertions.ThrowingObserversEndAloneAsync(RawInputMonitor.ObserveRawInput(RawInputDevices.Keyboard), () => _ = host.PublishInput(record));
+
+        await Assert.That(host.MessageSubscribers).IsEqualTo(0);
+    }
+
+    /// <summary>Checks that observers of device changes that throw end alone, and that the changes of the others continue.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveDeviceChanges_ThrowingObserversEndAloneAsync()
+    {
+        using var host = new RawInputTestHost();
+
+        await SharedStreamAssertions.ThrowingObserversEndAloneAsync(
+            RawInputDeviceMonitor.ObserveDeviceChanges(RawInputDevices.Keyboard),
+            () => _ = host.Publish(WindowsMessages.WM_INPUT_DEVICE_CHANGE, Arrival, (nint)UnknownHandle));
+
+        await Assert.That(host.MessageSubscribers).IsEqualTo(0);
+    }
+
+    /// <summary>Checks that a new subscription to the same stream works after the stream ended with an error.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task EndedStream_StartsAgainForTheNextObserverAsync()
+    {
+        using var host = new RawInputTestHost();
+        var input = RawInputMonitor.ObserveRawInput(RawInputDevices.Keyboard);
+        var changes = RawInputDeviceMonitor.ObserveDeviceChanges(RawInputDevices.Keyboard);
+        List<Exception> failures = [];
+        host.FailRegistration = true;
+        using var failedInput = input.Subscribe(static _ => { }, failures.Add);
+        using var failedChanges = changes.Subscribe(static _ => { }, failures.Add);
+        host.PublishHandle(WindowHandle);
+        await Assert.That(failures.Count).IsEqualTo(Two);
+
+        host.FailRegistration = false;
+        List<RawInputEventArgs> inputs = [];
+        List<RawInputDeviceChangeEventArgs> deviceChanges = [];
+        using var retriedInput = input.SubscribeOnNext(inputs.Add);
+        using var retriedChanges = changes.SubscribeOnNext(deviceChanges.Add);
+        host.PublishHandle(WindowHandle);
+        _ = host.PublishInput(RawInputTestHost.CreateRecord(RawInputDeviceTypes.Keyboard, FirstHandle, new byte[PayloadSize]));
+        _ = host.Publish(WindowsMessages.WM_INPUT_DEVICE_CHANGE, Arrival, (nint)UnknownHandle);
+
+        await Assert.That(host.GetRegistration(RawInputDevices.Keyboard).Flags).IsEqualTo(InputFlags);
+        await Assert.That(inputs.Count).IsEqualTo(One);
+        await Assert.That(deviceChanges.Count).IsEqualTo(One);
+    }
+
     /// <summary>Checks that a rejected release is logged, stays inside the library and does not block the next registration.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -2,8 +2,6 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.ExceptionServices;
-
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 #else
@@ -85,7 +83,7 @@ public static partial class WinEventHook
         WinEvents winEventEnd,
         int process,
         int thread,
-        WinEventHookFlags hookFlags) => ReactiveSignal.CreateSafe<WinEventInfo>(observer =>
+        WinEventHookFlags hookFlags) => new RestartableShare<WinEventInfo>(ReactiveSignal.Create<WinEventInfo>(observer =>
         {
             HookSubscription subscription = new(observer, Volatile.Read(ref _operations));
             if (subscription.TryInstall(winEventStart, winEventEnd, process, thread, hookFlags))
@@ -95,7 +93,7 @@ public static partial class WinEventHook
 
             observer.OnError(new Win32Exception(Marshal.GetLastWin32Error()));
             return Scope.Empty;
-        }).Publish().RefCount();
+        }));
 
     /// <summary>Create an observable which only monitors title changes.</summary>
     /// <returns>IObservable with WinEventInfo.</returns>
@@ -212,7 +210,7 @@ public static partial class WinEventHook
     }
 
     /// <summary>Owns one installed event hook and forwards its events to an observer.</summary>
-    /// <param name="observer">The observer that receives the events.</param>
+    /// <param name="observer">The observer that receives the events. It must not throw, because Windows calls it.</param>
     /// <param name="operations">The hook operations.</param>
     private sealed class HookSubscription(IObserver<WinEventInfo> observer, WinEventHookOperations operations) : IDisposable
     {
@@ -225,17 +223,13 @@ public static partial class WinEventHook
         /// <summary>The installed hook.</summary>
         private IntPtr _hookHandle;
 
-        /// <summary>One after event delivery has ended.</summary>
-        private int _disposed;
+        /// <summary>A value indicating whether event delivery has ended.</summary>
+        private volatile bool _hasEnded;
 
-        /// <summary>Ends event delivery and removes the hook on the installing thread.</summary>
+        /// <summary>Ends event delivery and removes the hook on the installing thread. The shared stream calls it once.</summary>
         public void Dispose()
         {
-            if (Interlocked.Exchange(ref _disposed, 1) != 0)
-            {
-                return;
-            }
-
+            _hasEnded = true;
             if (Environment.CurrentManagedThreadId == _threadId)
             {
                 Unhook();
@@ -265,7 +259,7 @@ public static partial class WinEventHook
             return true;
         }
 
-        /// <summary>Forwards an event. An observer failure ends the subscription and is raised outside the native callback.</summary>
+        /// <summary>Forwards an event.</summary>
         /// <param name="eventHook">The hook that reports the event.</param>
         /// <param name="winEvent">The event.</param>
         /// <param name="windowHandle">The window that raised the event.</param>
@@ -282,28 +276,20 @@ public static partial class WinEventHook
             uint eventThread,
             uint eventTime)
         {
-            if (Volatile.Read(ref _disposed) != 0)
+            if (_hasEnded)
             {
                 return;
             }
 
-            try
-            {
-                observer.OnNext(
-                    WinEventInfo.Create(
-                        eventHook,
-                        winEvent,
-                        windowHandle,
-                        idObject,
-                        idChild,
-                        eventThread,
-                        eventTime));
-            }
-            catch (Exception exception)
-            {
-                Dispose();
-                _context.Post(static state => ((ExceptionDispatchInfo)state).Throw(), ExceptionDispatchInfo.Capture(exception));
-            }
+            observer.OnNext(
+                WinEventInfo.Create(
+                    eventHook,
+                    winEvent,
+                    windowHandle,
+                    idObject,
+                    idChild,
+                    eventThread,
+                    eventTime));
         }
 
         /// <summary>Removes the hook and releases its callback. The callback stays reachable while Windows keeps the hook.</summary>

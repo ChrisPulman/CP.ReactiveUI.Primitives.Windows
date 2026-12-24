@@ -103,6 +103,51 @@ public sealed class NetworkChangeStreamTests
         await Assert.That(second.Values).IsEquivalentTo([false, false]);
     }
 
+    /// <summary>Verifies that observers that throw end alone, and that nothing is thrown on the thread that raises the network event.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task ThrowingObservers_EndAloneAsync()
+    {
+        var addresses = new EventSource<NetworkAddressChangedEventHandler>();
+        var availability = new EventSource<NetworkAvailabilityChangedEventHandler>();
+
+        await SharedStreamAssertions.ThrowingObserversEndAloneAsync(
+            NetworkMonitoring.CreateAddressChanges(addresses.Hook, addresses.Unhook, static () => new()),
+            () => addresses.Handler!(this, EventArgs.Empty));
+        await SharedStreamAssertions.ThrowingObserversEndAloneAsync(
+            NetworkMonitoring.CreateAvailabilityChanges(availability.Hook, availability.Unhook),
+            () => availability.Handler!(this, Unavailable));
+
+        await Assert.That(addresses.HookCount).IsEqualTo(1);
+        await Assert.That(addresses.Handler).IsNull();
+        await Assert.That(availability.HookCount).IsEqualTo(1);
+        await Assert.That(availability.Handler).IsNull();
+    }
+
+    /// <summary>Verifies that an unexpected capture failure reaches the observers, and that the next observer starts the stream again.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task CreateAddressChanges_UnexpectedFailure_EndsTheStreamWithItsErrorAsync()
+    {
+        var source = new EventSource<NetworkAddressChangedEventHandler>();
+        var failure = new InvalidOperationException("capture");
+        var fail = true;
+        var stream = NetworkMonitoring.CreateAddressChanges(source.Hook, source.Unhook, () => fail ? throw failure : new NetworkSnapshot());
+        var first = new CoreInteropCoverageTests.RecordingObserver<NetworkSnapshot>();
+        var second = new CoreInteropCoverageTests.RecordingObserver<NetworkSnapshot>();
+        using var firstSubscription = stream.Subscribe(first);
+
+        source.Handler!(this, EventArgs.Empty);
+        await Assert.That(first.Error).IsSameReferenceAs(failure);
+        await Assert.That(source.Handler).IsNull();
+
+        fail = false;
+        using var secondSubscription = stream.Subscribe(second);
+        source.Handler!(this, EventArgs.Empty);
+        await Assert.That(second.Values.Count).IsEqualTo(1);
+        await Assert.That(source.HookCount).IsEqualTo(SecondHook);
+    }
+
     /// <summary>Verifies the public streams hook and unhook the BCL events without an initial value.</summary>
     /// <returns>The assertion task.</returns>
     [Test]

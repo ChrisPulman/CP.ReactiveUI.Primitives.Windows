@@ -188,27 +188,24 @@ Use the common dialogs on an STA thread. Dispose a clipboard token on the thread
 
 ### Errors
 
-A method that runs once either returns `bool`, returns a nullable value where a missing value is normal, or throws an exception, usually a `Win32Exception`. A stream reports a failure through `OnError`, for example when Windows rejects the registration. Pass an error handler to `Subscribe`. Without one, the exception is thrown on the thread that reports the failure, which can end the process.
+A method that runs once either returns `bool`, returns a nullable value where a missing value is normal, or throws an exception, usually a `Win32Exception`. A stream reports a failure through `OnError`, for example when Windows rejects the registration. Pass an error handler to `Subscribe`. Without one, a stream of Windows events only [logs](#logging) the exception, and other streams throw it on the thread that reports the failure, which can end the process.
 
 The streams that use the shared message window end with a `Win32Exception` when Windows cannot create the window, and complete when the window is destroyed.
 
 ### Exceptions in your observer
 
-Catch exceptions inside your observer. `OnError` is meant for failures of the source, and most streams don't use it for an exception that your own `OnNext` throws:
+Catch exceptions inside your observer. `OnError` is meant for failures of the source. What happens to an exception that your own `OnNext` throws depends on the stream:
 
-| Stream | When an observer throws | After the stream ended |
-| --- | --- | --- |
-| `SharedMessageWindow`, `EnvironmentMonitor`, `DeviceNotification`, `WindowsSessionListener`, `ObserveEndSessionMessages()` | Only that observer is removed. It gets the exception through `OnError` if it subscribed directly to the stream; without an error handler, the exception is logged with event id 2300. When an operator such as `Where` is in between, and for `WindowsSessionListener` and the filtered device streams, the exception is lost. | Subscribe to the same observable again. |
-| `PowerSettingListener.Observe()`, `DisplayTopology.ObserveChanges()`, `WaitableTimer.ObserveSignals()` | Only that subscription ends. | Subscribe again. |
-| `ClipboardUpdateEvents`, `ClipboardRenderFormatRequests`, and `ClipboardObservation`, which uses the first | The events stop for all subscribers of the stream, without a notification. They start again after all subscribers have unsubscribed. | Subscribe again. |
-| `PowerBroadcastListener` | As for the clipboard. | Not possible: every later subscription in the process ends at once. |
-| `RawInputMonitor`, `RawInputDeviceMonitor` | The events stop for all subscribers of the observable, without a notification. | Call the method again. It returns a new stream. |
-| `WinEventHook` | The hook is removed, and the events stop for all subscribers of the observable. The exception is posted as for the keyboard hook. | Call the method again. |
-| `KeyboardHook`, `MouseHook` | The hook stays installed and the other subscribers continue. The exception is thrown on the synchronization context of the thread that installed the hook. Without a context it is unhandled and ends the process. | Subscribe again. |
-| `NetworkMonitoring.ObserveAddressChanges()`, `ObserveAvailabilityChanges()` | The exception is unhandled and ends the process. | These streams don't end. |
-| `Observe(interval)`, `WindowsSystem.Monitor()`, `WindowsManagement.ObserveChanges(...)`, `RegistryMonitor` | The exception is unhandled and ends the process. | Subscribe again. Each subscription starts its own work. |
-| `WindowsEnumerator` | The enumeration stops, and the observer gets the exception through `OnError`. | Subscribe again. |
-| `ObserveWindowMessages()` of a control or window | The exception reaches the UI thread, like one in an event handler. | Call the method again. |
+| Stream | When your observer throws |
+| --- | --- |
+| Streams of Windows events: `SharedMessageWindow`, `EnvironmentMonitor`, `DeviceNotification`, `DisplayTopology.ObserveChanges()`, `WindowsSessionListener`, `ObserveEndSessionMessages()`, `PowerBroadcastListener`, `PowerSettingListener`, `WaitableTimer`, the clipboard streams, `RawInputMonitor`, `RawInputDeviceMonitor`, `KeyboardHook`, `MouseHook`, `WinEventHook`, and the change streams of `NetworkMonitoring` | Only your subscription ends. The exception is [logged](#logging) with event id 2300 and passed to your `OnError` handler. |
+| `Observe(interval)`, `WindowsSystem.Monitor()`, `WindowsManagement.ObserveChanges(...)`, `RegistryMonitor` | The exception is unhandled and ends the process. |
+| `WindowsEnumerator` | The enumeration stops, and the exception is passed to your `OnError` handler. |
+| `ObserveWindowMessages()` of a control or window | The exception reaches the UI thread, like one in an event handler. |
+
+An operator such as `Where` ends the subscription first, and then your `OnError` handler does not get the exception. Some streams contain an operator themselves, for example `SystemSuspendingEvents`. The log always has the exception.
+
+After a stream ended, subscribe to the same observable again. For `ObserveWindowMessages()` of a control or window, call the method again.
 
 ## Logging
 
@@ -244,9 +241,8 @@ These entries report events or exceptions that your code does not see in another
 | Event id | Level | Meaning |
 | --- | --- | --- |
 | 2005 | Warning | A registry key of the installed software could not be read and was skipped. |
-| 2201 | Error | An observer of a keyboard or mouse hook failed, and its synchronization context rejected the exception. |
 | 2202 | Warning | Windows did not return a raw input record, and the event was skipped. |
-| 2300 | Error | An observer of window messages failed and has no error handler. |
+| 2300 | Error | An observer of Windows events [threw an exception](#exceptions-in-your-observer), or did not handle an error of its stream. |
 | 2400 | Warning | A clipboard update was skipped because another application had the clipboard open. |
 
 ## Native AOT And Trimming
@@ -287,7 +283,7 @@ If your application used either library through these packages, add your own ref
 Most applications also meet some of these changes:
 
 - **`ReactiveUI.Primitives` 11.2.0.** The packages need this version or a later one. Update your own reference if you have one.
-- **Exceptions in observers.** An exception that your observer throws in a hook, a polling stream, or a WMI stream can end the process. Handle exceptions inside your observer.
+- **Exceptions in observers.** An exception that your observer throws in a polling stream or a WMI stream ends the process. In a stream of Windows events, such as a hook, it ends your subscription and is logged. Handle exceptions inside your observer.
 - **`MonitorFrom`.** The members now do what their names say. To keep the earlier result, use `DefaultToNearest` in place of `DefaultToPrimary`, and `DefaultToPrimary` in place of `DefaultToNull`.
 - **`ApplicationRestartManager.ObserveEndSessionMessages`.** The handlers are now called. Return `true` from `onQuerySession` to let the session end, and `false` to refuse.
 - **`RawInputMonitor.ObserveRawInput`.** The stream has only the events of the devices that you name.

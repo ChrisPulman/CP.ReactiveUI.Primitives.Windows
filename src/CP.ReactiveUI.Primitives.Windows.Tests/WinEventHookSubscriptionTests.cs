@@ -79,24 +79,42 @@ public sealed class WinEventHookSubscriptionTests
         await Assert.That(await operations.Unhooked.Task).IsEqualTo(HookHandle);
     }
 
-    /// <summary>Verifies an observer failure ends the hook and is raised outside the native callback.</summary>
+    /// <summary>Verifies an observer failure ends only that subscription and keeps the hook for the others.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task ObserverFailureIsRaisedOutsideCallbackAsync()
+    public async Task ObserverFailureEndsOnlyThatSubscriptionAsync()
     {
         var operations = new RecordingHookOperations();
         using var scope = WinEventHook.OverrideOperationsForTesting(operations);
+
+        await SharedStreamAssertions.ThrowingObserversEndAloneAsync(WinEventHook.ObserveWinEvents(WinEvents.EVENT_OBJECT_NAMECHANGE), operations.Raise);
+
+        await Assert.That(operations.Requests.Count).IsEqualTo(One);
+        await Assert.That(operations.UnhookedHandles.Count).IsEqualTo(One);
+    }
+
+    /// <summary>Verifies the failure of the only observer removes the hook, reaches the observer, and leaves nothing to raise later.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FailureOfTheOnlyObserverRemovesTheHookAsync()
+    {
+        var operations = new RecordingHookOperations();
+        using var scope = WinEventHook.OverrideOperationsForTesting(operations);
+        using var log = new RecordedLog();
         var context = new RecordingContext();
-        var observer = new ThrowingObserver();
+        var failure = new InvalidOperationException("The observer failed.");
+        var observer = new ThrowingObserver<WinEventInfo>(failure);
         using var subscription = SubscribeWithContext(context, observer);
 
         operations.Raise();
         operations.Raise();
 
-        await Assert.That(observer.Notifications).IsEqualTo(One);
+        await Assert.That(observer.ValueCount).IsEqualTo(One);
+        await Assert.That(observer.Errors.Count).IsEqualTo(One);
+        await Assert.That(observer.Errors[Zero]).IsSameReferenceAs(failure);
+        await Assert.That(log.ObserverFailures.Count).IsEqualTo(One);
         await Assert.That(operations.UnhookedHandles.Count).IsEqualTo(One);
-        await Assert.That(context.PostedCount).IsEqualTo(One);
-        await Assert.That(context.RunPosted).Throws<InvalidOperationException>();
+        await Assert.That(context.PostedCount).IsEqualTo(Zero);
     }
 
     /// <summary>Verifies a hook that Windows rejects ends the sequence with the native error.</summary>
@@ -234,29 +252,6 @@ public sealed class WinEventHookSubscriptionTests
             {
                 work();
             }
-        }
-    }
-
-    /// <summary>An observer that fails for every value.</summary>
-    private sealed class ThrowingObserver : IObserver<WinEventInfo>
-    {
-        /// <summary>Gets the number of received values.</summary>
-        internal int Notifications { get; private set; }
-
-        /// <inheritdoc />
-        public void OnCompleted()
-        {
-        }
-
-        /// <inheritdoc />
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnError(Exception error) => GC.KeepAlive(error);
-
-        /// <inheritdoc />
-        public void OnNext(WinEventInfo value)
-        {
-            Notifications++;
-            throw new InvalidOperationException("The observer failed.");
         }
     }
 }

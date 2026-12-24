@@ -2,8 +2,6 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
-
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Verifies the lifetime, failures and event data of the low-level keyboard and mouse hooks.</summary>
@@ -37,82 +35,103 @@ public sealed class LowLevelHookTests
     /// <summary>The message of the subscriber failures.</summary>
     private const string FailureMessage = "subscriber";
 
-    /// <summary>Checks that a subscriber failure stays outside the native callback and reaches the synchronization context.</summary>
+    /// <summary>Checks that the failure of the only subscriber stays inside the hook callback, reaches the subscriber and removes the hook.</summary>
     /// <param name="useKeyboard">Whether the keyboard hook is used instead of the mouse hook.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments(true)]
     [Arguments(false)]
-    public async Task SubscriberFailure_IsRethrownOnTheSynchronizationContextAsync(bool useKeyboard)
+    public async Task SubscriberFailure_ReachesTheSubscriberAndRemovesTheHookAsync(bool useKeyboard)
     {
         using var scope = new HookScope();
-        var context = new RecordingContext();
+        using var log = new RecordedLog();
         var failure = new InvalidOperationException(FailureMessage);
+        List<Exception> errors = [];
         var received = 0;
-        using var subscription = SubscribeWithContext(context, () => Observe(
+        using var subscription = Observe(
             useKeyboard,
             () =>
             {
                 received++;
                 throw failure;
             },
-            null));
+            errors.Add);
 
         var results = new[] { Invoke(scope.Api, useKeyboard), Invoke(scope.Api, useKeyboard) };
 
         await Assert.That(results[0]).IsEqualTo(scope.Api.NextResult);
         await Assert.That(results[1]).IsEqualTo(scope.Api.NextResult);
         await Assert.That(scope.Api.CallNextHookCount).IsEqualTo(Two);
-        await Assert.That(received).IsGreaterThanOrEqualTo(One);
-        await Assert.That(context.PostCount).IsEqualTo(received);
-        await Assert.That(await Assert.That(context.RunFirst).Throws<InvalidOperationException>()).IsSameReferenceAs(failure);
+        await Assert.That(received).IsEqualTo(One);
+        await Assert.That(errors.Count).IsEqualTo(One);
+        await Assert.That(errors[0]).IsSameReferenceAs(failure);
+        await Assert.That(log.ObserverFailures.Count).IsEqualTo(One);
+        await Assert.That(log.ObserverFailures[0]).IsSameReferenceAs(failure);
+        await Assert.That(scope.Api.UnhookCount).IsEqualTo(One);
     }
 
-    /// <summary>Checks that a subscriber failure does not end the hook for another subscriber.</summary>
+    /// <summary>Checks that a subscriber failure does not end the hook for the other subscribers, before and after the one that fails.</summary>
+    /// <param name="useKeyboard">Whether the keyboard hook is used instead of the mouse hook.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task SubscriberFailure_KeepsTheHookForOtherSubscribersAsync()
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task SubscriberFailure_KeepsTheHookForOtherSubscribersAsync(bool useKeyboard)
     {
         using var scope = new HookScope();
-        var received = 0;
-        var shouldFail = true;
-        using var healthy = SubscribeWithContext(new RecordingContext(), () => Observe(true, () => received++, null));
-        using var failing = Observe(true, () => Throw(shouldFail), null);
+        Action publish = () => _ = Invoke(scope.Api, useKeyboard);
 
-        _ = Invoke(scope.Api, true);
-        shouldFail = false;
-        _ = Invoke(scope.Api, true);
+        if (useKeyboard)
+        {
+            await SharedStreamAssertions.ThrowingObserversEndAloneAsync(KeyboardHook.KeyboardHookEvents, publish);
+        }
+        else
+        {
+            await SharedStreamAssertions.ThrowingObserversEndAloneAsync(MouseHook.MouseHookEvents, publish);
+        }
 
-        await Assert.That(received).IsEqualTo(Two);
-        await Assert.That(scope.Api.UnhookCount).IsEqualTo(0);
+        await Assert.That(scope.Api.UnhookCount).IsEqualTo(One);
     }
 
-    /// <summary>Checks that a failure is logged when the synchronization context does not accept it.</summary>
+    /// <summary>Checks that a subscriber can still hide an event after another subscriber failed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task SubscriberFailure_IsLoggedWhenItCannotBePostedAsync()
+    public async Task SubscriberFailure_KeepsTheResultOfOtherSubscribersAsync()
     {
         using var scope = new HookScope();
-        List<LoggedEntry> entries = [];
-        using var factory = new RecordingLoggerFactory(entries.Add);
-        var failure = new InvalidOperationException(FailureMessage);
-        using var subscription = SubscribeWithContext(new RejectingContext(), () => Observe(true, () => throw failure, null));
-        IntPtr result;
-        try
-        {
-            WindowsLogging.LoggerFactory = factory;
-            result = Invoke(scope.Api, true);
-        }
-        finally
-        {
-            TestLogging.UseConsoleLogger();
-        }
+        using var failing = Observe(true, static () => throw new InvalidOperationException(FailureMessage), null);
+        using var handling = KeyboardHook.KeyboardHookEvents.SubscribeOnNext(static e => e.Handled = true);
 
-        await Assert.That(result).IsEqualTo(scope.Api.NextResult);
-        await Assert.That(entries.Count).IsEqualTo(One);
-        await Assert.That(entries[0].Level).IsEqualTo(LogLevel.Error);
-        await Assert.That(entries[0].Exception).IsSameReferenceAs(failure);
-        await Assert.That(entries[0].Message).Contains(RejectingContext.Message);
+        var result = Invoke(scope.Api, true);
+
+        await Assert.That(result).IsEqualTo((IntPtr)HandledResult);
+        await Assert.That(scope.Api.CallNextHookCount).IsEqualTo(Zero);
+    }
+
+    /// <summary>Checks that an event that cannot be read ends the stream with the exception, removes the hook and is forwarded.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task UnreadableEvent_EndsTheStreamAndIsForwardedAsync()
+    {
+        using var scope = new HookScope();
+        var failure = new InvalidOperationException("read");
+        var isReadable = false;
+        var hook = new LowLevelHookStream<int>(HookTypes.WH_KEYBOARD_LL, (_, _) => isReadable ? One : throw failure, static _ => true);
+        var observer = new CoreInteropCoverageTests.RecordingObserver<int>();
+        using var subscription = hook.Events.Subscribe(observer);
+
+        var forwarded = scope.Api.Invoke(0, (IntPtr)WmKeyDown, IntPtr.Zero);
+
+        await Assert.That(forwarded).IsEqualTo(scope.Api.NextResult);
+        await Assert.That(observer.Error).IsSameReferenceAs(failure);
+        await Assert.That(scope.Api.UnhookCount).IsEqualTo(One);
+
+        isReadable = true;
+        using var retried = hook.Events.Subscribe(observer);
+        var handled = scope.Api.Invoke(0, (IntPtr)WmKeyDown, IntPtr.Zero);
+
+        await Assert.That(handled).IsEqualTo((IntPtr)HandledResult);
+        await Assert.That(observer.Values.Count).IsEqualTo(One);
     }
 
     /// <summary>Checks that a hook that Windows does not install ends with an error and can be installed later.</summary>
@@ -133,7 +152,7 @@ public sealed class LowLevelHookTests
 
         scope.Api.HookHandle = handle;
         var received = 0;
-        var subscription = SubscribeWithContext(null, () => Observe(useKeyboard, () => received++, null));
+        var subscription = Observe(useKeyboard, () => received++, null);
         _ = Invoke(scope.Api, useKeyboard);
         subscription.Dispose();
 
@@ -262,17 +281,6 @@ public sealed class LowLevelHookTests
         await Assert.That((int)mouseFlag).IsEqualTo(Two);
     }
 
-    /// <summary>Throws when requested.</summary>
-    /// <param name="condition">Whether to throw.</param>
-    /// <exception cref="InvalidOperationException">The condition is true.</exception>
-    private static void Throw(bool condition)
-    {
-        if (condition)
-        {
-            throw new InvalidOperationException(FailureMessage);
-        }
-    }
-
     /// <summary>Subscribes to one of the hooks.</summary>
     /// <param name="useKeyboard">Whether the keyboard hook is used instead of the mouse hook.</param>
     /// <param name="onNext">Receives the events.</param>
@@ -284,24 +292,6 @@ public sealed class LowLevelHookTests
         return useKeyboard
             ? KeyboardHook.KeyboardHookEvents.Subscribe(_ => onNext(), report)
             : MouseHook.MouseHookEvents.Subscribe(_ => onNext(), report);
-    }
-
-    /// <summary>Subscribes while a synchronization context is current.</summary>
-    /// <param name="context">The synchronization context, or null.</param>
-    /// <param name="subscribe">Creates the subscription.</param>
-    /// <returns>The subscription.</returns>
-    private static IDisposable SubscribeWithContext(SynchronizationContext context, Func<IDisposable> subscribe)
-    {
-        var previous = SynchronizationContext.Current;
-        SynchronizationContext.SetSynchronizationContext(context);
-        try
-        {
-            return subscribe();
-        }
-        finally
-        {
-            SynchronizationContext.SetSynchronizationContext(previous);
-        }
     }
 
     /// <summary>Sends an ordinary event to one of the hooks.</summary>
@@ -367,33 +357,5 @@ public sealed class LowLevelHookTests
 
         /// <inheritdoc />
         public void Dispose() => _ = NativeHookMethods.SetApiForTesting(_previous);
-    }
-
-    /// <summary>Records the callbacks that are posted to it.</summary>
-    private sealed class RecordingContext : SynchronizationContext
-    {
-        /// <summary>The posted callbacks.</summary>
-        private readonly List<Action> _callbacks = [];
-
-        /// <summary>Gets the number of posted callbacks.</summary>
-        internal int PostCount => _callbacks.Count;
-
-        /// <inheritdoc />
-        public override void Post(SendOrPostCallback d, object state) => _callbacks.Add(() => d(state));
-
-        /// <summary>Runs the first posted callback.</summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void RunFirst() => _callbacks[0]();
-    }
-
-    /// <summary>Rejects all callbacks, like the context of a stopped message loop.</summary>
-    private sealed class RejectingContext : SynchronizationContext
-    {
-        /// <summary>The message of the exception.</summary>
-        internal const string Message = "stopped";
-
-        /// <inheritdoc />
-        /// <exception cref="InvalidOperationException">The method is called.</exception>
-        public override void Post(SendOrPostCallback d, object state) => throw new InvalidOperationException(Message);
     }
 }

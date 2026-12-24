@@ -16,7 +16,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input;
 public static class RawInputDeviceMonitor
 {
     /// <summary>The shared raw-input device change streams.</summary>
-    private static readonly RawInputStreamCache<RawInputDeviceChangeEventArgs> Streams = new();
+    private static readonly RawInputStreamCache<RawInputDeviceChangeEventArgs> Streams = new(Subscribe);
 
     /// <summary>Gets a snapshot of the raw-input devices currently in the system.</summary>
     /// <returns>A point-in-time raw-input device snapshot keyed by device handle.</returns>
@@ -39,7 +39,7 @@ public static class RawInputDeviceMonitor
     /// <exception cref="ArgumentException"><paramref name="devices"/> is empty.</exception>
     /// <exception cref="NotSupportedException"><paramref name="devices"/> contains an unknown device.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IObservable<RawInputDeviceChangeEventArgs> ObserveDeviceChanges(params RawInputDevices[] devices) => Streams.GetOrAdd(new(devices), Subscribe);
+    public static IObservable<RawInputDeviceChangeEventArgs> ObserveDeviceChanges(params RawInputDevices[] devices) => Streams.GetOrAdd(new(devices));
 
     /// <summary>Resets cached raw-input device monitor state for deterministic tests.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -48,9 +48,8 @@ public static class RawInputDeviceMonitor
     /// <summary>Subscribes an observer to the changes of a device set.</summary>
     /// <param name="devices">The observed devices.</param>
     /// <param name="observer">The device change observer.</param>
-    /// <param name="onStopped">Releases the shared stream.</param>
     /// <returns>The owned subscription.</returns>
-    private static IDisposable Subscribe(RawInputDeviceSet devices, IObserver<RawInputDeviceChangeEventArgs> observer, Action onStopped)
+    private static IDisposable Subscribe(RawInputDeviceSet devices, IObserver<RawInputDeviceChangeEventArgs> observer)
     {
         var registration = new RawInputRegistration(RawInputDeviceFlags.DeviceNotify, devices);
         var knownDevices = new KnownDevices(devices);
@@ -63,11 +62,7 @@ public static class RawInputDeviceMonitor
                 registration.Register(handle);
             },
             knownDevices.ReadChange,
-            () =>
-            {
-                onStopped();
-                registration.Release();
-            }).Subscribe(observer);
+            registration.Release).Subscribe(observer);
     }
 
     /// <summary>Reads the devices from the operating system.</summary>

@@ -20,7 +20,7 @@ public static class RawInputMonitor
     private static readonly HostLogger Log = new(typeof(RawInputMonitor));
 
     /// <summary>The shared raw-input streams.</summary>
-    private static readonly RawInputStreamCache<RawInputEventArgs> Streams = new();
+    private static readonly RawInputStreamCache<RawInputEventArgs> Streams = new(Subscribe);
 
     /// <summary>
     /// Observes the raw input of the supplied devices.
@@ -33,7 +33,7 @@ public static class RawInputMonitor
     /// <exception cref="ArgumentException"><paramref name="devices"/> is empty.</exception>
     /// <exception cref="NotSupportedException"><paramref name="devices"/> contains an unknown device.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IObservable<RawInputEventArgs> ObserveRawInput(params RawInputDevices[] devices) => Streams.GetOrAdd(new(devices), Subscribe);
+    public static IObservable<RawInputEventArgs> ObserveRawInput(params RawInputDevices[] devices) => Streams.GetOrAdd(new(devices));
 
     /// <summary>Resets the cached raw-input observables for deterministic tests.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -45,7 +45,7 @@ public static class RawInputMonitor
     /// <param name="messageKind">The input message to process.</param>
     /// <param name="register">Registers the first available handle.</param>
     /// <param name="read">Reads one input message.</param>
-    /// <param name="onStopped">Releases the cached stream on termination.</param>
+    /// <param name="onStopped">Releases the registration on termination.</param>
     /// <returns>The owned input observation.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<T> CreateObservation<T>(
@@ -77,9 +77,8 @@ public static class RawInputMonitor
     /// <summary>Subscribes an observer to the raw input of a device set.</summary>
     /// <param name="devices">The observed devices.</param>
     /// <param name="observer">The raw input observer.</param>
-    /// <param name="onStopped">Releases the shared stream.</param>
     /// <returns>The owned subscription.</returns>
-    private static IDisposable Subscribe(RawInputDeviceSet devices, IObserver<RawInputEventArgs> observer, Action onStopped)
+    private static IDisposable Subscribe(RawInputDeviceSet devices, IObserver<RawInputEventArgs> observer)
     {
         var registration = new RawInputRegistration(RawInputDeviceFlags.InputSink | RawInputDeviceFlags.DeviceNotify, devices);
         return CreateObservation(
@@ -87,11 +86,7 @@ public static class RawInputMonitor
             WindowsMessages.WM_INPUT,
             registration.Register,
             message => ReadInput(message, devices),
-            () =>
-            {
-                onStopped();
-                registration.Release();
-            }).Subscribe(observer);
+            registration.Release).Subscribe(observer);
     }
 
     /// <summary>Reads a raw-input message while its native payload is valid.</summary>
@@ -157,7 +152,7 @@ public static class RawInputMonitor
     /// <param name="messageKind">The input message to process.</param>
     /// <param name="register">The native registration operation.</param>
     /// <param name="read">The native input read.</param>
-    /// <param name="onStopped">The stream cache cleanup.</param>
+    /// <param name="onStopped">The registration cleanup.</param>
     private sealed class InputSubscription<T>(
         IObserver<T> observer,
         WindowsMessages messageKind,

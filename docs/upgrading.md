@@ -402,7 +402,7 @@ Use the overload with arrays to extract several icons. You own the returned hand
 | Member | What changed | What to do |
 | --- | --- | --- |
 | `KeyboardHook.KeyboardHookEvents`, `MouseHook.MouseHookEvents` | End with a `Win32Exception` through `OnError` when Windows does not install the hook. A later subscription tries again. | Pass an `onError` handler. Subscribe on a thread that has a message loop. |
-| Exceptions from your hook subscriber | Are thrown on the synchronization context that was current when you subscribed. Without a context they are thrown on the thread pool and end the process. The next hook still receives the event. | Handle exceptions inside your subscriber. |
+| Exceptions from your hook subscriber | End only that subscription. They are logged with event id 2300 and passed to `OnError`. The next hook still receives the event. | Handle exceptions inside your subscriber. |
 | `KeySequenceHandler` without keys | `ArgumentException` when you create or configure it. | Pass at least one key. |
 | The key handlers, `KeyboardHookExtensions.Where`, `KeyboardInputGenerator`, `NativeInput.SendInput`, `Input.CreateMouseInputs`, `Input.CreateKeyboardInputs` | `ArgumentNullException` for a `null` argument. | Pass a value. |
 
@@ -485,7 +485,7 @@ IDisposable input = RawInputMonitor
 
 | Member | What changed | What to do |
 | --- | --- | --- |
-| `WinEventHook` observers | An exception from your observer ends the hook. It is thrown on the context that installed the hook, or on the thread pool when there was none. | Handle exceptions inside your observer. |
+| `WinEventHook` observers | An exception from your observer ends only that subscription. It is logged with event id 2300 and passed to `OnError`. | Handle exceptions inside your observer. |
 | `WindowsEnumerator` streams | Send `OnError` when a callback fails. | Pass an `onError` handler. |
 | `WindowsEnumerator` predicates | An exception from your predicate reaches the caller after the enumeration has ended. | Catch it at the call. |
 | The interop window extensions, `AsInteropWindow`, `ApplyPlacement`, `RetrievePlacement`, and `Handle` of a WPF window | `ArgumentNullException` for a `null` argument. | Pass a value. |
@@ -542,7 +542,7 @@ IDisposable input = RawInputMonitor
 | Member | What changed | What to do |
 | --- | --- | --- |
 | `SharedMessageWindow` streams | End with a `Win32Exception` through `OnError` when the window cannot be created. | Pass an `onError` handler. |
-| An observer of `SharedMessageWindow` that throws | Is removed from the stream and gets its exception through `OnError`. Without an `onError` handler the exception is logged with event id 2300. 2.0.0 ended the process. | Handle exceptions inside your observer, and subscribe again if you need more messages. |
+| An observer of `SharedMessageWindow`, or of a stream that uses it, that throws | Is removed from the stream. The exception is logged with event id 2300 and passed to `OnError`. 2.0.0 ended the process. | Handle exceptions inside your observer, and subscribe again if you need more messages. |
 | `SharedMessageWindow.ObserveWindowMessages` | An exception from the setup or teardown callback ends that stream with `OnError`. `ArgumentNullException` for a `null` callback. | Pass an `onError` handler and both callbacks. |
 | `WindowsSessionListener` | A failed registration arrives as an `InvalidOperationException`. Its inner exception is the `Win32Exception` of Windows. | Read the inner exception for the reason. |
 | `WinProcHandler.Subscribe` | `ArgumentNullException` for a `null` hook. | Pass a hook. |
@@ -612,6 +612,7 @@ IDisposable devices = DeviceNotification.DeviceNotificationEvents.Subscribe(chan
 
 | Member | What changed | What to do |
 | --- | --- | --- |
+| `PowerBroadcastListener` | Can be subscribed to again after the message window was destroyed. | Nothing. |
 | `PowerManagementApi.Shutdown`, `Restart`, `Sleep`, `Hibernate` | Enable the shutdown privilege first. The privilege stays enabled until the process ends. | Remove your own privilege code. The account must hold the privilege. |
 
 **New exceptions**
@@ -674,7 +675,7 @@ List<SoftwareDetails> programs = InstallationInformation.InstalledSoftware()
 | --- | --- | --- |
 | `WithProcesses()` | Clears an earlier `WithProcesses(processId)`. | Call only the one that you want, or call it last. |
 | Polling subscriptions | `Dispose` does not wait for a capture that is running. | Do not dispose your `IThermalSensorProvider` right after the subscription. A running capture can still use it. |
-| `NetworkMonitoring.ObserveAddressChanges`, `ObserveAvailabilityChanges` | Share one registration with Windows, and skip a capture that fails. | Nothing. |
+| `NetworkMonitoring.ObserveAddressChanges`, `ObserveAvailabilityChanges` | Share one registration with Windows, and skip a capture that fails. An exception from your observer ends only that subscription, and is logged. | Handle exceptions inside your observer. |
 | `WindowsManagement` | Accepts `root` and the namespaces below it on the local computer. | Nothing. |
 | `ServiceTarget` operations | Have a timeout of 40 seconds. 2.0.0 used 10 seconds. | Do not call them on the UI thread. |
 | `ProcessInfo.Architecture` | Is x64 for an emulated x64 process on Arm64. | Check code that expects another value. |
