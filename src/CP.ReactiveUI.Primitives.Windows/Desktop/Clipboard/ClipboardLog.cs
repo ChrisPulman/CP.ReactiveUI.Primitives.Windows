@@ -14,6 +14,6 @@ internal static partial class ClipboardLog
     /// <summary>Logs a clipboard update that is not published because the clipboard is in use.</summary>
     /// <param name="logger">The logger to write to.</param>
     /// <param name="exception">The reason why the clipboard could not be opened.</param>
-    [LoggerMessage(EventId = 2200, Level = LogLevel.Warning, Message = "A clipboard update is skipped because the clipboard is in use")]
+    [LoggerMessage(EventId = 2400, Level = LogLevel.Warning, Message = "A clipboard update is skipped because the clipboard is in use")]
     internal static partial void ClipboardUpdateSkipped(this ILogger logger, Exception exception);
 }

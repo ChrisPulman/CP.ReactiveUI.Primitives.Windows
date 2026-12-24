@@ -7,6 +7,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 /// <summary>Verifies that the shared clipboard streams survive failures of the clipboard.</summary>
 public sealed class ClipboardStreamRecoveryTests
 {
+    /// <summary>The event id for an update that is skipped because the clipboard is in use.</summary>
+    private const int UpdateSkippedEventId = 2400;
+
     /// <summary>The window that receives the clipboard messages.</summary>
     private static readonly IntPtr WindowHandle = new(FortyTwo);
 
@@ -32,7 +35,9 @@ public sealed class ClipboardStreamRecoveryTests
 
             await Assert.That(observer.Error).IsNull();
             await Assert.That(observer.Values.Count).IsEqualTo(1);
-            await Assert.That(entries.Exists(static entry => entry.Exception is ClipboardAccessDeniedException && entry.Level == LogLevel.Warning)).IsTrue();
+            var skipped = entries.Find(static entry => entry.Exception is ClipboardAccessDeniedException);
+            await Assert.That(skipped.Level).IsEqualTo(LogLevel.Warning);
+            await Assert.That(skipped.EventId).IsEqualTo(UpdateSkippedEventId);
         }
         finally
         {
