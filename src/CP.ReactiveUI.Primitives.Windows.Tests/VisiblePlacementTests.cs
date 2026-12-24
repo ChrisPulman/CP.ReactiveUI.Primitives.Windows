@@ -64,8 +64,12 @@ public sealed class VisiblePlacementTests
     public async Task FindReachableBounds_NoOverlap_UsesThePrimaryDisplayAsync()
     {
         NativeRect bounds = new(-FourThousandEightHundred, Hundred, FourHundred, ThreeHundred);
+        NativeRect expected = new(0, Hundred, FourHundred, ThreeHundred);
+        var primary = CreateDisplay(PrimaryArea, true);
+        var second = CreateDisplay(SecondArea, false);
 
-        await Assert.That(VisiblePlacement.FindReachableBounds(bounds, [CreateDisplay(SecondArea, false), CreateDisplay(PrimaryArea, true)])).IsEqualTo(new(0, Hundred, FourHundred, ThreeHundred));
+        await Assert.That(VisiblePlacement.FindReachableBounds(bounds, [second, primary])).IsEqualTo(expected);
+        await Assert.That(VisiblePlacement.FindReachableBounds(bounds, [primary, second])).IsEqualTo(expected);
         await Assert.That(VisiblePlacement.FindReachableBounds(bounds, [])).IsNull();
     }
 

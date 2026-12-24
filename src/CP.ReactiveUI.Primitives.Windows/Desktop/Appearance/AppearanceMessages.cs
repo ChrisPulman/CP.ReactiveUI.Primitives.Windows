@@ -25,18 +25,23 @@ internal static class AppearanceMessages
     /// <summary>Observes the messages of the shared window, which also receives the messages above in an elevated process.</summary>
     /// <returns>All messages of the shared window.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IObservable<WindowMessage> Observe() => SharedMessageWindow.ObserveWindowMessages(Allow, static _ => { });
+    internal static IObservable<WindowMessage> Observe() => Observe(TaskbarCreatedMessage.Allow);
 
     /// <summary>
-    /// Allows a window of an elevated process to receive the messages from the Settings app, which is not elevated. Windows does not
-    /// document which messages need this. A message that another program forged is harmless, because it only causes one more read.
+    /// Observes the messages of the shared window. A window of an elevated process must be allowed to receive the messages from the Settings app, which
+    /// is not elevated. Windows does not document which messages need this. A message that another program forged is harmless, because it only causes
+    /// one more read.
     /// </summary>
-    /// <param name="windowHandle">The window handle.</param>
-    private static void Allow(long windowHandle)
-    {
-        foreach (var identifier in Identifiers)
+    /// <param name="allow">Allows a window to receive a message from programs that are not elevated.</param>
+    /// <returns>All messages of the shared window.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservable<WindowMessage> Observe(Func<IntPtr, uint, bool> allow) => SharedMessageWindow.ObserveWindowMessages(
+        windowHandle =>
         {
-            _ = TaskbarCreatedMessage.Allow((IntPtr)windowHandle, (uint)identifier);
-        }
-    }
+            foreach (var identifier in Identifiers)
+            {
+                _ = allow((IntPtr)windowHandle, (uint)identifier);
+            }
+        },
+        static _ => { });
 }

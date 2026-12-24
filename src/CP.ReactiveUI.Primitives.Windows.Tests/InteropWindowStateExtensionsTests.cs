@@ -111,7 +111,7 @@ public sealed class InteropWindowStateExtensionsTests
     /// <returns>The form.</returns>
     private static Form CreateForm()
     {
-        var form = new Form { ShowInTaskbar = false, Width = ThreeHundred, Height = TwoHundred };
+        var form = new Form { ShowInTaskbar = false, StartPosition = FormStartPosition.Manual, Left = Hundred, Top = Hundred, Width = ThreeHundred, Height = TwoHundred };
         form.Show();
         return form;
     }

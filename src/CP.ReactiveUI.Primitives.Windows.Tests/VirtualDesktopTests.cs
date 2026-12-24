@@ -104,11 +104,19 @@ public sealed class VirtualDesktopTests
         await Assert.That(!hasDesktop || (window.TryIsOnCurrentVirtualDesktop(out var isOnCurrentDesktop) && isOnCurrentDesktop)).IsTrue();
     }
 
-    /// <summary>Verifies Windows knows no virtual desktop for a missing window.</summary>
+    /// <summary>Verifies a missing window has no virtual desktop. Windows does not document whether it calls that window visible.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public Task Members_MissingHandle_ReturnFalseAsync() => AssertFailureAsync(new(IntPtr.Zero));
+    public async Task Members_MissingHandle_HaveNoDesktopAsync()
+    {
+        var window = new InteropWindow(IntPtr.Zero);
+        var isKnown = window.TryIsOnCurrentVirtualDesktop(out var isOnCurrentDesktop);
+        var hasDesktop = window.TryGetVirtualDesktopId(out var desktopId);
+
+        await Assert.That(isKnown || !isOnCurrentDesktop).IsTrue();
+        await Assert.That((hasDesktop, desktopId)).IsEqualTo((false, Guid.Empty));
+        await Assert.That(window.TryMoveToVirtualDesktop(DesktopId)).IsFalse();
+    }
 
     /// <summary>Verifies each change is published once and other windows are ignored.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

@@ -67,7 +67,7 @@ public sealed class ForegroundWindowTests
         using var scope = WinEventHook.OverrideOperationsForTesting(new HookOperationsStub(IntPtr.Zero));
         var observer = new CoreInteropCoverageTests.RecordingObserver<IInteropWindow>();
 
-        using var subscription = WinEventHook.ObserveForegroundWindow().Subscribe(observer);
+        using var subscription = WinEventHook.ObserveForegroundWindow(WinEventHook.ObserveWinEvents(WinEvents.EVENT_SYSTEM_FOREGROUND), static () => FirstWindow).Subscribe(observer);
 
         await Assert.That(observer.Error).IsTypeOf<Win32Exception>();
         await Assert.That(observer.Values).IsEmpty();
