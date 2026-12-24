@@ -12,4 +12,7 @@ public enum WindowDisplayAffinity
 
     /// <summary>Enable window contents to be displayed on a monitor.</summary>
     Monitor = 1,
+
+    /// <summary>The window is displayed on a monitor and is left out of screen captures. Windows 10 version 2004 and later.</summary>
+    ExcludeFromCapture = 17,
 }

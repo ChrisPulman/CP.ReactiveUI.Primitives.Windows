@@ -19,6 +19,9 @@ public enum WindowLongIndex
     /// <summary>Sets a new identifier of the child window. The window cannot be a top-level window.</summary>
     GWL_ID = -12,
 
+    /// <summary>Gets or sets the owner of a top-level window, or the parent of a child window. Use SetParent to change the parent of a child window.</summary>
+    GWLP_HWNDPARENT = -8,
+
     /// <summary>Sets a new application instance handle.</summary>
     GWL_HINSTANCE = -6,
 

@@ -183,4 +183,166 @@ public enum Win32Error
 
     /// <summary>The limit for the number of semaphores has been reached.</summary>
     SemUserLimit = 106,
+
+    /// <summary>The disk is in use or locked by another process.</summary>
+    DriveLocked = 108,
+
+    /// <summary>The pipe has been ended.</summary>
+    BrokenPipe = 109,
+
+    /// <summary>The system cannot open the device or file specified.</summary>
+    OpenFailed = 110,
+
+    /// <summary>The file name is too long.</summary>
+    BufferOverflow = 111,
+
+    /// <summary>There is not enough space on the disk.</summary>
+    DiskFull = 112,
+
+    /// <summary>This function is not supported on this system.</summary>
+    CallNotImplemented = 120,
+
+    /// <summary>The semaphore timeout period has expired.</summary>
+    SemTimeout = 121,
+
+    /// <summary>The data area passed to a system call is too small.</summary>
+    InsufficientBuffer = 122,
+
+    /// <summary>The filename, directory name, or volume label syntax is incorrect.</summary>
+    InvalidName = 123,
+
+    /// <summary>The system call level is not correct.</summary>
+    InvalidLevel = 124,
+
+    /// <summary>The specified module could not be found.</summary>
+    ModNotFound = 126,
+
+    /// <summary>The specified procedure could not be found.</summary>
+    ProcNotFound = 127,
+
+    /// <summary>The directory is not empty.</summary>
+    DirNotEmpty = 145,
+
+    /// <summary>The requested resource is in use.</summary>
+    Busy = 170,
+
+    /// <summary>Cannot create a file when that file already exists.</summary>
+    AlreadyExists = 183,
+
+    /// <summary>The system could not find the environment option that was entered.</summary>
+    EnvVarNotFound = 203,
+
+    /// <summary>The filename or extension is too long.</summary>
+    FilenameExceedsRange = 206,
+
+    /// <summary>All pipe instances are busy.</summary>
+    PipeBusy = 231,
+
+    /// <summary>The pipe is being closed.</summary>
+    NoData = 232,
+
+    /// <summary>No process is on the other end of the pipe.</summary>
+    PipeNotConnected = 233,
+
+    /// <summary>More data is available.</summary>
+    MoreData = 234,
+
+    /// <summary>The wait operation timed out.</summary>
+    WaitTimeout = 258,
+
+    /// <summary>No more data is available.</summary>
+    NoMoreItems = 259,
+
+    /// <summary>The directory name is invalid.</summary>
+    InvalidDirectory = 267,
+
+    /// <summary>Only part of a read or write memory request was completed.</summary>
+    PartialCopy = 299,
+
+    /// <summary>The attempt to access the address is invalid.</summary>
+    InvalidAddress = 487,
+
+    /// <summary>The requested operation requires elevation.</summary>
+    ElevationRequired = 740,
+
+    /// <summary>The I/O operation has been aborted because of either a thread exit or an application request.</summary>
+    OperationAborted = 995,
+
+    /// <summary>The overlapped I/O event is not in a signaled state.</summary>
+    IoIncomplete = 996,
+
+    /// <summary>The overlapped I/O operation is in progress.</summary>
+    IoPending = 997,
+
+    /// <summary>The access to the memory location is invalid.</summary>
+    NoAccess = 998,
+
+    /// <summary>The flags are invalid.</summary>
+    InvalidFlags = 1004,
+
+    /// <summary>An attempt was made to reference a token that does not exist.</summary>
+    NoToken = 1008,
+
+    /// <summary>The registry key has been marked for deletion.</summary>
+    KeyDeleted = 1018,
+
+    /// <summary>The element was not found.</summary>
+    NotFound = 1168,
+
+    /// <summary>The operation was canceled by the user.</summary>
+    Cancelled = 1223,
+
+    /// <summary>Not all referenced privileges or groups are assigned to the caller.</summary>
+    NotAllAssigned = 1300,
+
+    /// <summary>A required privilege is not held by the client.</summary>
+    PrivilegeNotHeld = 1314,
+
+    /// <summary>The user name or password is incorrect.</summary>
+    LogonFailure = 1326,
+
+    /// <summary>The window handle is invalid.</summary>
+    InvalidWindowHandle = 1400,
+
+    /// <summary>The menu handle is invalid.</summary>
+    InvalidMenuHandle = 1401,
+
+    /// <summary>The cursor handle is invalid.</summary>
+    InvalidCursorHandle = 1402,
+
+    /// <summary>The hook handle is invalid.</summary>
+    InvalidHookHandle = 1404,
+
+    /// <summary>The window class could not be found.</summary>
+    CannotFindWindowClass = 1407,
+
+    /// <summary>The window belongs to another thread.</summary>
+    WindowOfOtherThread = 1408,
+
+    /// <summary>The hot key is already registered.</summary>
+    HotkeyAlreadyRegistered = 1409,
+
+    /// <summary>The window class already exists.</summary>
+    ClassAlreadyExists = 1410,
+
+    /// <summary>The window class does not exist.</summary>
+    ClassDoesNotExist = 1411,
+
+    /// <summary>The thread does not have a clipboard open.</summary>
+    ClipboardNotOpen = 1418,
+
+    /// <summary>The hot key is not registered.</summary>
+    HotkeyNotRegistered = 1419,
+
+    /// <summary>There are not enough system resources to complete the requested service.</summary>
+    NoSystemResources = 1450,
+
+    /// <summary>The operation returned because the timeout period expired.</summary>
+    Timeout = 1460,
+
+    /// <summary>The RPC server is unavailable.</summary>
+    RpcServerUnavailable = 1722,
+
+    /// <summary>The remote procedure call failed.</summary>
+    RpcCallFailed = 1726,
 }

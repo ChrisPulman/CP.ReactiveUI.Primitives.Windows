@@ -755,7 +755,7 @@ public static partial class NativeDpiMethods
 
             if (_isWindows81OrLater()
                 && GetDpiForMonitor(
-                    _coreInterop.MonitorFromWindow(windowHandle, MonitorFrom.None),
+                    _coreInterop.MonitorFromWindow(windowHandle, MonitorFrom.DefaultToNearest),
                     MonitorDpiType.None,
                     out var dpiX,
                     out var _).Succeeded())
@@ -782,7 +782,7 @@ public static partial class NativeDpiMethods
 
         NativeRect rect = new(location.X, location.Y, 1, 1);
         return GetDpiForMonitor(
-            _coreInterop.MonitorFromRect(ref rect, MonitorFrom.None),
+            _coreInterop.MonitorFromRect(ref rect, MonitorFrom.DefaultToNearest),
             MonitorDpiType.None,
             out var dpiX,
             out var _).Succeeded()

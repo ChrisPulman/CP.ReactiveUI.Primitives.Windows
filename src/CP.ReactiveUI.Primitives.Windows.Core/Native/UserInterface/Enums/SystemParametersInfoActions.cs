@@ -607,6 +607,15 @@ public enum SystemParametersInfoActions
     SPI_SETMENUSHOWDELAY = 107,
 
     /// <summary>
+    /// Retrieves the number of characters to scroll when the horizontal mouse wheel is moved. the parameter must point to a UINT variable that receives the
+    /// number of characters. The default value is 3. Windows Vista and later.
+    /// </summary>
+    SPI_GETWHEELSCROLLCHARS = 108,
+
+    /// <summary>Sets the number of characters to scroll when the horizontal mouse wheel is moved. The number of characters is set from the parameter. Windows Vista and later.</summary>
+    SPI_SETWHEELSCROLLCHARS = 109,
+
+    /// <summary>
     /// Determines whether the IME status window is visible (on a per-user basis). the parameter must point to a BOOL variable that receives TRUE if the status
     /// window is visible, or FALSE if it is not. Windows NT, Windows 95: This value is not supported.
     /// </summary>
@@ -906,6 +915,15 @@ public enum SystemParametersInfoActions
     /// This value is not supported.
     /// </summary>
     SPI_SETUIEFFECTS = 4159,
+
+    /// <summary>
+    /// Determines whether animations inside the client area of a window are enabled. the parameter must point to a BOOL variable that receives TRUE if they are
+    /// enabled, or FALSE if they are disabled. Windows Vista and later.
+    /// </summary>
+    SPI_GETCLIENTAREAANIMATION = 4162,
+
+    /// <summary>Turns animations inside the client area of a window on or off. Set the parameter to TRUE to enable them or FALSE to disable them. Windows Vista and later.</summary>
+    SPI_SETCLIENTAREAANIMATION = 4163,
 
     /// <summary>
     /// Retrieves the amount of time following user input, in milliseconds, during which the system will not allow applications to force themselves into the foreground.

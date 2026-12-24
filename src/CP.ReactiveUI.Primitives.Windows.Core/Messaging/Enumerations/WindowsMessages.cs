@@ -505,6 +505,12 @@ public enum WindowsMessages
     /// <summary>The WM_INITMENUPOPUP value.</summary>
     WM_INITMENUPOPUP = 279,
 
+    /// <summary>The WM_GESTURE value.</summary>
+    WM_GESTURE = 281,
+
+    /// <summary>The WM_GESTURENOTIFY value.</summary>
+    WM_GESTURENOTIFY = 282,
+
     /// <summary>The WM_MENUSELECT value.</summary>
     WM_MENUSELECT = 287,
 
@@ -951,6 +957,69 @@ public enum WindowsMessages
 
     /// <summary>The WM_MDIREFRESHMENU value.</summary>
     WM_MDIREFRESHMENU = 564,
+
+    /// <summary>The WM_POINTERDEVICECHANGE value.</summary>
+    WM_POINTERDEVICECHANGE = 568,
+
+    /// <summary>The WM_POINTERDEVICEINRANGE value.</summary>
+    WM_POINTERDEVICEINRANGE = 569,
+
+    /// <summary>The WM_POINTERDEVICEOUTOFRANGE value.</summary>
+    WM_POINTERDEVICEOUTOFRANGE = 570,
+
+    /// <summary>The WM_TOUCH value.</summary>
+    WM_TOUCH = 576,
+
+    /// <summary>The WM_NCPOINTERUPDATE value.</summary>
+    WM_NCPOINTERUPDATE = 577,
+
+    /// <summary>The WM_NCPOINTERDOWN value.</summary>
+    WM_NCPOINTERDOWN = 578,
+
+    /// <summary>The WM_NCPOINTERUP value.</summary>
+    WM_NCPOINTERUP = 579,
+
+    /// <summary>The WM_POINTERUPDATE value.</summary>
+    WM_POINTERUPDATE = 581,
+
+    /// <summary>The WM_POINTERDOWN value.</summary>
+    WM_POINTERDOWN = 582,
+
+    /// <summary>The WM_POINTERUP value.</summary>
+    WM_POINTERUP = 583,
+
+    /// <summary>The WM_POINTERENTER value.</summary>
+    WM_POINTERENTER = 585,
+
+    /// <summary>The WM_POINTERLEAVE value.</summary>
+    WM_POINTERLEAVE = 586,
+
+    /// <summary>The WM_POINTERACTIVATE value.</summary>
+    WM_POINTERACTIVATE = 587,
+
+    /// <summary>The WM_POINTERCAPTURECHANGED value.</summary>
+    WM_POINTERCAPTURECHANGED = 588,
+
+    /// <summary>The WM_TOUCHHITTESTING value.</summary>
+    WM_TOUCHHITTESTING = 589,
+
+    /// <summary>The WM_POINTERWHEEL value.</summary>
+    WM_POINTERWHEEL = 590,
+
+    /// <summary>The WM_POINTERHWHEEL value.</summary>
+    WM_POINTERHWHEEL = 591,
+
+    /// <summary>The DM_POINTERHITTEST value.</summary>
+    DM_POINTERHITTEST = 592,
+
+    /// <summary>The WM_POINTERROUTEDTO value.</summary>
+    WM_POINTERROUTEDTO = 593,
+
+    /// <summary>The WM_POINTERROUTEDAWAY value.</summary>
+    WM_POINTERROUTEDAWAY = 594,
+
+    /// <summary>The WM_POINTERROUTEDRELEASED value.</summary>
+    WM_POINTERROUTEDRELEASED = 595,
 
     /// <summary>The WM_IME_REPORT value.</summary>
     WM_IME_REPORT = 640,
