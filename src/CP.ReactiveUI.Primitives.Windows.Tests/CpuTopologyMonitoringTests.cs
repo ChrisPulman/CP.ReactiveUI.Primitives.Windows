@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using TUnit.Assertions.Enums;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 #else
@@ -133,7 +134,7 @@ public sealed class CpuTopologyMonitoringTests
 
         await Assert.That(result.Status).IsEqualTo(MonitoringStatus.Available);
         await Assert.That(result.Value.CpuSets.Count).IsEqualTo(1);
-        await Assert.That(sizes).IsEquivalentTo([0, (int)firstSize, (int)finalSize]);
+        await Assert.That(sizes).IsEquivalentTo([0, (int)firstSize, (int)finalSize], CollectionOrdering.Matching);
     }
 
     /// <summary>A topology that changes on every read fails after a bounded number of reads.</summary>

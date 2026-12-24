@@ -240,9 +240,11 @@ public sealed class MonitoringOperationTests
         {
             var original = child.PriorityClass;
             var changed = original == ProcessPriorityClass.BelowNormal ? ProcessPriorityClass.Normal : ProcessPriorityClass.BelowNormal;
+            var allowed = child.ProcessorAffinity.ToInt64();
+            var processor = new IntPtr(allowed & unchecked(-allowed));
             var target = ProcessTarget.ForId(child.Id);
             var priority = target.PriorityOperation(changed);
-            var affinity = target.AffinityOperation(new(1));
+            var affinity = target.AffinityOperation(processor);
             var close = target.CloseMainWindowOperation();
             var terminate = target.TerminateOperation();
 
@@ -252,7 +254,7 @@ public sealed class MonitoringOperationTests
             await Assert.That(affinity.Capture()).IsSameReferenceAs(target);
             child.Refresh();
             await Assert.That(child.PriorityClass).IsEqualTo(changed);
-            await Assert.That(child.ProcessorAffinity).IsEqualTo((nint)1);
+            await Assert.That(child.ProcessorAffinity).IsEqualTo(processor);
 
             // A process without a main window receives no close message.
             await Assert.That(close.Capture()).IsFalse();

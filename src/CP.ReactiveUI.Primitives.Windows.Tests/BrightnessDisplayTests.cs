@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using TUnit.Assertions.Enums;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 #else
@@ -36,7 +37,7 @@ public sealed class BrightnessDisplayTests
         var api = new FakeBrightnessMonitorApi((0, DisplayName), (1, longName), (lastHandle, string.Empty));
 
         var displays = BrightnessDisplay.OpenForMonitor(LogicalMonitor, api);
-        await Assert.That(Array.ConvertAll(displays, static display => display.Description)).IsEquivalentTo([DisplayName, longName, string.Empty]);
+        await Assert.That(Array.ConvertAll(displays, static display => display.Description)).IsEquivalentTo([DisplayName, longName, string.Empty], CollectionOrdering.Matching);
         await Assert.That(api.ClosedHandles).IsEmpty();
 
         foreach (var display in displays)
@@ -45,7 +46,7 @@ public sealed class BrightnessDisplayTests
             display.Dispose();
         }
 
-        await Assert.That(api.ClosedHandles).IsEquivalentTo([0, 1, lastHandle]);
+        await Assert.That(api.ClosedHandles).IsEquivalentTo([0, 1, lastHandle], CollectionOrdering.Matching);
     }
 
     /// <summary>Verifies a logical monitor without physical monitors opens no session.</summary>
