@@ -339,8 +339,8 @@ public static class IconHelper
             return null;
         }
 
-        using var bitmap = Image.FromStream(fileStream);
-        return bitmap.Clone() as TBitmap;
+        using var image = Image.FromStream(fileStream);
+        return IndependentBitmap.Copy(image) as TBitmap;
     }
 
     /// <summary>Replaces associated-icon extraction for deterministic tests.</summary>

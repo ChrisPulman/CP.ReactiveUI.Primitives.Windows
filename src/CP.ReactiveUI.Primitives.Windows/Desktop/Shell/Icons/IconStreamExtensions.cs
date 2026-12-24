@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Buffers.Binary;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons;
 #else
@@ -30,52 +32,67 @@ public static class IconStreamExtensions
     extension(Stream iconStream)
     {
         /// <summary>Extracts a Vista PNG icon from an icon stream.</summary>
-        /// <returns>The extracted bitmap, or null when no Vista icon is found.</returns>
+        /// <returns>A 32-bit bitmap that is independent of the stream, or null when no Vista icon is found or the icon data is incomplete.</returns>
         public Bitmap ExtractVistaIcon()
         {
-            Bitmap extractedBitmap = null;
-            checked
+            try
             {
-                try
-                {
-                    var sourceBuffer = new byte[iconStream.Length];
-                    _ = iconStream.Read(sourceBuffer, 0, (int)iconStream.Length);
-                    var count = BitConverter.ToInt16(sourceBuffer, IconCountOffset);
-                    for (var index = 0; index < count; index++)
-                    {
-                        var entryOffset = IconDirectoryHeaderSize + (IconDirectorySize * index);
-                        var num = sourceBuffer[entryOffset];
-                        var height = sourceBuffer[entryOffset + 1];
-                        if (num != 0 || height != 0)
-                        {
-                            continue;
-                        }
-
-                        var imageSize =
-                            BitConverter.ToInt32(sourceBuffer, entryOffset + IconDirectoryImageSizeOffset);
-                        var imageOffset =
-                            BitConverter.ToInt32(sourceBuffer, entryOffset + IconDirectoryEntryOffset);
-                        using (MemoryStream destinationStream = new())
-                        {
-                            destinationStream.Write(sourceBuffer, imageOffset, imageSize);
-                            _ = destinationStream.Seek(0L, SeekOrigin.Begin);
-                            extractedBitmap = new(destinationStream);
-                        }
-
-                        break;
-                    }
-                }
-                catch (IOException)
-                {
-                    return null;
-                }
-                catch (ArgumentException)
+                var image = iconStream.FindVistaImage();
+                if (image.Count == 0)
                 {
                     return null;
                 }
 
-                return extractedBitmap;
+                using MemoryStream imageStream = new(image.Array, image.Offset, image.Count, writable: false);
+                using Bitmap decodedBitmap = new(imageStream);
+                return IndependentBitmap.Copy(decodedBitmap);
             }
+            catch (IOException)
+            {
+                return null;
+            }
+            catch (ArgumentException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Reads the stream to its end and finds the encoded image of the first 256 by 256 pixel icon entry.</summary>
+        /// <returns>The encoded image, or an empty segment when there is no such entry or the icon data is incomplete.</returns>
+        internal ArraySegment<byte> FindVistaImage()
+        {
+            using MemoryStream iconBuffer = new();
+            iconStream.CopyTo(iconBuffer);
+            var iconBytes = iconBuffer.ToArray();
+            ReadOnlySpan<byte> iconData = iconBytes;
+            if (iconData.Length < IconDirectoryHeaderSize)
+            {
+                return default;
+            }
+
+            var count = BinaryPrimitives.ReadUInt16LittleEndian(iconData.Slice(IconCountOffset));
+            for (var index = 0; index < count; index++)
+            {
+                var entryOffset = IconDirectoryHeaderSize + (IconDirectorySize * index);
+                if (iconData.Length - entryOffset < IconDirectorySize)
+                {
+                    return default;
+                }
+
+                var entry = iconData.Slice(entryOffset, IconDirectorySize);
+                if (entry[0] != 0 || entry[1] != 0)
+                {
+                    continue;
+                }
+
+                var imageSize = BinaryPrimitives.ReadUInt32LittleEndian(entry.Slice(IconDirectoryImageSizeOffset));
+                var imageOffset = BinaryPrimitives.ReadUInt32LittleEndian(entry.Slice(IconDirectoryEntryOffset));
+                return (ulong)imageOffset + imageSize <= (ulong)iconData.Length
+                    ? new(iconBytes, (int)imageOffset, (int)imageSize)
+                    : default;
+            }
+
+            return default;
         }
     }
 }

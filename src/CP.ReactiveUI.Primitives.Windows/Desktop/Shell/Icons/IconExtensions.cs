@@ -106,15 +106,6 @@ public static class IconExtensions
         }
     }
 
-    /// <summary>The WM_GETICON parameter for the large icon.</summary>
-    private static readonly IntPtr BigIconMessageParameter = new(1);
-
-    /// <summary>The WM_GETICON parameter for the small icon.</summary>
-    private static readonly IntPtr SmallIconMessageParameter = new(0);
-
-    /// <summary>The WM_GETICON parameter for the secondary small icon.</summary>
-    private static readonly IntPtr SmallIconSecondMessageParameter = new(2);
-
     /// <summary>The icon operations used by this process.</summary>
     private static IconWindowOperations _operations = IconWindowOperations.CreateNative();
 
@@ -135,7 +126,7 @@ public static class IconExtensions
     /// <returns>The icon for the window handle, or the default value if no icon is found.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TIcon GetIconForWindowHandle<TIcon>(IntPtr windowHandle, TIcon iconType, bool useLargeIcons)
-        where TIcon : class => IconHelper.IconHandleTo(GetIconHandle(windowHandle, useLargeIcons), iconType);
+        where TIcon : class => IconHelper.IconHandleTo(_operations.FindIconHandle(windowHandle, useLargeIcons), iconType);
 
     /// <summary>Gets an icon from a sibling process window.</summary>
     /// <typeparam name="TIcon">The return icon type.</typeparam>
@@ -189,57 +180,4 @@ public static class IconExtensions
 
         return null;
     }
-
-    /// <summary>Gets the best icon handle for a window.</summary>
-    /// <param name="windowHandle">The window handle.</param>
-    /// <param name="useLargeIcons">A value indicating whether large icons should be preferred.</param>
-    /// <returns>The icon handle, or zero.</returns>
-    private static IntPtr GetIconHandle(IntPtr windowHandle, bool useLargeIcons)
-    {
-        var iconHandle = IntPtr.Zero;
-        if (useLargeIcons)
-        {
-            iconHandle = GetLargeIconHandle(windowHandle);
-        }
-        else if (!_operations.TrySendMessage(windowHandle, WindowsMessages.WM_GETICON, SmallIconSecondMessageParameter, out iconHandle))
-        {
-            iconHandle = _operations.GetClassLong(windowHandle, ClassLongIndex.SmallIconHandle);
-        }
-
-        if (iconHandle == IntPtr.Zero)
-        {
-            iconHandle = GetSmallIconHandle(windowHandle);
-        }
-
-        if (iconHandle == IntPtr.Zero)
-        {
-            iconHandle = GetLargeIconHandle(windowHandle);
-        }
-
-        return iconHandle;
-    }
-
-    /// <summary>Gets a small icon handle from a window.</summary>
-    /// <param name="windowHandle">The window handle.</param>
-    /// <returns>The icon handle, or zero.</returns>
-    private static IntPtr GetSmallIconHandle(IntPtr windowHandle) =>
-        _operations.TrySendMessage(
-            windowHandle,
-            WindowsMessages.WM_GETICON,
-            SmallIconMessageParameter,
-            out var iconHandle)
-            ? iconHandle
-            : _operations.GetClassLong(windowHandle, ClassLongIndex.SmallIconHandle);
-
-    /// <summary>Gets a large icon handle from a window.</summary>
-    /// <param name="windowHandle">The window handle.</param>
-    /// <returns>The icon handle, or zero.</returns>
-    private static IntPtr GetLargeIconHandle(IntPtr windowHandle) =>
-        _operations.TrySendMessage(
-            windowHandle,
-            WindowsMessages.WM_GETICON,
-            BigIconMessageParameter,
-            out var iconHandle)
-            ? iconHandle
-            : _operations.GetClassLong(windowHandle, ClassLongIndex.IconHandle);
 }

@@ -10,6 +10,15 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons;
 /// <summary>Composes window icon lookup operations.</summary>
 internal sealed class IconWindowOperations
 {
+    /// <summary>The WM_GETICON parameter for the large icon.</summary>
+    private static readonly IntPtr BigIconMessageParameter = new(1);
+
+    /// <summary>The WM_GETICON parameter for the small icon.</summary>
+    private static readonly IntPtr SmallIconMessageParameter = new(0);
+
+    /// <summary>The WM_GETICON parameter for the secondary small icon.</summary>
+    private static readonly IntPtr SmallIconSecondMessageParameter = new(2);
+
     /// <summary>Gets or initializes the window factory.</summary>
     internal required Func<IntPtr, IInteropWindow> CreateWindow { get; init; }
 
@@ -52,4 +61,42 @@ internal sealed class IconWindowOperations
         IsApp = static (window) => window.IsApp(),
         TrySendMessage = User32Api.TrySendMessage,
     };
+
+    /// <summary>Finds the best icon handle for a window.</summary>
+    /// <param name="windowHandle">The window handle.</param>
+    /// <param name="useLargeIcons">A value indicating whether large icons should be preferred.</param>
+    /// <returns>The icon handle, or zero.</returns>
+    internal IntPtr FindIconHandle(IntPtr windowHandle, bool useLargeIcons)
+    {
+        var iconHandle = useLargeIcons
+            ? QueryIconHandle(windowHandle, BigIconMessageParameter, ClassLongIndex.IconHandle)
+            : QueryIconHandle(windowHandle, SmallIconSecondMessageParameter, ClassLongIndex.SmallIconHandle);
+
+        if (iconHandle == IntPtr.Zero)
+        {
+            iconHandle = QueryIconHandle(windowHandle, SmallIconMessageParameter, ClassLongIndex.SmallIconHandle);
+        }
+
+        if (iconHandle == IntPtr.Zero)
+        {
+            iconHandle = QueryIconHandle(windowHandle, BigIconMessageParameter, ClassLongIndex.IconHandle);
+        }
+
+        return iconHandle;
+    }
+
+    /// <summary>Gets an icon handle from a window, or from its window class when the window does not answer or has no icon.</summary>
+    /// <param name="windowHandle">The window handle.</param>
+    /// <param name="iconMessageParameter">The WM_GETICON parameter that selects the icon.</param>
+    /// <param name="classIconIndex">The window-class value that holds the matching class icon.</param>
+    /// <returns>The icon handle, or zero.</returns>
+    private IntPtr QueryIconHandle(IntPtr windowHandle, IntPtr iconMessageParameter, ClassLongIndex classIconIndex) =>
+        TrySendMessage(
+            windowHandle,
+            WindowsMessages.WM_GETICON,
+            iconMessageParameter,
+            out var iconHandle)
+        && iconHandle != IntPtr.Zero
+            ? iconHandle
+            : GetClassLong(windowHandle, classIconIndex);
 }
