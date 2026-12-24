@@ -88,8 +88,11 @@ public sealed class FileSaveDialogBuilder
     /// <param name="name">Friendly name, e.g. <c>"PNG Image"</c>.</param>
     /// <param name="pattern">File pattern, e.g. <c>"*.png"</c>.</param>
     /// <returns>The current builder or result value.</returns>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="name" /> or <paramref name="pattern" /> is <see langword="null" />.</exception>
     public FileSaveDialogBuilder AddFilter(string name, string pattern)
     {
+        Throw.IfNull(name);
+        Throw.IfNull(pattern);
         _filters.Add((name, pattern));
         return this;
     }

@@ -229,6 +229,88 @@ public sealed class CoverageReleaseDialogCoreTests
         }
     }
 
+    /// <summary>Verifies that a path that the shell rejects does not stop the dialog.</summary>
+    /// <param name="resultCode">The HRESULT that the shell returns for the path.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(unchecked((int)0x80004005))]
+    [Arguments(unchecked((int)0x80070057))]
+    [Arguments(unchecked((int)0x80070002))]
+    [Arguments(unchecked((int)0x80070005))]
+    public async Task ComDialogHelperIgnoresPathsRejectedByShellAsync(int resultCode)
+    {
+        var applyCalls = 0;
+        var path = Path.GetTempPath();
+        ComDialogHelper.CreateShellItemInstance = (_, _) => (resultCode, IntPtr.Zero);
+
+        try
+        {
+            ComDialogHelper.ApplyInitialDirectory(_ => applyCalls++, path);
+            ComDialogHelper.ApplyPlaces((_, _) => applyCalls++, [(path, true), (path, false)]);
+
+            await Assert.That(applyCalls).IsEqualTo(0);
+        }
+        finally
+        {
+            ComDialogHelper.RestoreNativeFactoriesForTesting();
+        }
+    }
+
+    /// <summary>Verifies that failures that do not concern the path are reported.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ComDialogHelperReportsUnrelatedFailuresAsync()
+    {
+        var path = Path.GetTempPath();
+        ComDialogHelper.CreateShellItemInstance = static (_, _) => throw new InvalidOperationException("Unrelated failure.");
+
+        try
+        {
+            await Assert.That(() => ComDialogHelper.ApplyInitialDirectory(static _ => { }, path)).Throws<InvalidOperationException>();
+            await Assert.That(() => ComDialogHelper.ApplyPlaces(static (_, _) => { }, [(path, true)])).Throws<InvalidOperationException>();
+        }
+        finally
+        {
+            ComDialogHelper.RestoreNativeFactoriesForTesting();
+        }
+    }
+
+    /// <summary>Verifies that the shell receives full normalized paths for relative and mixed-separator input.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ComDialogHelperPassesFullPathsToShellAsync()
+    {
+        const string relativePath = ".";
+        var expectedPath = Path.GetFullPath(relativePath);
+        var alternatePath = expectedPath.Replace(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            + Path.AltDirectorySeparatorChar
+            + relativePath;
+        var shellPaths = new List<string>();
+        ComDialogHelper.CreateShellItemInstance = (shellPath, _) =>
+        {
+            shellPaths.Add(shellPath);
+            return (0, IntPtr.Zero);
+        };
+        ComDialogHelper.WrapShellItem = _ => new TestShellItem(expectedPath);
+
+        try
+        {
+            ComDialogHelper.ApplyInitialDirectory(static _ => { }, relativePath);
+            ComDialogHelper.ApplyInitialDirectory(static _ => { }, alternatePath);
+            ComDialogHelper.ApplyPlaces(static (_, _) => { }, [(relativePath, true), (alternatePath, false)]);
+
+            await Assert.That(shellPaths.Count).IsEqualTo(Four);
+            foreach (var shellPath in shellPaths)
+            {
+                await Assert.That(shellPath.TrimEnd(Path.DirectorySeparatorChar)).IsEqualTo(expectedPath.TrimEnd(Path.DirectorySeparatorChar));
+            }
+        }
+        finally
+        {
+            ComDialogHelper.RestoreNativeFactoriesForTesting();
+        }
+    }
+
     /// <summary>Captures requests from the public shortcut APIs.</summary>
     private sealed class CapturingExecutor : IFileDialogExecutor
     {

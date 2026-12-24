@@ -72,6 +72,45 @@ public sealed class CoverageFinalDialogsTests
         await Assert.That(cancelledSave.WasCancelled).IsTrue();
     }
 
+    /// <summary>Verifies that each dialog keeps its default options and returns only file-system items from existing folders.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task NativeExecutorAddsOptionsToDialogDefaultsAsync()
+    {
+        const FileOpenOptions commonOptions =
+            FileOpenOptions.NoReadOnlyReturn | FileOpenOptions.ForceFileSystem | FileOpenOptions.PathMustExist;
+        var singleDialog = new FakeOpenDialog();
+        var multipleDialog = new FakeOpenDialog();
+        var folderDialog = new FakeOpenDialog();
+        var saveDialog = new FakeSaveDialog();
+        var openDialogs = new Queue<FakeOpenDialog>([singleDialog, multipleDialog, folderDialog]);
+        var executor = new NativeFileDialogExecutor(openDialogs.Dequeue, () => saveDialog);
+
+        _ = executor.ShowOpen(new(IntPtr.Zero.ToInt64(), null, null, null, [], [], false));
+        _ = executor.ShowOpen(new(IntPtr.Zero.ToInt64(), null, null, null, [], [], true));
+        _ = executor.ShowFolder(new(IntPtr.Zero.ToInt64(), null, null));
+        _ = executor.ShowSave(new(IntPtr.Zero.ToInt64(), null, null, null, null, [], []));
+
+        await Assert.That(singleDialog.Options).IsEqualTo(commonOptions | FileOpenOptions.FileMustExist);
+        await Assert.That(multipleDialog.Options)
+            .IsEqualTo(commonOptions | FileOpenOptions.FileMustExist | FileOpenOptions.AllowMultiSelect);
+        await Assert.That(folderDialog.Options).IsEqualTo(commonOptions | FileOpenOptions.PickFolders);
+        await Assert.That(saveDialog.Options).IsEqualTo(commonOptions | FileOpenOptions.OverwritePrompt);
+    }
+
+    /// <summary>Verifies that a missing filter name or pattern is rejected when the filter is added.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AddFilter_RejectsNullArgumentsAsync()
+    {
+        const string text = "text";
+
+        await Assert.That(static () => new FileOpenDialogBuilder().AddFilter(null, text)).Throws<ArgumentNullException>();
+        await Assert.That(static () => new FileOpenDialogBuilder().AddFilter(text, null)).Throws<ArgumentNullException>();
+        await Assert.That(static () => new FileSaveDialogBuilder().AddFilter(null, text)).Throws<ArgumentNullException>();
+        await Assert.That(static () => new FileSaveDialogBuilder().AddFilter(text, null)).Throws<ArgumentNullException>();
+    }
+
     /// <summary>Captures requests and supplies deterministic dialog results.</summary>
     private sealed class CapturingFileDialogExecutor : IFileDialogExecutor
     {
@@ -115,6 +154,9 @@ public sealed class CoverageFinalDialogsTests
         {
         }
 
+        /// <summary>Gets the current dialog options.</summary>
+        public FileOpenOptions Options { get; private set; } = FileOpenOptions.NoReadOnlyReturn;
+
         /// <summary>Gets or sets the HRESULT returned from <see cref="Show"/>.</summary>
         public int ShowResultCode { get; set; }
 
@@ -132,7 +174,10 @@ public sealed class CoverageFinalDialogsTests
         internal override void SetFileTypeIndex(uint fileTypeIndex) => _ = fileTypeIndex;
 
         /// <inheritdoc/>
-        internal override void SetOptions(FileOpenOptions options) => _ = options;
+        internal override void SetOptions(FileOpenOptions options) => Options = options;
+
+        /// <inheritdoc/>
+        internal override FileOpenOptions GetOptions() => Options;
 
         /// <inheritdoc/>
         internal override void SetTitle(string title) => _ = title;
@@ -156,6 +201,9 @@ public sealed class CoverageFinalDialogsTests
         {
         }
 
+        /// <summary>Gets the current dialog options.</summary>
+        public FileOpenOptions Options { get; private set; } = FileOpenOptions.NoReadOnlyReturn;
+
         /// <summary>Gets or sets the HRESULT returned from <see cref="Show"/>.</summary>
         public int ShowResultCode { get; set; }
 
@@ -173,7 +221,10 @@ public sealed class CoverageFinalDialogsTests
         internal override void SetFileTypeIndex(uint fileTypeIndex) => _ = fileTypeIndex;
 
         /// <inheritdoc/>
-        internal override void SetOptions(FileOpenOptions options) => _ = options;
+        internal override void SetOptions(FileOpenOptions options) => Options = options;
+
+        /// <inheritdoc/>
+        internal override FileOpenOptions GetOptions() => Options;
 
         /// <inheritdoc/>
         internal override void SetTitle(string title) => _ = title;

@@ -55,7 +55,7 @@ internal sealed class NativeFileDialogExecutor : IFileDialogExecutor
             options |= FileOpenOptions.AllowMultiSelect;
         }
 
-        dialog.SetOptions(options);
+        AddOptions(dialog, options);
         ComDialogHelper.ApplyFilters(dialog.SetFileTypes, dialog.SetFileTypeIndex, request.Filters);
         if (request.DefaultExtension is not null)
         {
@@ -89,7 +89,7 @@ internal sealed class NativeFileDialogExecutor : IFileDialogExecutor
             dialog.SetTitle(request.Title);
         }
 
-        dialog.SetOptions(FileOpenOptions.OverwritePrompt);
+        AddOptions(dialog, FileOpenOptions.OverwritePrompt);
         ComDialogHelper.ApplyFilters(dialog.SetFileTypes, dialog.SetFileTypeIndex, request.Filters);
         if (request.SuggestedFileName is not null)
         {
@@ -123,7 +123,7 @@ internal sealed class NativeFileDialogExecutor : IFileDialogExecutor
             dialog.SetTitle(request.Title);
         }
 
-        dialog.SetOptions(FileOpenOptions.PickFolders);
+        AddOptions(dialog, FileOpenOptions.PickFolders);
         ComDialogHelper.ApplyInitialDirectory(dialog.SetFolder, request.InitialDirectory);
         var num = dialog.Show((IntPtr)request.OwnerHandle);
         ThrowIfUnexpectedResult(num);
@@ -135,6 +135,14 @@ internal sealed class NativeFileDialogExecutor : IFileDialogExecutor
         using var item = dialog.GetResult();
         return FileDialogResult.FromPath(ComDialogHelper.GetFileSysPath(item));
     }
+
+    /// <summary>Adds options to the current dialog options, and limits the dialog to existing paths and file-system items.</summary>
+    /// <param name="dialog">The dialog.</param>
+    /// <param name="options">The options to add.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void AddOptions(FileDialogComObject dialog, FileOpenOptions options) =>
+        dialog.SetOptions(
+            dialog.GetOptions() | FileOpenOptions.ForceFileSystem | FileOpenOptions.PathMustExist | options);
 
     /// <summary>Throws for non-success dialog HRESULT values other than cancellation.</summary>
     /// <param name="hr">The dialog HRESULT.</param>

@@ -78,6 +78,13 @@ public sealed class CoverageReleaseDialogInteropTests
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate int SetOptionsDelegate(IntPtr instance, FileOpenOptions options);
 
+    /// <summary>Gets COM dialog options.</summary>
+    /// <param name="instance">The COM interface pointer.</param>
+    /// <param name="options">The returned dialog options.</param>
+    /// <returns>The HRESULT.</returns>
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    private delegate int GetOptionsDelegate(IntPtr instance, out FileOpenOptions options);
+
     /// <summary>Sets a COM dialog folder.</summary>
     /// <param name="instance">The COM interface pointer.</param>
     /// <param name="folder">The shell item pointer.</param>
@@ -180,6 +187,7 @@ public sealed class CoverageReleaseDialogInteropTests
         await Assert.That(nativeDialog.FirstFilterName).IsEqualTo(TextFilterName);
         await Assert.That(nativeDialog.FileTypeIndex).IsEqualTo(ExpectedItemCount);
         await Assert.That(nativeDialog.Options).IsEqualTo(FileOpenOptions.FileMustExist | FileOpenOptions.AllowMultiSelect);
+        await Assert.That(open.GetOptions()).IsEqualTo(FileOpenOptions.FileMustExist | FileOpenOptions.AllowMultiSelect);
         await Assert.That(nativeDialog.Folder).IsEqualTo(firstItem.Pointer);
         await Assert.That(nativeDialog.PlaceFlags).IsEqualTo(FileDialogAddPlaceFlags.Top);
         await Assert.That(nativeDialog.FileName).IsEqualTo(SaveFileName);
@@ -196,6 +204,7 @@ public sealed class CoverageReleaseDialogInteropTests
 
         nativeDialog.OperationResult = EFail;
         await Assert.That(() => open.SetOptions(FileOpenOptions.PickFolders)).Throws<COMException>();
+        await Assert.That(() => open.GetOptions()).Throws<COMException>();
     }
 
     /// <summary>Verifies the native executor maps all result branches without invoking Windows UI.</summary>
@@ -229,8 +238,14 @@ public sealed class CoverageReleaseDialogInteropTests
             await Assert.That(multiple.SelectedPaths).IsEquivalentTo([SelectedPath, OtherResultPath]);
             await Assert.That(saved.SelectedPath).IsEqualTo(SelectedPath);
             await Assert.That(folder.SelectedPath).IsEqualTo(SelectedPath);
-            await Assert.That(openDialog.Options).IsEqualTo(FileOpenOptions.PickFolders);
-            await Assert.That(saveDialog.Options).IsEqualTo(FileOpenOptions.OverwritePrompt);
+            await Assert.That(openDialog.Options).IsEqualTo(
+                FileOpenOptions.ForceFileSystem
+                | FileOpenOptions.PathMustExist
+                | FileOpenOptions.FileMustExist
+                | FileOpenOptions.AllowMultiSelect
+                | FileOpenOptions.PickFolders);
+            await Assert.That(saveDialog.Options).IsEqualTo(
+                FileOpenOptions.ForceFileSystem | FileOpenOptions.PathMustExist | FileOpenOptions.OverwritePrompt);
 
             ComDialogHelper.CoCreateInstance = defaultDialogActivation.Create;
             var defaultExecutor = new NativeFileDialogExecutor();
@@ -513,6 +528,9 @@ public sealed class CoverageReleaseDialogInteropTests
         /// <summary>The SetOptions vtable slot.</summary>
         private const int SetOptionsVtableSlot = 9;
 
+        /// <summary>The GetOptions vtable slot.</summary>
+        private const int GetOptionsVtableSlot = 10;
+
         /// <summary>The SetFolder vtable slot.</summary>
         private const int SetFolderVtableSlot = 12;
 
@@ -557,6 +575,7 @@ public sealed class CoverageReleaseDialogInteropTests
             _vtable.Set(SetFileTypesVtableSlot, new SetFileTypesDelegate(SetFileTypes));
             _vtable.Set(SetFileTypeIndexVtableSlot, new SetFileTypeIndexDelegate(SetFileTypeIndex));
             _vtable.Set(SetOptionsVtableSlot, new SetOptionsDelegate(SetOptions));
+            _vtable.Set(GetOptionsVtableSlot, new GetOptionsDelegate(GetOptions));
             _vtable.Set(SetFolderVtableSlot, new SetFolderDelegate(SetFolder));
             _vtable.Set(SetFileNameVtableSlot, new SetStringDelegate(SetFileName));
             _vtable.Set(SetTitleVtableSlot, new SetStringDelegate(SetTitle));
@@ -649,6 +668,16 @@ public sealed class CoverageReleaseDialogInteropTests
         private int SetOptions(IntPtr _, FileOpenOptions options)
         {
             Options = options;
+            return OperationResult;
+        }
+
+        /// <summary>Returns the current dialog options.</summary>
+        /// <param name="_">The COM interface pointer.</param>
+        /// <param name="options">The returned dialog options.</param>
+        /// <returns>The HRESULT.</returns>
+        private int GetOptions(IntPtr _, out FileOpenOptions options)
+        {
+            options = Options;
             return OperationResult;
         }
 
