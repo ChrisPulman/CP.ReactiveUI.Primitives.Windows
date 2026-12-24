@@ -90,7 +90,14 @@ public static class WindowDpiExtensions
         internal void AttachDpiHandlerCore(DpiHandler dpiHandler, IObservable<WindowMessageInfo> windowMessages, Action<Window, double> updateLayoutTransform)
         {
             Log.DpiHandlerAttached(window.GetType());
-            DpiChangedEventHandler resetLayoutTransform = (_, _) => updateLayoutTransform(window, 1.0);
+            DpiChangedEventHandler resetLayoutTransform = (_, change) =>
+            {
+                // The event of an image in the window also arrives here, for example when the image is measured for the first time.
+                if (ReferenceEquals(change.OriginalSource, window))
+                {
+                    updateLayoutTransform(window, 1.0);
+                }
+            };
             window.DpiChanged += resetLayoutTransform;
             var changeSubscription = dpiHandler.ObserveDpiChanges().Subscribe(dpiChangeInfo =>
             {

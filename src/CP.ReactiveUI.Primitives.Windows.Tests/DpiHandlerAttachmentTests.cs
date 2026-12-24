@@ -167,6 +167,33 @@ public sealed class DpiHandlerAttachmentTests
         await Assert.That(increasedScale).IsEqualTo(OneHundredTwenty / (double)DpiCalculator.DefaultScreenDpi).Within(ScaleTolerance);
     }
 
+    /// <summary>
+    /// Verifies the content of a WPF window that does not follow the DPI stays scaled when an image in it is measured for the first time,
+    /// although the image then raises an event that reaches the window like a DPI change of the window.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AttachedHandler_KeepsWpfScaleWhenAnImageReportsItsDpiAsync()
+    {
+        using var api = new RecordingDpiApi { WindowDpi = OneHundredNinetyTwo }.Install();
+        using var messages = new ManualObservable<WindowMessageInfo>();
+        using var dpiHandler = new DpiHandler(needsListenerWorkaround: false, changesThreadContext: false);
+        var image = new System.Windows.Controls.Image { Source = new System.Windows.Media.DrawingImage() };
+        var window = CreateWpfWindow(new System.Windows.Controls.Border { Child = image });
+        var reports = Zero;
+        var scales = new List<double>();
+        window.DpiChanged += (_, _) => reports++;
+        WindowDpiExtensions.AttachDpiHandlerCore(window, dpiHandler, messages, (_, scale) => scales.Add(scale));
+
+        messages.OnNext(WindowMessageInfo.Create(Ten, (int)WindowsMessages.WM_CREATE, 0L, 0L));
+        image.Measure(new(Ten, Ten));
+        window.Close();
+
+        await Assert.That(reports).IsEqualTo(One);
+        await Assert.That(scales.Count).IsEqualTo(One);
+        await Assert.That(scales[Zero]).IsEqualTo((double)Two);
+    }
+
     /// <summary>Verifies a disposed handler leaves the layout transform of a WPF window alone when the DPI changes.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -180,10 +207,11 @@ public sealed class DpiHandlerAttachmentTests
         }
 
         window.UpdateLayoutTransform(OneAndHalfDouble);
-        var scale = ReadContentScale(window, content, OneHundredNinetyTwo);
+        _ = ReadContentScale(window, content, OneHundredNinetyTwo);
+        var layoutScale = ReadLayoutScale(window, content);
         window.Close();
 
-        await Assert.That(scale).IsEqualTo(OneAndHalfDouble * OneHundredNinetyTwo / DpiCalculator.DefaultScreenDpi).Within(ScaleTolerance);
+        await Assert.That(layoutScale).IsEqualTo(OneAndHalfDouble).Within(ScaleTolerance);
     }
 
     /// <summary>Verifies that the thread context changes back and the handler ends when the window cannot get a handle.</summary>
@@ -361,8 +389,16 @@ public sealed class DpiHandlerAttachmentTests
         SendDpiChanged(windowHandle, dpi);
         window.UpdateLayout();
         var renderScale = HwndSource.FromHwnd(windowHandle).CompositionTarget.TransformToDevice.M11;
-        return renderScale * content.TransformToAncestor(window).TransformBounds(new(Zero, Zero, One, One)).Width;
+        return renderScale * ReadLayoutScale(window, content);
     }
+
+    /// <summary>Reads how much the layout transform scales the content of a WPF window.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="content">The content of the window.</param>
+    /// <returns>The scale of the content in the window.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static double ReadLayoutScale(System.Windows.Window window, System.Windows.FrameworkElement content) =>
+        content.TransformToAncestor(window).TransformBounds(new(Zero, Zero, One, One)).Width;
 
     /// <summary>Sends a DPI-changed message to a window.</summary>
     /// <param name="windowHandle">The window that receives the message.</param>

@@ -13,12 +13,6 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop;
 /// <summary>Defines the messages logged by the desktop features.</summary>
 internal static partial class DesktopLog
 {
-    /// <summary>Logs a caption request for a window of the calling thread.</summary>
-    /// <param name="logger">The logger to write to.</param>
-    /// <param name="window">The window handle.</param>
-    [LoggerMessage(EventId = 2000, Level = LogLevel.Warning, Message = "The caption of window {Window} is reported as empty because the window belongs to the calling thread")]
-    internal static partial void CaptionSkipped(this ILogger logger, IntPtr window);
-
     /// <summary>Logs a failure to print a window.</summary>
     /// <param name="logger">The logger to write to.</param>
     /// <param name="exception">The native failure.</param>
