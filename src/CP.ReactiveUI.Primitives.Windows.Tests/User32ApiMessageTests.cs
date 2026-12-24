@@ -344,6 +344,30 @@ public sealed class User32ApiMessageTests
         await Assert.That(visited).Contains(childHandle);
     }
 
+    /// <summary>Verifies that a child window is found by its caption and class, and that the search continues after it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [TestExecutor<STAThreadExecutor>]
+    public async Task FindWindowEx_WithARealWindow_FindsTheChildAsync()
+    {
+        const string Caption = "child caption";
+        using var window = new Form();
+        var parentHandle = window.Handle;
+        using var child = new System.Windows.Forms.Label { Parent = window, Text = Caption };
+        var childHandle = child.Handle;
+        var className = User32Api.GetClassname(childHandle);
+
+        var foundByCaption = User32Api.FindWindowEx(parentHandle, IntPtr.Zero, null, Caption);
+        var foundByClass = User32Api.FindWindowEx(parentHandle, IntPtr.Zero, className, null);
+        var foundAfterChild = User32Api.FindWindowEx(parentHandle, childHandle, className, Caption);
+        var foundByOtherCaption = User32Api.FindWindowEx(parentHandle, IntPtr.Zero, className, "another caption");
+
+        await Assert.That(foundByCaption).IsEqualTo(childHandle);
+        await Assert.That(foundByClass).IsEqualTo(childHandle);
+        await Assert.That(foundAfterChild).IsEqualTo(IntPtr.Zero);
+        await Assert.That(foundByOtherCaption).IsEqualTo(IntPtr.Zero);
+    }
+
     /// <summary>Copies text to a native buffer the way Windows does: cut to the capacity and always terminated.</summary>
     /// <param name="text">The text to copy.</param>
     /// <param name="buffer">The native buffer.</param>
