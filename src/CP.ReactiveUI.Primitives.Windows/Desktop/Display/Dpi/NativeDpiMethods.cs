@@ -525,6 +525,7 @@ public static partial class NativeDpiMethods
     /// <param name="alternativeAwarenessContext">The fallback DPI awareness context.</param>
     /// <returns>
     /// A disposable scope that restores the previous context. Dispose it on the thread that created it; on another thread it does nothing.
+    /// Scopes of one thread can be disposed in any order: the context changes back when the newest open scope is disposed.
     /// </returns>
     public static IDisposable ScopedThreadDpiAwarenessContext(
         DpiAwarenessContext dpiAwarenessContext,
@@ -545,15 +546,7 @@ public static partial class NativeDpiMethods
             previousContext = NativeMethods.SetThreadDpiAwarenessContext(NativeMethods.ToDpiAwarenessContextHandle(alternativeAwarenessContext.Value));
         }
 
-        return previousContext == IntPtr.Zero
-            ? Scope.Empty
-            : Scope.Create((Context: previousContext, ThreadId: Environment.CurrentManagedThreadId), static previous =>
-            {
-                if (previous.ThreadId == Environment.CurrentManagedThreadId)
-                {
-                    _ = NativeMethods.SetThreadDpiAwarenessContext(previous.Context);
-                }
-            });
+        return previousContext == IntPtr.Zero ? Scope.Empty : ThreadDpiAwarenessScopes.Create(previousContext);
     }
 
     /// <summary>Retrieves the DPI awareness of the specified process.</summary>

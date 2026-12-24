@@ -93,6 +93,102 @@ public sealed class DpiAwarenessContextTests
         await Assert.That(exports.AssignedContexts.Count).IsEqualTo(One);
     }
 
+    /// <summary>Verifies scopes that overlap on one thread restore the first context, whatever the order in which they end.</summary>
+    /// <param name="first">The index of the scope that ends first.</param>
+    /// <param name="second">The index of the scope that ends second.</param>
+    /// <param name="third">The index of the scope that ends last.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0, 1, 2)]
+    [Arguments(0, 2, 1)]
+    [Arguments(1, 0, 2)]
+    [Arguments(1, 2, 0)]
+    [Arguments(2, 0, 1)]
+    [Arguments(2, 1, 0)]
+    public async Task OverlappingScopes_RestoreTheFirstContextLastAsync(int first, int second, int third)
+    {
+        var exports = new ContextExports { CurrentContext = PerMonitorHandle };
+        using var replacement = exports.Install();
+        DpiAwarenessContext[] contexts = [DpiAwarenessContext.PerMonitorAwareV2, DpiAwarenessContext.SystemAware, DpiAwarenessContext.Unaware];
+        int[] order = [first, second, third];
+        var isOpen = new bool[contexts.Length];
+        var scopes = new IDisposable[contexts.Length];
+        for (var index = 0; index < scopes.Length; index++)
+        {
+            scopes[index] = NativeDpiMethods.ScopedThreadDpiAwarenessContext(contexts[index]);
+            isOpen[index] = true;
+        }
+
+        foreach (var index in order)
+        {
+            scopes[index].Dispose();
+            isOpen[index] = false;
+            var newestOpen = Array.LastIndexOf(isOpen, true);
+
+            await Assert.That(exports.CurrentContext).IsEqualTo(newestOpen < 0 ? PerMonitorHandle : new((int)contexts[newestOpen]));
+        }
+    }
+
+    /// <summary>Verifies a scope that ended on another thread does not keep an older scope from restoring its context.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ScopeEndedOnAnotherThread_DoesNotHoldOlderScopesAsync()
+    {
+        var exports = new ContextExports { CurrentContext = PerMonitorHandle };
+        using var replacement = exports.Install();
+        var older = NativeDpiMethods.ScopedThreadDpiAwarenessContext(DpiAwarenessContext.PerMonitorAwareV2);
+        var abandoned = NativeDpiMethods.ScopedThreadDpiAwarenessContext(DpiAwarenessContext.SystemAware);
+        var thread = new Thread(abandoned.Dispose);
+        thread.Start();
+        thread.Join();
+        var newer = NativeDpiMethods.ScopedThreadDpiAwarenessContext(DpiAwarenessContext.Unaware);
+
+        newer.Dispose();
+
+        await Assert.That(exports.CurrentContext).IsEqualTo(new((int)DpiAwarenessContext.SystemAware));
+
+        older.Dispose();
+
+        await Assert.That(exports.CurrentContext).IsEqualTo(PerMonitorHandle);
+    }
+
+    /// <summary>Verifies a scope that ends on another thread while it is the newest one lets an older scope restore its context.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task NewestScopeEndedOnAnotherThread_LetsTheOlderScopeRestoreAsync()
+    {
+        var exports = new ContextExports { CurrentContext = PerMonitorHandle };
+        using var replacement = exports.Install();
+        var older = NativeDpiMethods.ScopedThreadDpiAwarenessContext(DpiAwarenessContext.PerMonitorAwareV2);
+        var abandoned = NativeDpiMethods.ScopedThreadDpiAwarenessContext(DpiAwarenessContext.SystemAware);
+        var thread = new Thread(abandoned.Dispose);
+        thread.Start();
+        thread.Join();
+
+        older.Dispose();
+
+        await Assert.That(exports.CurrentContext).IsEqualTo(PerMonitorHandle);
+    }
+
+    /// <summary>Verifies the thread keeps the per-monitor context until the last of two waiting windows has its first message.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TwoWaitingHandlers_KeepTheContextUntilBothHaveMessagesAsync()
+    {
+        var exports = new ContextExports { CurrentContext = PerMonitorHandle };
+        using var replacement = exports.Install();
+        using var firstHandler = new DpiHandler();
+        using var secondHandler = new DpiHandler();
+
+        _ = firstHandler.HandleWindowMessages(WindowMessageInfo.Create(One, (int)WindowsMessages.WM_SETICON, 0L, 0L));
+
+        await Assert.That(exports.CurrentContext).IsEqualTo(new((int)DpiAwarenessContext.PerMonitorAwareV2));
+
+        _ = secondHandler.HandleWindowMessages(WindowMessageInfo.Create(Two, (int)WindowsMessages.WM_SETICON, 0L, 0L));
+
+        await Assert.That(exports.CurrentContext).IsEqualTo(PerMonitorHandle);
+    }
+
     /// <summary>Verifies a rejected context change leaves nothing to restore.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
