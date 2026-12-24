@@ -66,7 +66,7 @@ public static class WindowsEnumerator
                     observer.OnCompleted();
                 },
                 cancellationTokenSource.Token);
-            return new CancellationDisposable(cancellationTokenSource);
+            return new CancellingDisposable(cancellationTokenSource);
             bool EnumWindowsProc(IntPtr windowHandle, IntPtr _)
             {
                 if (cancellationTokenSource.IsCancellationRequested)
@@ -133,7 +133,7 @@ public static class WindowsEnumerator
                     observer.OnCompleted();
                 },
                 cancellationTokenSource.Token);
-            return new CancellationDisposable(cancellationTokenSource);
+            return new CancellingDisposable(cancellationTokenSource);
             bool EnumWindowsProc(IntPtr windowHandle, IntPtr _)
             {
                 if (cancellationTokenSource.IsCancellationRequested)
