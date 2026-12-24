@@ -248,21 +248,33 @@ public class ProcessSamplerTests
     /// <summary>Checks counters that Windows denies stay unavailable and each records its error.</summary>
     /// <returns>The asynchronous test.</returns>
     [Test]
-    public async Task ReadCounters_InvalidHandle_RecordsEachError()
+    public async Task ReadCounters_HandleWithoutQueryAccess_RecordsEachError()
     {
-        const int invalidHandle = 6;
-        using var missing = new SafeProcessHandle(IntPtr.Zero, ownsHandle: false);
+        using var current = Process.GetCurrentProcess();
+        using var waitOnly = new SafeProcessHandle(Kernel32Api.OpenProcess(ProcessAccessRights.Synchronize, false, current.Id), ownsHandle: true);
         var sample = new ProcessInfo();
         var errors = new List<string>();
-        ProcessSampler.ReadCounters(missing, sample, errors);
-        var user = await Assert.That(() => ProcessSampler.ReadUser(missing)).Throws<Win32Exception>();
+        ProcessSampler.ReadCounters(waitOnly, sample, errors);
 
+        await Assert.That(waitOnly.IsInvalid).IsFalse();
         await Assert.That(string.Join("|", errors.ConvertAll(static error => error.Split(':')[0]))).IsEqualTo("I/O counters|Page faults|Architecture");
         await Assert.That(sample.ReadBytes).IsNull();
         await Assert.That(sample.WriteOperations).IsNull();
         await Assert.That(sample.PageFaultCount).IsNull();
         await Assert.That(sample.Architecture).IsNull();
-        await Assert.That(user!.NativeErrorCode).IsEqualTo(invalidHandle);
+    }
+
+    /// <summary>Checks the account of a missing process reports the Windows error.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task ReadUser_MissingProcess_ReportsWindowsError()
+    {
+        const int invalidHandle = 6;
+        using var missing = new SafeProcessHandle(IntPtr.Zero, ownsHandle: false);
+
+        var error = await Assert.That(() => ProcessSampler.ReadUser(missing)).Throws<Win32Exception>();
+
+        await Assert.That(error!.NativeErrorCode).IsEqualTo(invalidHandle);
     }
 
     /// <summary>Checks a second capture of a process has rates against the first.</summary>
