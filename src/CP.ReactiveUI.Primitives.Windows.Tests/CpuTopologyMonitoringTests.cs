@@ -13,6 +13,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 /// <summary>Verifies variable-length CPU-set records and topology identity.</summary>
 public sealed class CpuTopologyMonitoringTests
 {
+    /// <summary>The ERROR_INSUFFICIENT_BUFFER code.</summary>
+    private const int InsufficientBuffer = 122;
+
 #if !NETFRAMEWORK
     /// <summary>Captures the current system through the native size and data queries.</summary>
     /// <returns>The asynchronous assertion task.</returns>
@@ -104,6 +107,124 @@ public sealed class CpuTopologyMonitoringTests
         var buffer = new byte[length];
         Write(buffer, 0, recordSize);
         await Assert.That(() => CpuTopologyMonitoring.Parse(buffer)).Throws<InvalidDataException>();
+    }
+
+    /// <summary>A topology that grows between the size query and the read is read again with the reported size.</summary>
+    /// <returns>The asynchronous assertion task.</returns>
+    [Test]
+    public async Task Capture_GrowingTopology_ReadsAgain()
+    {
+        const uint firstSize = 8;
+        const uint finalSize = 32;
+        var sizes = new List<int>();
+        var result = CpuTopologyMonitoring.Capture((buffer, out length, out error) =>
+        {
+            sizes.Add(buffer.Length);
+            length = sizes.Count == 1 ? firstSize : finalSize;
+            error = InsufficientBuffer;
+            if (buffer.Length < finalSize)
+            {
+                return false;
+            }
+
+            BitConverter.GetBytes(finalSize).CopyTo(buffer);
+            return true;
+        });
+
+        await Assert.That(result.Status).IsEqualTo(MonitoringStatus.Available);
+        await Assert.That(result.Value.CpuSets.Count).IsEqualTo(1);
+        await Assert.That(sizes).IsEquivalentTo([0, (int)firstSize, (int)finalSize]);
+    }
+
+    /// <summary>A topology that changes on every read fails after a bounded number of reads.</summary>
+    /// <returns>The asynchronous assertion task.</returns>
+    [Test]
+    public async Task Capture_TopologyKeepsChanging_Fails()
+    {
+        const int expectedReads = 5;
+        var reads = 0;
+        var result = CpuTopologyMonitoring.Capture((_, out length, out error) =>
+        {
+            reads++;
+            length = (uint)reads;
+            error = InsufficientBuffer;
+            return false;
+        });
+
+        await Assert.That(result.Status).IsEqualTo(MonitoringStatus.Failed);
+        await Assert.That(result.Error).IsEqualTo(new NativeWin32Exception(InsufficientBuffer).Message);
+        await Assert.That(reads).IsEqualTo(expectedReads);
+    }
+
+    /// <summary>A computer without CPU sets has an available and empty topology.</summary>
+    /// <returns>The asynchronous assertion task.</returns>
+    [Test]
+    public async Task Capture_NoCpuSets_IsEmpty()
+    {
+        var result = CpuTopologyMonitoring.Capture(static (_, out length, out error) =>
+        {
+            length = 0;
+            error = 0;
+            return true;
+        });
+
+        await Assert.That(result.Status).IsEqualTo(MonitoringStatus.Available);
+        await Assert.That(result.Value.CpuSets.Count).IsEqualTo(0);
+    }
+
+    /// <summary>Windows errors keep unsupported, denied and failed captures apart.</summary>
+    /// <param name="nativeError">The Windows error code.</param>
+    /// <param name="expected">The expected status.</param>
+    /// <returns>The asynchronous assertion task.</returns>
+    [Test]
+    [Arguments(50, MonitoringStatus.Unavailable)]
+    [Arguments(120, MonitoringStatus.Unavailable)]
+    [Arguments(5, MonitoringStatus.AccessDenied)]
+    [Arguments(87, MonitoringStatus.Failed)]
+    public async Task Capture_NativeError_IsClassified(int nativeError, MonitoringStatus expected)
+    {
+        var result = CpuTopologyMonitoring.Capture((_, out length, out error) =>
+        {
+            length = 0;
+            error = nativeError;
+            return false;
+        });
+
+        await Assert.That(result.Status).IsEqualTo(expected);
+        await Assert.That(result.Value).IsNull();
+    }
+
+    /// <summary>A Windows version without the API is reported as unavailable.</summary>
+    /// <param name="failureType">The failure to bind the API.</param>
+    /// <returns>The asynchronous assertion task.</returns>
+    [Test]
+    [Arguments(typeof(EntryPointNotFoundException))]
+    [Arguments(typeof(DllNotFoundException))]
+    public async Task Capture_MissingApi_IsUnavailable(Type failureType)
+    {
+        var failure = (Exception)Activator.CreateInstance(failureType);
+        var result = CpuTopologyMonitoring.Capture((_, out _, out _) => throw failure);
+        await Assert.That(result.Status).IsEqualTo(MonitoringStatus.Unavailable);
+    }
+
+    /// <summary>A length that does not fit the buffer or an array is rejected.</summary>
+    /// <param name="succeeds">Whether the query reports success.</param>
+    /// <param name="message">The expected part of the failure description.</param>
+    /// <returns>The asynchronous assertion task.</returns>
+    [Test]
+    [Arguments(true, "invalid buffer length")]
+    [Arguments(false, "too large")]
+    public async Task Capture_InvalidLength_Fails(bool succeeds, string message)
+    {
+        var result = CpuTopologyMonitoring.Capture((_, out length, out error) =>
+        {
+            length = uint.MaxValue;
+            error = InsufficientBuffer;
+            return succeeds;
+        });
+
+        await Assert.That(result.Status).IsEqualTo(MonitoringStatus.Failed);
+        await Assert.That(result.Error).Contains(message);
     }
 
     /// <summary>An empty native topology remains a valid empty snapshot.</summary>

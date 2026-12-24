@@ -31,18 +31,23 @@ public sealed class BrightnessPanel
     /// <summary>The display instance identifier.</summary>
     private readonly string _instanceName;
 
-    /// <summary>Initializes a new instance of the <see cref = "BrightnessPanel"/> class.</summary>
-    /// <param name="instanceName">The instanceName value.</param>
-    private BrightnessPanel(string instanceName) => _instanceName = instanceName;
+    /// <summary>Opens the provider namespace.</summary>
+    private readonly Func<string, IWmiConnection> _connect;
+
+    /// <summary>Initializes a new instance of the <see cref="BrightnessPanel"/> class.</summary>
+    /// <param name="instanceName">The display instance identifier.</param>
+    /// <param name="connect">Opens the provider namespace.</param>
+    private BrightnessPanel(string instanceName, Func<string, IWmiConnection> connect)
+    {
+        _instanceName = instanceName;
+        _connect = connect;
+    }
 
     /// <summary>Selects the exact WMI instance identifier returned by brightness monitoring.</summary>
     /// <param name="instanceName">The WMI display instance identifier.</param>
     /// <returns>The panel target.</returns>
-    public static BrightnessPanel ForDisplay(string instanceName)
-    {
-        Throw.IfNullOrWhiteSpace(instanceName);
-        return new(instanceName);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static BrightnessPanel ForDisplay(string instanceName) => ForDisplay(instanceName, WmiConnection.Open);
 
     /// <summary>Immediately requests the panel brightness percentage.</summary>
     /// <param name="percentage">A percentage from 0 through 100.</param>
@@ -54,8 +59,18 @@ public sealed class BrightnessPanel
     public BrightnessPanel SetBrightness(byte percentage)
     {
         ValidatePercentage(percentage);
-        PowerNativeMethods.Check(SetProviderBrightness(_instanceName, percentage, WmiConnection.Open));
+        PowerNativeMethods.Check(SetProviderBrightness(_instanceName, percentage, _connect));
         return this;
+    }
+
+    /// <summary>Selects a panel whose requests use a supplied connection.</summary>
+    /// <param name="instanceName">The WMI display instance identifier.</param>
+    /// <param name="connect">Opens the provider namespace.</param>
+    /// <returns>The panel target.</returns>
+    internal static BrightnessPanel ForDisplay(string instanceName, Func<string, IWmiConnection> connect)
+    {
+        Throw.IfNullOrWhiteSpace(instanceName);
+        return new(instanceName, connect);
     }
 
     /// <summary>Sets brightness on the panel that matches an instance identifier.</summary>

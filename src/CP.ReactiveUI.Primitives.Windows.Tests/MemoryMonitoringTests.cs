@@ -2,7 +2,11 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+#if REACTIVE_TEST_SHIM
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
+#else
 using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
+#endif
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
@@ -54,6 +58,27 @@ public sealed class MemoryMonitoringTests
         await Assert.That(sample.UsedPhysicalBytes).IsEqualTo(ExpectedUsedPhysicalBytes);
         await Assert.That(sample.MemoryLoadPercent).IsEqualTo(ExpectedMemoryLoadPercent);
         await Assert.That(new MemorySample().MemoryLoadPercent).IsEqualTo(0D);
+    }
+
+    /// <summary>More available than total memory reports no usage rather than wrapping.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MemorySample_AvailableAboveTotal_HasNoUsage()
+    {
+        var sample = new MemorySample { TotalPhysicalBytes = AvailablePhysicalBytes, AvailablePhysicalBytes = TotalPhysicalBytes };
+        await Assert.That(sample.UsedPhysicalBytes).IsEqualTo(0UL);
+        await Assert.That(sample.MemoryLoadPercent).IsEqualTo(0D);
+    }
+
+    /// <summary>A failed native call and a structure of another size are not reported as a sample.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Check_InvalidNativeResult_Throws()
+    {
+        const uint size = 104;
+        await Assert.That(static () => MemorySampler.Check(0, size, size)).Throws<NativeWin32Exception>();
+        await Assert.That(static () => MemorySampler.Check(1, size - 1, size)).Throws<InvalidOperationException>();
+        await Assert.That(static () => MemorySampler.Check(1, size, size)).ThrowsNothing();
     }
 
     /// <summary>The real Windows API reports plausible physical memory and process counts.</summary>

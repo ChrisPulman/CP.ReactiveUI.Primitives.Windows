@@ -50,6 +50,32 @@ public sealed class BrightnessPanelTests
     public async Task OpenForMonitor_EmptyHandle_Throws() =>
         await Assert.That(static () => BrightnessDisplay.OpenForMonitor(IntPtr.Zero)).Throws<ArgumentException>();
 
+    /// <summary>An accepted request reaches the selected panel and returns it.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task SetBrightness_AcceptedRequest_ReturnsPanelAsync()
+    {
+        const byte percentage = 30;
+        var connection = new FakeWmiConnection(CreatePanel(PanelName));
+        var panel = BrightnessPanel.ForDisplay(PanelName, _ => connection);
+
+        await Assert.That(panel.SetBrightness(percentage)).IsSameReferenceAs(panel);
+        await Assert.That(connection.Arguments!["Brightness"]).IsEqualTo(percentage);
+    }
+
+    /// <summary>A status that the driver returns becomes a native error.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task SetBrightness_RejectedRequest_ThrowsNativeErrorAsync()
+    {
+        const int denied = 5;
+        var connection = new FakeWmiConnection(CreatePanel(PanelName)) { Output = FakeWmiConnection.CreateRow(("ReturnValue", (uint)denied)) };
+        var panel = BrightnessPanel.ForDisplay(PanelName, _ => connection);
+
+        var error = await Assert.That(() => panel.SetBrightness(1)).Throws<NativeWin32Exception>();
+        await Assert.That(error!.NativeErrorCode).IsEqualTo(denied);
+    }
+
     /// <summary>The panel match ignores case and invokes the provider's own instance path.</summary>
     /// <returns>The asynchronous test.</returns>
     [Test]

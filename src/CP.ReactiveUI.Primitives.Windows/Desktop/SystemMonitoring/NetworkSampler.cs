@@ -11,7 +11,13 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>Maintains subscription-local network counter baselines.</summary>
-internal sealed class NetworkSampler : ISystemSampler<NetworkSnapshot>
+/// <param name="getInterfaces">Lists the network interfaces.</param>
+/// <param name="captureInterface">Copies the metadata and counters of an interface.</param>
+/// <param name="timeProvider">The clock that measures the time between captures.</param>
+internal sealed class NetworkSampler(
+    Func<NetworkInterface[]> getInterfaces,
+    Func<NetworkInterface, NetworkInterfaceSnapshot> captureInterface,
+    TimeProvider timeProvider) : ISystemSampler<NetworkSnapshot>
 {
     /// <summary>Converts bytes per second into a percentage of bits per second.</summary>
     private const double BytesToBitsPercent = 800D;
@@ -25,20 +31,27 @@ internal sealed class NetworkSampler : ISystemSampler<NetworkSnapshot>
     /// <summary>Whether this sampler has been disposed.</summary>
     private bool _disposed;
 
+    /// <summary>Initializes a new instance of the <see cref="NetworkSampler"/> class over the interfaces of this computer.</summary>
+    internal NetworkSampler()
+        : this(NetworkInterface.GetAllNetworkInterfaces, CaptureInterface, TimeProvider.System)
+    {
+    }
+
     /// <inheritdoc/>
     public NetworkSnapshot Capture()
     {
         Throw.IfDisposed(_disposed, this);
 
-        var timestamp = Stopwatch.GetTimestamp();
-        var seconds = _previousTimestamp == 0 ? 0 : (timestamp - _previousTimestamp) / (double)Stopwatch.Frequency;
+        // The first capture has no previous interfaces, so its elapsed time is not used.
+        var timestamp = timeProvider.GetTimestamp();
+        var seconds = timeProvider.GetElapsedTime(_previousTimestamp, timestamp).TotalSeconds;
         var current = new Dictionary<string, NetworkInterfaceSnapshot>(StringComparer.Ordinal);
         var errors = new List<string>();
-        foreach (var adapter in NetworkInterface.GetAllNetworkInterfaces())
+        foreach (var adapter in getInterfaces())
         {
             try
             {
-                var sample = CaptureInterface(adapter);
+                var sample = captureInterface(adapter);
                 if (_previous.TryGetValue(sample.Id, out var previous))
                 {
                     sample.ReceiveBytesPerSecond = CalculateRate(previous, sample, seconds, true);
@@ -59,7 +72,7 @@ internal sealed class NetworkSampler : ISystemSampler<NetworkSnapshot>
         current.Values.CopyTo(interfaces, 0);
         _previous = current;
         _previousTimestamp = timestamp;
-        return new NetworkSnapshot { Timestamp = TimeProvider.System.GetUtcNow(), Interfaces = Array.AsReadOnly(interfaces), Errors = errors.AsReadOnly(), };
+        return new NetworkSnapshot { Timestamp = timeProvider.GetUtcNow(), Interfaces = Array.AsReadOnly(interfaces), Errors = errors.AsReadOnly(), };
     }
 
     /// <inheritdoc/>
@@ -87,6 +100,13 @@ internal sealed class NetworkSampler : ISystemSampler<NetworkSnapshot>
         var after = receive ? current.BytesReceived : current.BytesSent;
         return before < 0 || after < before ? null : (after - before) / seconds;
     }
+
+    /// <summary>Reads whether an interface uses DHCP for IPv4.</summary>
+    /// <param name="supportsIpv4">Whether the interface supports IPv4.</param>
+    /// <param name="read">Reads the IPv4 properties, which are null when Windows has none for the interface.</param>
+    /// <returns>Whether DHCP is enabled, or null without IPv4 properties.</returns>
+    internal static bool? ReadDhcpEnabled(bool supportsIpv4, Func<IPv4InterfaceProperties> read) =>
+        supportsIpv4 ? read()?.IsDhcpEnabled : null;
 
     /// <summary>Checks the interface identity and operational continuity.</summary>
     /// <param name="previous">The baseline snapshot.</param>
@@ -140,7 +160,7 @@ internal sealed class NetworkSampler : ISystemSampler<NetworkSnapshot>
             IpAddresses = addresses.AsReadOnly(),
             DnsAddresses = dns.AsReadOnly(),
             GatewayAddresses = gateways.AsReadOnly(),
-            DhcpEnabled = adapter.Supports(NetworkInterfaceComponent.IPv4) ? properties.GetIPv4Properties()?.IsDhcpEnabled : null,
+            DhcpEnabled = ReadDhcpEnabled(adapter.Supports(NetworkInterfaceComponent.IPv4), properties.GetIPv4Properties),
             BytesReceived = statistics.BytesReceived,
             BytesSent = statistics.BytesSent,
             UnicastPacketsReceived = statistics.UnicastPacketsReceived,

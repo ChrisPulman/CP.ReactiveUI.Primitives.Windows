@@ -10,8 +10,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
-/// <summary>Maintains CPU performance counter sampling history.</summary>
-internal sealed class CpuSampler : ISystemSampler<CpuSample>
+/// <summary>Combines processor counters into CPU samples.</summary>
+/// <param name="counters">The processor counters, which this sampler owns.</param>
+internal sealed class CpuSampler(ISystemSampler<IReadOnlyList<PerformanceCounterSample>> counters) : ISystemSampler<CpuSample>
 {
     /// <summary>The maximum percentage for one logical processor.</summary>
     private const double FullUtilization = 100D;
@@ -28,14 +29,17 @@ internal sealed class CpuSampler : ISystemSampler<CpuSample>
     /// <summary>English wildcard paths shared by all subscriptions.</summary>
     private static readonly string[] CounterPaths = Array.ConvertAll(CounterNames, static name => $@"\Processor Information(*)\{name}");
 
-    /// <summary>The subscription's performance query.</summary>
-    private readonly PerformanceCounterQuery _query = new(CounterPaths);
+    /// <summary>Initializes a new instance of the <see cref="CpuSampler"/> class over the Windows counters.</summary>
+    internal CpuSampler()
+        : this(new PerformanceCounterQuery(CounterPaths))
+    {
+    }
 
     /// <summary>Captures processor measurements.</summary>
     /// <returns>The current CPU snapshot.</returns>
     public CpuSample Capture()
     {
-        var processors = ReadProcessors(_query.Capture());
+        var processors = ReadProcessors(counters.Capture());
         var logical = new List<LogicalProcessorSample>();
         foreach (var processor in processors)
         {
@@ -68,7 +72,7 @@ internal sealed class CpuSampler : ISystemSampler<CpuSample>
 
     /// <summary>Releases native counter resources.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose() => _query.Dispose();
+    public void Dispose() => counters.Dispose();
 
     /// <summary>Bounds valid percentage values and preserves unavailable data.</summary>
     /// <param name="value">The formatted counter value.</param>
@@ -100,12 +104,12 @@ internal sealed class CpuSampler : ISystemSampler<CpuSample>
     }
 
     /// <summary>Combines counter values by processor identity.</summary>
-    /// <param name="counters">The formatted query results.</param>
+    /// <param name="samples">The formatted query results.</param>
     /// <returns>Values indexed by instance.</returns>
-    private static Dictionary<string, ProcessorValues> ReadProcessors(IReadOnlyList<PerformanceCounterSample> counters)
+    private static Dictionary<string, ProcessorValues> ReadProcessors(IReadOnlyList<PerformanceCounterSample> samples)
     {
         var processors = new Dictionary<string, ProcessorValues>(StringComparer.Ordinal);
-        foreach (var counter in counters)
+        foreach (var counter in samples)
         {
 #if NETFRAMEWORK
             if (!processors.TryGetValue(counter.InstanceName, out var values))
