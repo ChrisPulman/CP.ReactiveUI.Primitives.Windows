@@ -4,6 +4,7 @@
 
 using System.Runtime.InteropServices;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Media;
+using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 using CP.ReactiveUI.Primitives.Windows.Interop.Com;
 using ReactiveUI.Primitives;
 using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
@@ -22,6 +23,9 @@ internal static class AudioNetworkAotChecks
         new("Audio volume", static () => Read(static () => $"{AudioTarget.DefaultOutput.GetVolume()?.Percent} %, unknown device: {AudioTarget.ForDevice("unknown").TryStepUp()}")),
         new("Audio volume changes", static () => Observe(AudioTarget.DefaultOutput.ObserveVolume())),
         new("Audio volume callback", ReceiveVolumeNotification),
+        new("Network connectivity", static () => Read(static () => $"{NetworkMonitoring.CaptureConnectivity()}")),
+        new("Network connectivity changes", static () => Observe(NetworkMonitoring.ObserveConnectivity())),
+        new("Network list callbacks", ReceiveNetworkNotifications),
     ];
 
     /// <summary>Reads a value of the hardware.</summary>
@@ -83,5 +87,26 @@ internal static class AudioNetworkAotChecks
         var method = (delegate* unmanaged[Stdcall]<IntPtr, IntPtr, int>)(*(IntPtr**)sink.Pointer)[OnNotify];
         Marshal.ThrowExceptionForHR(method(sink.Pointer, 0));
         return Expect("1", $"{count}");
+    }
+
+    /// <summary>Calls one method of each callback interface for the network list through its native method table.</summary>
+    /// <returns>The received changes.</returns>
+    private static unsafe string ReceiveNetworkNotifications()
+    {
+        const int ConnectivityChanged = 3;
+        const int NetworkPropertyChanged = 6;
+        const int CostChanged = 3;
+        List<NetworkListChange> changes = [];
+        var notifications = new NetworkListNotifications(changes.Add);
+        using var manager = new ComSink(notifications, new(INetworkListNotifications.InterfaceId));
+        using var networks = new ComSink(notifications, new(INetworkNotifications.InterfaceId));
+        using var costs = new ComSink(notifications, new(INetworkCostNotifications.InterfaceId));
+        var changeConnectivity = (delegate* unmanaged[Stdcall]<IntPtr, int, int>)(*(IntPtr**)manager.Pointer)[ConnectivityChanged];
+        var changeProperty = (delegate* unmanaged[Stdcall]<IntPtr, Guid, int, int>)(*(IntPtr**)networks.Pointer)[NetworkPropertyChanged];
+        var changeCost = (delegate* unmanaged[Stdcall]<IntPtr, uint, IntPtr, int>)(*(IntPtr**)costs.Pointer)[CostChanged];
+        Marshal.ThrowExceptionForHR(changeConnectivity(manager.Pointer, 0));
+        Marshal.ThrowExceptionForHR(changeProperty(networks.Pointer, Guid.NewGuid(), 1));
+        Marshal.ThrowExceptionForHR(changeCost(costs.Pointer, 1, 0));
+        return Expect("Connectivity Networks Cost", string.Join(" ", changes));
     }
 }

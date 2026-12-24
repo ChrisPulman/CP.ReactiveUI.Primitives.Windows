@@ -25,6 +25,9 @@ public static class NetworkMonitoring
         static handler => NetworkChange.NetworkAvailabilityChanged += handler,
         static handler => NetworkChange.NetworkAvailabilityChanged -= handler);
 
+    /// <summary>The shared streams of the Windows network list.</summary>
+    private static readonly NetworkListStreams NetworkList = new(WindowsNetworkListApi.Instance);
+
     /// <summary>Captures interface counters; rates require observation over time and are null.</summary>
     /// <returns>The current interface snapshot.</returns>
     public static NetworkSnapshot Capture()
@@ -48,6 +51,23 @@ public static class NetworkMonitoring
     /// <returns>Availability notifications without an initial emission.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<bool> ObserveAvailabilityChanges() => AvailabilityChanges;
+
+    /// <summary>
+    /// Reads whether the computer reaches the internet, and what the connection costs. Windows decides this with test requests of its own.
+    /// A proxy or a policy can hide the internet from it, so use the result to choose a message and still try the request.
+    /// </summary>
+    /// <returns>The current connectivity.</returns>
+    /// <exception cref="NativeWin32Exception">Windows cannot read the network list, for example because its service is disabled.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static NetworkConnectivity CaptureConnectivity() => WindowsNetworkListApi.Instance.ReadConnectivity();
+
+    /// <summary>Observes whether the computer reaches the internet, and what the connection costs.</summary>
+    /// <returns>
+    /// A stream that starts with the current connectivity and continues after each change. The first value arrives while the subscription is
+    /// created, and later values arrive on a thread that belongs to the stream. It fails when the service of the network list is disabled.
+    /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservable<NetworkConnectivity> ObserveConnectivity() => NetworkList.ObserveConnectivity();
 
     /// <summary>Reads TCP connections, listening endpoints, and protocol statistics on demand.</summary>
     /// <returns>A fresh snapshot of connection tables and cumulative counters.</returns>
