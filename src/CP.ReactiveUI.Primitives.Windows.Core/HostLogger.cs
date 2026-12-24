@@ -8,7 +8,10 @@ namespace CP.ReactiveUI.Primitives.Windows;
 
 /// <summary>Forwards to the logger that the current <see cref="WindowsLogging.LoggerFactory" /> creates for a category.</summary>
 /// <param name="category">The type that names the log category.</param>
-/// <remarks>Static fields can hold this logger before the host assigns its factory, because the target is resolved when a message is written.</remarks>
+/// <remarks>
+/// Static fields can hold this logger before the host assigns its factory, because the target is resolved when a message is written.
+/// A message that a provider cannot write is lost, because messages are also written on finalizer threads and in native callbacks.
+/// </remarks>
 [System.Diagnostics.DebuggerDisplay("HostLogger: {_category}")]
 internal sealed class HostLogger(Type category) : ILogger
 {
@@ -27,9 +30,17 @@ internal sealed class HostLogger(Type category) : ILogger
     public bool IsEnabled(LogLevel logLevel) => Resolve().IsEnabled(logLevel);
 
     /// <inheritdoc />
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter) =>
-        Resolve().Log(logLevel, eventId, state, exception, formatter);
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+    {
+        try
+        {
+            Resolve().Log(logLevel, eventId, state, exception, formatter);
+        }
+        catch (Exception failure) when (failure is AggregateException or ObjectDisposedException)
+        {
+            // Microsoft.Extensions.Logging collects the failures of its providers in an AggregateException, for example after the host disposed them.
+        }
+    }
 
     /// <summary>Creates the category logger, tolerating a host that already disposed its factory.</summary>
     /// <param name="factory">The factory supplied by the host.</param>

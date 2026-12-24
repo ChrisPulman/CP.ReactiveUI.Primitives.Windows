@@ -234,7 +234,7 @@ using IHost host = Host.CreateApplicationBuilder().Build();
 WindowsLogging.LoggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
 ```
 
-The logger category is the full name of the type that wrote the entry, so filters on `CP.ReactiveUI.Primitives.Windows` cover every package. A factory that you assign later applies to all later messages. Assign `null` to turn logging off again.
+The logger category is the full name of the type that wrote the entry, so filters on `CP.ReactiveUI.Primitives.Windows` cover every package. A factory that you assign later applies to all later messages. Assign `null` to turn logging off again. A message is lost when a provider cannot write it, for example after the host was disposed.
 
 These entries report events or exceptions that your code does not see in another way:
 

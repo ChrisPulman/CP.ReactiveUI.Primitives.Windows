@@ -13,6 +13,9 @@ public sealed class WindowsLoggingTests
     /// <summary>Defines the logged message.</summary>
     private const string Message = "message";
 
+    /// <summary>Defines the number of messages which a failing provider receives.</summary>
+    private const int Two = 2;
+
     /// <summary>Restores the logger factory of the test process.</summary>
     [After(Test)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -76,5 +79,25 @@ public sealed class WindowsLoggingTests
 
         await Assert.That(logger.IsEnabled(LogLevel.Error)).IsFalse();
         await Assert.That(entries).IsEmpty();
+    }
+
+    /// <summary>Verifies that a library call goes on when a provider cannot write its message, for example after the host disposed the provider.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task HostLogger_WhenAProviderFails_DoesNotThrowAsync()
+    {
+        var attempts = 0;
+        using var factory = new RecordingLoggerFactory(_ =>
+        {
+            attempts++;
+            throw new AggregateException(new ObjectDisposedException(Message));
+        });
+        WindowsLogging.LoggerFactory = factory;
+        var logger = new HostLogger(typeof(WindowsLoggingTests));
+
+        logger.DesktopSwitched(new(1));
+        logger.DesktopSwitched(new(1));
+
+        await Assert.That(attempts).IsEqualTo(Two);
     }
 }
