@@ -239,8 +239,10 @@ public static class CursorHelper
     /// <param name="cursor">The cursor to be drawn.</param>
     /// <param name="position">The position on the graphics context where the cursor will be drawn.</param>
     /// <param name="destinationSize">The destination size.</param>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="targetGraphics" /> is <see langword="null" />.</exception>
     public static void DrawCursorOnGraphics(Graphics targetGraphics, CapturedCursor cursor, NativePoint position, NativeSize destinationSize)
     {
+        Throw.IfNull(targetGraphics);
         if (cursor is null || cursor.ColorLayer is null)
         {
             return;
@@ -269,7 +271,7 @@ public static class CursorHelper
                 srcX: 0,
                 srcY: 0,
                 srcWidth: sourceWidth,
-                srcHeight: sourceWidth,
+                srcHeight: sourceHeight,
                 srcUnit: GraphicsUnit.Pixel,
                 imageAttr: wrapMode);
 
@@ -277,9 +279,9 @@ public static class CursorHelper
             return;
         }
 
-        Point[] pts = [new(position.X, position.Y)];
-        targetGraphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, pts);
-        position = new(pts[0].X, pts[0].Y);
+        Point[] corners = [new(x, y), new(x + destinationSize.Width, y + destinationSize.Height)];
+        targetGraphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, corners);
+        Rectangle deviceBounds = new(corners[0], new(corners[1].X - corners[0].X, corners[1].Y - corners[0].Y));
         using var hdcDest = SafeGraphicsDcHandle.FromGraphics(targetGraphics);
         using var hdcSrc = Gdi32Api.CreateCompatibleDC(hdcDest);
         using SafeHBitmapHandle hbmMask = new(cursor.MaskLayer.GetHbitmap());
@@ -287,13 +289,13 @@ public static class CursorHelper
         ThrowIfObjectSelectionFailed(hbmOld.IsInvalid, Marshal.GetLastWin32Error());
 
         ThrowIfRasterOperationFailed(
-            Gdi32Api.StretchBlt(hdcDest, new(x, y, destinationSize.Width, destinationSize.Height), hdcSrc, new(0, 0, sourceWidth, sourceHeight), RasterOperations.SourceAnd),
+            Gdi32Api.StretchBlt(hdcDest, deviceBounds, hdcSrc, new(0, 0, sourceWidth, sourceHeight), RasterOperations.SourceAnd),
             Marshal.GetLastWin32Error());
 
         using SafeHBitmapHandle hbmColor = new(cursor.ColorLayer.GetHbitmap());
         _ = Gdi32Api.SelectObject(hdcSrc, hbmColor);
         ThrowIfRasterOperationFailed(
-            Gdi32Api.StretchBlt(hdcDest, new(x, y, destinationSize.Width, destinationSize.Height), hdcSrc, new(0, 0, sourceWidth, sourceHeight), RasterOperations.SourceInvert),
+            Gdi32Api.StretchBlt(hdcDest, deviceBounds, hdcSrc, new(0, 0, sourceWidth, sourceHeight), RasterOperations.SourceInvert),
             Marshal.GetLastWin32Error());
 
         _ = Gdi32Api.SelectObject(hdcSrc, hbmOld);
@@ -481,7 +483,7 @@ public static class CursorHelper
             nativeSize,
             baseSize > DefaultCursorSize,
             isCustomCursor);
-        CaptureCursorLayers(result, in iconInfo, bestCursor.ToIntPtr(), new(targetWidth, targetHeight), nativeSize, isCustomCursor);
+        CaptureCursorLayers(result, in iconInfo, bestCursor.ToIntPtr(), isCustomCursor);
         if (bestCursor.IsFresh)
         {
             _ = User32Api.DestroyCursor(bestCursor.ToIntPtr());
@@ -654,25 +656,30 @@ public static class CursorHelper
         result.Size = new(targetWidth, targetHeight);
     }
 
-    /// <summary>Captures cursor color and mask layers.</summary>
+    /// <summary>Captures cursor color and mask layers at the size of the captured cursor.</summary>
     /// <param name="result">The captured cursor to update.</param>
     /// <param name="iconInfo">The native icon information.</param>
     /// <param name="cursorHandle">The cursor handle.</param>
-    /// <param name="targetSize">The target cursor size.</param>
-    /// <param name="nativeSize">The native cursor size.</param>
     /// <param name="isCustomCursor">A value indicating whether the cursor is custom-sized.</param>
-    private static void CaptureCursorLayers(CapturedCursor result, in IconInfoEx iconInfo, IntPtr cursorHandle, NativeSize targetSize, NativeSize nativeSize, bool isCustomCursor)
+    private static void CaptureCursorLayers(CapturedCursor result, in IconInfoEx iconInfo, IntPtr cursorHandle, bool isCustomCursor)
     {
-        if (iconInfo.ColorBitmapHandle.IsInvalid)
+        var size = result.Size;
+        using var colorBitmapHandle = iconInfo.ColorBitmapHandle;
+        if (colorBitmapHandle.IsInvalid)
         {
-            result.ColorLayer = BitmapFromHIcon(cursorHandle, targetSize.Width, targetSize.Height, DrawIconExFlags.DI_IMAGE, PixelFormat.Format24bppRgb);
-            result.MaskLayer = BitmapFromHIcon(cursorHandle, targetSize.Width, targetSize.Height, DrawIconExFlags.DI_MASK, PixelFormat.Format24bppRgb);
+            result.ColorLayer = BitmapFromHIcon(cursorHandle, size.Width, size.Height, DrawIconExFlags.DI_IMAGE, PixelFormat.Format24bppRgb);
+            result.MaskLayer = BitmapFromHIcon(cursorHandle, size.Width, size.Height, DrawIconExFlags.DI_MASK, PixelFormat.Format24bppRgb);
+            return;
         }
-        else
+
+        if (!isCustomCursor)
         {
-            result.ColorLayer = GetColorCursorLayer(result, in iconInfo, cursorHandle, targetSize, nativeSize, isCustomCursor, out var hasAlpha);
-            result.MaskLayer = CreateMaskLayer(hasAlpha, cursorHandle, targetSize);
+            result.ColorLayer = BitmapFromHIcon(cursorHandle, size.Width, size.Height);
+            return;
         }
+
+        result.ColorLayer = ExtractRawColorBitmap(colorBitmapHandle, size.Width, size.Height, out var hasAlpha);
+        result.MaskLayer = CreateMaskLayer(hasAlpha, cursorHandle, size);
     }
 
     /// <summary>Gets the best cursor handle for capture.</summary>
@@ -689,28 +696,6 @@ public static class CursorHelper
             : new(fallbackHandle, isFresh: false);
     }
 
-    /// <summary>Gets a color cursor layer.</summary>
-    /// <param name="result">The captured cursor to update.</param>
-    /// <param name="iconInfo">The native icon information.</param>
-    /// <param name="cursorHandle">The cursor handle.</param>
-    /// <param name="targetSize">The target cursor size.</param>
-    /// <param name="nativeSize">The native cursor size.</param>
-    /// <param name="isCustomCursor">A value indicating whether the cursor is custom-sized.</param>
-    /// <param name="hasAlpha">A value indicating whether the color layer has alpha.</param>
-    /// <returns>The color layer bitmap.</returns>
-    private static Bitmap GetColorCursorLayer(CapturedCursor result, in IconInfoEx iconInfo, IntPtr cursorHandle, NativeSize targetSize, NativeSize nativeSize, bool isCustomCursor, out bool hasAlpha)
-    {
-        if (!isCustomCursor)
-        {
-            hasAlpha = true;
-            return BitmapFromHIcon(cursorHandle, targetSize.Width, targetSize.Height);
-        }
-
-        result.HotSpot = iconInfo.Hotspot;
-        result.Size = nativeSize;
-        return ExtractRawColorBitmap(iconInfo.ColorBitmapHandle, nativeSize.Width, nativeSize.Height, out hasAlpha);
-    }
-
     /// <summary>Creates a cursor mask bitmap through the native icon renderer.</summary>
     /// <param name="cursorHandle">The native cursor handle.</param>
     /// <param name="width">The requested mask width.</param>
@@ -725,8 +710,9 @@ public static class CursorHelper
     /// <returns>The mask width.</returns>
     private static int GetMaskWidth(in IconInfoEx iconInfo)
     {
+        using var maskBitmapHandle = iconInfo.BitmaskBitmapHandle;
         GdiBitmap maskInfo = default;
-        var copiedBytes = Gdi32Api.GetObject(iconInfo.BitmaskBitmapHandle, Marshal.SizeOf<GdiBitmap>(), ref maskInfo);
+        var copiedBytes = Gdi32Api.GetObject(maskBitmapHandle, Marshal.SizeOf<GdiBitmap>(), ref maskInfo);
         return GetBitmapWidth(copiedBytes, maskInfo.Width);
     }
 
@@ -743,13 +729,16 @@ public static class CursorHelper
             return new(targetWidth, targetHeight);
         }
 
+        using var colorBitmapHandle = iconInfo.ColorBitmapHandle;
+        using var maskBitmapHandle = iconInfo.BitmaskBitmapHandle;
+        var isMonochrome = colorBitmapHandle.IsInvalid;
         GdiBitmap bitmapInfo = default;
-        if (Gdi32Api.GetObject(iconInfo.ColorBitmapHandle.IsInvalid ? iconInfo.BitmaskBitmapHandle : iconInfo.ColorBitmapHandle, Marshal.SizeOf<GdiBitmap>(), ref bitmapInfo) <= 0)
+        if (Gdi32Api.GetObject(isMonochrome ? maskBitmapHandle : colorBitmapHandle, Marshal.SizeOf<GdiBitmap>(), ref bitmapInfo) <= 0)
         {
             return new(targetWidth, targetHeight);
         }
 
-        var height = iconInfo.ColorBitmapHandle.IsInvalid
+        var height = isMonochrome
             ? bitmapInfo.Height / MonochromeMaskHeightDivisor
             : bitmapInfo.Height;
         return new(bitmapInfo.Width, height);
@@ -974,27 +963,50 @@ public static class CursorHelper
         if (Is32BitFormat(colorBitmap.PixelFormat))
         {
             using BitmapAccessor<Bgra32> colorAccessor = new(colorBitmap, readOnly: true);
+            ApplyMask(targetAccessor, colorAccessor, maskBitmap, x, y);
+            return;
+        }
+
+        using BitmapAccessor<Bgr24> colorAccessor2 = new(colorBitmap, readOnly: true);
+        ApplyMask(targetAccessor, colorAccessor2, maskBitmap, x, y);
+    }
+
+    /// <summary>Applies a mask bitmap through an accessor that matches its own pixel format.</summary>
+    /// <typeparam name="TTarget">The target pixel type.</typeparam>
+    /// <typeparam name="TColor">The color pixel type.</typeparam>
+    /// <param name="targetAccessor">The target bitmap accessor.</param>
+    /// <param name="colorAccessor">The color bitmap accessor.</param>
+    /// <param name="maskBitmap">The cursor mask bitmap.</param>
+    /// <param name="x">The destination x-coordinate.</param>
+    /// <param name="y">The destination y-coordinate.</param>
+    private static void ApplyMask<TTarget, TColor>(BitmapAccessor<TTarget> targetAccessor, BitmapAccessor<TColor> colorAccessor, Bitmap maskBitmap, int x, int y)
+        where TTarget : struct
+        where TColor : struct
+    {
+        if (Is32BitFormat(maskBitmap.PixelFormat))
+        {
             using BitmapAccessor<Bgra32> maskAccessor = new(maskBitmap, readOnly: true);
             ApplyMask(targetAccessor, colorAccessor, maskAccessor, x, y);
             return;
         }
 
-        using BitmapAccessor<Bgr24> colorAccessor2 = new(colorBitmap, readOnly: true);
         using BitmapAccessor<Bgr24> maskAccessor2 = new(maskBitmap, readOnly: true);
-        ApplyMask(targetAccessor, colorAccessor2, maskAccessor2, x, y);
+        ApplyMask(targetAccessor, colorAccessor, maskAccessor2, x, y);
     }
 
     /// <summary>Applies mask using AND/XOR operations.</summary>
     /// <typeparam name="TTarget">The target pixel type.</typeparam>
-    /// <typeparam name="TSource">The source pixel type.</typeparam>
+    /// <typeparam name="TColor">The color pixel type.</typeparam>
+    /// <typeparam name="TMask">The mask pixel type.</typeparam>
     /// <param name="targetAccessor">The target bitmap accessor.</param>
     /// <param name="colorAccessor">The color bitmap accessor.</param>
     /// <param name="maskAccessor">The mask bitmap accessor.</param>
     /// <param name="x">The destination x-coordinate.</param>
     /// <param name="y">The destination y-coordinate.</param>
-    private static void ApplyMask<TTarget, TSource>(BitmapAccessor<TTarget> targetAccessor, BitmapAccessor<TSource> colorAccessor, BitmapAccessor<TSource> maskAccessor, int x, int y)
+    private static void ApplyMask<TTarget, TColor, TMask>(BitmapAccessor<TTarget> targetAccessor, BitmapAccessor<TColor> colorAccessor, BitmapAccessor<TMask> maskAccessor, int x, int y)
         where TTarget : struct
-        where TSource : struct
+        where TColor : struct
+        where TMask : struct
     {
         checked
         {
@@ -1024,7 +1036,7 @@ public static class CursorHelper
         }
     }
 
-    /// <summary>Applies a mask/color pixel to the target row.</summary>
+    /// <summary>Applies a mask/color pixel to the target row, and leaves the target as it is when the source pixel is transparent.</summary>
     /// <typeparam name="TTarget">The target pixel type.</typeparam>
     /// <param name="targetRow">The target row.</param>
     /// <param name="targetIndex">The target index.</param>
@@ -1032,6 +1044,11 @@ public static class CursorHelper
     private static void ApplyMaskToTarget<TTarget>(Span<TTarget> targetRow, int targetIndex, MaskColor sourcePixel)
         where TTarget : struct
     {
+        if (sourcePixel.IsTransparent)
+        {
+            return;
+        }
+
         checked
         {
             if (typeof(TTarget) == typeof(Bgra32))
@@ -1054,24 +1071,27 @@ public static class CursorHelper
     }
 
     /// <summary>Gets a mask/color pixel from source rows.</summary>
-    /// <typeparam name="TSource">The source pixel type.</typeparam>
+    /// <typeparam name="TColor">The color pixel type.</typeparam>
+    /// <typeparam name="TMask">The mask pixel type.</typeparam>
     /// <param name="colorRow">The color row.</param>
     /// <param name="maskRow">The mask row.</param>
     /// <param name="sourceIndex">The source index.</param>
     /// <returns>The mask/color pixel.</returns>
-    private static MaskColor GetMaskColor<TSource>(ReadOnlySpan<TSource> colorRow, ReadOnlySpan<TSource> maskRow, int sourceIndex)
-        where TSource : struct
+    private static MaskColor GetMaskColor<TColor, TMask>(ReadOnlySpan<TColor> colorRow, ReadOnlySpan<TMask> maskRow, int sourceIndex)
+        where TColor : struct
+        where TMask : struct
     {
-        if (typeof(TSource) == typeof(Bgra32))
+        var mask = typeof(TMask) == typeof(Bgra32)
+            ? Unsafe.As<TMask, Bgra32>(ref Unsafe.AsRef(in maskRow[sourceIndex])).B
+            : Unsafe.As<TMask, Bgr24>(ref Unsafe.AsRef(in maskRow[sourceIndex])).B;
+        if (typeof(TColor) == typeof(Bgra32))
         {
-            ref var reference = ref Unsafe.As<TSource, Bgra32>(ref Unsafe.AsRef(in maskRow[sourceIndex]));
-            ref var color = ref Unsafe.As<TSource, Bgra32>(ref Unsafe.AsRef(in colorRow[sourceIndex]));
-            return new(reference.B, color.R, color.G, color.B);
+            ref var color = ref Unsafe.As<TColor, Bgra32>(ref Unsafe.AsRef(in colorRow[sourceIndex]));
+            return new(mask, color.R, color.G, color.B);
         }
 
-        ref var reference2 = ref Unsafe.As<TSource, Bgr24>(ref Unsafe.AsRef(in maskRow[sourceIndex]));
-        ref var bgrColor = ref Unsafe.As<TSource, Bgr24>(ref Unsafe.AsRef(in colorRow[sourceIndex]));
-        return new(reference2.B, bgrColor.R, bgrColor.G, bgrColor.B);
+        ref var bgrColor = ref Unsafe.As<TColor, Bgr24>(ref Unsafe.AsRef(in colorRow[sourceIndex]));
+        return new(mask, bgrColor.R, bgrColor.G, bgrColor.B);
     }
 
     /// <summary>Stores a source mask/color pixel.</summary>
@@ -1079,7 +1099,11 @@ public static class CursorHelper
     /// <param name="Red">The red component.</param>
     /// <param name="Green">The green component.</param>
     /// <param name="Blue">The blue component.</param>
-    private readonly record struct MaskColor(byte Mask, byte Red, byte Green, byte Blue);
+    private readonly record struct MaskColor(byte Mask, byte Red, byte Green, byte Blue)
+    {
+        /// <summary>Gets a value indicating whether the pixel keeps the target unchanged.</summary>
+        internal bool IsTransparent => Mask == byte.MaxValue && (Red | Green | Blue) == 0;
+    }
 
     /// <summary>Stores the selected cursor handle and whether this helper owns it.</summary>
     private readonly record struct CursorHandleSelection
