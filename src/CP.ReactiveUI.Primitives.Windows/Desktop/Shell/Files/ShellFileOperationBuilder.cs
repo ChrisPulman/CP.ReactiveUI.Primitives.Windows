@@ -121,7 +121,8 @@ public sealed class ShellFileOperationBuilder
 
     /// <summary>
     /// Selects the dialogs and rules, and replaces the previous ones. A new builder uses <see cref="ShellFileOperationOptions.NoConfirmCreateFolder"/>.
-    /// In a process without a user, for example a service, Windows never shows a dialog.
+    /// In a process without a user, for example a service, Windows shows no dialog and answers every question with Yes, so files in the
+    /// destination are replaced.
     /// </summary>
     /// <param name="options">The options.</param>
     /// <returns>This builder.</returns>
