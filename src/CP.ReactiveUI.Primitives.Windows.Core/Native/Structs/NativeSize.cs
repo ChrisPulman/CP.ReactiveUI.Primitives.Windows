@@ -175,5 +175,7 @@ public readonly struct NativeSize : IEquatable<NativeSize>, IComparable<NativeSi
     /// <returns>A Windows size with the same width and height.</returns>
     public System.Windows.Size ToSize() => new(Width, Height);
 
-    int IComparable.CompareTo(object obj) => obj is NativeSize other ? ((IComparable<NativeSize>)this).CompareTo(other) : throw new InvalidCastException();
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    int IComparable.CompareTo(object obj) => ObjectComparison.Compare(this, obj);
 }

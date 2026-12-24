@@ -93,6 +93,24 @@ public sealed class NativeValueSemanticsTests
         await Assert.That(large.CompareTo(large)).IsEqualTo(Zero);
     }
 
+    /// <summary>Verifies that a size compared as an object has the same order as a typed size, comes after null and rejects other types.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Sizes_ComparedAsObjects_FollowTheComparisonContractAsync()
+    {
+        IComparable size = new NativeSize(Two, Two);
+        IComparable floatSize = new NativeSizeFloat(Two, Two);
+
+        await Assert.That(size.CompareTo(new NativeSize(One, One))).IsLessThan(Zero);
+        await Assert.That(size.CompareTo(new NativeSize(Three, Three))).IsGreaterThan(Zero);
+        await Assert.That(size.CompareTo(null)).IsGreaterThan(Zero);
+        await Assert.That(() => size.CompareTo(floatSize)).Throws<ArgumentException>();
+        await Assert.That(floatSize.CompareTo(new NativeSizeFloat(One, One))).IsLessThan(Zero);
+        await Assert.That(floatSize.CompareTo(new NativeSizeFloat(Three, Three))).IsGreaterThan(Zero);
+        await Assert.That(floatSize.CompareTo(null)).IsGreaterThan(Zero);
+        await Assert.That(() => floatSize.CompareTo(size)).Throws<ArgumentException>();
+    }
+
     /// <summary>Verifies that floating-point values with infinite components are equal to themselves.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

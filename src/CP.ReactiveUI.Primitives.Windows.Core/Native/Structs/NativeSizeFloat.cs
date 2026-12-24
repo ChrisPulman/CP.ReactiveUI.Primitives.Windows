@@ -214,5 +214,7 @@ public readonly struct NativeSizeFloat : IEquatable<NativeSizeFloat>, IComparabl
     /// <returns>A drawing size with the same width and height.</returns>
     public SizeF ToSizeF() => new(Width, Height);
 
-    int IComparable.CompareTo(object obj) => obj is NativeSizeFloat other ? ((IComparable<NativeSizeFloat>)this).CompareTo(other) : throw new InvalidCastException();
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    int IComparable.CompareTo(object obj) => ObjectComparison.Compare(this, obj);
 }
