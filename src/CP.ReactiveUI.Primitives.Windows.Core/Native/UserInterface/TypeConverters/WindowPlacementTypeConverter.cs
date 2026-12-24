@@ -11,12 +11,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.TypeConverters;
 public class WindowPlacementTypeConverter : TypeConverter
 {
     /// <summary>Stores the native point type converter value.</summary>
-    private readonly NativePointTypeConverter _nativePointTypeConverter =
-        TypeDescriptor.GetConverter(typeof(NativePoint)) as NativePointTypeConverter;
+    private readonly NativePointTypeConverter _nativePointTypeConverter = new();
 
     /// <summary>Stores the native rect type converter value.</summary>
-    private readonly NativeRectTypeConverter _nativeRectTypeConverter =
-        TypeDescriptor.GetConverter(typeof(NativeRect)) as NativeRectTypeConverter;
+    private readonly NativeRectTypeConverter _nativeRectTypeConverter = new();
 
     /// <inheritdoc />
     public override bool CanConvertFrom(ITypeDescriptorContext context, Type sourceType) =>
@@ -45,17 +43,11 @@ public class WindowPlacementTypeConverter : TypeConverter
                 var windowPlacement = WindowPlacement.Create();
                 windowPlacement.ShowCmd = showCommand;
                 windowPlacement.MinPosition =
-                    (
-                        (NativePoint?)
-                            _nativePointTypeConverter.ConvertFromInvariantString(cmdMinMaxNormal[1])) ?? NativePoint.Empty;
+                    (NativePoint)_nativePointTypeConverter.ConvertFromInvariantString(cmdMinMaxNormal[1]);
                 windowPlacement.MaxPosition =
-                    (
-                        (NativePoint?)
-                            _nativePointTypeConverter.ConvertFromInvariantString(cmdMinMaxNormal[2])) ?? NativePoint.Empty;
+                    (NativePoint)_nativePointTypeConverter.ConvertFromInvariantString(cmdMinMaxNormal[2]);
                 windowPlacement.NormalPosition =
-                    (
-                        (NativeRect?)
-                            _nativeRectTypeConverter.ConvertFromInvariantString(cmdMinMaxNormal[3])) ?? NativeRect.Empty;
+                    (NativeRect)_nativeRectTypeConverter.ConvertFromInvariantString(cmdMinMaxNormal[3]);
                 return windowPlacement;
             }
         }

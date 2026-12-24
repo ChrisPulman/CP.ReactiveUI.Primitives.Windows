@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
@@ -12,8 +13,12 @@ public static class WinFrame
     /// <summary>The current session identifier.</summary>
     private const int CurrentSession = -1;
 
+    /// <summary>The members that marshalling needs on a structure when the application is trimmed.</summary>
+    private const DynamicallyAccessedMemberTypes MarshalledMembers =
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors;
+
     /// <summary>The log source for Citrix API diagnostics.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(WinFrame));
+    private static readonly HostLogger Log = new(typeof(WinFrame));
 
     /// <summary>The current server handle.</summary>
     private static readonly IntPtr CurrentServer = IntPtr.Zero;
@@ -33,7 +38,7 @@ public static class WinFrame
             }
             catch (Exception ex)
             {
-                Log.WarnFormat("Couldn't load WFAPI.DLL, this only means that the process is not running on Citrix and could be okay. Error: {0}", ex.Message);
+                Log.CitrixUnavailable(ex);
             }
 
             return false;
@@ -118,7 +123,7 @@ public static class WinFrame
     /// <typeparam name="T">The type of the struct to return.</typeparam>
     /// <param name="infoClass">The information class to retrieve.</param>
     /// <returns>The struct of type <typeparamref name="T"/>.</returns>
-    private static T QuerySessionStructure<T>(InfoClasses infoClass)
+    private static T QuerySessionStructure<[DynamicallyAccessedMembers(MarshalledMembers)] T>(InfoClasses infoClass)
         where T : struct
     {
         if (!_api.QuerySessionInformation(CurrentServer, CurrentSession, infoClass, out var address, out _))

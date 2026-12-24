@@ -19,9 +19,6 @@ public class User32Tests
     /// <summary>Defines the TestValue10 test value.</summary>
     private const int TestValue10 = 10;
 
-    /// <summary>Writes diagnostic messages for these tests.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(User32Tests));
-
     /// <summary>Tests Get Classname.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -47,7 +44,7 @@ public class User32Tests
             }
 
             foundWindow = true;
-            Log.DebugFormat("{0}", window.Dump());
+            TestLogging.Write("{0}", window.Dump());
         }
 
         await Assert.That(foundWindow).IsTrue();

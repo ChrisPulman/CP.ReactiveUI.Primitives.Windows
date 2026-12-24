@@ -19,7 +19,7 @@
     <ProjectReference Include="..\CP.ReactiveUI.Primitives.Windows\CP.ReactiveUI.Primitives.Windows.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="log4net" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
   <ItemGroup Condition="'$(ReactiveTestShim)' == 'true'">
     <Compile Remove="DuplicateNativeCapabilityTests.cs" />
@@ -39,7 +39,7 @@
     <Using Include="System.Text" />
     <Using Include="System.Threading" />
     <Using Include="System.Threading.Tasks" />
-    <Using Include="log4net" />
+    <Using Include="Microsoft.Extensions.Logging" />
     <Using Include="Microsoft.Win32" />
     <Using Include="ReactiveUI.Primitives.Reactive" />
     <Using Include="ReactiveUI.Primitives.Disposables" />

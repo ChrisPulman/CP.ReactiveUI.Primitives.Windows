@@ -383,7 +383,7 @@ public static partial class NativeDpiMethods
     private const int Windows10CreatorsUpdateBuild = 15_063;
 
     /// <summary>The logger for native DPI operations.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(NativeDpiMethods));
+    private static readonly HostLogger Log = new(typeof(NativeDpiMethods));
 
     /// <summary>The current native DPI API implementation.</summary>
     private static INativeDpiApi _api = WindowsNativeDpiApi.Instance;
@@ -407,15 +407,15 @@ public static partial class NativeDpiMethods
         {
             if (!_isWindows81OrLater())
             {
-                Log.Debug("An application can only be DPI aware starting with Window 8.1 and later.");
+                Log.DpiAwarenessUnsupported();
                 return false;
             }
 
             using var process = Process.GetCurrentProcess();
             _ = GetProcessDpiAwareness(process.Handle, out var dpiAwareness);
-            if (Log.IsDebugEnabled)
+            if (Log.IsEnabled(LogLevel.Debug))
             {
-                Log.DebugFormat("Process {0} has a Dpi awareness {1}", process.ProcessName, dpiAwareness);
+                Log.DpiAwarenessRead(process.ProcessName, dpiAwareness);
             }
 
             return dpiAwareness is not DpiAwareness.Unaware and not DpiAwareness.Invalid;
@@ -428,7 +428,7 @@ public static partial class NativeDpiMethods
     {
         if (!_isWindows81OrLater())
         {
-            Log.Debug("An application can only be DPI aware starting with Window 8.1 and later.");
+            Log.DpiAwarenessUnsupported();
             return false;
         }
 

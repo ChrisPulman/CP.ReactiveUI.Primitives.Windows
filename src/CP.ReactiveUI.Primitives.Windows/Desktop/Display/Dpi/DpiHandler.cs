@@ -18,7 +18,7 @@ public sealed class DpiHandler : IDisposable
     private const int LowWordMask = 65_535;
 
     /// <summary>The logger for DPI handling.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(DpiHandler));
+    private static readonly HostLogger Log = new(typeof(DpiHandler));
 
     /// <summary>Gets whether Windows 10 DPI APIs are available.</summary>
     private static Func<bool> _isWindows10OrLater = static () => WindowsVersion.IsWindows10OrLater;
@@ -71,11 +71,7 @@ public sealed class DpiHandler : IDisposable
         }
 
         var error = Win32.GetLastErrorCode();
-        if (Log.IsDebugEnabled)
-        {
-            Log.DebugFormat("Error enabling non client dpi scaling : {0}", Win32.GetMessage(error));
-        }
-
+        Log.NonClientScalingFailed(windowHandle, error);
         return false;
     }
 
@@ -308,6 +304,60 @@ public sealed class DpiHandler : IDisposable
         return IntPtr.Zero;
     }
 
+    /// <summary>Processes a non-client create message.</summary>
+    /// <param name="windowMessageInfo">The window message information.</param>
+    /// <returns>The DPI change result.</returns>
+    private static DpiMessageResult ProcessNonClientCreate(WindowMessageInfo windowMessageInfo)
+    {
+        var windowHandle = (nint)windowMessageInfo.Handle;
+        Log.DpiMessageHandled(windowMessageInfo.Message, windowHandle);
+        _ = TryEnableNonClientDpiScaling(windowHandle);
+        return default;
+    }
+
+    /// <summary>Processes a DPI changed message.</summary>
+    /// <param name="windowMessageInfo">The window message information.</param>
+    /// <returns>The DPI change result.</returns>
+    private static DpiMessageResult ProcessWindowDpiChanged(WindowMessageInfo windowMessageInfo)
+    {
+        var windowHandle = (nint)windowMessageInfo.Handle;
+        Log.DpiMessageHandled(windowMessageInfo.Message, windowHandle);
+        var advisedRectangle = Marshal.PtrToStructure<NativeRect>((nint)windowMessageInfo.LongParam);
+        _ = _setWindowPosition(
+            windowHandle,
+            IntPtr.Zero,
+            advisedRectangle.Left,
+            advisedRectangle.Top,
+            advisedRectangle.Width,
+            advisedRectangle.Height,
+            WindowPos.SWP_NOACTIVATE | WindowPos.SWP_NOOWNERZORDER | WindowPos.SWP_NOZORDER);
+        checked
+        {
+            var currentDpi = (int)unchecked((nint)windowMessageInfo.WordParam) & LowWordMask;
+            return new(DpiChanged: true, currentDpi, Handled: true);
+        }
+    }
+
+    /// <summary>Processes a parent DPI notification message.</summary>
+    /// <param name="windowMessageInfo">The window message information.</param>
+    /// <param name="position">The parent notification position.</param>
+    /// <returns>The DPI change result.</returns>
+    private static DpiMessageResult ProcessParentDpiMessage(WindowMessageInfo windowMessageInfo, string position)
+    {
+        Log.ParentDpiChanged((nint)windowMessageInfo.Handle, position);
+        return default;
+    }
+
+    /// <summary>Processes a context-menu show message.</summary>
+    /// <param name="windowMessageInfo">The window message information.</param>
+    /// <returns>The DPI change result.</returns>
+    private static DpiMessageResult ProcessContextMenuShow(WindowMessageInfo windowMessageInfo)
+    {
+        var windowHandle = (nint)windowMessageInfo.Handle;
+        Log.DpiMessageHandled(windowMessageInfo.Message, windowHandle);
+        return new(DpiChanged: true, NativeDpiMethods.GetDpi(windowHandle), Handled: false);
+    }
+
     /// <summary>Processes a window message into a DPI change result.</summary>
     /// <param name="windowMessageInfo">The window message information.</param>
     /// <returns>The DPI change result.</returns>
@@ -334,49 +384,15 @@ public sealed class DpiHandler : IDisposable
         _ => default(DpiMessageResult),
     };
 
-    /// <summary>Processes a non-client create message.</summary>
-    /// <param name="windowMessageInfo">The window message information.</param>
-    /// <returns>The DPI change result.</returns>
-    private DpiMessageResult ProcessNonClientCreate(WindowMessageInfo windowMessageInfo)
-    {
-        var windowHandle = (nint)windowMessageInfo.Handle;
-        LogVerbose("Processing {0} event, enabling DPI scaling for window {1}", windowMessageInfo.Message, windowHandle);
-        _ = TryEnableNonClientDpiScaling(windowHandle);
-        return default;
-    }
-
     /// <summary>Processes a window create message.</summary>
     /// <param name="windowMessageInfo">The window message information.</param>
     /// <returns>The DPI change result.</returns>
     private DpiMessageResult ProcessWindowCreate(WindowMessageInfo windowMessageInfo)
     {
         var windowHandle = (nint)windowMessageInfo.Handle;
-        LogVerbose("Processing {0} event, retrieving DPI for window {1}", windowMessageInfo.Message, windowHandle);
+        Log.DpiMessageHandled(windowMessageInfo.Message, windowHandle);
         _scopedThreadDpiAwarenessContext.Dispose();
         return new(DpiChanged: true, NativeDpiMethods.GetDpi(windowHandle), Handled: false);
-    }
-
-    /// <summary>Processes a DPI changed message.</summary>
-    /// <param name="windowMessageInfo">The window message information.</param>
-    /// <returns>The DPI change result.</returns>
-    private DpiMessageResult ProcessWindowDpiChanged(WindowMessageInfo windowMessageInfo)
-    {
-        var windowHandle = (nint)windowMessageInfo.Handle;
-        LogVerbose("Processing {0} event, resizing / positioning window {1}", windowMessageInfo.Message, windowHandle);
-        var advisedRectangle = Marshal.PtrToStructure<NativeRect>((nint)windowMessageInfo.LongParam);
-        _ = _setWindowPosition(
-            windowHandle,
-            IntPtr.Zero,
-            advisedRectangle.Left,
-            advisedRectangle.Top,
-            advisedRectangle.Width,
-            advisedRectangle.Height,
-            WindowPos.SWP_NOACTIVATE | WindowPos.SWP_NOOWNERZORDER | WindowPos.SWP_NOZORDER);
-        checked
-        {
-            var currentDpi = (int)unchecked((nint)windowMessageInfo.WordParam) & LowWordMask;
-            return new(DpiChanged: true, currentDpi, Handled: true);
-        }
     }
 
     /// <summary>Processes a paint message.</summary>
@@ -401,35 +417,15 @@ public sealed class DpiHandler : IDisposable
         return new(DpiChanged: true, NativeDpiMethods.GetDpi((nint)windowMessageInfo.Handle), Handled: false);
     }
 
-    /// <summary>Processes a parent DPI notification message.</summary>
-    /// <param name="windowMessageInfo">The window message information.</param>
-    /// <param name="position">The parent notification position.</param>
-    /// <returns>The DPI change result.</returns>
-    private DpiMessageResult ProcessParentDpiMessage(WindowMessageInfo windowMessageInfo, string position)
-    {
-        LogVerbose("Dpi changed on {0} {1} parent", (nint)windowMessageInfo.Handle, position);
-        return default;
-    }
-
     /// <summary>Processes a window destroy message.</summary>
     /// <param name="windowMessageInfo">The window message information.</param>
     /// <returns>The DPI change result.</returns>
     private DpiMessageResult ProcessWindowDestroy(WindowMessageInfo windowMessageInfo)
     {
-        LogVerbose("Completing the observable for {0}", (nint)windowMessageInfo.Handle);
+        Log.DpiCompleted((nint)windowMessageInfo.Handle);
         _onDpiChanged.OnCompleted();
         Dispose();
         return default;
-    }
-
-    /// <summary>Processes a context-menu show message.</summary>
-    /// <param name="windowMessageInfo">The window message information.</param>
-    /// <returns>The DPI change result.</returns>
-    private DpiMessageResult ProcessContextMenuShow(WindowMessageInfo windowMessageInfo)
-    {
-        var windowHandle = (nint)windowMessageInfo.Handle;
-        LogVerbose("Processing {0} event, retrieving DPI for ContextMenuStrip {1}", windowMessageInfo.Message, windowHandle);
-        return new(DpiChanged: true, NativeDpiMethods.GetDpi(windowHandle), Handled: false);
     }
 
     /// <summary>Processes a context-menu destroy message.</summary>
@@ -458,7 +454,7 @@ public sealed class DpiHandler : IDisposable
         }
         else
         {
-            LogVerbose("DPI was unchanged from {0}", CurrentDpi);
+            Log.DpiUnchanged(currentDpi);
         }
 
         return handled;
@@ -469,21 +465,9 @@ public sealed class DpiHandler : IDisposable
     private void PublishDpiChange(int currentDpi)
     {
         var beforeDpi = CurrentDpi;
-        LogVerbose("Changing DPI from {0} to {1}", beforeDpi, currentDpi);
+        Log.DpiChanged(beforeDpi, currentDpi);
         CurrentDpi = currentDpi;
         _onDpiChanged.OnNext(new(beforeDpi, currentDpi));
-    }
-
-    /// <summary>Writes a verbose log message when verbose logging is enabled.</summary>
-    /// <param name="message">The message template.</param>
-    /// <param name="arguments">The message arguments.</param>
-    private void LogVerbose(string message, params object[] arguments)
-    {
-        GC.KeepAlive(MessageHandler);
-        if (Log.IsDebugEnabled)
-        {
-            Log.DebugFormat(message, arguments);
-        }
     }
 
     /// <summary>The DPI message processing result.</summary>

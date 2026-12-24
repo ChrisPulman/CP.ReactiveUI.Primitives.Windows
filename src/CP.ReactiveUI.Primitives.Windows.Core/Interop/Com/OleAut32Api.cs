@@ -19,7 +19,7 @@ public static partial class OleAut32Api
     private static OleAut32Operations _operations = new(
         NativeMethods.GetActiveObject,
         Ole32Api.ClassIdFromProgId,
-        Marshal.GetObjectForIUnknown,
+        ComObjects.FromUnknown,
         Marshal.Release);
 
     /// <summary>Gets the active instance of the COM object with the specified GUID.</summary>
@@ -85,7 +85,7 @@ public static partial class OleAut32Api
         OverrideOperationsForTesting(
             getActiveObject,
             classIdFromProgId,
-            Marshal.GetObjectForIUnknown,
+            ComObjects.FromUnknown,
             Marshal.Release);
 
     /// <summary>Overrides every OLE Automation operation for deterministic tests.</summary>

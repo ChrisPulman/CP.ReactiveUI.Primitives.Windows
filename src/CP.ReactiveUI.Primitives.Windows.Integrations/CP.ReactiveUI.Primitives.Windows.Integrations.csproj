@@ -15,7 +15,7 @@
 
   <ItemGroup>
     <None Include="..\..\README.md" Pack="true" PackagePath="\" Link="README.md" />
-    <PackageReference Include="log4net" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 
   <ItemGroup>
@@ -31,7 +31,7 @@
     <Using Include="CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs" />
     <Using Include="CP.ReactiveUI.Primitives.Windows.Interop.Com" />
     <Using Include="CP.ReactiveUI.Primitives.Windows.Native.Structs" />
-    <Using Include="log4net" />
+    <Using Include="Microsoft.Extensions.Logging" />
     <Using Include="Microsoft.Win32" />
   </ItemGroup>
 </Project>

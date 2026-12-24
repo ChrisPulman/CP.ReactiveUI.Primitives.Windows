@@ -38,7 +38,7 @@ public class WindowScroller
     private const string UnsupportedScrollModeMessage = "Unsupported scroll mode.";
 
     /// <summary>Logger for scroll operations.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(WindowScroller));
+    private static readonly HostLogger Log = new(typeof(WindowScroller));
 
     /// <summary>Native operations used by this scroller.</summary>
     private static WindowScrollerOperations _operations = new();
@@ -154,11 +154,7 @@ public class WindowScroller
         if (!Volatile.Read(ref _operations).GetScrollBarInfo(ScrollBarWindow.Handle, objectId, ref scrollbarInfo))
         {
             var error = Win32.GetLastErrorCode();
-            if (Log.IsDebugEnabled)
-            {
-                Log.DebugFormat("Error retrieving Scrollbar info : {0}", Win32.GetMessage(error));
-            }
-
+            Log.ScrollBarInfoFailed(ScrollBarWindow.Handle, error);
             return null;
         }
 
@@ -363,18 +359,7 @@ public class WindowScroller
     private bool TryRetrievePosition(out ScrollInfo scrollInfo)
     {
         var hasScrollInfo = GetPosition(out scrollInfo);
-        if (Log.IsDebugEnabled)
-        {
-            if (hasScrollInfo)
-            {
-                Log.DebugFormat("Retrieved ScrollInfo: {0}", scrollInfo);
-            }
-            else
-            {
-                Log.Debug("Couldn't get scrollinfo.");
-            }
-        }
-
+        Log.ScrollInfoRead(ScrollBarWindow.Handle, hasScrollInfo, scrollInfo);
         return hasScrollInfo;
     }
 

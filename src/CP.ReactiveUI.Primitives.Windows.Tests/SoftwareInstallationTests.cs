@@ -7,9 +7,6 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 /// <summary>Tests Software Installation Tests behavior.</summary>
 public class SoftwareInstallationTests
 {
-    /// <summary>Writes diagnostic messages for these tests.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(SoftwareInstallationTests));
-
     /// <summary>Tests Installed Software.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -26,10 +23,10 @@ public class SoftwareInstallationTests
         await Assert.That(software.Count > 0).IsTrue();
         foreach (var softwareDetails in software)
         {
-            Log.Debug(softwareDetails);
+            TestLogging.Write(softwareDetails);
             if (!string.IsNullOrEmpty(softwareDetails.HelpLink))
             {
-                Log.DebugFormat("Help - {0}", softwareDetails.HelpLink);
+                TestLogging.Write("Help - {0}", softwareDetails.HelpLink);
             }
         }
     }

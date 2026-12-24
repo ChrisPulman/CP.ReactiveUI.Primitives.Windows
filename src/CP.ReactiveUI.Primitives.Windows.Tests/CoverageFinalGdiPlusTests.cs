@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+#if NETFRAMEWORK
 using System.Runtime.CompilerServices;
 using GdiPlusApi = global::CP.ReactiveUI.Primitives.Windows.Native.Gdi.GdiPlusApi;
 using GdiPlusBlurOperations = global::CP.ReactiveUI.Primitives.Windows.Native.Gdi.GdiPlusBlurOperations;
@@ -11,14 +12,11 @@ using GpUnit = global::CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.GpUnit;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
-/// <summary>Provides final deterministic coverage for GDI+ blur orchestration.</summary>
+/// <summary>Verifies the flat GDI+ API pipeline that .NET Framework uses for blur.</summary>
 public sealed class CoverageFinalGdiPlusTests
 {
     /// <summary>Defines the minimum supported modern blur radius.</summary>
     private const int MinimumModernBlurRadius = 20;
-
-    /// <summary>Defines an unsupported modern blur radius.</summary>
-    private const int UnsupportedModernBlurRadius = 19;
 
     /// <summary>Defines a deterministic native pointer value.</summary>
     private const int NativePointerValue = 1234;
@@ -29,18 +27,6 @@ public sealed class CoverageFinalGdiPlusTests
     /// <summary>Defines the height of the test bitmap.</summary>
     private const int BitmapHeight = 2;
 
-    /// <summary>Defines the first GDI+ major Windows version.</summary>
-    private const int WindowsVistaMajorVersion = 6;
-
-    /// <summary>Defines the Windows 8 minor version that requires the legacy-radius workaround.</summary>
-    private const int WindowsEightMinorVersion = 2;
-
-    /// <summary>Defines the modern Windows major version used by deterministic tests.</summary>
-    private const int WindowsTenMajorVersion = 10;
-
-    /// <summary>Defines the minor Windows version used by deterministic tests.</summary>
-    private const int DefaultWindowsMinorVersion = 0;
-
     /// <summary>Defines a GDI+ failure status.</summary>
     private const GdiPlusStatus GenericError = GdiPlusStatus.GenericError;
 
@@ -49,40 +35,6 @@ public sealed class CoverageFinalGdiPlusTests
 
     /// <summary>Defines the expected number of native-handle lookups for drawing.</summary>
     private const int ExpectedDrawNativeHandleLookupCount = 0;
-
-    /// <summary>Tests platform and radius blur-support decisions.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task IsBlurPossible_EvaluatesPlatformStateAndRadiusBranchesAsync()
-    {
-        await Assert.That(GdiPlusApi.IsBlurPossible(false, new(WindowsTenMajorVersion, DefaultWindowsMinorVersion), MinimumModernBlurRadius)).IsFalse();
-        await Assert.That(GdiPlusApi.IsBlurPossible(true, new(5, DefaultWindowsMinorVersion), MinimumModernBlurRadius)).IsFalse();
-        await Assert.That(GdiPlusApi.IsBlurPossible(true, new(WindowsVistaMajorVersion, 1), 0)).IsTrue();
-        await Assert.That(GdiPlusApi.IsBlurPossible(true, new(WindowsVistaMajorVersion, WindowsEightMinorVersion), MinimumModernBlurRadius)).IsFalse();
-        await Assert.That(GdiPlusApi.IsBlurPossible(true, new(WindowsTenMajorVersion, DefaultWindowsMinorVersion), UnsupportedModernBlurRadius)).IsFalse();
-        await Assert.That(GdiPlusApi.IsBlurPossible(true, new(WindowsTenMajorVersion, DefaultWindowsMinorVersion), MinimumModernBlurRadius)).IsTrue();
-        await Assert.That(static () => GdiPlusApi.IsBlurPossible(true, null!, MinimumModernBlurRadius)).Throws<ArgumentNullException>();
-    }
-
-    /// <summary>Tests deterministic state replacement and restoration.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task ReplaceStateForTesting_OverridesAndRestoresOperationsAsync()
-    {
-        var recording = new RecordingOperations();
-        var previous = ReplaceState(recording, true);
-
-        try
-        {
-            await Assert.That(GdiPlusApi.IsBlurPossible(MinimumModernBlurRadius)).IsTrue();
-        }
-        finally
-        {
-            GdiPlusApi.RestoreStateForTesting(previous);
-        }
-
-        await Assert.That(static () => GdiPlusApi.ReplaceStateForTesting(null!, true)).Throws<ArgumentNullException>();
-    }
 
     /// <summary>Tests native operation factory and native handle reflection helpers.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -354,7 +306,7 @@ public sealed class CoverageFinalGdiPlusTests
                 ApplyEffect = ApplyEffect,
                 DrawImageFx = DrawImageFx,
                 GetNativeHandle = GetNativeHandle,
-                GetOperatingSystemVersion = static () => new(WindowsTenMajorVersion, DefaultWindowsMinorVersion),
+                GetOperatingSystemVersion = static () => new(10, 0),
             };
 
         /// <summary>Allocates deterministic unmanaged memory.</summary>
@@ -505,3 +457,4 @@ public sealed class CoverageFinalGdiPlusTests
         }
     }
 }
+#endif

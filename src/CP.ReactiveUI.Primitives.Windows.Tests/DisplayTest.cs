@@ -13,9 +13,6 @@ public class DisplayTest
     /// <summary>Defines the display-change wait duration in milliseconds.</summary>
     private const int DisplayChangeWaitMilliseconds = 100;
 
-    /// <summary>Writes diagnostic messages for these tests.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(DisplayTest));
-
     /// <summary>Defines the Screenbounds All Screens test value.</summary>
     private readonly NativeRect _screenboundsAllScreens;
 
@@ -32,7 +29,7 @@ public class DisplayTest
     {
         foreach (var display in DisplayTopology.GetSnapshot())
         {
-            Log.DebugFormat("Index {0} - Primary {3} - Device {1} - Bounds: {2}", display.Index, display.DeviceName, display.Bounds, display.IsPrimary);
+            TestLogging.Write("Index {0} - Primary {3} - Device {1} - Bounds: {2}", display.Index, display.DeviceName, display.Bounds, display.IsPrimary);
         }
     }
 

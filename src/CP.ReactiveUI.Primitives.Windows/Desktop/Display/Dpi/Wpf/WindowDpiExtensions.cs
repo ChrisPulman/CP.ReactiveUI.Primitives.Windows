@@ -14,7 +14,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Wpf;
 public static class WindowDpiExtensions
 {
     /// <summary>The logger for WPF DPI extension operations.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(WindowDpiExtensions));
+    private static readonly HostLogger Log = new(typeof(WindowDpiExtensions));
 
     /// <summary>Creates the window-message stream for a WPF window.</summary>
     private static Func<Window, IObservable<WindowMessageInfo>> _windowMessageSource =
@@ -28,11 +28,7 @@ public static class WindowDpiExtensions
         /// <param name="scaleFactor">double with the factor (1.0 = 100% = 96 dpi).</param>
         public void UpdateLayoutTransform(double scaleFactor)
         {
-            if (Log.IsDebugEnabled)
-            {
-                Log.DebugFormat("Updating dpi for {0} to a scale factor {1}", frameworkElement.GetType(), scaleFactor);
-            }
-
+            Log.LayoutScaled(frameworkElement.GetType(), scaleFactor);
             if (VisualTreeHelper.GetChildrenCount(frameworkElement) == 0)
             {
                 return;
@@ -59,7 +55,6 @@ public static class WindowDpiExtensions
         /// <returns>DpiHandler.</returns>
         public DpiHandler AttachDpiHandler()
         {
-            Log.DebugFormat("Creating a dpi handler for {0}", window.GetType());
             DpiHandler dpiHandler = new();
             AttachDpiHandlerCore(
                 window,
@@ -75,11 +70,7 @@ public static class WindowDpiExtensions
         /// <param name="updateLayoutTransform">The layout transform callback.</param>
         internal void AttachDpiHandlerCore(DpiHandler dpiHandler, IObservable<WindowMessageInfo> windowMessages, Action<Window, double> updateLayoutTransform)
         {
-            if (Log.IsDebugEnabled)
-            {
-                Log.DebugFormat("Registering the UpdateLayoutTransform subscription for {0}", window.GetType());
-            }
-
+            Log.DpiHandlerAttached(window.GetType());
             var transformSubscription = dpiHandler.ObserveDpiChanges().Subscribe(dpiChangeInfo =>
             {
                 updateLayoutTransform(window, (double)dpiChangeInfo.NewDpi / (double)DpiCalculator.DefaultScreenDpi);
@@ -95,11 +86,7 @@ public static class WindowDpiExtensions
                 }
                 else if (message.Message == WindowsMessages.WM_DESTROY)
                 {
-                    if (Log.IsDebugEnabled)
-                    {
-                        Log.DebugFormat("Removing the UpdateLayoutTransform subscription for {0}", window.GetType());
-                    }
-
+                    Log.DpiHandlerDetached(window.GetType());
                     transformSubscription.Dispose();
                 }
             });

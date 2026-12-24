@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace CP.ReactiveUI.Primitives.Windows.Interop.Com;
 
 /// <summary>An attribute to specify the ProgID of the COM class to create.</summary>
@@ -26,25 +28,25 @@ public sealed class ComProgIdAttribute : Attribute
     /// <exception cref="T:System.ArgumentNullException">
     /// <paramref name="interfaceType" /> is <see langword="null" />.
     /// </exception>
-    public static ComProgIdAttribute GetAttribute(Type interfaceType)
+    public static ComProgIdAttribute GetAttribute([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.Interfaces)] Type interfaceType)
     {
         Throw.IfNull(interfaceType);
         var attributeType = typeof(ComProgIdAttribute);
         var attributes = interfaceType.GetCustomAttributes(attributeType, inherit: false);
-        if (attributes.Length == 0)
+        if (attributes.Length != 0)
         {
-            var interfaces = interfaceType.GetInterfaces();
-            for (int i = 0; i < interfaces.Length; i++)
+            return (ComProgIdAttribute)attributes[0];
+        }
+
+        foreach (var inheritedInterface in interfaceType.GetInterfaces())
+        {
+            attributes = inheritedInterface.GetCustomAttributes(attributeType, inherit: false);
+            if (attributes.Length != 0)
             {
-                interfaceType = interfaces[i];
-                attributes = interfaceType.GetCustomAttributes(attributeType, inherit: false);
-                if (attributes.Length != 0)
-                {
-                    break;
-                }
+                return (ComProgIdAttribute)attributes[0];
             }
         }
 
-        return attributes.Length != 0 ? (ComProgIdAttribute)attributes[0] : null;
+        return null;
     }
 }

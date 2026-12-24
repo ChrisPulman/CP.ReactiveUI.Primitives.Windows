@@ -18,7 +18,7 @@ public static class InstallationInformation
     private const string UninstallKey = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall";
 
     /// <summary>Logging source for registry parsing issues.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(InstallationInformation));
+    private static readonly HostLogger Log = new(typeof(InstallationInformation));
 
     /// <summary>
     /// Public writable properties available on
@@ -145,7 +145,7 @@ public static class InstallationInformation
         }
         catch (Exception exception)
         {
-            Log.Warn($"Couldn't parse value {propertyValue} to {propertyInfo.Name}", exception);
+            Log.RegistryValueSkipped(exception, propertyInfo.Name, propertyValue);
             return false;
         }
     }

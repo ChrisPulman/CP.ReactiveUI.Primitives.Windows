@@ -12,9 +12,6 @@ public class RegistryTests
     /// <summary>Defines the TestValue1000 test value.</summary>
     private const int TestValue1000 = 1000;
 
-    /// <summary>Writes diagnostic messages for these tests.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(RegistryTests));
-
     /// <summary>Test if the observable functions.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -27,13 +24,13 @@ public class RegistryTests
         using var regKey = Registry.CurrentUser.OpenSubKey(internetSettingsKey, RegistryKeyPermissionCheck.ReadWriteSubTree);
         await Assert.That(regKey).IsNotNull();
         var originalValue = regKey.GetValue(autoConfigUrlKey) as string;
-        Log.DebugFormat("Original value {0}", originalValue);
+        TestLogging.Write("Original value {0}", originalValue);
         try
         {
             var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             using (RegistryMonitor.ObserveChanges(RegistryHive.CurrentUser, internetSettingsKey).SubscribeOnNext(unit =>
                    {
-                       Log.Debug("Got registry change!");
+                       TestLogging.Write("Got registry change!");
                        tcs.SetResult(true);
                    }))
             {
@@ -51,7 +48,7 @@ public class RegistryTests
             await Assert.That(tcs.Task.Status).IsEqualTo(TaskStatus.RanToCompletion);
 
             var currentValue = regKey.GetValue(autoConfigUrlKey) as string;
-            Log.DebugFormat("Current value {0}", currentValue);
+            TestLogging.Write("Current value {0}", currentValue);
         }
         finally
         {
@@ -66,7 +63,7 @@ public class RegistryTests
             }
 
             var resetValue = regKey.GetValue(autoConfigUrlKey) as string;
-            Log.DebugFormat("Reset back to value {0}", resetValue);
+            TestLogging.Write("Reset back to value {0}", resetValue);
         }
     }
 }

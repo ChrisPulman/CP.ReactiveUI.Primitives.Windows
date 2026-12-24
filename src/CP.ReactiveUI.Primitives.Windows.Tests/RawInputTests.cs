@@ -10,9 +10,6 @@ public class RawInputTests
     /// <summary>The maximum wait for native message-window creation.</summary>
     private const int WindowReadyTimeoutSeconds = 5;
 
-    /// <summary>Writes diagnostic messages for these tests.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(RawInputTests));
-
     /// <summary>Test RawInput.GetAllDevices.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     /// <exception cref="InvalidOperationException">A native device reports an unsupported type.</exception>
@@ -31,14 +28,14 @@ public class RawInputTests
         var foundOneDevice = false;
         foreach (var rawInputDeviceInfo in rawInputDeviceInformation)
         {
-            Log.InfoFormat("RawInput Device {0} with name {1}", rawInputDeviceInfo.DeviceInfo.Type, rawInputDeviceInfo.DisplayName);
+            TestLogging.Write("RawInput Device {0} with name {1}", rawInputDeviceInfo.DeviceInfo.Type, rawInputDeviceInfo.DisplayName);
             switch (rawInputDeviceInfo.DeviceInfo.Type)
             {
                 case RawInputDeviceTypes.Keyboard:
                     {
                         var keyboardInfo = rawInputDeviceInfo.DeviceInfo.Keyboard;
-                        Log.InfoFormat("Keyboard is of type {0} and subtype {1} and in mode {2}.", keyboardInfo.Type, keyboardInfo.SubType, keyboardInfo.KeyboardMode);
-                        Log.InfoFormat(
+                        TestLogging.Write("Keyboard is of type {0} and subtype {1} and in mode {2}.", keyboardInfo.Type, keyboardInfo.SubType, keyboardInfo.KeyboardMode);
+                        TestLogging.Write(
                             "Keyboard with {0} key, of which {1} function keys and it has {2} LEDs.",
                             keyboardInfo.NumberOfKeysTotal,
                             keyboardInfo.NumberOfFunctionKeys,

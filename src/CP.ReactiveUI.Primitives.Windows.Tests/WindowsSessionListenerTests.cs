@@ -10,9 +10,6 @@ public class WindowsSessionListenerTests
     /// <summary>Defines the TestValue123 test value.</summary>
     private const int TestValue123 = 123;
 
-    /// <summary>Writes diagnostic messages for these tests.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(WindowsSessionListenerTests));
-
     /// <summary>Test that WindowsSessionListener can be created and started.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -65,13 +62,13 @@ public class WindowsSessionListenerTests
 
         using var lockSubscription = listener.ObserveSessionLockChanges().SubscribeOnNext(args =>
         {
-            Log.Info($"Lock/Unlock event: {args.EventType}, SessionId: {args.SessionId}");
+            TestLogging.Write($"Lock/Unlock event: {args.EventType}, SessionId: {args.SessionId}");
             lockEventReceived = true;
         });
 
         using var logonSubscription = listener.ObserveSessionLogonChanges().SubscribeOnNext(args =>
         {
-            Log.Info($"Logon/Logoff event: {args.EventType}, SessionId: {args.SessionId}");
+            TestLogging.Write($"Logon/Logoff event: {args.EventType}, SessionId: {args.SessionId}");
             logonEventReceived = true;
         });
 

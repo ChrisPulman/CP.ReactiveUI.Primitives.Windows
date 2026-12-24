@@ -9,9 +9,6 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 /// <summary>Tests App Window Tests behavior.</summary>
 public class AppWindowTests
 {
-    /// <summary>Writes diagnostic messages for these tests.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(AppWindowTests));
-
     /// <summary>All apps we find, should give true when IsApp and have a logo.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -19,7 +16,7 @@ public class AppWindowTests
     {
         foreach (var interopWindow in AppQueryExtensions.WindowsStoreApps)
         {
-            Log.DebugFormat("{0} - {1}", interopWindow.GetCaption(), interopWindow.GetClassname());
+            TestLogging.Write("{0} - {1}", interopWindow.GetCaption(), interopWindow.GetClassname());
             await Assert.That(interopWindow.IsApp()).IsTrue();
             _ = interopWindow.GetIcon(default(BitmapSource));
         }

@@ -461,6 +461,8 @@ public sealed class CoreValueCoverageTests
     {
         await Assert.That(DescribedEnum.Value.GetEnumDescription()).IsEqualTo("Stored description");
         await Assert.That(DescribedEnum.NoDescription.GetEnumDescription()).IsNull();
+        await Assert.That(((DescribedEnum)int.MaxValue).GetEnumDescription()).IsNull();
+        await Assert.That((WindowPos.SWP_NOMOVE | WindowPos.SWP_NOSIZE).GetEnumDescription()).IsNull();
         var attribute = (DescriptionAttribute)DescribedEnum.Value.GetAttributeOfType(typeof(DescriptionAttribute));
         await Assert.That(attribute.Description).IsEqualTo("Stored description");
         await Assert.That(HResult.Ok.Succeeded()).IsTrue();

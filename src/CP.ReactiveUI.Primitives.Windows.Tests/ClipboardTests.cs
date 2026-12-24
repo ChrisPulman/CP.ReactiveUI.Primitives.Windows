@@ -23,9 +23,6 @@ public class ClipboardTests : IDisposable
     /// <summary>Defines the custom test clipboard format.</summary>
     private const string TestFormat = "TEST_FORMAT";
 
-    /// <summary>Writes diagnostic messages for these tests.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(ClipboardTests));
-
     /// <summary>Tracks shared message-window subscriptions for clipboard tests.</summary>
     private DeterministicClipboard _subscription;
 
@@ -42,9 +39,9 @@ public class ClipboardTests : IDisposable
             .Where(static clipboardUpdateInformation => ContainsFormat(clipboardUpdateInformation.Formats, TestFormat))
             .Subscribe(clipboardUpdateInformation =>
         {
-            Log.DebugFormat("Formats {0}", string.Join(",", clipboardUpdateInformation.Formats));
-            Log.DebugFormat("Owner {0}", clipboardUpdateInformation.HasOwner);
-            Log.DebugFormat("Sequence {0}", clipboardUpdateInformation.Id);
+            TestLogging.Write("Formats {0}", string.Join(",", clipboardUpdateInformation.Formats));
+            TestLogging.Write("Owner {0}", clipboardUpdateInformation.HasOwner);
+            TestLogging.Write("Sequence {0}", clipboardUpdateInformation.Id);
             _ = tcs.TrySetResult(true);
         });
 
@@ -76,7 +73,7 @@ public class ClipboardTests : IDisposable
 
         var formatToTestWith = $"{TestFormat}_{Guid.NewGuid():N}";
         var formatId = ClipboardFormatExtensions.MapFormatToId(formatToTestWith);
-        Log.DebugFormat("Registered clipboard format {0} as {1}", formatToTestWith, formatId);
+        TestLogging.Write("Registered clipboard format {0} as {1}", formatToTestWith, formatId);
         var clipboardOwner = await WaitForMessageWindowHandleAsync();
         await Assert.That(clipboardOwner).IsNotEqualTo(IntPtr.Zero);
 
@@ -103,11 +100,11 @@ public class ClipboardTests : IDisposable
         string resultString;
         using (var clipboardAccessToken = await ClipboardNative.AccessAsync(clipboardOwner))
         {
-            Log.DebugFormat("Test if the clipboard has our format {0} as {1}", formatToTestWith, formatId);
+            TestLogging.Write("Test if the clipboard has our format {0} as {1}", formatToTestWith, formatId);
             delayedReadState = (clipboardAccessToken.CanAccess, clipboardAccessToken.IsLockTimeout, ClipboardNative.HasFormat(formatToTestWith));
 
             // Request the missing content, this should trigger the rendering
-            Log.DebugFormat("Request the clipboard for our format {0} as {1}", formatToTestWith, formatId);
+            TestLogging.Write("Request the clipboard for our format {0} as {1}", formatToTestWith, formatId);
             resultString = clipboardAccessToken.CanAccess
                 ? clipboardAccessToken.GetAsUnicodeString(formatToTestWith)
                 : string.Empty;
@@ -170,9 +167,9 @@ public class ClipboardTests : IDisposable
         var hasNewContent = false;
         var subscription = ClipboardNative.ClipboardUpdateEvents.Where(static clipboard => ContainsFormat(clipboard.Formats, TestFormat)).Subscribe(clipboard =>
         {
-            Log.DebugFormat("Detected change {0}", string.Join(",", clipboard.Formats));
-            Log.DebugFormat("Owner {0}", clipboard.HasOwner);
-            Log.DebugFormat("Sequence {0}", clipboard.Id);
+            TestLogging.Write("Detected change {0}", string.Join(",", clipboard.Formats));
+            TestLogging.Write("Owner {0}", clipboard.HasOwner);
+            TestLogging.Write("Sequence {0}", clipboard.Id);
 
             hasNewContent = true;
         });
@@ -648,11 +645,11 @@ public class ClipboardTests : IDisposable
     {
         if (request.IsDestroyClipboard || request.RenderAllFormats)
         {
-            Log.Debug(request.IsDestroyClipboard ? "Destroy clipboard" : "Render all formats");
+            TestLogging.Write(request.IsDestroyClipboard ? "Destroy clipboard" : "Render all formats");
             return;
         }
 
-        Log.DebugFormat("Got request render {0} ({1}) to the clipboard", request.RequestedFormat, request.RequestedFormatId);
+        TestLogging.Write("Got request render {0} ({1}) to the clipboard", request.RequestedFormat, request.RequestedFormatId);
         request.AccessToken.SetAsUnicodeString(testString, request.RequestedFormat);
         _ = completion.TrySetResult(true);
     }

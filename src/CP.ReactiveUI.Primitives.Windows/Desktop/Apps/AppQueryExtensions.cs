@@ -402,7 +402,7 @@ public static class AppQueryExtensions
     /// <returns>The COM wrapper, or null when it is unavailable.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IDisposableCom<IAppVisibility> CreateAppVisibility() =>
-        CreateAppVisibility(static classIdentifier => Activator.CreateInstance(Type.GetTypeFromCLSID(classIdentifier)));
+        CreateAppVisibility(ComObjects.CreateInstance);
 
     /// <summary>Finds the immersive app-launcher window.</summary>
     /// <returns>The app-launcher window handle.</returns>

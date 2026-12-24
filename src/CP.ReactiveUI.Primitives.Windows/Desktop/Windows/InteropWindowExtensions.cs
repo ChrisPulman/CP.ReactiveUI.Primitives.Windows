@@ -39,7 +39,7 @@ public static partial class InteropWindowExtensions
     private const int NativeRectangleBottomOffset = 12;
 
     /// <summary>Logger for native window operations.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(InteropWindowExtensions));
+    private static readonly HostLogger Log = new(typeof(InteropWindowExtensions));
 
     /// <summary>Composable native operations used by interop-window extensions.</summary>
     private static InteropWindowOperations _operations = new();
@@ -91,7 +91,7 @@ public static partial class InteropWindowExtensions
             if (interopWindow.IsOwnedByCurrentThread())
             {
                 interopWindow.Caption = string.Empty;
-                Log.WarnFormat("Do not call GetWindowText for a Window ({0}) which belongs the current thread. An empty string is returned.", interopWindow.Handle);
+                Log.CaptionSkipped(interopWindow.Handle);
             }
             else
             {
@@ -672,7 +672,7 @@ public static partial class InteropWindowExtensions
                 return printWindowBitmap;
             }
 
-            Log.ErrorFormat("Error calling print window: {0}", exceptionOccurred.Message);
+            Log.PrintWindowFailed(exceptionOccurred, interopWindow.Handle);
             printWindowBitmap.Dispose();
             return null;
         }

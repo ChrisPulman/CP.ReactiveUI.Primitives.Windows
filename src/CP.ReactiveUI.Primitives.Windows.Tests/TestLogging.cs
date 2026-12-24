@@ -2,23 +2,26 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using log4net.Appender;
-using log4net.Config;
-
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
-/// <summary>Provides deterministic test logging without depending on xUnit output hooks.</summary>
+/// <summary>Writes the diagnostics of the library and the tests to the test output.</summary>
 internal static class TestLogging
 {
-    /// <summary>Tracks whether logging is configured.</summary>
-    private static int _configured;
+    /// <summary>The writer that receives the test output.</summary>
+    private static readonly TextWriter Output = Console.Out;
 
-    /// <summary>Registers console logging once for the test process.</summary>
-    internal static void UseConsoleLogger()
-    {
-        if (Interlocked.Exchange(ref _configured, 1) == 0)
-        {
-            _ = BasicConfigurator.Configure(new ConsoleAppender());
-        }
-    }
+    /// <summary>Connects the library diagnostics to the test output, at every level.</summary>
+    internal static void UseConsoleLogger() =>
+        WindowsLogging.LoggerFactory = new RecordingLoggerFactory(Write);
+
+    /// <summary>Writes a value to the test output.</summary>
+    /// <param name="value">The value to write.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Write(object value) => Output.WriteLine(value);
+
+    /// <summary>Writes a formatted message to the test output.</summary>
+    /// <param name="format">The composite format string.</param>
+    /// <param name="arguments">The values to format.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Write(string format, params object[] arguments) => Output.WriteLine(format, arguments);
 }

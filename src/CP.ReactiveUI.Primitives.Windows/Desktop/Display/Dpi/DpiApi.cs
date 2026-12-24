@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi;
 #else
@@ -10,6 +12,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi;
 /// <summary>Provides convenient wrapper methods for DPI-aware Windows API calls.</summary>
 public static class DpiApi
 {
+    /// <summary>The members that marshalling needs on a structure when the application is trimmed.</summary>
+    private const DynamicallyAccessedMemberTypes MarshalledMembers =
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors;
+
     /// <summary>
     /// Retrieves the value of one of the system metrics, taking into account the provided DPI value.
     /// This is a convenient wrapper around the GetSystemMetricsForDpi Win32 API.
@@ -166,7 +172,7 @@ public static class DpiApi
     /// <param name="value">The requested system parameter when the function succeeds.</param>
     /// <returns><see langword="true" /> when the function succeeds.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static bool TryGetSystemParametersInfo<T>(SystemParametersInfoActions action, out T value)
+    public static bool TryGetSystemParametersInfo<[DynamicallyAccessedMembers(MarshalledMembers)] T>(SystemParametersInfoActions action, out T value)
         where T : struct => TryGetSystemParametersInfo(action, NativeDpiMethods.GetDpiForSystem(), out value);
 
     /// <summary>
@@ -179,7 +185,7 @@ public static class DpiApi
     /// <param name="value">The requested system parameter when the function succeeds.</param>
     /// <returns><see langword="true" /> when the function succeeds.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static bool TryGetSystemParametersInfo<T>(SystemParametersInfoActions action, uint dpi, out T value)
+    public static bool TryGetSystemParametersInfo<[DynamicallyAccessedMembers(MarshalledMembers)] T>(SystemParametersInfoActions action, uint dpi, out T value)
         where T : struct => TryGetSystemParametersInfoInternal(action, dpi, out value);
 
     /// <summary>
@@ -191,7 +197,7 @@ public static class DpiApi
     /// <param name="windowHandle">Handle to the window. The DPI of this window will be used for scaling.</param>
     /// <param name="value">The requested system parameter when the function succeeds.</param>
     /// <returns><see langword="true" /> when the function succeeds.</returns>
-    public static bool TryGetSystemParametersInfoForWindow<T>(SystemParametersInfoActions action, IntPtr windowHandle, out T value)
+    public static bool TryGetSystemParametersInfoForWindow<[DynamicallyAccessedMembers(MarshalledMembers)] T>(SystemParametersInfoActions action, IntPtr windowHandle, out T value)
         where T : struct
     {
         var dpi = checked((uint)NativeDpiMethods.GetDpi(windowHandle));
@@ -204,7 +210,7 @@ public static class DpiApi
     /// <param name="dpi">The DPI to use for scaling.</param>
     /// <param name="value">The requested system parameter when the function succeeds.</param>
     /// <returns><see langword="true" /> when the function succeeds.</returns>
-    private static bool TryGetSystemParametersInfoInternal<T>(SystemParametersInfoActions action, uint dpi, out T value)
+    private static bool TryGetSystemParametersInfoInternal<[DynamicallyAccessedMembers(MarshalledMembers)] T>(SystemParametersInfoActions action, uint dpi, out T value)
         where T : struct
     {
         var size = Marshal.SizeOf<T>();

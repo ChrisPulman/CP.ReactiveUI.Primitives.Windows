@@ -13,7 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.SafeHandles;
 public class SafeCurrentInputDesktopHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
     /// <summary>Stores the log value.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(SafeCurrentInputDesktopHandle));
+    private static readonly HostLogger Log = new(typeof(SafeCurrentInputDesktopHandle));
 
     /// <summary>Stores the operations used by the public constructor.</summary>
     private static InputDesktopOperations _defaultOperations = new(
@@ -54,21 +54,15 @@ public class SafeCurrentInputDesktopHandle : SafeHandleZeroOrMinusOneIsInvalid
             SetHandle(desktopHandle);
             if (setThreadDesktop(desktopHandle))
             {
-                Log.DebugFormat("Switched to desktop {0}", desktopHandle);
+                Log.DesktopSwitched(desktopHandle);
                 return;
             }
 
-            Log.WarnFormat("Couldn't switch to desktop {0}", desktopHandle);
-            Log.Error(
-                "SetThreadDesktop failed.",
-                User32Api.CreateWin32Exception("SetThreadDesktop"));
+            Log.DesktopSwitchFailed(User32Api.CreateWin32Exception("SetThreadDesktop"), desktopHandle);
         }
         else
         {
-            Log.Warn("Couldn't get current desktop.");
-            Log.Error(
-                "OpenInputDesktop failed.",
-                User32Api.CreateWin32Exception("OpenInputDesktop"));
+            Log.DesktopOpenFailed(User32Api.CreateWin32Exception("OpenInputDesktop"));
         }
     }
 

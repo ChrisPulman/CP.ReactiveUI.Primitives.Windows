@@ -2,8 +2,10 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+#if NETFRAMEWORK
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi;
 
 /// <summary>Represents unmanaged memory release.</summary>
 /// <param name="memory">The memory to release.</param>
 internal delegate void GdiPlusFreeHGlobalOperation(nint memory);
+#endif

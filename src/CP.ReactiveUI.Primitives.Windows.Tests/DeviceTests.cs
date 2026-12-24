@@ -7,9 +7,6 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 /// <summary>Tests Device Tests behavior.</summary>
 public class DeviceTests
 {
-    /// <summary>Writes diagnostic messages for these tests.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(DeviceTests));
-
     /// <summary>Tests Parse.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -21,7 +18,7 @@ public class DeviceTests
         await Assert.That(devBroadcastDeviceInterface.VendorId).IsEqualTo("05AC");
         await Assert.That(StringComparer.OrdinalIgnoreCase.Equals(devBroadcastDeviceInterface.DeviceClassGuid.ToString(), "6bdd1fc6-810F-11d0-bec7-08002be2092F")).IsTrue();
         await Assert.That(devBroadcastDeviceInterface.IsUsb).IsTrue();
-        Log.InfoFormat("More information: {0}", devBroadcastDeviceInterface.UsbDeviceInfoUri);
+        TestLogging.Write("More information: {0}", devBroadcastDeviceInterface.UsbDeviceInfoUri);
     }
 
     /// <summary>Tests Parse 2.</summary>
@@ -36,7 +33,7 @@ public class DeviceTests
         await Assert.That(StringComparer.OrdinalIgnoreCase.Equals(devBroadcastDeviceInterface.DeviceClassGuid.ToString(), "1ca05180-a699-450a-9a0c-de4fbe3ddd89")).IsTrue();
         await Assert.That(devBroadcastDeviceInterface.DisplayName).IsEqualTo(@"PCI\VEN_10DE&DEV_1FB8&SUBSYS_09061028&REV_A1\4&32af3f68&0&0008");
         await Assert.That(devBroadcastDeviceInterface.IsPci).IsTrue();
-        Log.InfoFormat("More information: {0}", devBroadcastDeviceInterface.UsbDeviceInfoUri);
+        TestLogging.Write("More information: {0}", devBroadcastDeviceInterface.UsbDeviceInfoUri);
     }
 
     /// <summary>Tests Device Class Guids.</summary>
@@ -61,6 +58,6 @@ public class DeviceTests
         // In a test environment without the actual registry key, this will be null
         // Note: DeviceSetupClassGuid is what's shown in Windows Device Manager under "Class GUID"
         var setupClassGuid = devBroadcastDeviceInterface.DeviceSetupClassGuid;
-        Log.InfoFormat("DeviceSetupClassGuid (from registry): {0}", setupClassGuid?.ToString() ?? "null (registry key not found)");
+        TestLogging.Write("DeviceSetupClassGuid (from registry): {0}", setupClassGuid?.ToString() ?? "null (registry key not found)");
     }
 }

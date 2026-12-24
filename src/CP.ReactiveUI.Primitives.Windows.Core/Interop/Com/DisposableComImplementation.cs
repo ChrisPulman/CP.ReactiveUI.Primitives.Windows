@@ -21,8 +21,8 @@ internal sealed class DisposableComImplementation<T> : IDisposableCom<T>
     internal DisposableComImplementation(T obj)
         : this(
             obj,
-            static value => Marshal.IsComObject(value),
-            static value => Marshal.ReleaseComObject(value))
+            static value => ComObjects.IsComObject(value),
+            static value => ComObjects.Release(value))
     {
     }
 
