@@ -4,6 +4,7 @@
 
 using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Terminal;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 using ReactiveUI.Primitives;
 using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
@@ -20,6 +21,7 @@ internal static class LifecycleAotChecks
         new("Start at sign-in", ReadStartupState),
         new("Power request", KeepAwake),
         new("Changes of time and region", SubscribeToTimeAndRegion),
+        new("Console signals", SubscribeToConsoleSignals),
     ];
 
     /// <summary>Keeps the computer awake for a short time.</summary>
@@ -39,6 +41,17 @@ internal static class LifecycleAotChecks
         var errors = string.Empty;
         using (EnvironmentMonitor.ObserveSystemTimeChanges().Subscribe(static _ => { }, error => errors += error.Message))
         using (EnvironmentMonitor.ObserveRegionChanges().Subscribe(static _ => { }, error => errors += error.Message))
+        {
+            return Expect("No errors.", $"No errors.{errors}");
+        }
+    }
+
+    /// <summary>Registers for the signals of the console. The check sends none, because a signal reaches every process of the console.</summary>
+    /// <returns>The result.</returns>
+    private static string SubscribeToConsoleSignals()
+    {
+        var errors = string.Empty;
+        using (ConsoleControl.ObserveSignals().Subscribe(static _ => { }, error => errors += error.Message))
         {
             return Expect("No errors.", $"No errors.{errors}");
         }
