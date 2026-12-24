@@ -55,8 +55,8 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
         }
         finally
         {
-            Release((IUnknown*)collection);
-            Release((IUnknown*)enumerator);
+            AudioReference.Release((IUnknown*)collection);
+            AudioReference.Release((IUnknown*)enumerator);
         }
 
         return devices.AsReadOnly();
@@ -98,8 +98,8 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
         }
         finally
         {
-            Release((IUnknown*)volume);
-            Release((IUnknown*)device);
+            AudioReference.Release((IUnknown*)volume);
+            AudioReference.Release((IUnknown*)device);
         }
     });
 
@@ -131,6 +131,49 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IReadOnlyList<AudioSession> GetSessions(AudioSelection selection) => ComApartment.Run(() =>
+    {
+        var device = Resolve(selection);
+        if (device is null)
+        {
+            return (IReadOnlyList<AudioSession>)[];
+        }
+
+        IAudioSessionManager2* manager = null;
+        try
+        {
+            manager = (IAudioSessionManager2*)Activate(device, IAudioSessionManager2.IID_Guid);
+            return manager is not null && ReadId(device) is { } id ? AudioSessionReader.Read(manager, id).AsReadOnly() : [];
+        }
+        finally
+        {
+            AudioReference.Release((IUnknown*)manager);
+            _ = device->Release();
+        }
+    });
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool ChangeSession(AudioSelection selection, string sessionId, AudioVolumeChange change) => ComApartment.Run(() =>
+    {
+        var manager = (IAudioSessionManager2*)Open(selection, IAudioSessionManager2.IID_Guid);
+        if (manager is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            return AudioSessionReader.Change(manager, sessionId, change);
+        }
+        finally
+        {
+            _ = manager->Release();
+        }
+    });
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public ISystemSampler<float?> OpenPeakMeter(AudioSelection selection) =>
         new AudioPeakSampler(() => Open(selection, IAudioMeterInformation.IID_Guid), () => ReadDeviceId(selection));
 
@@ -147,16 +190,6 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
         return (IntPtr)enumerator;
     }
 
-    /// <summary>Releases an optional reference.</summary>
-    /// <param name="reference">The reference, or null.</param>
-    private static void Release(IUnknown* reference)
-    {
-        if (reference is not null)
-        {
-            _ = reference->Release();
-        }
-    }
-
     /// <summary>Activates an interface of a device.</summary>
     /// <param name="device">The device.</param>
     /// <param name="interfaceId">The interface.</param>
@@ -167,34 +200,13 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
         return AudioError.TryCheck(device->Activate(&interfaceId, CLSCTX.CLSCTX_ALL, null, &result)) ? result : null;
     }
 
-    /// <summary>Gets another interface of an object.</summary>
-    /// <param name="source">The object.</param>
-    /// <param name="interfaceId">The interface.</param>
-    /// <returns>The reference.</returns>
-    private static void* Query(IUnknown* source, Guid interfaceId)
-    {
-        void* result;
-        NativeError.ThrowIfFailed(source->QueryInterface(&interfaceId, &result));
-        return result;
-    }
-
-    /// <summary>Copies and frees a string that Windows allocated.</summary>
-    /// <param name="text">The string.</param>
-    /// <returns>The copy.</returns>
-    private static string Take(PWSTR text)
-    {
-        var result = text.ToString();
-        PInvoke.CoTaskMemFree(text.Value);
-        return result;
-    }
-
     /// <summary>Reads the identifier of a device.</summary>
     /// <param name="device">The device.</param>
     /// <returns>The identifier, or null when the device is gone.</returns>
     private static string? ReadId(IMMDevice* device)
     {
         PWSTR id;
-        return AudioError.TryCheck(device->GetId(&id)) ? Take(id) : null;
+        return AudioError.TryCheck(device->GetId(&id)) ? AudioReference.Take(id) : null;
     }
 
     /// <summary>Reads and releases a device.</summary>
@@ -208,7 +220,7 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
         {
             DEVICE_STATE state = default;
             EDataFlow flow = default;
-            endpoint = (IMMEndpoint*)Query((IUnknown*)device, typeof(IMMEndpoint).GUID);
+            endpoint = (IMMEndpoint*)AudioReference.Query((IUnknown*)device, IMMEndpoint.IID_Guid);
             var isRead = AudioError.TryCheck(device->GetState(&state))
                 && AudioError.TryCheck(endpoint->GetDataFlow(&flow))
                 && AudioError.TryCheck(device->OpenPropertyStore(STGM.STGM_READ, &properties));
@@ -225,9 +237,9 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
         }
         finally
         {
-            Release((IUnknown*)properties);
-            Release((IUnknown*)endpoint);
-            Release((IUnknown*)device);
+            AudioReference.Release((IUnknown*)properties);
+            AudioReference.Release((IUnknown*)endpoint);
+            AudioReference.Release((IUnknown*)device);
         }
     }
 

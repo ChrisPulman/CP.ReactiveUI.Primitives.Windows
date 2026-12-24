@@ -20,6 +20,12 @@ internal sealed class FakeAudioApi : IAudioApi
     /// <summary>Gets or sets the volume, or null when there is no usable device.</summary>
     internal AudioVolume? Volume { get; set; }
 
+    /// <summary>Gets or sets the sessions.</summary>
+    internal IReadOnlyList<AudioSession> Sessions { get; set; } = [];
+
+    /// <summary>Gets the number of reads of the sessions.</summary>
+    internal int SessionReads { get; private set; }
+
     /// <summary>Gets the device and volume notifications of a target.</summary>
     internal FakeNativeEvents<AudioDeviceChange?> VolumeEvents { get; } = new();
 
@@ -64,6 +70,20 @@ internal sealed class FakeAudioApi : IAudioApi
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public INativeEventSource<AudioDeviceChange?> WatchVolume(AudioSelection selection, Action<AudioDeviceChange?> post) => VolumeEvents.Open(post);
+
+    /// <inheritdoc />
+    public IReadOnlyList<AudioSession> GetSessions(AudioSelection selection)
+    {
+        SessionReads++;
+        return Sessions;
+    }
+
+    /// <inheritdoc />
+    public bool ChangeSession(AudioSelection selection, string sessionId, AudioVolumeChange change)
+    {
+        Calls.Add($"{nameof(ChangeSession)} {selection} {sessionId} {change}");
+        return Sessions[0].Id == sessionId;
+    }
 
     /// <inheritdoc />
     public ISystemSampler<float?> OpenPeakMeter(AudioSelection selection)

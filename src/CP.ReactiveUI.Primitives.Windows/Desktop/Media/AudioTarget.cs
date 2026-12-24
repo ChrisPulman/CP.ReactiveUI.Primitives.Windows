@@ -133,4 +133,46 @@ public sealed class AudioTarget
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or longer than a Windows timer allows.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<float?> ObservePeak(TimeSpan interval) => SystemPolling.Observe(() => _api.OpenPeakMeter(_selection), interval);
+
+    /// <summary>Lists the applications that use the device. An application can have more than one session, and inactive sessions are included.</summary>
+    /// <returns>The sessions, or an empty list when there is no usable device.</returns>
+    /// <exception cref="NativeWin32Exception">Windows cannot read the sessions.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IReadOnlyList<AudioSession> GetSessions() => _api.GetSessions(_selection);
+
+    /// <summary>Observes the applications that use the device. Each subscription reads the sessions itself.</summary>
+    /// <param name="interval">The time between two readings, for example two seconds.</param>
+    /// <returns>
+    /// A stream on the thread pool that starts with the current sessions and continues when a session, its state, or its volume changed.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is not a valid period of a Windows timer.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IObservable<IReadOnlyList<AudioSession>> ObserveSessions(TimeSpan interval) =>
+        SystemPolling.Observe(() => new DelegateSampler<IReadOnlyList<AudioSession>>(GetSessions), interval)
+            .DistinctUntilChanged(SequenceComparer<AudioSession>.Instance);
+
+    /// <summary>Sets the volume of one application.</summary>
+    /// <param name="sessionId">The value of <see cref="AudioSession.Id"/>.</param>
+    /// <param name="level">The volume relative to the volume of the device, from 0 to 1.</param>
+    /// <returns><see langword="false"/> when the session does not exist any more; otherwise, <see langword="true"/>.</returns>
+    /// <exception cref="ArgumentException"><paramref name="sessionId"/> is empty.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="level"/> is outside of 0 to 1.</exception>
+    /// <exception cref="NativeWin32Exception">Windows cannot set the volume of the application.</exception>
+    public bool TrySetSessionVolume(string sessionId, float level)
+    {
+        Throw.IfNullOrWhiteSpace(sessionId, nameof(sessionId));
+        return _api.ChangeSession(_selection, sessionId, AudioVolumeChange.ToLevel(AudioArguments.CheckLevel(level)));
+    }
+
+    /// <summary>Mutes one application or makes it audible again.</summary>
+    /// <param name="sessionId">The value of <see cref="AudioSession.Id"/>.</param>
+    /// <param name="isMuted">Whether to mute the application.</param>
+    /// <returns><see langword="false"/> when the session has ended; otherwise, <see langword="true"/>.</returns>
+    /// <exception cref="ArgumentException"><paramref name="sessionId"/> is empty.</exception>
+    /// <exception cref="NativeWin32Exception">Windows cannot mute the application.</exception>
+    public bool TrySetSessionMuted(string sessionId, bool isMuted)
+    {
+        Throw.IfNullOrWhiteSpace(sessionId, nameof(sessionId));
+        return _api.ChangeSession(_selection, sessionId, AudioVolumeChange.ToMuted(isMuted));
+    }
 }

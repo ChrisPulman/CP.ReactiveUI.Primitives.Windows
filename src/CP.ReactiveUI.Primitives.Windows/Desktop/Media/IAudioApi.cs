@@ -35,6 +35,18 @@ internal interface IAudioApi
     /// <returns><see langword="false"/> when there is no usable device; otherwise, <see langword="true"/>.</returns>
     bool ChangeVolume(AudioSelection selection, AudioVolumeChange change);
 
+    /// <summary>Lists the sessions of a device.</summary>
+    /// <param name="selection">The selected device.</param>
+    /// <returns>The sessions.</returns>
+    IReadOnlyList<AudioSession> GetSessions(AudioSelection selection);
+
+    /// <summary>Changes the volume of one session.</summary>
+    /// <param name="selection">The selected device.</param>
+    /// <param name="sessionId">The session identifier.</param>
+    /// <param name="change">The command.</param>
+    /// <returns><see langword="false"/> when the session is gone; otherwise, <see langword="true"/>.</returns>
+    bool ChangeSession(AudioSelection selection, string sessionId, AudioVolumeChange change);
+
     /// <summary>Opens a level meter.</summary>
     /// <param name="selection">The selected device.</param>
     /// <returns>The meter, which finds its device again after a change.</returns>

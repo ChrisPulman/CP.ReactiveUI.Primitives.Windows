@@ -24,6 +24,7 @@ internal static class AudioNetworkAotChecks
         new("Audio volume changes", static () => Observe(AudioTarget.DefaultOutput.ObserveVolume())),
         new("Audio volume callback", ReceiveVolumeNotification),
         new("Audio level", static () => Observe(AudioTarget.DefaultInput.ObservePeak(TimeSpan.FromMilliseconds(1)))),
+        new("Audio sessions", static () => Read(static () => $"{AudioTarget.DefaultOutput.GetSessions().Count} sessions")),
         new("Network connectivity", static () => Read(static () => $"{NetworkMonitoring.CaptureConnectivity()}")),
         new("Network connectivity changes", static () => Observe(NetworkMonitoring.ObserveConnectivity())),
         new("Network list callbacks", ReceiveNetworkNotifications),
