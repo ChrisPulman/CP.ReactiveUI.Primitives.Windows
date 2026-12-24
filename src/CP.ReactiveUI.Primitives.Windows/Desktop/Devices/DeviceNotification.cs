@@ -25,17 +25,24 @@ public static class DeviceNotification
     /// <summary>
     /// Gets the shared observable device-notification stream. It includes the events without a device broadcast structure,
     /// such as <see cref="DeviceChangeEvent.DevNodesChanged"/> and <see cref="DeviceChangeEvent.ConfigChanged"/>.
+    /// Windows reports only the changes after the registration, so no observer gets an arrival for a device that is already there.
     /// </summary>
     public static IObservable<DeviceNotificationEvent> DeviceNotificationEvents { get; } = ObserveDeviceNotifications();
 
-    /// <summary>Creates a device-notification observable.</summary>
-    /// <returns>An observable sequence of device-notification events.</returns>
+    /// <summary>Creates a device-notification observable for all device interface classes.</summary>
+    /// <returns>An observable sequence of the device changes that happen while it is observed.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<DeviceNotificationEvent> ObserveDeviceNotifications() => ObserveDeviceNotifications(DeviceInterfaceClass.Unknown);
 
-    /// <summary>Creates a device-notification observable.</summary>
+    /// <summary>
+    /// Creates a device-notification observable for a device interface class. It leaves out the interfaces of other classes and
+    /// includes the events that belong to no class, such as volume changes.
+    /// </summary>
     /// <param name="deviceInterfaceClass">The device interface class to observe.</param>
-    /// <returns>An observable sequence of device-notification events.</returns>
+    /// <returns>
+    /// An observable sequence of the device changes that happen while it is observed. Windows reports no devices that are already
+    /// there when the first observer subscribes, and later observers get no repeated or initial arrivals.
+    /// </returns>
     public static IObservable<DeviceNotificationEvent> ObserveDeviceNotifications(DeviceInterfaceClass deviceInterfaceClass) =>
         deviceInterfaceClass != DeviceInterfaceClass.Unknown || DeviceNotificationEvents is null
             ? ObserveDeviceNotifications(
@@ -45,7 +52,7 @@ public static class DeviceNotification
                 NativeMethods.UnregisterDeviceNotification)
             : DeviceNotificationEvents;
 
-    /// <summary>Filters device-arrival notifications.</summary>
+    /// <summary>Filters device-arrival notifications. Devices that are already there when the observation starts are not reported.</summary>
     /// <returns>An observable sequence of device-interface arrival details.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<DeviceInterfaceChangeInfo> ObserveDeviceArrivals() => ObserveDeviceArrivals(DeviceNotificationEvents);
@@ -175,7 +182,14 @@ public static class DeviceNotification
                     where message.Msg == WindowsMessages.WM_DEVICECHANGE
                         && (message.LParam != 0 || (message.WParam & StructureEventFlag) == 0)
                     select message).Subscribe(
-                message => observer.OnNext(new((nint)message.WParam, (nint)message.LParam)),
+                message =>
+                {
+                    DeviceNotificationEvent deviceNotificationEvent = new((nint)message.WParam, (nint)message.LParam);
+                    if (deviceInterfaceClass == DeviceInterfaceClass.Unknown || CanBelongToClass(deviceNotificationEvent, devBroadcastDeviceInterface.DeviceClassGuid))
+                    {
+                        observer.OnNext(deviceNotificationEvent);
+                    }
+                },
                 observer.OnError,
                 observer.OnCompleted);
         }));
@@ -223,6 +237,17 @@ public static class DeviceNotification
         _registerDeviceNotification = registerDeviceNotification;
         return previousRegisterDeviceNotification;
     }
+
+    /// <summary>
+    /// Determines whether an event is meant for the observers of a device interface class. The message window receives the events of
+    /// all registrations, so it also gets the interfaces of the classes that others observe.
+    /// </summary>
+    /// <param name="deviceNotificationEvent">The event.</param>
+    /// <param name="classGuid">The GUID of the observed class.</param>
+    /// <returns><see langword="true" /> when the event describes an interface of the class or no device interface at all.</returns>
+    private static bool CanBelongToClass(DeviceNotificationEvent deviceNotificationEvent, Guid classGuid) =>
+        !deviceNotificationEvent.TryGetDevBroadcastDeviceInterface(out var devBroadcastDeviceInterface)
+        || devBroadcastDeviceInterface.DeviceClassGuid == classGuid;
 
     /// <summary>Contains native device-notification methods.</summary>
 #if NET7_0_OR_GREATER
