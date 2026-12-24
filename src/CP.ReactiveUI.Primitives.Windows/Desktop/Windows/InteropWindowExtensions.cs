@@ -659,27 +659,23 @@ public static partial class InteropWindowExtensions
                 return null;
             }
 
-            Win32Exception exceptionOccurred = null;
+            Win32Exception failure;
             using var region = interopWindow.GetRegion();
             var pixelFormat = GetCapturePixelFormat(region);
             Bitmap printWindowBitmap = new(windowRect.Width, windowRect.Height, pixelFormat);
             using (Graphics graphics = Graphics.FromImage(printWindowBitmap))
             {
-                if (!TryPrintWindow(interopWindow, graphics))
-                {
-                    exceptionOccurred = new();
-                }
-
+                failure = RenderWindow(interopWindow, graphics);
                 ApplyRegionTransparency(region, graphics);
                 graphics.Flush();
             }
 
-            if (exceptionOccurred is null)
+            if (failure is null)
             {
                 return printWindowBitmap;
             }
 
-            Log.PrintWindowFailed(exceptionOccurred, interopWindow.Handle);
+            Log.PrintWindowFailed(failure, interopWindow.Handle);
             printWindowBitmap.Dispose();
             return null;
         }
@@ -1022,13 +1018,13 @@ public static partial class InteropWindowExtensions
     /// <summary>Renders a window into a graphics device context.</summary>
     /// <param name="interopWindow">The window to render.</param>
     /// <param name="graphics">The graphics surface.</param>
-    /// <returns>true when the window was rendered.</returns>
-    private static bool TryPrintWindow(IInteropWindow interopWindow, Graphics graphics)
+    /// <returns>The Windows error, or null when the window was rendered.</returns>
+    private static Win32Exception RenderWindow(IInteropWindow interopWindow, Graphics graphics)
     {
         var deviceContext = graphics.GetHdc();
         try
         {
-            return User32Api.PrintWindow(interopWindow.Handle, deviceContext, PrintWindowFlags.PW_COMPLETE);
+            return Volatile.Read(ref _operations).PrintWindow(interopWindow.Handle, deviceContext) ? null : new Win32Exception();
         }
         finally
         {
@@ -1132,6 +1128,13 @@ public static partial class InteropWindowExtensions
         /// <param name="command">The show command.</param>
         /// <returns>true when the window was visible before.</returns>
         internal virtual bool ShowWindow(IntPtr windowHandle, ShowWindowCommands command) => User32Api.ShowWindow(windowHandle, command);
+
+        /// <summary>Renders a complete window into a device context.</summary>
+        /// <param name="windowHandle">The window handle.</param>
+        /// <param name="deviceContext">The target device context.</param>
+        /// <returns>true when the window was rendered.</returns>
+        internal virtual bool PrintWindow(IntPtr windowHandle, IntPtr deviceContext) =>
+            User32Api.PrintWindow(windowHandle, deviceContext, PrintWindowFlags.PW_COMPLETE);
 
         /// <summary>Sets the placement of a window.</summary>
         /// <param name="windowHandle">The window handle.</param>

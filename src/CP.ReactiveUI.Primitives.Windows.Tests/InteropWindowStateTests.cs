@@ -248,6 +248,53 @@ public sealed class InteropWindowStateTests
         await Assert.That(capture.Size).IsEqualTo(form.Size);
     }
 
+    /// <summary>Verifies a rejected capture returns no bitmap and logs the error that Windows gave.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task PrintWindow_LogsTheWindowsErrorOfARejectedCaptureAsync()
+    {
+        const int captureFailedEventId = 2001;
+        const int invalidWindowHandle = 1400;
+        var operations = new StubInteropOperations();
+        operations.Infos[IntPtr.Zero] = CreateInfo(WindowBounds, WindowStyleFlags.WS_VISIBLE);
+        using var scope = InteropWindowExtensions.OverrideOperationsForTesting(operations);
+        List<LoggedEntry> entries = [];
+        using var loggerFactory = new RecordingLoggerFactory(entries.Add);
+        WindowsLogging.LoggerFactory = loggerFactory;
+        try
+        {
+            await Assert.That(new InteropWindow(IntPtr.Zero).PrintWindow()).IsNull();
+        }
+        finally
+        {
+            TestLogging.UseConsoleLogger();
+        }
+
+        var failure = entries.Find(static entry => entry.EventId == captureFailedEventId);
+        await Assert.That(failure.Level).IsEqualTo(LogLevel.Error);
+        await Assert.That((failure.Exception as Win32Exception)?.NativeErrorCode).IsEqualTo(invalidWindowHandle);
+    }
+
+    /// <summary>Verifies there is no visible frame when the desktop is not composed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DefaultOperations_ReportNoFrameWithoutCompositionAsync()
+    {
+        using var form = new Form { ShowInTaskbar = false };
+        form.Show();
+        using var environment = DwmApi.OverrideEnvironmentForTesting(
+            static () => null,
+            static () => false,
+            static () => true,
+            static () => false,
+            static () => false);
+
+        var found = new InteropWindowExtensions.InteropWindowOperations().TryGetExtendedFrameBounds(form.Handle, out var bounds);
+
+        await Assert.That(found).IsFalse();
+        await Assert.That(bounds).IsEqualTo(NativeRect.Empty);
+    }
+
     /// <summary>Verifies the suggested location is in the working area that was tested.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -453,6 +500,16 @@ public sealed class InteropWindowStateTests
         {
             ShowCommands.Add(command);
             return true;
+        }
+
+        /// <summary>Fails as Windows does for a window that does not exist.</summary>
+        /// <param name="windowHandle">The window handle.</param>
+        /// <param name="deviceContext">The target device context.</param>
+        /// <returns><see langword="false" />.</returns>
+        internal override bool PrintWindow(IntPtr windowHandle, IntPtr deviceContext)
+        {
+            var windowInfo = WindowInfo.Create();
+            return base.GetWindowInfo(IntPtr.Zero, ref windowInfo);
         }
 
         /// <inheritdoc />
