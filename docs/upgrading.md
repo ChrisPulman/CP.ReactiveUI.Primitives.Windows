@@ -38,7 +38,7 @@ Start with [Steps for every application](#steps-for-every-application). Then rea
 2. **Update `ReactiveUI.Primitives` to 11.2.0 or later** when your project references it directly. For the `.Reactive` package, this applies to `ReactiveUI.Primitives.Reactive`. Version 2.0.0 used 10.4.1; a direct reference to an older version than the packages need makes the restore fail with a package downgrade error.
 3. **Add your own references to log4net and System.Management** if your code uses them. The packages do not install them any more. See [Logging](#logging) and [System monitoring and WMI](#system-monitoring-and-wmi).
 4. **Rebuild every assembly that was compiled against 2.0.0**, including your own libraries and plug-ins. The compiler copies enumeration values into the calling assembly, and the values in the table below are different.
-5. **Fix the compile errors.** Two public signatures changed on [`IOleCommandTarget`](#com-contracts), and [`EndSessionMessage`](#restart-and-end-of-session) is a class now. Trimmed and Native AOT applications can also get [new warnings](#trimming-and-native-aot).
+5. **Fix the compile errors.** Two public signatures changed on [`IOleCommandTarget`](#com-contracts), [`EndSessionMessage`](#restart-and-end-of-session) is a class now, and the properties of the Citrix [`SessionTime`](#integrations) have another type. Trimmed and Native AOT applications can also get [new warnings](#trimming-and-native-aot).
 
 ### Changed Constants
 

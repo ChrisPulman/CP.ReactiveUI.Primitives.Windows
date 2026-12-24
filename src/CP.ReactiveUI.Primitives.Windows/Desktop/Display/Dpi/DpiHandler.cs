@@ -99,7 +99,7 @@ public sealed class DpiHandler : IDisposable
     /// <summary>Observes DPI changes for the related UI element.</summary>
     /// <returns>
     /// An observable sequence of DPI changes. It starts with the last change when the DPI is already known, so observers also get the
-    /// DPI of a window that was created before they subscribed.
+    /// DPI of a window that was created before they subscribed. A subscription after the handler ended throws an <see cref="ObjectDisposedException" />.
     /// </returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<DpiChangeInfo> ObserveDpiChanges() => ReactiveSignal.Create<DpiChangeInfo>(observer =>
