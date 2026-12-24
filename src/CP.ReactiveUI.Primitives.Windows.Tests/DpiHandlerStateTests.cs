@@ -175,6 +175,28 @@ public sealed class DpiHandlerStateTests
         await Assert.That(replacedImage.IsDisposed).IsTrue();
     }
 
+    /// <summary>Verifies there is no image without a provider or after disposal.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task BitmapScaleHandler_WithoutImages_AppliesNothingAsync()
+    {
+        var api = new RecordingDpiApi();
+        using var installed = api.Install();
+        using var dpiHandler = new DpiHandler();
+        using var emptyHandler = new BitmapScaleHandler<string, TrackedImage>();
+        var scaleHandler = CreateScaleHandler(dpiHandler);
+        var applied = new List<TrackedImage>();
+
+        _ = emptyHandler.AddApplyAction(applied.Add, ImageKey, execute: true);
+        _ = scaleHandler.AddApplyAction(_ => scaleHandler.Dispose(), ImageKey);
+        _ = scaleHandler.AddApplyAction(applied.Add, ImageKey);
+        api.Report(dpiHandler, OneHundredFiftySix);
+
+        await Assert.That(applied.Count).IsEqualTo(Two);
+        await Assert.That(applied[Zero]).IsNull();
+        await Assert.That(applied[One]).IsNull();
+    }
+
     /// <summary>Verifies the factories reject missing arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

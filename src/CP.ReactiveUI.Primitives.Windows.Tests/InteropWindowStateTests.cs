@@ -61,6 +61,7 @@ public sealed class InteropWindowStateTests
         operations.Parents[WindowHandle] = ParentHandle;
         using var scope = InteropWindowExtensions.OverrideOperationsForTesting(operations);
         using var version = WindowsVersion.OverrideVersionProviderForTesting(static () => new(Ten, Zero));
+        using var enumeration = WindowsEnumerator.OverrideOperationsForTesting(new ChildlessOperations());
         var window = CreateWindow();
 
         var restored = window.GetInfo(forceUpdate: true);
@@ -74,6 +75,20 @@ public sealed class InteropWindowStateTests
         await Assert.That(maximized.Bounds).IsEqualTo(WindowBounds);
         await Assert.That(window.IsMaximized).IsTrue();
         await Assert.That(window.ParentWindow.Handle).IsEqualTo(OtherParentHandle);
+    }
+
+    /// <summary>Verifies the visible frame is used for app windows, also when they are maximized.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetInfo_UsesVisibleFrameOfAppWindowsAsync()
+    {
+        var operations = new StubInteropOperations { FrameBounds = ParentBounds, Zoomed = true };
+        operations.Infos[WindowHandle] = CreateInfo(WindowBounds, WindowStyleFlags.WS_VISIBLE);
+        using var scope = InteropWindowExtensions.OverrideOperationsForTesting(operations);
+        using var version = WindowsVersion.OverrideVersionProviderForTesting(static () => new(Six, Three));
+        var window = new InteropWindow(WindowHandle) { Classname = AppQueryExtensions.AppWindowClass };
+
+        await Assert.That(window.GetInfo().Bounds).IsEqualTo(ParentBounds);
     }
 
     /// <summary>Verifies the raw bounds stay in use before Windows 10 and without automatic correction.</summary>
@@ -263,7 +278,6 @@ public sealed class InteropWindowStateTests
             static () => MissingWindow.GetParentWindow(),
             static () => MissingWindow.GetPlacement(),
             static () => MissingWindow.GetProcessId(),
-            static () => MissingWindow.GetRegion(),
             static () => MissingWindow.GetText(),
             static () => MissingWindow.GetWindowScroller(),
             static () => MissingWindow.GetZOrderedChildren(),
@@ -280,8 +294,6 @@ public sealed class InteropWindowStateTests
             static () => MissingWindow.SetPlacement(WindowPlacement.Create()),
             static () => MissingWindow.MoveTo(default),
             static () => MissingWindow.GetLinkedWindows(),
-            static () => MissingWindow.GetVisibleLocation(out _),
-            static () => MissingWindow.PrintWindow(),
             static () => MissingWindow.IsDockedToLeftOf(CreateWindow()),
             static () => MissingWindow.IsDockedToRightOf(CreateWindow()),
             static () => CreateWindow().IsDockedToLeftOf(null),
@@ -296,6 +308,16 @@ public sealed class InteropWindowStateTests
         }
 
         await Assert.That(static async () => await MissingWindow.ToForegroundAsync()).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>Verifies the extensions that use images and displays reject a missing window.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ImageExtensions_RejectMissingWindowAsync()
+    {
+        await Assert.That(static () => MissingWindow.GetRegion()).Throws<ArgumentNullException>();
+        await Assert.That(static () => MissingWindow.GetVisibleLocation(out _)).Throws<ArgumentNullException>();
+        await Assert.That(static () => MissingWindow.PrintWindow()).Throws<ArgumentNullException>();
     }
 
     /// <summary>Verifies the default operations report failure when there is no window.</summary>
@@ -364,6 +386,13 @@ public sealed class InteropWindowStateTests
         {
             Marshal.FreeHGlobal(nativeInfo);
         }
+    }
+
+    /// <summary>Reports no children.</summary>
+    private sealed class ChildlessOperations : WindowsEnumerator.WindowsEnumeratorOperations
+    {
+        /// <inheritdoc />
+        internal override bool EnumChildWindows(IntPtr parentWindowHandle, Func<IntPtr, bool> callback) => true;
     }
 
     /// <summary>Reports a direct child and its own child.</summary>

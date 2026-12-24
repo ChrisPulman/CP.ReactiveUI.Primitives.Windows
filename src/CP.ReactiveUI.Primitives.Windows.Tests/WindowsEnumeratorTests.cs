@@ -122,6 +122,32 @@ public class WindowsEnumeratorTests
         await Assert.That(operations.CallbackResults).IsEquivalentTo([false, false]);
     }
 
+    /// <summary>Verifies the parent selects the enumerated windows, and a missing parent selects the top-level windows.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ParentSelectsEnumeratedWindowsAsync()
+    {
+        var operations = new SingleWindowOperations();
+        using var scope = WindowsEnumerator.OverrideOperationsForTesting(operations);
+        var parentHandle = new IntPtr(Two);
+        var parent = InteropWindowFactory.CreateFor(parentHandle);
+        var handleObserver = new FailingObserver<IntPtr>();
+        var windowObserver = new FailingObserver<IInteropWindow>();
+
+        await Assert.That(WindowsEnumerator.EnumerateWindowHandles(null, null)).IsEquivalentTo([new IntPtr(One)]);
+        await Assert.That(WindowsEnumerator.EnumerateWindowHandles(parent, null)).IsEquivalentTo([new IntPtr(One)]);
+        IInteropWindow[] windows = [.. WindowsEnumerator.EnumerateWindows(null), .. WindowsEnumerator.EnumerateWindows(parent)];
+        await Assert.That(windows.Length).IsEqualTo(Two);
+        await Assert.That(windows[Zero].Handle).IsEqualTo(new(One));
+        await Assert.That(windows[One].Handle).IsEqualTo(new(One));
+        using var handleSubscription = WindowsEnumerator.ObserveWindowHandles(parentHandle).Subscribe(handleObserver);
+        _ = await handleObserver.WaitForErrorAsync();
+        using var windowSubscription = WindowsEnumerator.ObserveWindows(parentHandle).Subscribe(windowObserver);
+        _ = await windowObserver.WaitForErrorAsync();
+
+        await Assert.That(operations.ParentHandles.SequenceEqual([IntPtr.Zero, parentHandle, IntPtr.Zero, parentHandle, parentHandle, parentHandle])).IsTrue();
+    }
+
     /// <summary>Verifies a failing observer receives the error instead of losing it on the enumeration task.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -152,9 +178,13 @@ public class WindowsEnumeratorTests
         /// <summary>Gets the values returned by the callback.</summary>
         internal List<bool> CallbackResults { get; } = [];
 
+        /// <summary>Gets the parent handles that were enumerated.</summary>
+        internal List<IntPtr> ParentHandles { get; } = [];
+
         /// <inheritdoc />
         internal override bool EnumChildWindows(IntPtr parentWindowHandle, Func<IntPtr, bool> callback)
         {
+            ParentHandles.Add(parentWindowHandle);
             CallbackResults.Add(callback(new(One)));
             return true;
         }
