@@ -2,8 +2,7 @@
 
 The release workflow [`BuildDeploy.yml`](BuildDeploy.yml) signs the NuGet packages with
 [SafeSign](https://github.com/glennawatson/SafeSign) and a Certum code signing certificate in the cloud. The job `sign`
-runs on Ubuntu after the job `release` has built the packages, and before the job `publish-nuget` pushes them. It needs
-no SimplySign Desktop, no Java, and no PKCS #11 module.
+runs on Ubuntu after the job `release` has built the packages, and before the job `publish-nuget` pushes them.
 
 ## The SafeSign Version
 
