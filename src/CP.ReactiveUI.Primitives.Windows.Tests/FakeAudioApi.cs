@@ -17,8 +17,25 @@ internal sealed class FakeAudioApi : IAudioApi
     /// <summary>Gets or sets the devices.</summary>
     internal IReadOnlyList<AudioDevice> Devices { get; set; } = [];
 
-    /// <summary>Gets or sets the volume, or null when there is no usable device.</summary>
-    internal AudioVolume? Volume { get; set; }
+    /// <summary>Gets or sets the volume, or null when there is no usable device. The test replaces it while the delivery thread may read it.</summary>
+    internal AudioVolume? Volume
+    {
+        get
+        {
+            lock (VolumeEvents)
+            {
+                return field;
+            }
+        }
+
+        set
+        {
+            lock (VolumeEvents)
+            {
+                field = value;
+            }
+        }
+    }
 
     /// <summary>Gets or sets the sessions.</summary>
     internal IReadOnlyList<AudioSession> Sessions { get; set; } = [];
