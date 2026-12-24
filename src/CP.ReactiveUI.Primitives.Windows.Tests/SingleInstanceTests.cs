@@ -1,0 +1,478 @@
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+#nullable enable
+using System.Collections.Concurrent;
+using System.IO.Pipes;
+using System.Security.Principal;
+
+namespace CP.ReactiveUI.Primitives.Windows.Tests;
+
+/// <summary>Verifies the single instance of an application with real pipes, in one process.</summary>
+public sealed class SingleInstanceTests
+{
+    /// <summary>The number of starts that wait for an observer.</summary>
+    private const int MaximumWaiting = 100;
+
+    /// <summary>The event id of a later start that failed.</summary>
+    private const int RejectedEventId = 2500;
+
+    /// <summary>The longest wait of a client for the pipe, in milliseconds.</summary>
+    private const int ConnectMilliseconds = 10_000;
+
+    /// <summary>The longest wait for a notification.</summary>
+    private static readonly TimeSpan WaitTime = TimeSpan.FromSeconds(30);
+
+    /// <summary>Verifies the public methods: the second start forwards its arguments to the first one.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TryAcquire_SecondStart_ForwardsArgumentsAsync()
+    {
+        string[] arguments = ["--open", string.Empty, "say \"hi\"", "line\r\nbreak", "\u00E4\u4F60\U0001F600"];
+        var id = CreateId();
+        await Assert.That(SingleInstance.TryAcquire(id, [], out var instance)).IsTrue();
+        using (instance)
+        {
+            using var received = new Received();
+            using var subscription = instance!.ObserveActivations().Subscribe(received);
+
+            await Assert.That(await Task.Run(() => SingleInstance.TryAcquire(id, arguments, out _))).IsFalse();
+            var activation = received.Take();
+
+            await Assert.That(string.Join("|", activation.Arguments)).IsEqualTo(string.Join("|", arguments));
+            await Assert.That(activation.WorkingDirectory).IsEqualTo(Environment.CurrentDirectory);
+            await Assert.That(activation.ProcessId).IsEqualTo(Kernel32Api.GetCurrentProcessId());
+            await Assert.That(instance.Name).Contains(id);
+        }
+    }
+
+    /// <summary>Verifies both scopes have their own instance, and the name is free after the disposal.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TryAcquire_ScopesAndDisposal_KeepAndReleaseNamesAsync()
+    {
+        var id = CreateId();
+        await Assert.That(SingleInstance.TryAcquire(id, [], SingleInstanceScope.Session, WaitTime, out var session)).IsTrue();
+        await Assert.That(SingleInstance.TryAcquire(id, [], SingleInstanceScope.User, WaitTime, out var user)).IsTrue();
+        await Assert.That(SingleInstance.TryAcquire(id, [], SingleInstanceScope.User, WaitTime, out var second)).IsFalse();
+        await Assert.That(second).IsNull();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<InstanceActivation>();
+        using var subscription = session!.ObserveActivations().Subscribe(observer);
+
+        session.Dispose();
+        session.Dispose();
+        user!.Dispose();
+        var late = new CoreInteropCoverageTests.RecordingObserver<InstanceActivation>();
+        using var lateSubscription = session.ObserveActivations().Subscribe(late);
+
+        await Assert.That(observer.Completed).IsTrue();
+        await Assert.That(late.Completed).IsTrue();
+        await Assert.That(SingleInstance.TryAcquire(id, [], SingleInstanceScope.Session, WaitTime, out var next)).IsTrue();
+        next!.Dispose();
+    }
+
+    /// <summary>Verifies wrong arguments are refused before anything happens.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TryAcquire_WrongArguments_AreRefusedAsync()
+    {
+        const int TooLong = 129;
+        string?[] ids = [string.Empty, " ", @"a\b", "a/b", "a\nb", new('a', TooLong)];
+        foreach (var id in ids)
+        {
+            await Assert.That(() => SingleInstance.TryAcquire(id!, [], out _)).ThrowsExactly<ArgumentException>();
+        }
+
+        const SingleInstanceScope unknownScope = (SingleInstanceScope)Two;
+        var tooLong = TimeSpan.FromMilliseconds(int.MaxValue) + TimeSpan.FromSeconds(1);
+        await Assert.That(static () => SingleInstance.TryAcquire(null!, [], out _)).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(static () => SingleInstance.TryAcquire("a", null!, out _)).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(static () => SingleInstance.TryAcquire("a", [null!], out _)).ThrowsExactly<ArgumentException>();
+        await Assert.That(static () => SingleInstance.TryAcquire("a", [new string('a', InstanceMessage.MaximumLength)], out _)).ThrowsExactly<ArgumentException>();
+        await Assert.That(static () => SingleInstance.TryAcquire("a", [], unknownScope, WaitTime, out _)).ThrowsExactly<ArgumentOutOfRangeException>();
+        await Assert.That(static () => SingleInstance.TryAcquire("a", [], SingleInstanceScope.User, TimeSpan.FromSeconds(-1), out _)).ThrowsExactly<ArgumentOutOfRangeException>();
+        await Assert.That(() => SingleInstance.TryAcquire("a", [], SingleInstanceScope.User, tooLong, out _)).ThrowsExactly<ArgumentOutOfRangeException>();
+    }
+
+    /// <summary>Verifies the pipe names of both scopes.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CreateName_ContainsUserAndSessionAsync()
+    {
+        await Assert.That(InstancePipe.CreateName("Contoso.Editor", SingleInstanceScope.Session, "S-1-5-18", Three)).IsEqualTo("CP.SingleInstance.Contoso.Editor.S-1-5-18.3");
+        await Assert.That(InstancePipe.CreateName("Contoso.Editor", SingleInstanceScope.User, "S-1-5-18", Three)).IsEqualTo("CP.SingleInstance.Contoso.Editor.S-1-5-18");
+    }
+
+    /// <summary>Verifies the arguments go only to a pipe of the same user.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task VerifyOwner_OtherUser_IsRefusedAsync()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var user = identity.User!;
+        InstancePipe.VerifyOwner(new SecurityIdentifier(user.Value), user);
+
+        await Assert.That(() => InstancePipe.VerifyOwner(new SecurityIdentifier(WellKnownSidType.WorldSid, null), user)).ThrowsExactly<UnauthorizedAccessException>();
+        await Assert.That(() => InstancePipe.VerifyOwner(null, user)).ThrowsExactly<UnauthorizedAccessException>();
+    }
+
+    /// <summary>Verifies only the errors for an existing pipe lead to a connection, and others reach the caller.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task IsNameInUse_OnlyForExistingPipesAsync()
+    {
+        const int PipeBusy = unchecked((int)0x800700E7);
+        using var identity = WindowsIdentity.GetCurrent();
+        var user = identity.User!;
+
+        await Assert.That(InstancePipe.IsNameInUse(new IOException("busy", PipeBusy))).IsTrue();
+        await Assert.That(InstancePipe.IsNameInUse(new UnauthorizedAccessException())).IsTrue();
+        await Assert.That(InstancePipe.IsNameInUse(new IOException("other"))).IsFalse();
+        await Assert.That(InstancePipe.IsNameInUse(new InvalidOperationException())).IsFalse();
+        await Assert.That(() => InstancePipe.TryCreate(string.Empty, user)).Throws<ArgumentException>();
+    }
+
+    /// <summary>Verifies which failures of a connection lead to another attempt.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task IsConnectionFailure_OnlyForLostConnectionsAsync()
+    {
+        Exception[] failures = [new IOException(), new TimeoutException(), new OperationCanceledException(), new ObjectDisposedException("pipe")];
+        foreach (var failure in failures)
+        {
+            await Assert.That(InstanceClient.IsConnectionFailure(failure)).IsTrue();
+        }
+
+        await Assert.That(InstanceClient.IsConnectionFailure(new UnauthorizedAccessException())).IsFalse();
+    }
+
+    /// <summary>Verifies starts wait for the first observer in their order, and only the newest 100 are kept.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Activations_WithoutObserver_WaitAsync()
+    {
+        var stream = new InstanceActivationStream();
+        for (var index = 0; index <= MaximumWaiting; index++)
+        {
+            stream.Add(CreateActivation(index));
+        }
+
+        using (var received = new Received())
+        {
+            using (stream.Activations.Subscribe(received))
+            {
+                for (var index = 1; index <= MaximumWaiting; index++)
+                {
+                    await Assert.That(received.Take().ProcessId).IsEqualTo(index);
+                }
+            }
+
+            stream.Add(CreateActivation(0));
+            await Assert.That(received.IsEmpty).IsTrue();
+        }
+
+        using var next = new Received();
+        using var subscription = stream.Activations.Subscribe(next);
+        await Assert.That(next.Take().ProcessId).IsEqualTo(0);
+        stream.Close();
+        await Assert.That(next.HasCompleted).IsTrue();
+    }
+
+    /// <summary>Verifies an observer that throws loses only its own subscription.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Activations_ThrowingObserver_EndsAloneAsync()
+    {
+        using var log = new RecordedLog();
+        var stream = new InstanceActivationStream();
+        var failure = new InvalidOperationException("observer");
+        var throwing = new ThrowingObserver<InstanceActivation>(failure);
+        using var received = new Received();
+        using var throwingSubscription = stream.Activations.Subscribe(throwing);
+        using var subscription = stream.Activations.Subscribe(received);
+
+        stream.Add(CreateActivation(One));
+        stream.Add(CreateActivation(Two));
+
+        await Assert.That(received.Take().ProcessId).IsEqualTo(One);
+        await Assert.That(received.Take().ProcessId).IsEqualTo(Two);
+        await Assert.That(throwing.ValueCount).IsEqualTo(One);
+        await Assert.That(throwing.Errors.Count).IsEqualTo(One);
+        await Assert.That(log.ObserverFailures.Count).IsEqualTo(One);
+    }
+
+    /// <summary>Verifies a running instance that never answers ends the attempt after the timeout.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TryAcquire_InstanceDoesNotAnswer_TimesOutAsync()
+    {
+        var name = CreateId();
+        using var identity = WindowsIdentity.GetCurrent();
+        var user = identity.User!;
+        var settings = CreateSettings(TimeSpan.FromMilliseconds(FourHundred));
+
+        await Assert.That(() =>
+        {
+            using var server = InstancePipe.TryCreate(name, user);
+            return SingleInstance.TryAcquire(name, [], user, settings, out _);
+        }).ThrowsExactly<TimeoutException>();
+    }
+
+    /// <summary>Verifies a start that meets another program or an ending instance tries again, and becomes the first instance then.</summary>
+    /// <param name="answer">The bytes that the other end sends before it leaves.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(new byte[0])]
+    [Arguments(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 })]
+    [Arguments(new byte[] { 0x43, 0x53, 0x49, 0x31, 0, 0, 0, 0, 7 })]
+    public async Task TryAcquire_InstanceLeaves_BecomesFirstAsync(byte[] answer)
+    {
+        var name = CreateId();
+        using var identity = WindowsIdentity.GetCurrent();
+        var user = identity.User!;
+        var server = InstancePipe.TryCreate(name, user)!;
+        var leave = Task.Run(() => AnswerAndLeave(server, answer));
+
+        await Assert.That(SingleInstance.TryAcquire(name, [], user, CreateSettings(WaitTime), out var instance)).IsTrue();
+        instance!.Dispose();
+        await TaskTimeout.WithinAsync(leave, WaitTime);
+    }
+
+    /// <summary>Verifies wrong data of a client is logged, causes no activation, and does not stop the next start.</summary>
+    /// <param name="data">The data after the greeting.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(new byte[0])]
+    [Arguments(new byte[] { 1, 0 })]
+    [Arguments(new byte[] { 0, 0, 0, 0 })]
+    [Arguments(new byte[] { 1, 0, 0x10, 0 })]
+    [Arguments(new byte[] { 0xFF, 0xFF, 0xFF, 0xFF })]
+    [Arguments(new byte[] { 9, 0, 0, 0, 1, 0, 0, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF })]
+    [Arguments(new byte[] { 9, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0 })]
+    [Arguments(new byte[] { 10, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 })]
+    public async Task Accept_WrongData_IsRejectedAsync(byte[] data)
+    {
+        using var log = new RecordedLog();
+        var name = CreateId();
+        using var identity = WindowsIdentity.GetCurrent();
+        var user = identity.User!;
+        var settings = CreateSettings(WaitTime);
+        await Assert.That(SingleInstance.TryAcquire(name, [], user, settings, out var instance)).IsTrue();
+        using (instance)
+        {
+            using var received = new Received();
+            using var subscription = instance!.ObserveActivations().Subscribe(received);
+            using (var client = new Client(name))
+            {
+                client.Write(data);
+            }
+
+            await Assert.That(SingleInstance.TryAcquire(name, ["next"], user, settings, out _)).IsFalse();
+            await Assert.That(received.Take().Arguments[0]).IsEqualTo("next");
+            await Assert.That(received.IsEmpty).IsTrue();
+        }
+
+        await Assert.That(log.Entries.FindAll(static entry => entry is { EventId: RejectedEventId, Level: LogLevel.Warning }).Count).IsEqualTo(One);
+    }
+
+    /// <summary>Verifies a client that hangs is disconnected after the time limit, so the next start gets its answer.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Accept_ClientHangs_IsDisconnectedAsync()
+    {
+        using var log = new RecordedLog();
+        var name = CreateId();
+        using var identity = WindowsIdentity.GetCurrent();
+        var user = identity.User!;
+        var clock = new ManualTimeProvider();
+        var settings = CreateSettings(WaitTime) with { Time = clock };
+        await Assert.That(SingleInstance.TryAcquire(name, [], user, settings, out var instance)).IsTrue();
+        using (instance)
+        using (var client = new Client(name))
+        {
+            clock.Advance(settings.ConnectionTimeout);
+
+            await Assert.That(await TaskTimeout.WithinAsync(Task.Run(client.Read), WaitTime)).IsEqualTo(-1);
+            await Assert.That(SingleInstance.TryAcquire(name, ["next"], user, settings, out _)).IsFalse();
+        }
+
+        await Assert.That(log.Entries.FindAll(static entry => entry.EventId == RejectedEventId).Count).IsEqualTo(One);
+    }
+
+    /// <summary>Verifies a start is kept when its process hangs after the answer.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Accept_ClientHangsAfterAnswer_KeepsStartAsync()
+    {
+        var name = CreateId();
+        using var identity = WindowsIdentity.GetCurrent();
+        var user = identity.User!;
+        var clock = new ManualTimeProvider();
+        var settings = CreateSettings(WaitTime) with { Time = clock };
+        await Assert.That(SingleInstance.TryAcquire(name, [], user, settings, out var instance)).IsTrue();
+        using (instance)
+        using (var client = new Client(name))
+        {
+            using var received = new Received();
+            using var subscription = instance!.ObserveActivations().Subscribe(received);
+            client.Write(InstanceMessage.Create(["first"], "dir", One));
+            await Assert.That(received.Take().Arguments[0]).IsEqualTo("first");
+            await Assert.That(await TaskTimeout.WithinAsync(Task.Run(client.Read), WaitTime)).IsEqualTo(InstanceMessage.Acknowledgement);
+            clock.Advance(settings.ConnectionTimeout);
+
+            await Assert.That(SingleInstance.TryAcquire(name, ["next"], user, settings, out _)).IsFalse();
+            await Assert.That(received.Take().Arguments[0]).IsEqualTo("next");
+        }
+    }
+
+    /// <summary>Verifies a client that connects and leaves before the first wait does not stop the pipe.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Accept_ClientLeftBeforeFirstWait_AcceptsNextStartAsync()
+    {
+        var name = CreateId();
+        using var identity = WindowsIdentity.GetCurrent();
+        var user = identity.User!;
+        var settings = CreateSettings(WaitTime);
+        var pipe = InstancePipe.TryCreate(name, user)!;
+        ConnectAndLeave(name);
+        using var instance = new SingleInstance(name, pipe, settings);
+
+        await Assert.That(SingleInstance.TryAcquire(name, ["next"], user, settings, out _)).IsFalse();
+    }
+
+    /// <summary>Verifies no operation starts after the end of a connection, and the end is safe when the pipe is gone.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Connection_AfterEnd_StartsNothingAsync()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var connection = new InstanceConnection(CreateDisposedPipe(identity.User!));
+        connection.Dispose();
+        connection.Dispose();
+
+        await Assert.That(connection.ReceiveAsync).ThrowsExactly<ObjectDisposedException>();
+        await Assert.That(connection.WaitForClientExitAsync).ThrowsExactly<ObjectDisposedException>();
+    }
+
+    /// <summary>Creates a new name.</summary>
+    /// <returns>The name.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string CreateId() => $"Tests.{Guid.NewGuid():N}";
+
+    /// <summary>Creates a start.</summary>
+    /// <param name="processId">The process identifier.</param>
+    /// <returns>The start.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static InstanceActivation CreateActivation(int processId) => new([], string.Empty, processId);
+
+    /// <summary>Creates settings without a native call.</summary>
+    /// <param name="timeout">How long a later start waits.</param>
+    /// <returns>The settings.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static SingleInstanceSettings CreateSettings(TimeSpan timeout) => new(timeout, WaitTime, TimeProvider.System, static _ => true);
+
+    /// <summary>Creates a pipe that does not exist any more.</summary>
+    /// <param name="user">The user of this process.</param>
+    /// <returns>The pipe.</returns>
+    private static NamedPipeServerStream CreateDisposedPipe(SecurityIdentifier user)
+    {
+        var pipe = InstancePipe.TryCreate(CreateId(), user)!;
+        pipe.Dispose();
+        return pipe;
+    }
+
+    /// <summary>Connects to a pipe and leaves at once.</summary>
+    /// <param name="name">The name of the pipe.</param>
+    private static void ConnectAndLeave(string name)
+    {
+        using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+        client.Connect(ConnectMilliseconds);
+    }
+
+    /// <summary>Acts as another program that has the name: it sends an answer, waits until the client reacts, and leaves.</summary>
+    /// <param name="server">The pipe.</param>
+    /// <param name="answer">The answer.</param>
+    private static void AnswerAndLeave(NamedPipeServerStream server, byte[] answer)
+    {
+        using (server)
+        {
+            server.WaitForConnection();
+            server.Write(answer, 0, answer.Length);
+            if (answer.Length != 0)
+            {
+                _ = server.ReadByte();
+            }
+        }
+    }
+
+    /// <summary>A client that follows the messages only as far as a test wants.</summary>
+    private sealed class Client : IDisposable
+    {
+        /// <summary>The pipe.</summary>
+        private readonly NamedPipeClientStream _pipe;
+
+        /// <summary>Initializes a new instance of the <see cref="Client"/> class, which connects and reads the greeting.</summary>
+        /// <param name="name">The name of the pipe.</param>
+        /// <exception cref="InvalidDataException">The greeting is wrong.</exception>
+        internal Client(string name)
+        {
+            _pipe = new(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+            _pipe.Connect(ConnectMilliseconds);
+            using var reader = new BinaryReader(_pipe, Encoding.UTF8, leaveOpen: true);
+            if (reader.ReadInt32() != InstanceMessage.Signature || reader.ReadInt32() != Kernel32Api.GetCurrentProcessId())
+            {
+                throw new InvalidDataException();
+            }
+        }
+
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Dispose() => _pipe.Dispose();
+
+        /// <summary>Sends data.</summary>
+        /// <param name="data">The data.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal void Write(byte[] data) => _pipe.Write(data, 0, data.Length);
+
+        /// <summary>Reads one byte.</summary>
+        /// <returns>The byte, or -1 when the connection has ended.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal int Read() => _pipe.ReadByte();
+    }
+
+    /// <summary>Hands the starts from the notification thread to the test.</summary>
+    private sealed class Received : IObserver<InstanceActivation>, IDisposable
+    {
+        /// <summary>The starts.</summary>
+        private readonly BlockingCollection<InstanceActivation> _activations = new();
+
+        /// <summary>Gets a value indicating whether no start waits.</summary>
+        internal bool IsEmpty => _activations.Count == 0;
+
+        /// <summary>Gets a value indicating whether the stream completed.</summary>
+        internal bool HasCompleted { get; private set; }
+
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void OnNext(InstanceActivation value) => _activations.Add(value);
+
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void OnError(Exception error) => _activations.CompleteAdding();
+
+        /// <inheritdoc />
+        public void OnCompleted() => HasCompleted = true;
+
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Dispose() => _activations.Dispose();
+
+        /// <summary>Waits for the next start.</summary>
+        /// <returns>The start.</returns>
+        /// <exception cref="TimeoutException">No start arrived.</exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal InstanceActivation Take() => _activations.TryTake(out var activation, WaitTime) ? activation : throw new TimeoutException();
+    }
+}

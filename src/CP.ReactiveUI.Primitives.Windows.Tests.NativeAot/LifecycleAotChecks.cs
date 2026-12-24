@@ -2,11 +2,44 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
+using ReactiveUI.Primitives;
+using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests.NativeAot;
 
 /// <summary>Checks the features for the life of an application: single instances, start at sign-in, terminals and power requests.</summary>
 internal static class LifecycleAotChecks
 {
     /// <summary>Gets the checks. Each one uses a real operation and throws when it does not work.</summary>
-    internal static IReadOnlyList<AotCheck> All { get; } = [];
+    internal static IReadOnlyList<AotCheck> All { get; } =
+    [
+        new("Single instance", ForwardStart),
+    ];
+
+    /// <summary>Starts an instance and forwards the arguments of a second start to it.</summary>
+    /// <returns>The result.</returns>
+    /// <exception cref="InvalidOperationException">The start did not become the first instance.</exception>
+    private static string ForwardStart()
+    {
+        var id = $"Tests.{Guid.NewGuid():N}";
+        if (!SingleInstance.TryAcquire(id, [], out var instance))
+        {
+            throw new InvalidOperationException("The name is in use.");
+        }
+
+        using (instance)
+        {
+            using var received = new ManualResetEventSlim();
+            var text = string.Empty;
+            using var subscription = instance.ObserveActivations().Subscribe(activation =>
+            {
+                text = string.Join(' ', activation.Arguments);
+                received.Set();
+            });
+            var isFirst = SingleInstance.TryAcquire(id, ["--open", "file"], out _);
+            Wait(received, "later start");
+            return Expect("False --open file", $"{isFirst} {text}");
+        }
+    }
 }
