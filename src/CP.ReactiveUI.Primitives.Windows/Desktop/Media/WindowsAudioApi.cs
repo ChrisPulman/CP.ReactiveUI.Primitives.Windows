@@ -1,0 +1,209 @@
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+#nullable enable
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.Media.Audio;
+using Windows.Win32.System.Com;
+using Windows.Win32.System.Com.StructuredStorage;
+using Windows.Win32.System.Variant;
+using Windows.Win32.UI.Shell.PropertiesSystem;
+
+#if REACTIVE_SHIM
+namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media;
+#else
+namespace CP.ReactiveUI.Primitives.Windows.Desktop.Media;
+#endif
+
+/// <summary>Calls the Windows Core Audio functions. Every call runs in the multithreaded apartment.</summary>
+/// <param name="createEnumerator">Creates an IMMDeviceEnumerator reference, which the caller releases.</param>
+internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IAudioApi
+{
+    /// <summary>The status for a value that the function does not accept.</summary>
+    private const int InvalidArgument = unchecked((int)0x80070057);
+
+    /// <summary>Gets the functions for the audio hardware of this computer.</summary>
+    internal static WindowsAudioApi Instance { get; } = new(CreateEnumerator);
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IReadOnlyList<AudioDevice> GetDevices(AudioDeviceKind? kind, AudioDeviceStates states) => ComApartment.Run(() =>
+    {
+        var flow = kind is { } direction ? (EDataFlow)direction : EDataFlow.eAll;
+        List<AudioDevice> devices = [];
+        var enumerator = (IMMDeviceEnumerator*)createEnumerator();
+        IMMDeviceCollection* collection = null;
+        try
+        {
+            uint count = 0;
+            if (AudioError.TryCheck(enumerator->EnumAudioEndpoints(flow, (DEVICE_STATE)states, &collection)))
+            {
+                NativeError.ThrowIfFailed(collection->GetCount(&count));
+            }
+
+            for (var index = 0U; index < count; index++)
+            {
+                IMMDevice* device = null;
+                if (AudioError.TryCheck(collection->Item(index, &device)) && ReadAndRelease(device) is { } item)
+                {
+                    devices.Add(item);
+                }
+            }
+        }
+        finally
+        {
+            Release((IUnknown*)collection);
+            Release((IUnknown*)enumerator);
+        }
+
+        return devices.AsReadOnly();
+    });
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public AudioDevice? FindDevice(AudioSelection selection) => ComApartment.Run(() =>
+    {
+        var device = Resolve(selection);
+        return device is null ? null : ReadAndRelease(device);
+    });
+
+    /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public INativeEventSource<AudioDeviceChange> WatchDevices(Action<AudioDeviceChange> post) =>
+        new AudioDeviceWatcher((IMMDeviceEnumerator*)createEnumerator(), post);
+
+    /// <summary>Creates the device enumerator of Windows.</summary>
+    /// <returns>The reference.</returns>
+    private static IntPtr CreateEnumerator()
+    {
+        NativeError.ThrowIfFailed(MMDeviceEnumerator.CreateInstance<IMMDeviceEnumerator>(out var enumerator));
+        return (IntPtr)enumerator;
+    }
+
+    /// <summary>Releases an optional reference.</summary>
+    /// <param name="reference">The reference, or null.</param>
+    private static void Release(IUnknown* reference)
+    {
+        if (reference is not null)
+        {
+            _ = reference->Release();
+        }
+    }
+
+    /// <summary>Gets another interface of an object.</summary>
+    /// <param name="source">The object.</param>
+    /// <param name="interfaceId">The interface.</param>
+    /// <returns>The reference.</returns>
+    private static void* Query(IUnknown* source, Guid interfaceId)
+    {
+        void* result;
+        NativeError.ThrowIfFailed(source->QueryInterface(&interfaceId, &result));
+        return result;
+    }
+
+    /// <summary>Copies and frees a string that Windows allocated.</summary>
+    /// <param name="text">The string.</param>
+    /// <returns>The copy.</returns>
+    private static string Take(PWSTR text)
+    {
+        var result = text.ToString();
+        PInvoke.CoTaskMemFree(text.Value);
+        return result;
+    }
+
+    /// <summary>Reads the identifier of a device.</summary>
+    /// <param name="device">The device.</param>
+    /// <returns>The identifier, or null when the device is gone.</returns>
+    private static string? ReadId(IMMDevice* device)
+    {
+        PWSTR id;
+        return AudioError.TryCheck(device->GetId(&id)) ? Take(id) : null;
+    }
+
+    /// <summary>Reads and releases a device.</summary>
+    /// <param name="device">The device.</param>
+    /// <returns>The device description, or null when the device is gone.</returns>
+    private static AudioDevice? ReadAndRelease(IMMDevice* device)
+    {
+        IPropertyStore* properties = null;
+        IMMEndpoint* endpoint = null;
+        try
+        {
+            DEVICE_STATE state = default;
+            EDataFlow flow = default;
+            endpoint = (IMMEndpoint*)Query((IUnknown*)device, typeof(IMMEndpoint).GUID);
+            var isRead = AudioError.TryCheck(device->GetState(&state))
+                && AudioError.TryCheck(endpoint->GetDataFlow(&flow))
+                && AudioError.TryCheck(device->OpenPropertyStore(STGM.STGM_READ, &properties));
+            return !isRead || ReadId(device) is not { } id
+                ? null
+                : new(
+                    id,
+                    ReadText(properties, PInvoke.PKEY_Device_FriendlyName),
+                    ReadText(properties, PInvoke.PKEY_Device_DeviceDesc),
+                    ReadText(properties, PInvoke.PKEY_DeviceInterface_FriendlyName),
+                    (AudioDeviceKind)flow,
+                    (AudioDeviceStates)state,
+                    ReadFormFactor(properties, PInvoke.PKEY_AudioEndpoint_FormFactor));
+        }
+        finally
+        {
+            Release((IUnknown*)properties);
+            Release((IUnknown*)endpoint);
+            Release((IUnknown*)device);
+        }
+    }
+
+    /// <summary>Reads a text property.</summary>
+    /// <param name="properties">The device properties.</param>
+    /// <param name="key">The property.</param>
+    /// <returns>The text, or an empty string when the device has none.</returns>
+    private static string ReadText(IPropertyStore* properties, PROPERTYKEY key)
+    {
+        PROPVARIANT value = default;
+        var isRead = properties->GetValue(&key, &value).Succeeded && value.vt == VARENUM.VT_LPWSTR;
+        var text = isRead ? value.pwszVal.ToString() : null;
+        _ = PInvoke.PropVariantClear(&value);
+        return text ?? string.Empty;
+    }
+
+    /// <summary>Reads the form factor.</summary>
+    /// <param name="properties">The device properties.</param>
+    /// <param name="key">The property.</param>
+    /// <returns>The form factor, or <see cref="AudioFormFactor.Unknown"/>.</returns>
+    private static AudioFormFactor ReadFormFactor(IPropertyStore* properties, PROPERTYKEY key)
+    {
+        PROPVARIANT value = default;
+        var isRead = properties->GetValue(&key, &value).Succeeded && value.vt == VARENUM.VT_UI4 && value.ulVal < (uint)AudioFormFactor.Unknown;
+        var formFactor = isRead ? (AudioFormFactor)value.ulVal : AudioFormFactor.Unknown;
+        _ = PInvoke.PropVariantClear(&value);
+        return formFactor;
+    }
+
+    /// <summary>Resolves the selected device.</summary>
+    /// <param name="selection">The selected device.</param>
+    /// <returns>The reference, or null when there is no such device.</returns>
+    private IMMDevice* Resolve(AudioSelection selection)
+    {
+        var enumerator = (IMMDeviceEnumerator*)createEnumerator();
+        try
+        {
+            IMMDevice* device = null;
+            fixed (char* id = selection.DeviceId)
+            {
+                var status = id is null
+                    ? enumerator->GetDefaultAudioEndpoint((EDataFlow)selection.Kind, (ERole)selection.Role, &device)
+                    : enumerator->GetDevice(id, &device);
+
+                // The direction and the role are always valid, so only a text that no device can have as its identifier is invalid.
+                return status.Value != InvalidArgument && AudioError.TryCheck(status) ? device : null;
+            }
+        }
+        finally
+        {
+            _ = enumerator->Release();
+        }
+    }
+}
