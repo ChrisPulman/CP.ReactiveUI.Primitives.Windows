@@ -108,13 +108,13 @@ internal sealed class NetworkSampler(
     internal static bool? ReadDhcpEnabled(bool supportsIpv4, Func<IPv4InterfaceProperties> read) =>
         supportsIpv4 ? read()?.IsDhcpEnabled : null;
 
-    /// <summary>Checks the interface identity and operational continuity.</summary>
+    /// <summary>Checks the interface identity and operational continuity. The link speed may differ, because wireless adapters adjust it while they are connected.</summary>
     /// <param name="previous">The baseline snapshot.</param>
     /// <param name="current">The current snapshot.</param>
-    /// <returns>Whether the samples represent the same active link.</returns>
+    /// <returns>Whether the samples represent the same active interface.</returns>
     private static bool SameInterface(NetworkInterfaceSnapshot previous, NetworkInterfaceSnapshot current) =>
         previous.Id == current.Id && StringComparer.Ordinal.Equals(previous.MacAddress, current.MacAddress)
-        && previous.InterfaceType == current.InterfaceType && previous.LinkSpeedBitsPerSecond == current.LinkSpeedBitsPerSecond
+        && previous.InterfaceType == current.InterfaceType
         && previous.Status == OperationalStatus.Up && current.Status == OperationalStatus.Up;
 
     /// <summary>Converts directional throughput to link utilization.</summary>

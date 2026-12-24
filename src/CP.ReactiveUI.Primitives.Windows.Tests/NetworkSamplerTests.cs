@@ -75,6 +75,33 @@ public sealed class NetworkSamplerTests
         await Assert.That(second.SendUtilizationPercent).IsNull();
     }
 
+    /// <summary>Verifies a wireless adapter that changes its link speed keeps its rates, with the utilization of the current speed.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task Capture_ChangedSpeed_KeepsRatesAsync()
+    {
+        const long factor = 2;
+        var (_, second) = CaptureTwice(CreateSample(LinkSpeed, 0, 0), CreateSample(LinkSpeed * factor, ReceivedBytes, SentBytes));
+
+        await Assert.That(second.ReceiveBytesPerSecond).IsEqualTo(ReceiveRate);
+        await Assert.That(second.SendBytesPerSecond).IsEqualTo(SendRate);
+        await Assert.That(second.ReceiveUtilizationPercent).IsEqualTo(ReceivePercent / factor);
+        await Assert.That(second.SendUtilizationPercent).IsEqualTo(SendPercent / factor);
+    }
+
+    /// <summary>Verifies an adapter whose counters restart reports neither rates nor utilization.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task Capture_RestartedCounters_HasNoRatesAsync()
+    {
+        var (_, second) = CaptureTwice(CreateSample(LinkSpeed, ReceivedBytes, SentBytes), CreateSample(LinkSpeed, 0, 0));
+
+        await Assert.That(second.ReceiveBytesPerSecond).IsNull();
+        await Assert.That(second.SendBytesPerSecond).IsNull();
+        await Assert.That(second.ReceiveUtilizationPercent).IsNull();
+        await Assert.That(second.SendUtilizationPercent).IsNull();
+    }
+
     /// <summary>Verifies an adapter that cannot be read is reported without hiding the others.</summary>
     /// <returns>The assertion task.</returns>
     [Test]
@@ -105,30 +132,37 @@ public sealed class NetworkSamplerTests
     /// <summary>Captures an adapter before and after its counters advance.</summary>
     /// <param name="speed">The link speed in bits per second.</param>
     /// <returns>Both adapter snapshots.</returns>
-    private static (NetworkInterfaceSnapshot First, NetworkInterfaceSnapshot Second) CaptureTwice(long speed)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static (NetworkInterfaceSnapshot First, NetworkInterfaceSnapshot Second) CaptureTwice(long speed) =>
+        CaptureTwice(CreateSample(speed, 0, 0), CreateSample(speed, ReceivedBytes, SentBytes));
+
+    /// <summary>Captures an adapter twice.</summary>
+    /// <param name="first">The first sample of the adapter.</param>
+    /// <param name="second">The second sample of the adapter.</param>
+    /// <returns>Both adapter snapshots, with their rates.</returns>
+    private static (NetworkInterfaceSnapshot First, NetworkInterfaceSnapshot Second) CaptureTwice(NetworkInterfaceSnapshot first, NetworkInterfaceSnapshot second)
     {
         var clock = new ManualClock();
-        var captures = 0;
-        using var sampler = new NetworkSampler(
-            static () => [new FakeAdapter(AdapterId)],
-            adapter =>
-            {
-                var sample = new NetworkInterfaceSnapshot
-                {
-                    Id = adapter.Id,
-                    Status = OperationalStatus.Up,
-                    LinkSpeedBitsPerSecond = speed,
-                    BytesReceived = captures * ReceivedBytes,
-                    BytesSent = captures * SentBytes,
-                };
-                captures++;
-                return sample;
-            },
-            clock);
-        var first = sampler.Capture();
+        var samples = new Queue<NetworkInterfaceSnapshot>([first, second]);
+        using var sampler = new NetworkSampler(static () => [new FakeAdapter(AdapterId)], _ => samples.Dequeue(), clock);
+        var before = sampler.Capture();
         clock.Elapsed = TimeSpan.FromSeconds(ElapsedSeconds);
-        return (first.Interfaces[0], sampler.Capture().Interfaces[0]);
+        return (before.Interfaces[0], sampler.Capture().Interfaces[0]);
     }
+
+    /// <summary>Creates a sample of a connected adapter.</summary>
+    /// <param name="speed">The link speed in bits per second.</param>
+    /// <param name="received">The bytes received.</param>
+    /// <param name="sent">The bytes sent.</param>
+    /// <returns>The sample.</returns>
+    private static NetworkInterfaceSnapshot CreateSample(long speed, long received, long sent) => new()
+    {
+        Id = AdapterId,
+        Status = OperationalStatus.Up,
+        LinkSpeedBitsPerSecond = speed,
+        BytesReceived = received,
+        BytesSent = sent,
+    };
 
     /// <summary>Provides an adapter that only has an identifier.</summary>
     /// <param name="id">The identifier.</param>
