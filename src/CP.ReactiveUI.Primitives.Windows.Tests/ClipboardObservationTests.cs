@@ -400,6 +400,7 @@ public sealed class ClipboardObservationTests
             }
 
             _memory.Dispose();
+            ClipboardNative.ResetObservablesForTesting();
         }
 
         /// <summary>Changes the text as another application would.</summary>
