@@ -394,7 +394,7 @@ Use the overload with arrays to extract several icons. You own the returned hand
 | `KeyboardHookEventArgs.IsLeftAlt` | Is not set for F10 without Alt, or for the release of an Alt key. | Check code that waits for the release of Alt. |
 | `KeyboardHookEventArgs.EventTime` | Is correct when Windows has run for more than 24.9 days. | Remove your own correction. |
 | `KeyHelper.VirtualCodeToLocaleDisplayText` | Returns the right names for the right-hand keys, the Windows keys, and Print Screen. | Check code that compares the names. |
-| `KeySequenceHandler` | Treats the first key after a timeout as the start of a new sequence. | Remove code that sent the first key again. |
+| `KeySequenceHandler` | Treats the first key after a timeout as the start of a new sequence. Accepts modifier keys that stay down between two steps. | Remove code that sent the first key again. |
 | Generated absolute mouse positions | Are rounded up, so the pointer reaches the requested pixel. | Remove corrections of one pixel. |
 
 **New exceptions**

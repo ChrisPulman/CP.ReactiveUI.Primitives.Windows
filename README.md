@@ -1112,7 +1112,7 @@ IDisposable sequence = KeyboardHook.KeyboardHookEvents.Where(copyLine)
 - `CanRepeat`: trigger again while the keys are held down.
 - `TriggerOnKeyUp`: trigger when the first key of the combination is released.
 
-A `KeySequenceHandler` starts again when the pause between two steps is longer than `Timeout`, which is one second by default. It goes on to the next step when all keys of a step are released, so in the sample the user releases Ctrl between Ctrl+K and Ctrl+C. It needs at least one step, otherwise it throws an `ArgumentException`.
+A `KeySequenceHandler` starts again when the pause between two steps is longer than `Timeout`, which is one second by default. It goes on to the next step when the keys of a step are released. Modifier keys can stay down, so in the sample the user can hold or release Ctrl between Ctrl+K and Ctrl+C. It needs at least one step, otherwise it throws an `ArgumentException`.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
