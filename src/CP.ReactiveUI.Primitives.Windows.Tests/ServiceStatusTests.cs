@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using TUnit.Assertions.Enums;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 #else
@@ -105,7 +106,7 @@ public sealed class ServiceStatusTests
         }
 
         await Assert.That(registration.EventType).IsEqualTo(Two);
-        await Assert.That(notifications).IsEquivalentTo([StoppedNotification, DeleteNotification]);
+        await Assert.That(notifications).IsEquivalentTo([StoppedNotification, DeleteNotification], CollectionOrdering.Matching);
 
         int Subscribe(ServiceControlHandle service, int eventType, nint callback, nint context, out ServiceNotificationHandle subscription)
         {
@@ -161,7 +162,7 @@ public sealed class ServiceStatusTests
         }
 
         source.Notify(StoppedNotification);
-        await Assert.That(recorder.Values).IsEquivalentTo([Running, source.Status]);
+        await Assert.That(recorder.Values).IsEquivalentTo([Running, source.Status], CollectionOrdering.Matching);
         await Assert.That(source.Releases).IsEqualTo(1);
     }
 
