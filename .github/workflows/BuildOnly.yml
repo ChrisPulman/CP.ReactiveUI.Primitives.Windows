@@ -61,6 +61,7 @@ jobs:
         run: ./build.cmd Compile
 
       - name: Build Reactive shared-source TUnit host
+        id: test-hosts
         shell: pwsh
         run: |
           dotnet build .\src\CP.ReactiveUI.Primitives.Windows.Tests\CP.ReactiveUI.Primitives.Windows.Tests.csproj `
@@ -80,6 +81,7 @@ jobs:
             --coverage-output-format cobertura
 
       - name: Reactive shared-source Tests + Coverage (.NET 10, MTP)
+        if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
         shell: pwsh
         run: |
           dotnet .\src\CP.ReactiveUI.Primitives.Windows.Tests\bin\Release\net10.0-windows\reactive-shim\net10.0-windows\CP.ReactiveUI.Primitives.Windows.Tests.dll `
@@ -91,6 +93,7 @@ jobs:
             --coverage-output-format cobertura
 
       - name: Tests (.NET 11, MTP)
+        if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
         shell: pwsh
         run: |
           dotnet .\src\CP.ReactiveUI.Primitives.Windows.Tests\bin\Release\net11.0-windows\CP.ReactiveUI.Primitives.Windows.Tests.dll `
@@ -99,6 +102,7 @@ jobs:
             --results-directory "$env:GITHUB_WORKSPACE\src\TestResults\net11"
 
       - name: Tests + Coverage (.NET Framework 4.8.1, MTP)
+        if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
         shell: pwsh
         run: |
           .\src\CP.ReactiveUI.Primitives.Windows.Tests\bin\Release\net481\CP.ReactiveUI.Primitives.Windows.Tests.exe `
