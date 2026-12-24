@@ -76,9 +76,6 @@ public enum DeviceCaps
     /// <summary>Specifies the hypotenuse length.</summary>
     ASPECTXY = 44,
 
-    /// <summary>Specifies the shading and blending capabilities.</summary>
-    SHADEBLENDCAPS = 45,
-
     /// <summary>Specifies the logical pixels per inch on the X-axis.</summary>
     LOGPIXELSX = 88,
 
@@ -123,4 +120,7 @@ public enum DeviceCaps
 
     /// <summary>Specifies the preferred bit-block transfer alignment.</summary>
     BLTALIGNMENT = 119,
+
+    /// <summary>Specifies the shading and blending capabilities.</summary>
+    SHADEBLENDCAPS = 120,
 }

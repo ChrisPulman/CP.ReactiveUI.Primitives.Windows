@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Verifies that the enumeration values match the Windows SDK headers.</summary>
@@ -17,6 +19,16 @@ public sealed class NativeConstantTests
     [Arguments(MonitorFrom.DefaultToPrimary, 1)]
     [Arguments(MonitorFrom.DefaultToNearest, 2)]
     public async Task MonitorFrom_HasTheNativeValueAsync(MonitorFrom value, int expected) =>
+        await Assert.That((int)value).IsEqualTo(expected);
+
+    /// <summary>Verifies the device capability indexes.</summary>
+    /// <param name="value">The enumeration value.</param>
+    /// <param name="expected">The value in wingdi.h.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(DeviceCaps.BLTALIGNMENT, 119)]
+    [Arguments(DeviceCaps.SHADEBLENDCAPS, 120)]
+    public async Task DeviceCaps_HasTheNativeValueAsync(DeviceCaps value, int expected) =>
         await Assert.That((int)value).IsEqualTo(expected);
 
     /// <summary>Verifies the system metric indexes.</summary>

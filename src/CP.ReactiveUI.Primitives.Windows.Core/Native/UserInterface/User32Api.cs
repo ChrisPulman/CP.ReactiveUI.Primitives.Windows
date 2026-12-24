@@ -194,11 +194,11 @@ public static partial class User32Api
 #if NETFRAMEWORK
         [DllImport("user32", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern IntPtr AttachThreadInput(int idAttach, int idAttachTo, int attach);
+        internal static extern int AttachThreadInput(int idAttach, int idAttachTo, int attach);
 #else
         [LibraryImport("user32", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial IntPtr AttachThreadInput(int idAttach, int idAttachTo, int attach);
+        internal static partial int AttachThreadInput(int idAttach, int idAttachTo, int attach);
 #endif
 
         /// <summary>Invokes the native <c>GetParent</c> entry point.</summary>
@@ -1802,7 +1802,7 @@ public static partial class User32Api
     /// <returns>The native result value.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr AttachThreadInput(int attachThreadId, int attachToThreadId, int attach) =>
-        NativeMethods.AttachThreadInput(attachThreadId, attachToThreadId, attach);
+        new(NativeMethods.AttachThreadInput(attachThreadId, attachToThreadId, attach));
 
     /// <summary>Gets the parent window handle.</summary>
     /// <param name="windowHandle">The window handle.</param>
