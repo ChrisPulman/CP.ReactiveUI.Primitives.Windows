@@ -773,7 +773,7 @@ Receive window messages without a window of your own, listen to the messages of 
 | `WinProcListener` | Add an `HwndSourceHook` to a Windows Forms control. Dispose the listener to remove it. |
 | `WindowsSessionListener` | Observe lock and unlock, logon and logoff, and other session changes. |
 | `WindowsMessage.RegisterWindowsMessage(name)`, `GetWindowsMessage(id)` | Register a message name and get its id, or get the name of an id. `GetWindowsMessage` returns the number as text for a system message without a name, and `null` for a registered id (`0xC000` and higher) that does not exist. |
-| `MessageLoop.ProcessMessages(...)` | Run a message loop on the calling thread until the thread gets `WM_QUIT` or your handler returns `false`. A console application needs it for [hooks](#keyboard-and-mouse-hooks). |
+| `MessageLoop.ProcessMessages(cancellationToken)` | Run a message loop on the calling thread until you cancel the token, on any thread or in a callback. Other overloads run until the thread gets `WM_QUIT` or your handler returns `false`. A console application needs a loop for [hooks](#keyboard-and-mouse-hooks). |
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
@@ -1063,20 +1063,23 @@ using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 using ReactiveUI.Primitives;
 
+using CancellationTokenSource stop = new();
 using IDisposable keyboard = KeyboardHook.KeyboardHookEvents.Subscribe(
     args =>
     {
         if (args.IsKeyDown && args.Key == VirtualKeyCode.F12)
         {
-            // Hide the key from all other applications.
+            // Hide the key from all other applications, and end the message loop.
             args.Handled = true;
-            Console.WriteLine("F12 handled.");
+            stop.Cancel();
         }
     },
     error => Console.Error.WriteLine(error.Message));
 
-// Runs until the application is closed. A WPF or Windows Forms application does not need this call.
-MessageLoop.ProcessMessages();
+Console.WriteLine("Press F12 to stop.");
+
+// A WPF or Windows Forms application does not need this call.
+MessageLoop.ProcessMessages(stop.Token);
 ```
 
 React to key combinations and sequences:

@@ -41,6 +41,26 @@ public static class MessageLoop
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static void ProcessMessages() => ProcessMessagesCore(null, 0, 0U, 0U);
 
+    /// <summary>Processes every message for the calling thread until a token is canceled.</summary>
+    /// <param name="cancellationToken">
+    /// Ends the loop, which then returns normally. The token can be canceled on every thread, and in a callback that runs on the
+    /// thread of the loop, such as a hook callback.
+    /// </param>
+    public static void ProcessMessages(CancellationToken cancellationToken)
+    {
+        NativeMethods.CreateMessageQueue();
+        Action<object> wake = static threadId => NativeMethods.WakeThread((int)threadId);
+#if NETFRAMEWORK
+        using var registration = cancellationToken.Register(wake, Kernel32Api.GetCurrentThreadId());
+#else
+        using var registration = cancellationToken.UnsafeRegister(wake, Kernel32Api.GetCurrentThreadId());
+#endif
+        while (!cancellationToken.IsCancellationRequested && TryGetMessage(out var message))
+        {
+            Dispatch(ref message);
+        }
+    }
+
     /// <summary>Processes every message for the calling thread.</summary>
     /// <param name="handler">The function that processes each message. Return <c>false</c> to stop handling.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -155,6 +175,12 @@ public static class MessageLoop
         private static readonly nint TranslateMessageExport =
             NativeLibrary.GetExport(User32Module, nameof(TranslateMessage));
 
+        /// <summary>The PeekMessageW export pointer.</summary>
+        private static readonly nint PeekMessageExport = NativeLibrary.GetExport(User32Module, "PeekMessageW");
+
+        /// <summary>The PostThreadMessageW export pointer.</summary>
+        private static readonly nint PostThreadMessageExport = NativeLibrary.GetExport(User32Module, "PostThreadMessageW");
+
         /// <summary>Dispatches a message to its window procedure.</summary>
         /// <param name="message">The message to dispatch.</param>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -184,6 +210,22 @@ public static class MessageLoop
         /// <returns><c>true</c> when the message was translated; otherwise <c>false</c>.</returns>
         internal static unsafe bool TranslateMessage(Msg* message) =>
             ((delegate* unmanaged[Stdcall]<Msg*, int>)checked((nuint)TranslateMessageExport))(message) != 0;
+
+        /// <summary>
+        /// Creates the message queue of the calling thread. Windows rejects messages for a thread that has none, and PeekMessage
+        /// creates it without removing a message.
+        /// </summary>
+        internal static unsafe void CreateMessageQueue()
+        {
+            Msg message;
+            _ = ((delegate* unmanaged[Stdcall]<Msg*, nint, uint, uint, uint, int>)checked((nuint)PeekMessageExport))(&message, 0, 0U, 0U, 0U);
+        }
+
+        /// <summary>Posts an empty message, so that a thread that waits for a message continues.</summary>
+        /// <param name="threadId">The identifier of the thread.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal static unsafe void WakeThread(int threadId) =>
+            _ = ((delegate* unmanaged[Stdcall]<int, WindowsMessages, nint, nint, int>)checked((nuint)PostThreadMessageExport))(threadId, WindowsMessages.WM_NULL, 0, 0);
     }
 
     /// <summary>Composes message retrieval and dispatch operations.</summary>
