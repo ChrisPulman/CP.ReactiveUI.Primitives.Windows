@@ -10,14 +10,16 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 /// <summary>Verifies streams that read a value again for each notification.</summary>
 public sealed class StateSignalTests
 {
-    /// <summary>Verifies the current value arrives during the subscription, and equal values in a row once.</summary>
+    /// <summary>Verifies the current value arrives during the subscription, and equal values in a row once. Each notification reads once.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Subscribe_EachObserver_GetsCurrentAndChangedValuesAsync()
     {
+        const int ExpectedReads = 6;
         using var changes = new ManualObservable<string>();
         var value = One;
-        var stream = StateSignal.Create(changes, () => value, EqualityComparer<int>.Default);
+        var reads = 0;
+        var stream = StateSignal.Create(changes, Read, EqualityComparer<int>.Default);
         List<int> first = [];
         List<int> late = [];
         using var subscription = stream.Subscribe(first.Add);
@@ -31,6 +33,13 @@ public sealed class StateSignalTests
 
         await Assert.That(first).IsEquivalentTo([One, Two], CollectionOrdering.Matching);
         await Assert.That(late).IsEquivalentTo([Two], CollectionOrdering.Matching);
+        await Assert.That(reads).IsEqualTo(ExpectedReads);
+
+        int Read()
+        {
+            reads++;
+            return value;
+        }
     }
 
     /// <summary>Verifies changes during a read cause exactly one more read.</summary>

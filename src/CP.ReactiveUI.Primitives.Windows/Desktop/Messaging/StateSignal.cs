@@ -101,7 +101,7 @@ internal static class StateSignal
             lock (_gate)
             {
                 _end ??= end;
-                _isStale = true;
+                _isStale = _isReading;
                 if (_isReading || _isDisposed)
                 {
                     return;
