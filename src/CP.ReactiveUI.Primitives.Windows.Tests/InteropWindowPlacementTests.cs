@@ -20,6 +20,9 @@ public sealed class InteropWindowPlacementTests
     /// <summary>The bounds of a window that the user cannot reach.</summary>
     private static readonly NativeRect HiddenBounds = new(3_000, TwoHundred, ThreeHundred, TwoHundred);
 
+    /// <summary>The bounds that such a window gets in the working area.</summary>
+    private static readonly NativeRect MovedBounds = new(700, TwoHundred, ThreeHundred, TwoHundred);
+
     /// <summary>Verifies a window outside the display moves into it, and its cached state is forgotten.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -35,7 +38,7 @@ public sealed class InteropWindowPlacementTests
         await Assert.That(result).IsSameReferenceAs(window);
         await Assert.That(window.Info).IsNull();
         await Assert.That(window.Placement).IsNull();
-        await Assert.That(window.GetInfo().Bounds).IsEqualTo(new(WorkingArea.Right - ThreeHundred, TwoHundred, ThreeHundred, TwoHundred));
+        await Assert.That(ReadBounds(window)).IsEqualTo(MovedBounds);
     }
 
     /// <summary>Verifies a window that the user can reach stays, and a minimized one is opened.</summary>
@@ -53,13 +56,13 @@ public sealed class InteropWindowPlacementTests
         var window = form.RestorePlacement(placement);
 
         await Assert.That(recorded.Placement.ShowCmd).IsEqualTo(ShowWindowCommands.Normal);
-        await Assert.That(window.GetInfo().Bounds).IsEqualTo(FormBounds);
+        await Assert.That(ReadBounds(window)).IsEqualTo(FormBounds);
     }
 
-    /// <summary>Verifies Windows alone places a maximized window.</summary>
+    /// <summary>Verifies Windows alone places a maximized window, and only the position for later is corrected.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task RestorePlacement_Maximized_IsLeftToWindowsAsync()
+    public async Task RestorePlacement_Maximized_CorrectsOnlyTheNormalPositionAsync()
     {
         using var displays = ProvideDisplay();
         var recorded = new RecordingPlacementOperations();
@@ -67,11 +70,47 @@ public sealed class InteropWindowPlacementTests
         using var form = CreateForm(HiddenBounds);
         var placement = form.RetrievePlacement();
         placement.ShowCmd = ShowWindowCommands.Maximize;
+        placement.NormalPosition = HiddenBounds;
 
         var window = form.RestorePlacement(placement);
 
         await Assert.That(recorded.Placement.ShowCmd).IsEqualTo(ShowWindowCommands.Maximize);
-        await Assert.That(window.GetInfo().Bounds).IsEqualTo(HiddenBounds);
+        await Assert.That(recorded.Placement.NormalPosition).IsEqualTo(MovedBounds);
+        await Assert.That(ReadBounds(window)).IsEqualTo(HiddenBounds);
+    }
+
+    /// <summary>Verifies Windows opens a maximized window at once, and gives it the saved bounds later.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RestorePlacement_SavedMaximizedWindow_IsRestoredLaterAsync()
+    {
+        using var form = CreateForm(FormBounds);
+        var placement = form.RetrievePlacement();
+        placement.ShowCmd = ShowWindowCommands.ShowMinimized;
+        placement.Flags = WindowPlacementFlags.RestoreToMaximized;
+        form.Location = new(TwoHundred + Forty, TwoHundred + Sixty);
+
+        var window = form.RestorePlacement(placement);
+        var isMaximized = window.IsMaximized();
+        _ = window.Restore();
+
+        await Assert.That(isMaximized).IsTrue();
+        await Assert.That(ReadBounds(window)).IsEqualTo(FormBounds);
+    }
+
+    /// <summary>Verifies the placement of a closed window, which has no content, neither hides nor moves a window.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task RestorePlacement_EmptyPlacement_ChangesNothingAsync()
+    {
+        var recorded = new RecordingPlacementOperations();
+        using var operations = InteropWindowExtensions.OverrideOperationsForTesting(recorded);
+        using var form = CreateForm(FormBounds);
+
+        var window = form.RestorePlacement(new InteropWindow(IntPtr.Zero).GetPlacement());
+
+        await Assert.That(recorded.Count).IsEqualTo(Zero);
+        await Assert.That(ReadBounds(window)).IsEqualTo(FormBounds);
     }
 
     /// <summary>Verifies a placement survives as text and brings the window back.</summary>
@@ -88,7 +127,7 @@ public sealed class InteropWindowPlacementTests
         var window = form.RestorePlacement((WindowPlacement)converter.ConvertFromInvariantString(text));
 
         await Assert.That(window.GetPlacement(true).NormalPosition).IsEqualTo(placement.NormalPosition);
-        await Assert.That(window.GetInfo().Bounds).IsEqualTo(FormBounds);
+        await Assert.That(ReadBounds(window)).IsEqualTo(FormBounds);
     }
 
     /// <summary>Verifies a WPF window is restored.</summary>
@@ -156,9 +195,18 @@ public sealed class InteropWindowPlacementTests
     /// <returns>A scope that restores the displays of Windows.</returns>
     private static IDisposable ProvideDisplay()
     {
-        DisplayInfo[] displays = [new() { WorkingArea = WorkingArea, IsPrimary = true }];
+        DisplayInfo[] displays = [new() { Bounds = WorkingArea, WorkingArea = WorkingArea, IsPrimary = true }];
         return DisplayTopology.ExchangeSources(SharedMessageWindow.ObserveWindowMessages, () => displays);
     }
+
+    /// <summary>
+    /// Reads the bounds that were set. Windows 10 and later correct the bounds of <see cref="IInteropWindow" /> by the invisible border when nobody asks for the
+    /// real ones.
+    /// </summary>
+    /// <param name="window">The window.</param>
+    /// <returns>The bounds with the invisible border.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static NativeRect ReadBounds(IInteropWindow window) => window.GetInfo(forceUpdate: true, autoCorrect: false).Bounds;
 
     /// <summary>Creates and shows a form.</summary>
     /// <param name="bounds">The bounds of the form.</param>
@@ -174,12 +222,16 @@ public sealed class InteropWindowPlacementTests
     /// <summary>Records placements without applying them.</summary>
     private sealed class RecordingPlacementOperations : InteropWindowExtensions.InteropWindowOperations
     {
+        /// <summary>Gets the number of placements.</summary>
+        internal int Count { get; private set; }
+
         /// <summary>Gets the last placement.</summary>
         internal WindowPlacement Placement { get; private set; }
 
         /// <inheritdoc />
         internal override bool SetWindowPlacement(IntPtr windowHandle, ref WindowPlacement placement)
         {
+            Count++;
             Placement = placement;
             return true;
         }

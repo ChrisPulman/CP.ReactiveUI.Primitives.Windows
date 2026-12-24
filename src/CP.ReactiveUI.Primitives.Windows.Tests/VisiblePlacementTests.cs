@@ -79,6 +79,8 @@ public sealed class VisiblePlacementTests
     [Arguments(ShowWindowCommands.ShowMinimized, WindowPlacementFlags.RestoreToMaximized, ShowWindowCommands.Maximize)]
     [Arguments(ShowWindowCommands.Minimize, WindowPlacementFlags.None, ShowWindowCommands.Normal)]
     [Arguments(ShowWindowCommands.ShowMinNoActivation, WindowPlacementFlags.RestoreToMaximized, ShowWindowCommands.Maximize)]
+    [Arguments(ShowWindowCommands.ForceMinimize, WindowPlacementFlags.None, ShowWindowCommands.Normal)]
+    [Arguments(ShowWindowCommands.Hide, WindowPlacementFlags.None, ShowWindowCommands.Hide)]
     [Arguments(ShowWindowCommands.Normal, WindowPlacementFlags.RestoreToMaximized, ShowWindowCommands.Normal)]
     [Arguments(ShowWindowCommands.Maximize, WindowPlacementFlags.None, ShowWindowCommands.Maximize)]
     public async Task Open_ShowState_IsNeverMinimizedAsync(ShowWindowCommands command, WindowPlacementFlags flags, ShowWindowCommands expected)
@@ -88,11 +90,74 @@ public sealed class VisiblePlacementTests
         placement.Flags = flags;
         placement.NormalPosition = PrimaryArea;
 
-        var opened = VisiblePlacement.Open(placement);
+        var opened = VisiblePlacement.Open(placement, [CreateDisplay(PrimaryArea, true)]);
 
         await Assert.That(opened.ShowCmd).IsEqualTo(expected);
         await Assert.That(opened.Flags).IsEqualTo(WindowPlacementFlags.None);
         await Assert.That(opened.NormalPosition).IsEqualTo(PrimaryArea);
+    }
+
+    /// <summary>
+    /// Verifies the position that a maximized window gets later is compared in the coordinates of a placement, which begin at the edge of the display and not
+    /// below a taskbar at the top.
+    /// </summary>
+    /// <param name="command">The saved show state.</param>
+    /// <param name="top">The saved top edge.</param>
+    /// <param name="expected">The top edge to apply.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(ShowWindowCommands.Maximize, 0, 0)]
+    [Arguments(ShowWindowCommands.Maximize, -17, 0)]
+    [Arguments(ShowWindowCommands.Maximize, 1_025, 440)]
+    [Arguments(ShowWindowCommands.Normal, -17, -17)]
+    public async Task Open_TaskbarAtTheTop_CorrectsOnlyAMaximizedWindowAsync(ShowWindowCommands command, int top, int expected)
+    {
+        const int Width = 800;
+        const int Height = 600;
+        var placement = WindowPlacement.Create();
+        placement.ShowCmd = command;
+        placement.NormalPosition = new(Hundred, top, Width, Height);
+        DisplayInfo display = new()
+        {
+            Bounds = new(0, 0, OneThousandNineHundredTwenty, OneThousandEighty),
+            WorkingArea = new(0, Forty, OneThousandNineHundredTwenty, PrimaryArea.Height),
+            IsPrimary = true,
+        };
+
+        var opened = VisiblePlacement.Open(placement, [display]);
+
+        await Assert.That(opened.NormalPosition).IsEqualTo(new(Hundred, expected, Width, Height));
+        await Assert.That(opened.ShowCmd).IsEqualTo(command);
+    }
+
+    /// <summary>Verifies the display that shows most of a maximized window later stays its display.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Open_MaximizedOnTheSecondDisplay_StaysThereAsync()
+    {
+        var placement = WindowPlacement.Create();
+        placement.ShowCmd = ShowWindowCommands.Maximize;
+        placement.NormalPosition = new(SecondArea.Left + Hundred, -Hundred, FourHundred, ThreeHundred);
+
+        var opened = VisiblePlacement.Open(placement, [CreateDisplay(PrimaryArea, true), CreateDisplay(SecondArea, false)]);
+
+        await Assert.That(opened.NormalPosition).IsEqualTo(new(SecondArea.Left + Hundred, 0, FourHundred, ThreeHundred));
+    }
+
+    /// <summary>Verifies only a placement without a position that hides the window has no content.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task IsEmpty_Placement_NeedsAPositionOrAStateAsync()
+    {
+        var shown = WindowPlacement.Create();
+        shown.ShowCmd = ShowWindowCommands.Normal;
+        var placed = WindowPlacement.Create();
+        placed.NormalPosition = PrimaryArea;
+
+        await Assert.That(VisiblePlacement.IsEmpty(WindowPlacement.Create())).IsTrue();
+        await Assert.That(VisiblePlacement.IsEmpty(default)).IsTrue();
+        await Assert.That(VisiblePlacement.IsEmpty(shown)).IsFalse();
+        await Assert.That(VisiblePlacement.IsEmpty(placed)).IsFalse();
     }
 
     /// <summary>Creates a display.</summary>
@@ -100,7 +165,7 @@ public sealed class VisiblePlacementTests
     /// <param name="isPrimary">Whether it is the primary display.</param>
     /// <returns>The display.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static DisplayInfo CreateDisplay(NativeRect workingArea, bool isPrimary) => new() { WorkingArea = workingArea, IsPrimary = isPrimary };
+    private static DisplayInfo CreateDisplay(NativeRect workingArea, bool isPrimary) => new() { Bounds = workingArea, WorkingArea = workingArea, IsPrimary = isPrimary };
 
     /// <summary>Creates a rectangle.</summary>
     /// <param name="values">The left edge, the top edge, the width and the height.</param>
