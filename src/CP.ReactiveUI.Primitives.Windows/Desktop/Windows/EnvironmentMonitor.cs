@@ -28,11 +28,10 @@ public class EnvironmentMonitor
     /// <returns>A shared stream of environment-change notifications.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<EnvironmentChangedEventArgs> CreateEnvironmentChangeEvents(IObservable<WindowMessage> windowMessageEvents) =>
-        windowMessageEvents
-            .Where(static message => message.Msg == WindowsMessages.WM_WININICHANGE)
-            .Select(CreateChangedEventArgs)
-            .Publish()
-            .RefCount();
+        new RestartableShare<EnvironmentChangedEventArgs>(
+            windowMessageEvents
+                .Where(static message => message.Msg == WindowsMessages.WM_WININICHANGE)
+                .Select(CreateChangedEventArgs));
 
     /// <summary>Creates environment-change arguments from a window message.</summary>
     /// <param name="message">The source message.</param>

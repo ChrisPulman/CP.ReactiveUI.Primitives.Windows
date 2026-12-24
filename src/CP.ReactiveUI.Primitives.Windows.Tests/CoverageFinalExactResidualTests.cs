@@ -4,7 +4,11 @@
 
 using System.Runtime.CompilerServices;
 using Microsoft.Win32;
+#if REACTIVE_TEST_SHIM
+using RegistryValueReader = CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.RegistryValueReader;
+#else
 using RegistryValueReader = CP.ReactiveUI.Primitives.Windows.Desktop.RegistryValueReader;
+#endif
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
