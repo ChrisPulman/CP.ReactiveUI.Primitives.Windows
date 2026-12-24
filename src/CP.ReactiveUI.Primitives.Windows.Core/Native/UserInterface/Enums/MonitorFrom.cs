@@ -5,19 +5,21 @@
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 
 /// <summary>
-///     Flags for the MonitorFromRect / MonitorFromWindow "flags" field
+///     Selects what MonitorFromRect and MonitorFromWindow return when the rectangle or window does not intersect any display monitor,
 ///     see <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/dd145063(v=vs.85).aspx">MonitorFromRect function</a>
 ///     or see <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/dd145064(v=vs.85).aspx">MonitorFromWindow function</a>
 /// </summary>
-[Flags]
 public enum MonitorFrom
 {
-    /// <summary>Returns a handle to the display monitor that is nearest to the rectangle.</summary>
-    None = 0,
+    /// <summary>Returns NULL (MONITOR_DEFAULTTONULL).</summary>
+    DefaultToNull = 0,
 
-    /// <summary>Returns NULL. (why??).</summary>
-    DefaultToNull = 1 << 0,
+    /// <summary>Returns NULL, the same as <see cref="DefaultToNull" />.</summary>
+    None = DefaultToNull,
 
-    /// <summary>Returns a handle to the primary display monitor.</summary>
-    DefaultToPrimary = 1 << 1,
+    /// <summary>Returns a handle to the primary display monitor (MONITOR_DEFAULTTOPRIMARY).</summary>
+    DefaultToPrimary = 1,
+
+    /// <summary>Returns a handle to the display monitor that is nearest to the rectangle or window (MONITOR_DEFAULTTONEAREST).</summary>
+    DefaultToNearest = 2,
 }

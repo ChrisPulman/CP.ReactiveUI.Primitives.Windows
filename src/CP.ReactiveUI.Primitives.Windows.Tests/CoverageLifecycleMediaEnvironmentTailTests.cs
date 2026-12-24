@@ -66,6 +66,24 @@ public sealed class CoverageLifecycleMediaEnvironmentTailTests
         await Assert.That(ApplicationRestartManager.ObserveEndSessionMessages(static _ => true, static _ => false)).IsNotNull();
     }
 
+    /// <summary>Verifies an unusual message parameter is translated and leaves the shared stream running.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task UnusualEnvironmentMessagesKeepStreamRunningAsync()
+    {
+        using var messages = new ManualObservable<WindowMessage>();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<EnvironmentChangedEventArgs>();
+        using var subscription = EnvironmentMonitor.CreateEnvironmentChangeEvents(messages).Subscribe(observer);
+
+        messages.OnNext(new(IntPtr.Zero, WindowsMessages.WM_SETTINGCHANGE, -One, IntPtr.Zero));
+        messages.OnNext(new(IntPtr.Zero, WindowsMessages.WM_SETTINGCHANGE, (int)SystemParametersInfoActions.SPI_SETWORKAREA, IntPtr.Zero));
+
+        await Assert.That(observer.Error).IsNull();
+        await Assert.That(observer.Values.Count).IsEqualTo(Two);
+        await Assert.That((int)observer.Values[Zero].SystemParametersInfoAction).IsEqualTo(-One);
+        await Assert.That(observer.Values[One].SystemParametersInfoAction).IsEqualTo(SystemParametersInfoActions.SPI_SETWORKAREA);
+    }
+
     /// <summary>Exercises environment message mapping without broadcasting a system setting change.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

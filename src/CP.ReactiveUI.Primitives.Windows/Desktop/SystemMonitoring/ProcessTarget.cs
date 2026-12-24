@@ -21,11 +21,12 @@ public sealed class ProcessTarget
     private readonly DateTime _startTime;
 
     /// <summary>Initializes a new instance of the <see cref="ProcessTarget"/> class.</summary>
-    /// <param name="process">The process whose identity is captured.</param>
-    private ProcessTarget(Process process)
+    /// <param name="processId">The process identifier.</param>
+    /// <param name="startTime">The UTC creation time of the process.</param>
+    internal ProcessTarget(int processId, DateTime startTime)
     {
-        _processId = process.Id;
-        _startTime = process.StartTime.ToUniversalTime();
+        _processId = processId;
+        _startTime = startTime;
     }
 
     /// <summary>Binds a target to the currently running process with the specified identifier.</summary>
@@ -34,7 +35,7 @@ public sealed class ProcessTarget
     public static ProcessTarget ForId(int processId)
     {
         using var process = Process.GetProcessById(processId);
-        return new(process);
+        return new(processId, process.StartTime.ToUniversalTime());
     }
 
     /// <summary>Immediately sets the process priority; access and exit errors propagate.</summary>

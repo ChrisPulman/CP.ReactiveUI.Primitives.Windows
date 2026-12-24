@@ -24,6 +24,18 @@ internal sealed class Kernel32Operations
     /// <summary>Gets or sets the console-attachment operation.</summary>
     internal required Func<uint, bool> AttachConsole { get; set; }
 
+    /// <summary>Gets or sets the console-detaching operation.</summary>
+    internal Func<bool> FreeConsole { get; set; }
+
+    /// <summary>Gets or sets the operation that reads the last Win32 error.</summary>
+    internal Func<int> GetLastError { get; set; } = Marshal.GetLastWin32Error;
+
+    /// <summary>Gets or sets the operation that reads the size of a global memory object.</summary>
+    internal Func<IntPtr, nuint> GlobalSize { get; set; }
+
+    /// <summary>Gets or sets the operation that frees a global memory object.</summary>
+    internal Func<IntPtr, IntPtr> GlobalFree { get; set; }
+
     /// <summary>Gets or sets the handle-closing operation.</summary>
     internal required Func<IntPtr, bool> CloseHandle { get; set; }
 

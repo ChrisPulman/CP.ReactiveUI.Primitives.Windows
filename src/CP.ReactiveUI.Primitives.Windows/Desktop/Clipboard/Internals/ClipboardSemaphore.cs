@@ -25,12 +25,14 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// <summary>The default retry interval between clipboard open attempts.</summary>
     private static readonly TimeSpan DefaultRetryInterval = TimeSpan.FromMilliseconds(100.0);
 
-    /// <summary>Keeps the default clipboard-owner window alive for process-lifetime clipboard ownership.</summary>
-    private static Func<IDisposable> _messageWindowLifetimeFactory =
-        static () => SharedMessageWindow.ObserveWindowMessages().Subscribe(GC.KeepAlive);
+    /// <summary>Synchronizes the subscription that keeps the message window alive.</summary>
+    private static readonly Lock LifetimeGate = new();
 
-    /// <summary>Keeps the deferred message-window lifetime.</summary>
-    private static Lazy<IDisposable> _messageWindowLifetime = CreateMessageWindowLifetime();
+    /// <summary>
+    /// Keeps the default clipboard-owner window alive for process-lifetime clipboard ownership. It is <see langword="null" />
+    /// until the window is needed for the first time.
+    /// </summary>
+    private static KeepAliveSubscription<WindowMessage> _messageWindowLifetime;
 
     /// <summary>Native clipboard semaphore operations used by this type.</summary>
     private static ClipboardSemaphoreOperations _operations =
@@ -58,7 +60,7 @@ internal sealed partial class ClipboardSemaphore : IDisposable
         Throw.IfNull(closeClipboard);
         Throw.IfNull(tryAcquireMessageWindow);
         var operations = _operations;
-        _operations = new(openClipboard, closeClipboard, tryAcquireMessageWindow);
+        _operations = new(openClipboard, closeClipboard, (retries, retryInterval, _) => tryAcquireMessageWindow(retries, retryInterval));
         return Scope.Create(operations, static previous => _operations = previous);
     }
 
@@ -75,28 +77,29 @@ internal sealed partial class ClipboardSemaphore : IDisposable
         return Scope.Create(sharedMessageWindowOperations, static previous => _sharedMessageWindowOperations = previous);
     }
 
-    /// <summary>Overrides the deferred default message-window lifetime factory for deterministic tests.</summary>
-    /// <param name="messageWindowLifetimeFactory">The replacement message-window lifetime factory.</param>
-    /// <returns>A scope that restores the previous factory and deferred lifetime.</returns>
-    internal static IDisposable OverrideMessageWindowLifetimeFactoryForTesting(Func<IDisposable> messageWindowLifetimeFactory)
+    /// <summary>Sets the subscription that keeps the message window alive aside for deterministic tests.</summary>
+    /// <returns>A scope that releases the subscription of the test and restores the previous one.</returns>
+    internal static IDisposable IsolateMessageWindowLifetimeForTesting()
     {
-        Throw.IfNull(messageWindowLifetimeFactory);
-        (Func<IDisposable> Factory, Lazy<IDisposable> Lifetime) previous = (_messageWindowLifetimeFactory, _messageWindowLifetime);
-        _messageWindowLifetimeFactory = messageWindowLifetimeFactory;
-        _messageWindowLifetime = CreateMessageWindowLifetime();
-        return Scope.Create(
-            previous,
-            static state =>
+        lock (LifetimeGate)
+        {
+            var previousLifetime = _messageWindowLifetime;
+            _messageWindowLifetime = null;
+            return Scope.Create(previousLifetime, static previous =>
             {
-                _messageWindowLifetimeFactory = state.Factory;
-                _messageWindowLifetime = state.Lifetime;
+                lock (LifetimeGate)
+                {
+                    _messageWindowLifetime?.Dispose();
+                    _messageWindowLifetime = previous;
+                }
             });
+        }
     }
 
-    /// <summary>Gets the deferred default message-window lifetime through its deterministic test seam.</summary>
-    /// <returns>The initialized message-window lifetime subscription.</returns>
+    /// <summary>Gets the subscription that keeps the message window alive through its deterministic test seam.</summary>
+    /// <returns>The active message-window subscription.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IDisposable GetMessageWindowLifetimeForTesting() => _messageWindowLifetime.Value;
+    internal static IDisposable GetMessageWindowLifetimeForTesting() => KeepMessageWindowAlive();
 
     /// <summary>Uses the default native clipboard operation composition for deterministic construction coverage.</summary>
     /// <returns>A scope that restores the previous operations without invoking a native entry point.</returns>
@@ -121,7 +124,8 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// <param name="retryInterval">The delay between handle lookups.</param>
     /// <returns>The acquired window handle, or <see langword="null" />.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IntPtr? TryAcquireSharedMessageWindowForTesting(int retries, TimeSpan retryInterval) => TryAcquireSharedMessageWindow(retries, retryInterval);
+    internal static IntPtr? TryAcquireSharedMessageWindowForTesting(int retries, TimeSpan retryInterval) =>
+        TryAcquireSharedMessageWindow(retries, retryInterval, CancellationToken.None);
 
     /// <summary>Get a lock to the clipboard.</summary>
     /// <returns>IClipboardLock.</returns>
@@ -156,42 +160,55 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// <param name="retryInterval">TimeSpan for the time between retries.</param>
     /// <param name="timeout">TimeSpan for the timeout.</param>
     /// <returns>IClipboardLock.</returns>
-    internal IClipboardAccessToken Lock(IntPtr windowHandle, int retries, TimeSpan retryInterval, TimeSpan timeout)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal IClipboardAccessToken Lock(IntPtr windowHandle, int retries, TimeSpan retryInterval, TimeSpan timeout) =>
+        Lock(windowHandle, retries, retryInterval, timeout, CancellationToken.None);
+
+    /// <summary>Get a lock to the clipboard.</summary>
+    /// <param name="windowHandle">IntPtr with a window handle for the potential new owner.</param>
+    /// <param name="retries">int with number of retries.</param>
+    /// <param name="retryInterval">TimeSpan for the time between retries.</param>
+    /// <param name="timeout">TimeSpan for the timeout.</param>
+    /// <param name="cancellationToken">Ends the wait for the clipboard.</param>
+    /// <returns>IClipboardLock.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The retry count or the retry interval is negative.</exception>
+    /// <exception cref="OperationCanceledException">The wait was canceled.</exception>
+    internal IClipboardAccessToken Lock(
+        IntPtr windowHandle,
+        int retries,
+        TimeSpan retryInterval,
+        TimeSpan timeout,
+        CancellationToken cancellationToken)
     {
-        if (!_semaphoreSlim.Wait(timeout))
+        if (retries < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(retries), retries, "The number of retries cannot be negative.");
+        }
+
+        if (retryInterval < TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(retryInterval), retryInterval, "The retry interval cannot be negative.");
+        }
+
+        if (!_semaphoreSlim.Wait(timeout, cancellationToken))
         {
             return new ClipboardAccessToken { CanAccess = false, IsLockTimeout = true };
         }
 
-        if (windowHandle == IntPtr.Zero && !TryAcquireMessageWindow(retries, retryInterval, out windowHandle))
-        {
-            _ = _semaphoreSlim.Release();
-            return new ClipboardAccessToken { CanAccess = false, IsOpenTimeout = true };
-        }
-
         var isOpened = false;
-        do
+        try
         {
-            if (OpenClipboard(windowHandle))
+            isOpened = TryOpen(windowHandle, retries, retryInterval, cancellationToken);
+        }
+        finally
+        {
+            if (!isOpened)
             {
-                isOpened = true;
-                break;
-            }
-
-            retries = checked(retries - 1);
-            if (retries >= 0)
-            {
-                Thread.Sleep(retryInterval);
+                _ = _semaphoreSlim.Release();
             }
         }
-        while (retries >= 0);
-        if (!isOpened)
-        {
-            _ = _semaphoreSlim.Release();
-            return new ClipboardAccessToken { CanAccess = false, IsOpenTimeout = true };
-        }
 
-        return CreateAccessToken();
+        return isOpened ? CreateAccessToken() : new ClipboardAccessToken { CanAccess = false, IsOpenTimeout = true };
     }
 
     /// <summary>Lock the clipboard, return a disposable which can free this again.</summary>
@@ -259,10 +276,17 @@ internal sealed partial class ClipboardSemaphore : IDisposable
         int retries,
         TimeSpan retryInterval,
         TimeSpan timeout,
-        CancellationToken cancellationToken) =>
-        !cancellationToken.IsCancellationRequested
-            ? new(Lock(windowHandle, retries, retryInterval, timeout))
-            : new(Task.FromCanceled<IClipboardAccessToken>(cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return new(Lock(windowHandle, retries, retryInterval, timeout, cancellationToken));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return new(Task.FromCanceled<IClipboardAccessToken>(cancellationToken));
+        }
+    }
 
     /// <summary>Composes the default native clipboard operations without invoking them.</summary>
     /// <returns>The default native clipboard operations.</returns>
@@ -272,12 +296,22 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     /// <summary>Composes the default shared message-window operations without invoking them.</summary>
     /// <returns>The default shared message-window operations.</returns>
     private static SharedMessageWindowOperations CreateDefaultSharedMessageWindowOperations() =>
-        new(static () => _messageWindowLifetime.Value, static () => SharedMessageWindow.NativeHandle);
+        new(KeepMessageWindowAlive, static () => SharedMessageWindow.NativeHandle);
 
-    /// <summary>Creates the message-window lifetime subscription without initializing it.</summary>
-    /// <returns>A deferred message-window lifetime subscription.</returns>
-    private static Lazy<IDisposable> CreateMessageWindowLifetime() =>
-        new(static () => _messageWindowLifetimeFactory());
+    /// <summary>Subscribes to the shared message window, and does so again after the window ended.</summary>
+    /// <returns>The subscription that keeps the window alive.</returns>
+    private static KeepAliveSubscription<WindowMessage> KeepMessageWindowAlive()
+    {
+        lock (LifetimeGate)
+        {
+            if (_messageWindowLifetime is not { HasEnded: false })
+            {
+                _messageWindowLifetime = new(SharedMessageWindow.ObserveWindowMessages());
+            }
+
+            return _messageWindowLifetime;
+        }
+    }
 
     /// <summary>
     /// Opens the clipboard for examination and prevents other applications from modifying the clipboard content.
@@ -299,39 +333,73 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool CloseClipboard() => _operations.CloseClipboard();
 
-    /// <summary>Acquires a lease that keeps the default clipboard-owner window alive.</summary>
-    /// <param name="retries">The number of handle lookup retries.</param>
-    /// <param name="retryInterval">The delay between handle lookups.</param>
-    /// <param name="windowHandle">The acquired window handle.</param>
-    /// <returns><see langword="true" /> when a window handle was acquired.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool TryAcquireMessageWindow(int retries, TimeSpan retryInterval, out IntPtr windowHandle) =>
-        _operations.TryAcquireMessageWindow(retries, retryInterval, out windowHandle);
+    /// <summary>Opens the clipboard, retrying while another process holds it.</summary>
+    /// <param name="windowHandle">The new owner window, or zero to use the shared message window.</param>
+    /// <param name="retries">The number of retries.</param>
+    /// <param name="retryInterval">The delay between attempts.</param>
+    /// <param name="cancellationToken">Ends the wait between attempts.</param>
+    /// <returns><see langword="true" /> when the clipboard is open.</returns>
+    private static bool TryOpen(IntPtr windowHandle, int retries, TimeSpan retryInterval, CancellationToken cancellationToken)
+    {
+        if (windowHandle == IntPtr.Zero)
+        {
+            var acquiredHandle = _operations.TryAcquireMessageWindow(retries, retryInterval, cancellationToken);
+            if (acquiredHandle is null)
+            {
+                return false;
+            }
+
+            windowHandle = acquiredHandle.Value;
+        }
+
+        var remainingRetries = retries;
+        while (!OpenClipboard(windowHandle))
+        {
+            if (remainingRetries == 0)
+            {
+                return false;
+            }
+
+            remainingRetries--;
+            WaitForRetry(retryInterval, cancellationToken);
+        }
+
+        return true;
+    }
 
     /// <summary>Gets a shared message-window handle for zero-owner clipboard access.</summary>
     /// <param name="retries">The number of handle lookup retries.</param>
     /// <param name="retryInterval">The delay between handle lookups.</param>
-    /// <returns><see langword="true" /> when a handle was acquired.</returns>
-    private static IntPtr? TryAcquireSharedMessageWindow(int retries, TimeSpan retryInterval)
+    /// <param name="cancellationToken">Ends the wait between handle lookups.</param>
+    /// <returns>The window handle, or <see langword="null" /> when the window is not available.</returns>
+    private static IntPtr? TryAcquireSharedMessageWindow(int retries, TimeSpan retryInterval, CancellationToken cancellationToken)
     {
         _ = _sharedMessageWindowOperations.KeepAlive();
-        checked
+        var remainingRetries = retries;
+        var windowHandle = _sharedMessageWindowOperations.GetNativeHandle();
+        while (windowHandle == IntPtr.Zero)
         {
-            var remainingHandleAttempts = retries + 1;
-            do
+            if (remainingRetries == 0)
             {
-                var windowHandle = _sharedMessageWindowOperations.GetNativeHandle();
-                if (windowHandle != IntPtr.Zero)
-                {
-                    return windowHandle;
-                }
-
-                Thread.Sleep(retryInterval);
-                remainingHandleAttempts--;
+                return null;
             }
-            while (remainingHandleAttempts > 0);
-            return null;
+
+            remainingRetries--;
+            WaitForRetry(retryInterval, cancellationToken);
+            windowHandle = _sharedMessageWindowOperations.GetNativeHandle();
         }
+
+        return windowHandle;
+    }
+
+    /// <summary>Waits before the next attempt.</summary>
+    /// <param name="retryInterval">The time to wait.</param>
+    /// <param name="cancellationToken">Ends the wait.</param>
+    /// <exception cref="OperationCanceledException">The wait was canceled.</exception>
+    private static void WaitForRetry(TimeSpan retryInterval, CancellationToken cancellationToken)
+    {
+        _ = cancellationToken.WaitHandle.WaitOne(retryInterval);
+        cancellationToken.ThrowIfCancellationRequested();
     }
 
     /// <summary>Creates a token that owns the opened clipboard and semaphore lease.</summary>
@@ -386,7 +454,7 @@ internal sealed partial class ClipboardSemaphore : IDisposable
     private sealed class ClipboardSemaphoreOperations(
         Func<IntPtr, bool> openClipboard,
         Func<bool> closeClipboard,
-        Func<int, TimeSpan, IntPtr?> tryAcquireMessageWindow)
+        Func<int, TimeSpan, CancellationToken, IntPtr?> tryAcquireMessageWindow)
     {
         /// <summary>Closes the clipboard.</summary>
         /// <returns><see langword="true" /> when the clipboard closed.</returns>
@@ -402,14 +470,11 @@ internal sealed partial class ClipboardSemaphore : IDisposable
         /// <summary>Acquires a message-window handle.</summary>
         /// <param name="retries">The number of handle lookup retries.</param>
         /// <param name="retryInterval">The delay between handle lookups.</param>
-        /// <param name="windowHandle">The acquired window handle.</param>
-        /// <returns><see langword="true" /> when a handle was acquired.</returns>
-        public bool TryAcquireMessageWindow(int retries, TimeSpan retryInterval, out IntPtr windowHandle)
-        {
-            var acquiredHandle = tryAcquireMessageWindow(retries, retryInterval);
-            windowHandle = acquiredHandle.GetValueOrDefault();
-            return acquiredHandle.HasValue;
-        }
+        /// <param name="cancellationToken">Ends the wait between handle lookups.</param>
+        /// <returns>The window handle, or <see langword="null" /> when the window is not available.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IntPtr? TryAcquireMessageWindow(int retries, TimeSpan retryInterval, CancellationToken cancellationToken) =>
+            tryAcquireMessageWindow(retries, retryInterval, cancellationToken);
     }
 
     /// <summary>Composes shared message-window operations without invoking them during construction.</summary>

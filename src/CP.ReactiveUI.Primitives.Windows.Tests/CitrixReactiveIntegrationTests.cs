@@ -102,6 +102,7 @@ public partial class CitrixTests
         var connects = new List<CitrixConnectEvent>();
         var disconnects = new List<CitrixDisconnectEvent>();
         var logins = new List<CitrixLoginEvent>();
+        var logoffs = new List<CitrixLogoffEvent>();
         var windowCreates = new List<CitrixWindowCreatedEvent>();
         var windowDestroys = new List<CitrixWindowDestroyedEvent>();
         var windowDistroyAlias = new List<CitrixWindowDestroyedEvent>();
@@ -111,6 +112,7 @@ public partial class CitrixTests
         using var connectSubscription = source.OnConnect().SubscribeOnNext(connects.Add);
         using var disconnectSubscription = source.OnDisconnect().SubscribeOnNext(disconnects.Add);
         using var loginSubscription = source.OnLogin().SubscribeOnNext(logins.Add);
+        using var logoffSubscription = source.OnLogoff().SubscribeOnNext(logoffs.Add);
         using var windowCreateSubscription = source.OnWindowCreated().SubscribeOnNext(windowCreates.Add);
         using var windowDestroySubscription = source.OnWindowDestroyed().SubscribeOnNext(windowDestroys.Add);
         using var windowDistroyAliasSubscription = source.OnWindowDistroyed().SubscribeOnNext(windowDistroyAlias.Add);
@@ -120,6 +122,7 @@ public partial class CitrixTests
         events.OnNext(new CitrixConnectEvent(session, timestamp));
         events.OnNext(new CitrixDisconnectEvent(session, timestamp));
         events.OnNext(new CitrixLoginEvent(session, timestamp));
+        events.OnNext(new CitrixLogoffEvent(session, timestamp));
         events.OnNext(new CitrixWindowCreatedEvent(window, timestamp));
         events.OnNext(new CitrixWindowDestroyedEvent(window, timestamp));
         events.OnNext(new CitrixICAFileParseEvent(new("launch.ica", new Dictionary<string, string> { ["Address"] = ServerName }), timestamp));
@@ -129,6 +132,9 @@ public partial class CitrixTests
         await Assert.That(connects[0].Session.SessionId).IsEqualTo(LifecycleSessionId);
         await Assert.That(disconnects.Count).IsEqualTo(1);
         await Assert.That(logins.Count).IsEqualTo(1);
+        await Assert.That(logoffs.Count).IsEqualTo(1);
+        await Assert.That(logoffs[0].Session).IsSameReferenceAs(session);
+        await Assert.That(logoffs[0].Timestamp).IsEqualTo(timestamp);
         await Assert.That(windowCreates.Count).IsEqualTo(1);
         await Assert.That(windowDestroys.Count).IsEqualTo(1);
         await Assert.That(windowDistroyAlias.Count).IsEqualTo(1);
@@ -161,6 +167,7 @@ public partial class CitrixTests
         await Assert.That(parameterlessMethods.Contains(nameof(CitrixLifecycleObservables.OnConnect))).IsTrue();
         await Assert.That(parameterlessMethods.Contains(nameof(CitrixLifecycleObservables.OnDisconnect))).IsTrue();
         await Assert.That(parameterlessMethods.Contains(nameof(CitrixLifecycleObservables.OnLogin))).IsTrue();
+        await Assert.That(parameterlessMethods.Contains(nameof(CitrixLifecycleObservables.OnLogoff))).IsTrue();
         await Assert.That(parameterlessMethods.Contains(nameof(CitrixLifecycleObservables.OnSessionStateChange))).IsTrue();
         await Assert.That(parameterlessMethods.Contains("OnWindowCreated")).IsFalse();
         await Assert.That(parameterlessMethods.Contains("OnWindowDestroyed")).IsFalse();
@@ -374,32 +381,43 @@ public partial class CitrixTests
         await Assert.That(exception!.FileName).IsEqualTo(Path.GetFullPath(missingSdkPath));
     }
 
-    /// <summary>Verifies no-adapter CCM observables report a missing Workspace SDK through their error channel.</summary>
+    /// <summary>
+    /// Verifies no-adapter CCM observables report a missing Workspace SDK through their error channel. The path of the SDK is replaced,
+    /// so that a computer with Citrix Workspace does not disconnect or log off a session.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task HostSessionManagement_NoAdapterOverloadsReportMissingSdkAsync()
     {
+        var missingSdkPath = Path.Combine(Path.GetTempPath(), $"citrix-tests-{Guid.NewGuid():N}", "CCMSDK64.dll");
         var informationErrorSource = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
         var disconnectErrorSource = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
         var logoffErrorSource = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var previous = CitrixHostSessionManagement.ExchangeNativeApi(() => new(missingSdkPath, "test-connection"));
+        try
+        {
+            using var informationSubscription = CitrixHostSessionManagement
+                .CCMGetSessionInformation(HostSessionId)
+                .Subscribe(new ErrorCompletionObserver<CcmHostSessionInformationResult>(informationErrorSource));
+            using var disconnectSubscription = CitrixHostSessionManagement
+                .CCMDisconnectSession(HostSessionId)
+                .Subscribe(new ErrorCompletionObserver<CcmHostOperationResult>(disconnectErrorSource));
+            using var logoffSubscription = CitrixHostSessionManagement
+                .CCMLogoffSession(HostSessionId)
+                .Subscribe(new ErrorCompletionObserver<CcmHostOperationResult>(logoffErrorSource));
 
-        using var informationSubscription = CitrixHostSessionManagement
-            .CCMGetSessionInformation(HostSessionId)
-            .Subscribe(new ErrorCompletionObserver<CcmHostSessionInformationResult>(informationErrorSource));
-        using var disconnectSubscription = CitrixHostSessionManagement
-            .CCMDisconnectSession(HostSessionId)
-            .Subscribe(new ErrorCompletionObserver<CcmHostOperationResult>(disconnectErrorSource));
-        using var logoffSubscription = CitrixHostSessionManagement
-            .CCMLogoffSession(HostSessionId)
-            .Subscribe(new ErrorCompletionObserver<CcmHostOperationResult>(logoffErrorSource));
+            var informationError = await AwaitWithTimeoutAsync(informationErrorSource.Task, TimeSpan.FromSeconds(TelemetryTimeoutSeconds));
+            var disconnectError = await AwaitWithTimeoutAsync(disconnectErrorSource.Task, TimeSpan.FromSeconds(TelemetryTimeoutSeconds));
+            var logoffError = await AwaitWithTimeoutAsync(logoffErrorSource.Task, TimeSpan.FromSeconds(TelemetryTimeoutSeconds));
 
-        var informationError = await AwaitWithTimeoutAsync(informationErrorSource.Task, TimeSpan.FromSeconds(TelemetryTimeoutSeconds));
-        var disconnectError = await AwaitWithTimeoutAsync(disconnectErrorSource.Task, TimeSpan.FromSeconds(TelemetryTimeoutSeconds));
-        var logoffError = await AwaitWithTimeoutAsync(logoffErrorSource.Task, TimeSpan.FromSeconds(TelemetryTimeoutSeconds));
-
-        await Assert.That(informationError is FileNotFoundException).IsTrue();
-        await Assert.That(disconnectError is FileNotFoundException).IsTrue();
-        await Assert.That(logoffError is FileNotFoundException).IsTrue();
+            await Assert.That(informationError is FileNotFoundException).IsTrue();
+            await Assert.That(disconnectError is FileNotFoundException).IsTrue();
+            await Assert.That(logoffError is FileNotFoundException).IsTrue();
+        }
+        finally
+        {
+            _ = CitrixHostSessionManagement.ExchangeNativeApi(previous);
+        }
     }
 
     /// <summary>Verifies telemetry request mapping, URI building, and injected polling transport.</summary>

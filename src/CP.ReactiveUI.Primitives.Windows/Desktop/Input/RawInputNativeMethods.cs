@@ -51,18 +51,18 @@ internal static partial class RawInputNativeMethods
     /// <summary>Gets raw input data for a raw input message handle.</summary>
     /// <param name="rawInputHandle">The raw input message handle.</param>
     /// <param name="command">The requested data command.</param>
-    /// <param name="data">The destination raw input pointer.</param>
-    /// <param name="size">The destination size pointer.</param>
+    /// <param name="data">The destination, or zero to get the required size.</param>
+    /// <param name="size">The destination size.</param>
     /// <param name="headerSize">The raw input header size.</param>
-    /// <returns>The number of copied bytes.</returns>
+    /// <returns>The number of copied bytes, or -1 when the call fails.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static unsafe int GetRawInputData(
+    internal static int GetRawInputData(
         IntPtr rawInputHandle,
         RawInputDataCommands command,
-        RawInput* data,
-        int* size,
+        IntPtr data,
+        ref int size,
         int headerSize) =>
-        NativeMethods.GetRawInputData(rawInputHandle, command, data, size, headerSize);
+        NativeMethods.GetRawInputData(rawInputHandle, command, data, ref size, headerSize);
 
     /// <summary>Contains native raw-input entry points.</summary>
 #if NETFRAMEWORK
@@ -122,18 +122,18 @@ internal static partial class RawInputNativeMethods
         /// <summary>Gets raw input data for a raw input message handle.</summary>
         /// <param name="rawInputHandle">The raw input message handle.</param>
         /// <param name="command">The requested data command.</param>
-        /// <param name="data">The destination raw input pointer.</param>
-        /// <param name="size">The destination size pointer.</param>
+        /// <param name="data">The destination, or zero to get the required size.</param>
+        /// <param name="size">The destination size.</param>
         /// <param name="headerSize">The raw input header size.</param>
-        /// <returns>The number of copied bytes.</returns>
+        /// <returns>The number of copied bytes, or -1 when the call fails.</returns>
 #if NETFRAMEWORK
         [DllImport("user32", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern unsafe int GetRawInputData(IntPtr rawInputHandle, RawInputDataCommands command, RawInput* data, int* size, int headerSize);
+        internal static extern int GetRawInputData(IntPtr rawInputHandle, RawInputDataCommands command, IntPtr data, ref int size, int headerSize);
 #else
         [LibraryImport("user32", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static unsafe partial int GetRawInputData(IntPtr rawInputHandle, RawInputDataCommands command, RawInput* data, int* size, int headerSize);
+        internal static partial int GetRawInputData(IntPtr rawInputHandle, RawInputDataCommands command, IntPtr data, ref int size, int headerSize);
 #endif
     }
 }

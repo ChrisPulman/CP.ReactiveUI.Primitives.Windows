@@ -52,6 +52,15 @@ public readonly struct GdiBitmap : IEquatable<GdiBitmap>
     /// <summary>Gets the height of the bitmap, in pixels.</summary>
     public int Height => _height;
 
+    /// <summary>Gets the number of bytes in each scan line.</summary>
+    public int WidthBytes => _widthBytes;
+
+    /// <summary>Gets the count of color planes.</summary>
+    public short Planes => _planes;
+
+    /// <summary>Gets the number of bits required to indicate the color of a pixel.</summary>
+    public short BitsPixel => _bitsPixel;
+
     /// <summary>Determines whether two bitmaps are equal.</summary>
     /// <param name="left">The first bitmap.</param>
     /// <param name="right">The second bitmap.</param>
@@ -64,6 +73,11 @@ public readonly struct GdiBitmap : IEquatable<GdiBitmap>
     /// <param name="right">The second bitmap.</param>
     /// <returns><see langword="true" /> when the bitmaps are not equal; otherwise, <see langword="false" />.</returns>
     public static bool operator !=(GdiBitmap left, GdiBitmap right) => !left.Equals(right);
+
+    /// <summary>Returns the pointer to the bit values of the bitmap.</summary>
+    /// <returns>The pointer to the bits, or zero when the bitmap is not a DIB section.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public IntPtr ToBitsPointer() => _bits;
 
     /// <inheritdoc />
     public bool Equals(GdiBitmap other) =>

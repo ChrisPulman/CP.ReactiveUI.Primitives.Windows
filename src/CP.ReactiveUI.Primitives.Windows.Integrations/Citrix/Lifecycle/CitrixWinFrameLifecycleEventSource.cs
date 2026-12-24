@@ -8,6 +8,13 @@ using System.Threading;
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 
 /// <summary>Observes Citrix WFAPI session lifecycle events through <see cref="WinFrame" />.</summary>
+/// <remarks>
+/// WFAPI does not tell to which session an event belongs. <see cref="CitrixSessionLifecycleEvent.Session" /> is always
+/// the current session with the identifier -1 and the connection state at the time of the event. Its user name, domain name,
+/// client name and client address are <see langword="null" />; read them with <see cref="WinFrame" />.
+/// A connect, disconnect, logon, logoff or state change is published as one event of its type.
+/// Other WFAPI events, such as a created, deleted or renamed session, are not published.
+/// </remarks>
 [System.Diagnostics.DebuggerDisplay("Event source: {_waitSystemEvent.Method.Name,nq}")]
 public sealed class CitrixWinFrameLifecycleEventSource : ICitrixLifecycleEventSource
 {
@@ -93,55 +100,78 @@ public sealed class CitrixWinFrameLifecycleEventSource : ICitrixLifecycleEventSo
         TimeProvider timeProvider,
         IObserver<CitrixLifecycleEvent> observer) : IDisposable
     {
-        /// <summary>WF_EVENT_FLUSH, used to release blocking WFWaitSystemEvent calls.</summary>
-        private const EventMask FlushEvent = unchecked((EventMask)0x80000000);
-
         /// <summary>The current Citrix session identifier used by <see cref="WinFrame" />.</summary>
         private const int CurrentSession = -1;
+
+        /// <summary>The largest number of times that disposal releases the blocking wait.</summary>
+        private const int MaximumFlushCount = 10;
+
+        /// <summary>The time in milliseconds that disposal waits for the loop to end before it releases the wait again.</summary>
+        private const int FlushIntervalMilliseconds = 20;
+
+        /// <summary>The thread that runs the wait loop.</summary>
+        private Thread _thread;
 
         /// <summary>The last observed connection state.</summary>
         private ConnectStates? _lastConnectState;
 
-        /// <summary>A value indicating whether disposal has been requested.</summary>
-        private volatile bool _isDisposed;
+        /// <summary>Tracks whether disposal has been requested.</summary>
+        private int _disposed;
+
+        /// <summary>Gets a value indicating whether disposal has been requested.</summary>
+        private bool IsDisposed => Volatile.Read(ref _disposed) != 0;
 
         /// <summary>Stops the wait loop.</summary>
+        /// <remarks>
+        /// A flush only releases waits that are already in progress, so it is repeated until the loop ends.
+        /// The number of attempts is limited because an observer can keep the loop busy.
+        /// </remarks>
         public void Dispose()
         {
-            _isDisposed = true;
-            try
+            if (Interlocked.Exchange(ref _disposed, 1) != 0 || ReferenceEquals(Thread.CurrentThread, _thread))
             {
-                _ = waitSystemEvent(FlushEvent);
+                return;
             }
-            catch (Win32Exception)
+
+            var remainingFlushes = MaximumFlushCount;
+            while (remainingFlushes > 0 && TryFlush() && !_thread.Join(FlushIntervalMilliseconds))
             {
-                // Disposal is best-effort because WFAPI may already be unavailable or shutting down.
-            }
-            catch (DllNotFoundException)
-            {
-                // Disposal is best-effort because WFAPI may already be unavailable or shutting down.
-            }
-            catch (EntryPointNotFoundException)
-            {
-                // Disposal is best-effort because WFAPI may already be unavailable or shutting down.
-            }
-            catch (BadImageFormatException)
-            {
-                // Disposal is best-effort because WFAPI may already be unavailable or shutting down.
+                remainingFlushes--;
             }
         }
 
         /// <summary>Starts the wait loop.</summary>
         public void Start()
         {
-            Thread thread = new(Run) { IsBackground = true, Name = $"CitrixLifecycle_{Guid.NewGuid():N}" };
-            thread.Start();
+            _thread = new(Run) { IsBackground = true, Name = $"CitrixLifecycle_{Guid.NewGuid():N}" };
+            _thread.Start();
+        }
+
+        /// <summary>Determines whether WFAPI is missing, unusable or shutting down.</summary>
+        /// <param name="exception">The exception of a WFAPI call.</param>
+        /// <returns><see langword="true" /> when the exception reports a WFAPI failure.</returns>
+        private static bool IsApiFailure(Exception exception) =>
+            exception is Win32Exception or DllNotFoundException or EntryPointNotFoundException or BadImageFormatException;
+
+        /// <summary>Releases the wait that is in progress.</summary>
+        /// <returns><see langword="true" /> when WFAPI accepted the request.</returns>
+        private bool TryFlush()
+        {
+            try
+            {
+                _ = waitSystemEvent(WinFrame.FlushEvent);
+                return true;
+            }
+            catch (Exception exception) when (IsApiFailure(exception))
+            {
+                return false;
+            }
         }
 
         /// <summary>Runs the blocking wait loop.</summary>
         private void Run()
         {
-            while (!_isDisposed)
+            while (!IsDisposed)
             {
                 EventMask eventMask;
                 try
@@ -150,7 +180,7 @@ public sealed class CitrixWinFrameLifecycleEventSource : ICitrixLifecycleEventSo
                 }
                 catch (Exception ex)
                 {
-                    if (!_isDisposed)
+                    if (!IsDisposed)
                     {
                         observer.OnError(ex);
                     }
@@ -158,7 +188,7 @@ public sealed class CitrixWinFrameLifecycleEventSource : ICitrixLifecycleEventSo
                     return;
                 }
 
-                if (_isDisposed || eventMask == EventMask.None || eventMask == FlushEvent)
+                if (IsDisposed || eventMask is EventMask.None or WinFrame.FlushEvent)
                 {
                     continue;
                 }
@@ -192,6 +222,11 @@ public sealed class CitrixWinFrameLifecycleEventSource : ICitrixLifecycleEventSo
                 observer.OnNext(new CitrixLoginEvent(session, timestamp));
             }
 
+            if ((eventMask & EventMask.Logoff) == EventMask.Logoff)
+            {
+                observer.OnNext(new CitrixLogoffEvent(session, timestamp));
+            }
+
             if ((eventMask & EventMask.StateChange) == EventMask.StateChange)
             {
                 observer.OnNext(new CitrixSessionStateChangeEvent(session, previousState, currentState, timestamp));
@@ -206,19 +241,7 @@ public sealed class CitrixWinFrameLifecycleEventSource : ICitrixLifecycleEventSo
             {
                 return querySessionConnectState();
             }
-            catch (Win32Exception)
-            {
-                return null;
-            }
-            catch (DllNotFoundException)
-            {
-                return null;
-            }
-            catch (EntryPointNotFoundException)
-            {
-                return null;
-            }
-            catch (BadImageFormatException)
+            catch (Exception exception) when (IsApiFailure(exception))
             {
                 return null;
             }

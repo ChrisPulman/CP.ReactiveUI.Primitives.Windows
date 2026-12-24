@@ -2,70 +2,52 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using System.Windows.Media;
-using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations;
-using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons;
-using CP.ReactiveUI.Primitives.Windows.Native.Gdi;
-using CP.ReactiveUI.Primitives.Windows.Native.Structs;
-using CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
-using CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Display;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Wpf;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
+using CP.ReactiveUI.Primitives.Windows.Native.Gdi;
+using CP.ReactiveUI.Primitives.Windows.Native.Structs;
+using CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
+using CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.Primitives.Signals;
 
 namespace CP.ReactiveUI.Primitives.Windows.Example.WpfExample;
 
-/// <summary>Abstracts the Windows-specific edge so the view model remains independent of WPF controls and native types.</summary>
-internal interface IWindowsLabService
-{
-    IObservable<LabEvent> ObserveLocalWindowEvents();
-
-    IObservable<LabEvent> ObserveDpiChanges();
-
-    IObservable<LabEvent> ObserveDisplayChanges();
-
-    IObservable<LabEvent> ObserveWindowEvents();
-
-    IObservable<LabEvent> ObserveKeyboardEvents();
-
-    IObservable<LabEvent> ObserveMouseEvents();
-
-    IObservable<RxVoid> CreateWindowGuard(WindowGuardMode mode);
-
-    EnvironmentSnapshot GetEnvironment();
-
-    IReadOnlyList<WindowSnapshot> DiscoverWindows();
-
-    WindowSnapshot GetForegroundWindow();
-
-    CursorSnapshot CaptureCursor();
-
-    void SavePlacement();
-
-    bool RestorePlacement();
-
-    void CenterWindow();
-
-    Task BringToForegroundAsync(WindowSnapshot window);
-}
-
 /// <summary>Uses the local Core and lean Windows assemblies to implement laboratory operations.</summary>
 internal sealed class WindowsLabService : IWindowsLabService
 {
+    /// <summary>The interval at which mouse events are sampled, in milliseconds.</summary>
+    private const int MouseSampleMilliseconds = 140;
+
+    /// <summary>The largest number of top-level windows inspected.</summary>
+    private const int MaximumWindowCount = 160;
+
+    /// <summary>The divisor that centers a window in the free space.</summary>
+    private const int CenteringDivisor = 2;
+
+    /// <summary>The laboratory window.</summary>
     private readonly Window _owner;
+
+    /// <summary>The remembered placement, if one was saved.</summary>
     private WindowPlacement? _savedPlacement;
 
+    /// <summary>Initializes a new instance of the <see cref="WindowsLabService"/> class.</summary>
+    /// <param name="owner">The laboratory window.</param>
+    /// <exception cref="ArgumentNullException">The window is null.</exception>
     internal WindowsLabService(Window owner) => _owner = owner ?? throw new ArgumentNullException(nameof(owner));
 
+    /// <inheritdoc />
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LabEvent> ObserveLocalWindowEvents() =>
         _owner.ObserveWindowMessages()
@@ -78,17 +60,19 @@ internal sealed class WindowsLabService : IWindowsLabService
                 || message.Message == WindowsMessages.WM_DPICHANGED)
             .Select(static message => new LabEvent("Window message", $"{message.Message} · HWND 0x{message.Handle:X}"));
 
+    /// <inheritdoc />
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LabEvent> ObserveDpiChanges() => Signal.CreateSafe<LabEvent>(observer =>
     {
         var handler = _owner.AttachDpiHandler();
         var subscription = handler.ObserveDpiChanges().Subscribe(
-            change => observer.OnNext(new LabEvent("DPI", $"{change.PreviousDpi} → {change.NewDpi} dpi")),
+            change => observer.OnNext(new("DPI", $"{change.PreviousDpi} → {change.NewDpi} dpi")),
             observer.OnError,
             observer.OnCompleted);
         return new MultipleDisposable(subscription, handler);
     });
 
+    /// <inheritdoc />
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LabEvent> ObserveDisplayChanges() =>
         DisplayTopology.ObserveChanges()
@@ -97,24 +81,28 @@ internal sealed class WindowsLabService : IWindowsLabService
                 "Display topology",
                 $"{displays.Count} display(s) · virtual desktop {FormatRect(DisplayTopology.ScreenBounds)}"));
 
+    /// <inheritdoc />
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LabEvent> ObserveWindowEvents() =>
         WinEventHook.ObserveWindowLifecycleEvents()
             .Merge(WinEventHook.ObserveWindowTitleChanges())
-            .Select(info => new LabEvent("WinEvent", DescribeWinEvent(info)));
+            .Select(static info => new LabEvent("WinEvent", DescribeWinEvent(info)));
 
+    /// <inheritdoc />
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LabEvent> ObserveKeyboardEvents() =>
         KeyboardHook.KeyboardHookEvents
             .Where(static args => args.IsKeyDown)
             .Select(static args => new LabEvent("Keyboard", args.ToString()));
 
+    /// <inheritdoc />
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public IObservable<LabEvent> ObserveMouseEvents() =>
         MouseHook.MouseHookEvents
-            .Sample(TimeSpan.FromMilliseconds(140))
+            .Sample(TimeSpan.FromMilliseconds(MouseSampleMilliseconds))
             .Select(static args => new LabEvent("Mouse", $"{args.WindowsMessage} at {args.Point.X}, {args.Point.Y}"));
 
+    /// <inheritdoc />
     public IObservable<RxVoid> CreateWindowGuard(WindowGuardMode mode)
     {
         if (mode == WindowGuardMode.None)
@@ -128,16 +116,20 @@ internal sealed class WindowsLabService : IWindowsLabService
         return new WindowsMove(static () => false, blockMode);
     }
 
+    /// <inheritdoc />
     public EnvironmentSnapshot GetEnvironment()
     {
         var handle = GetOwnerHandle();
         var dpi = handle == IntPtr.Zero ? checked((int)NativeDpiMethods.GetDpiForSystem()) : NativeDpiMethods.GetDpi(handle);
-        var displays = User32Api.EnumDisplays()
-            .Select(static display => new DisplaySnapshot(
+        List<DisplaySnapshot> displays = new();
+        foreach (var display in User32Api.EnumDisplays())
+        {
+            displays.Add(new(
                 string.IsNullOrWhiteSpace(display.DeviceName) ? "Display" : display.DeviceName,
                 $"{FormatRect(display.Bounds)} · work {FormatRect(display.WorkingArea)}",
-                display.IsPrimary ? "PRIMARY" : "SECONDARY"))
-            .ToArray();
+                display.IsPrimary ? "PRIMARY" : "SECONDARY"));
+        }
+
         var placement = handle == IntPtr.Zero
             ? default(WindowPlacement?)
             : InteropWindowFactory.CreateFor(handle).GetPlacement(forceUpdate: true);
@@ -147,36 +139,29 @@ internal sealed class WindowsLabService : IWindowsLabService
             WindowSummary = handle == IntPtr.Zero
                 ? "HWND is created when the window source initializes."
                 : $"HWND 0x{handle.ToInt64():X} · {dpi} dpi · {FormatRect(placement.Value.NormalPosition)} · {placement.Value.ShowCmd}",
-            DisplaySummary = $"{displays.Length} display(s) · virtual desktop {FormatRect(DisplayTopology.ScreenBounds)}",
+            DisplaySummary = $"{displays.Count} display(s) · virtual desktop {FormatRect(DisplayTopology.ScreenBounds)}",
             ForegroundSummary = DescribeWindow(GetForegroundWindow()),
             Displays = displays,
         };
     }
 
-    public IReadOnlyList<WindowSnapshot> DiscoverWindows()
+    /// <inheritdoc />
+    public Task<IReadOnlyList<WindowSnapshot>> DiscoverWindowsAsync()
     {
-        List<WindowSnapshot> snapshots = new();
-        foreach (var window in InteropWindowQueryExtensions.GetTopLevelWindows(ignoreKnownClasses: true).Take(160))
-        {
-            try
-            {
-                snapshots.Add(CreateSnapshot(window));
-            }
-            catch (Exception)
-            {
-                // A foreign window can disappear between enumeration and inspection.
-            }
-        }
-
-        return snapshots;
+        // WPF objects may only be read on the UI thread, so read them before moving to the background.
+        var ownerHandle = GetOwnerHandle();
+        var ownerTitle = _owner.Title;
+        return Task.Run<IReadOnlyList<WindowSnapshot>>(() => DiscoverWindows(ownerHandle, ownerTitle));
     }
 
+    /// <inheritdoc />
     public WindowSnapshot GetForegroundWindow()
     {
         var handle = User32Api.GetForegroundWindow();
-        return handle == IntPtr.Zero ? null : CreateSnapshot(InteropWindowFactory.CreateFor(handle));
+        return handle == IntPtr.Zero ? null : CreateSnapshot(InteropWindowFactory.CreateFor(handle), GetOwnerHandle(), _owner.Title);
     }
 
+    /// <inheritdoc />
     public CursorSnapshot CaptureCursor()
     {
         if (!CursorHelper.TryGetCurrentCursor(out var cursor))
@@ -201,11 +186,8 @@ internal sealed class WindowsLabService : IWindowsLabService
                     Int32Rect.Empty,
                     System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
                 source.Freeze();
-                return new CursorSnapshot
-                {
-                    Image = source,
-                    Description = $"Cursor {cursor.Size.Width}×{cursor.Size.Height} · hot spot {cursor.HotSpot.X}, {cursor.HotSpot.Y}",
-                };
+                var description = $"Cursor {cursor.Size.Width}×{cursor.Size.Height} · hot spot {cursor.HotSpot.X}, {cursor.HotSpot.Y}";
+                return new CursorSnapshot { Image = source, Description = description };
             }
             finally
             {
@@ -214,6 +196,7 @@ internal sealed class WindowsLabService : IWindowsLabService
         }
     }
 
+    /// <inheritdoc />
     public void SavePlacement()
     {
         var handle = GetOwnerHandle();
@@ -223,6 +206,7 @@ internal sealed class WindowsLabService : IWindowsLabService
         }
     }
 
+    /// <inheritdoc />
     public bool RestorePlacement()
     {
         var handle = GetOwnerHandle();
@@ -235,13 +219,15 @@ internal sealed class WindowsLabService : IWindowsLabService
         return true;
     }
 
+    /// <inheritdoc />
     public void CenterWindow()
     {
         var workArea = SystemParameters.WorkArea;
-        _owner.Left = workArea.Left + Math.Max(0, (workArea.Width - _owner.ActualWidth) / 2);
-        _owner.Top = workArea.Top + Math.Max(0, (workArea.Height - _owner.ActualHeight) / 2);
+        _owner.Left = workArea.Left + Math.Max(0, (workArea.Width - _owner.ActualWidth) / CenteringDivisor);
+        _owner.Top = workArea.Top + Math.Max(0, (workArea.Height - _owner.ActualHeight) / CenteringDivisor);
     }
 
+    /// <inheritdoc />
     public async Task BringToForegroundAsync(WindowSnapshot window)
     {
         if (window is null)
@@ -252,15 +238,45 @@ internal sealed class WindowsLabService : IWindowsLabService
         await InteropWindowFactory.CreateFor(window.Handle).ToForegroundAsync();
     }
 
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private IntPtr GetOwnerHandle() => new WindowInteropHelper(_owner).Handle;
-
-    private WindowSnapshot CreateSnapshot(IInteropWindow window)
+    /// <summary>Inspects the top-level windows.</summary>
+    /// <param name="ownerHandle">The laboratory window handle.</param>
+    /// <param name="ownerTitle">The laboratory window title.</param>
+    /// <returns>The window snapshots.</returns>
+    private static List<WindowSnapshot> DiscoverWindows(IntPtr ownerHandle, string ownerTitle)
     {
-        var ownerHandle = GetOwnerHandle();
-        var caption = window.Handle == ownerHandle ? _owner.Title : window.GetCaption(forceUpdate: true);
+        List<WindowSnapshot> snapshots = new();
+        var inspected = 0;
+        foreach (var window in InteropWindowQueryExtensions.GetTopLevelWindows(ignoreKnownClasses: true))
+        {
+            if (inspected == MaximumWindowCount)
+            {
+                break;
+            }
+
+            inspected++;
+            try
+            {
+                snapshots.Add(CreateSnapshot(window, ownerHandle, ownerTitle));
+            }
+            catch (Exception error) when (error is ExternalException or InvalidOperationException or ArgumentException)
+            {
+                // A foreign window can disappear between enumeration and inspection.
+            }
+        }
+
+        return snapshots;
+    }
+
+    /// <summary>Copies the details of a window.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="ownerHandle">The laboratory window handle.</param>
+    /// <param name="ownerTitle">The laboratory window title, used in place of a native caption read.</param>
+    /// <returns>The snapshot.</returns>
+    private static WindowSnapshot CreateSnapshot(IInteropWindow window, IntPtr ownerHandle, string ownerTitle)
+    {
+        var caption = window.Handle == ownerHandle ? ownerTitle : window.GetCaption(forceUpdate: true);
         var info = window.GetInfo(forceUpdate: true);
-        return new WindowSnapshot(
+        return new(
             window.Handle,
             string.IsNullOrWhiteSpace(caption) ? "(untitled)" : caption,
             window.GetClassname(forceUpdate: true),
@@ -268,10 +284,16 @@ internal sealed class WindowsLabService : IWindowsLabService
             FormatRect(info.Bounds));
     }
 
+    /// <summary>Describes a window in one line.</summary>
+    /// <param name="window">The window, or null.</param>
+    /// <returns>The description.</returns>
     private static string DescribeWindow(WindowSnapshot window) => window is null
         ? "No foreground window was reported."
         : $"{window.Caption} · PID {window.ProcessId} · {window.HandleText}";
 
+    /// <summary>Describes a window event.</summary>
+    /// <param name="info">The event.</param>
+    /// <returns>The description.</returns>
     private static string DescribeWinEvent(WinEventInfo info)
     {
         var handle = info.Window?.Handle ?? IntPtr.Zero;
@@ -288,5 +310,13 @@ internal sealed class WindowsLabService : IWindowsLabService
         return $"{info.WinEvent} · 0x{handle.ToInt64():X} · {caption}";
     }
 
+    /// <summary>Formats a rectangle.</summary>
+    /// <param name="rect">The rectangle.</param>
+    /// <returns>The size and position.</returns>
     private static string FormatRect(NativeRect rect) => $"{rect.Width}×{rect.Height} @ {rect.Left},{rect.Top}";
+
+    /// <summary>Gets the native handle of the laboratory window.</summary>
+    /// <returns>The handle, or zero before it exists.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private IntPtr GetOwnerHandle() => new WindowInteropHelper(_owner).Handle;
 }

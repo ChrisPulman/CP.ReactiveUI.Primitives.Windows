@@ -4,13 +4,17 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $resolvedRoot = (Resolve-Path -LiteralPath $RepositoryRoot).Path
-$temporarySource = Join-Path ([IO.Path]::GetTempPath()) ('windows-api-reference-' + [Guid]::NewGuid().ToString('N') + '.cs')
+$temporaryFolder = Join-Path ([IO.Path]::GetTempPath()) ('windows-api-reference-' + [Guid]::NewGuid().ToString('N'))
 
 # Run outside the repository so its central package and product analyzer settings
 # do not become dependencies of the standalone documentation tool.
-Copy-Item -LiteralPath (Join-Path $resolvedRoot 'tools/generate-api-reference.cs') -Destination $temporarySource
+[void] (New-Item -ItemType Directory -Path $temporaryFolder)
 try {
-    & dotnet run $temporarySource -- $resolvedRoot
+    foreach ($name in 'generate-api-reference.cs', 'Directory.Build.props') {
+        Copy-Item -LiteralPath (Join-Path $resolvedRoot "tools/$name") -Destination $temporaryFolder
+    }
+
+    & dotnet run (Join-Path $temporaryFolder 'generate-api-reference.cs') -- $resolvedRoot
     if ($LASTEXITCODE -ne 0) {
         throw 'API inventory or example compilation failed; README was not replaced.'
     }
@@ -20,7 +24,7 @@ try {
     $beginMarker = '<!-- BEGIN GENERATED API REFERENCE -->'
     $endMarker = '<!-- END GENERATED API REFERENCE -->'
     $readme = [IO.File]::ReadAllText($readmePath)
-    $reference = [IO.File]::ReadAllText($referencePath).TrimEnd().Replace('(api/', '(docs/api/')
+    $reference = [IO.File]::ReadAllText($referencePath).TrimEnd().Replace('(api/', '(https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/')
     $beginIndex = $readme.IndexOf($beginMarker, [StringComparison]::Ordinal)
     $endIndex = $readme.IndexOf($endMarker, [StringComparison]::Ordinal)
     $replacement = $beginMarker + "`n" + $reference + "`n" + $endMarker
@@ -38,5 +42,5 @@ try {
     Write-Output 'README API reference updated; all generated examples compiled successfully.'
 }
 finally {
-    Remove-Item -LiteralPath $temporarySource
+    Remove-Item -LiteralPath $temporaryFolder -Recurse
 }

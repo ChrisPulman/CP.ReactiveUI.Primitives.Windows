@@ -699,6 +699,29 @@ public class IconTests
         targetBitmap.Dispose();
     }
 
+    /// <summary>Verifies that a half-transparent cursor keeps its color and coverage on a transparent bitmap and is mixed with an opaque one.</summary>
+    /// <param name="targetFormat">The pixel format of the target.</param>
+    /// <param name="expectedColor">The expected color of a pixel under the cursor.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(System.Drawing.Imaging.PixelFormat.Format32bppArgb, 0x80FF0000U)]
+    [Arguments(System.Drawing.Imaging.PixelFormat.Format32bppRgb, 0xFF800000U)]
+    public async Task TestCursorHelper_DrawCursorOnBitmap_BlendsForTheTargetFormatAsync(System.Drawing.Imaging.PixelFormat targetFormat, uint expectedColor)
+    {
+        using var targetBitmap = new Bitmap(TestValue100, TestValue100, targetFormat);
+        var cursorBitmap = new Bitmap(TestValue32, TestValue32, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using (var graphics = Graphics.FromImage(cursorBitmap))
+        {
+            graphics.Clear(Color.FromArgb(TestValue128, TestValue255, 0, 0));
+        }
+
+        using var cursor = new CapturedCursor { ColorLayer = cursorBitmap, MaskLayer = null, HotSpot = new(TestValue16, TestValue16), Size = new(TestValue32, TestValue32), };
+
+        CursorHelper.DrawCursorOnBitmap(targetBitmap, cursor, new(TestValue10, TestValue10));
+
+        await Assert.That(unchecked((uint)targetBitmap.GetPixel(TestValue26, TestValue26).ToArgb())).IsEqualTo(expectedColor);
+    }
+
     /// <summary>Test DrawCursorOnBitmap on 24-bit RGB bitmap.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

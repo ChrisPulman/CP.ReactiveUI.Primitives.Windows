@@ -38,13 +38,16 @@ public static class WindowsVersion
     private static readonly AsyncLocal<Func<Version>> VersionProvider = new();
 
     /// <summary>Provides the production operating-system version.</summary>
-    private static readonly Func<Version> SystemVersionProvider = static () => Environment.OSVersion.Version;
+    private static readonly Func<Version> SystemVersionProvider = static () => SystemVersion;
 
-    /// <summary>Gets get the current windows version.</summary>
+    /// <summary>Gets the version of the running Windows. It does not depend on the manifest of the application.</summary>
     public static Version WinVersion => (VersionProvider.Value ?? SystemVersionProvider)();
 
-    /// <summary>Gets test if the current OS is Windows 10.</summary>
-    /// <returns>true if we are running on Windows 10.</returns>
+    /// <summary>
+    /// Gets a value indicating whether the major version of Windows is 10, which is also the major version of Windows 11.
+    /// Use <see cref="IsWindows11OrLater" /> to tell the two apart.
+    /// </summary>
+    /// <returns>true if we are running on Windows 10 or Windows 11.</returns>
     public static bool IsWindows10 => WinVersion.Major == Windows10Major;
 
     /// <summary>Gets test if the current OS is Windows 11 or later.</summary>
@@ -90,7 +93,7 @@ public static class WindowsVersion
         || WinVersion.Major > WindowsVistaMajor;
 
     /// <summary>Gets test if the current OS is Windows Vista.</summary>
-    /// <returns>true if we are running on Windows Vista or later.</returns>
+    /// <returns>true if we are running on Windows Vista.</returns>
     public static bool IsWindowsVista =>
         WinVersion.Major == WindowsVistaMajor && WinVersion.Minor == WindowsVistaMinor;
 
@@ -102,8 +105,8 @@ public static class WindowsVersion
     /// <returns>true if we are running on Windows from before Vista.</returns>
     public static bool IsWindowsBeforeVista => WinVersion.Major < WindowsVistaMajor;
 
-    /// <summary>Gets test if the current OS is Windows XP.</summary>
-    /// <returns>true if we are running on Windows XP or later.</returns>
+    /// <summary>Gets test if the current OS is Windows XP or Windows Server 2003.</summary>
+    /// <returns>true if we are running on Windows XP or Windows Server 2003.</returns>
     public static bool IsWindowsXp =>
         WinVersion.Major == WindowsXpMajor && WinVersion.Minor >= WindowsXpMinor;
 
@@ -113,12 +116,16 @@ public static class WindowsVersion
         WinVersion.Major > WindowsXpMajor
         || (WinVersion.Major == WindowsXpMajor && WinVersion.Minor >= WindowsXpMinor);
 
+    /// <summary>Gets the version of the running operating system, which test overrides do not change.</summary>
+    internal static Version SystemVersion { get; } = ReadSystemVersion();
+
     /// <summary>
-    ///     Test if the current Windows version is 10 and the build number or later
+    ///     Tests if the current OS is Windows 10 or Windows 11 with the build number or a later one.
+    ///     Windows 11 starts at build 22000.
     ///     See the build numbers <a href="https://en.wikipedia.org/wiki/Windows_10_version_history">here</a>
     /// </summary>
-    /// <param name="minimalBuildNumber">int</param>
-    /// <returns>bool.</returns>
+    /// <param name="minimalBuildNumber">The lowest build number to accept.</param>
+    /// <returns>true if the build number is <paramref name="minimalBuildNumber" /> or later.</returns>
     public static bool IsWindows10BuildOrLater(int minimalBuildNumber) =>
         IsWindows10 && WinVersion.Build >= minimalBuildNumber;
 
@@ -132,4 +139,47 @@ public static class WindowsVersion
         VersionProvider.Value = versionProvider;
         return Scope.Create(previousProvider, static previous => VersionProvider.Value = previous);
     }
+
+#if NETFRAMEWORK
+    /// <summary>Reads the operating-system version from the kernel, because Environment.OSVersion depends on the application manifest.</summary>
+    /// <returns>The operating-system version.</returns>
+    private static Version ReadSystemVersion()
+    {
+        var information = new OperatingSystemInformation { Size = checked((uint)Marshal.SizeOf<OperatingSystemInformation>()) };
+        _ = NativeMethods.RtlGetVersion(ref information);
+        return checked(new((int)information.MajorVersion, (int)information.MinorVersion, (int)information.BuildNumber, 0));
+    }
+
+    /// <summary>Represents the native RTL_OSVERSIONINFOW structure.</summary>
+    [StructLayout(LayoutKind.Sequential, Size = 276)]
+    private struct OperatingSystemInformation
+    {
+        /// <summary>Gets or sets the size of the structure in bytes.</summary>
+        internal uint Size { get; set; }
+
+        /// <summary>Gets or sets the major version number.</summary>
+        internal uint MajorVersion { get; set; }
+
+        /// <summary>Gets or sets the minor version number.</summary>
+        internal uint MinorVersion { get; set; }
+
+        /// <summary>Gets or sets the build number.</summary>
+        internal uint BuildNumber { get; set; }
+    }
+
+    /// <summary>Contains the native version entry point.</summary>
+    private static class NativeMethods
+    {
+        /// <summary>Invokes the native <c>RtlGetVersion</c> entry point, which always succeeds.</summary>
+        /// <param name="information">The version information.</param>
+        /// <returns>The native status.</returns>
+        [DllImport("ntdll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static extern int RtlGetVersion(ref OperatingSystemInformation information);
+    }
+#else
+    /// <summary>Reads the operating-system version.</summary>
+    /// <returns>The operating-system version.</returns>
+    private static Version ReadSystemVersion() => Environment.OSVersion.Version;
+#endif
 }

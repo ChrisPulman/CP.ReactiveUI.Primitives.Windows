@@ -7,57 +7,26 @@ using System.Reactive.Subjects;
 
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Example.ConsoleDemo;
 
-/// <summary>Represents a timestamped dashboard event.</summary>
-internal sealed class DiagnosticLogEntry
-{
-    /// <summary>Gets or sets the timestamp.</summary>
-    public DateTimeOffset Timestamp { get; set; }
-
-    /// <summary>Gets or sets the severity.</summary>
-    public string Level { get; set; }
-
-    /// <summary>Gets or sets the message.</summary>
-    public string Message { get; set; }
-}
-
 /// <summary>Provides a bounded, observable, in-memory event log.</summary>
 internal sealed class DiagnosticLog : IDisposable
 {
+    /// <summary>The number of events kept in memory.</summary>
     private const int Capacity = 200;
-    private readonly object _syncRoot = new();
+
+    /// <summary>Guards the history.</summary>
+    private readonly Lock _syncRoot = new();
+
+    /// <summary>The retained events, oldest first.</summary>
     private readonly Queue<DiagnosticLogEntry> _history = new();
+
+    /// <summary>Publishes events to live subscribers.</summary>
     private readonly ISubject<DiagnosticLogEntry> _entries = Subject.Synchronize(new Subject<DiagnosticLogEntry>());
+
+    /// <summary>Non-zero once the log has been disposed.</summary>
     private int _disposed;
 
     /// <summary>Gets the live event stream.</summary>
     public IObservable<DiagnosticLogEntry> Entries => _entries.AsObservable();
-
-    /// <summary>Adds an informational event.</summary>
-    /// <param name="message">The message.</param>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public void Info(string message) => Write("INFO", message);
-
-    /// <summary>Adds a warning event.</summary>
-    /// <param name="message">The message.</param>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public void Warning(string message) => Write("WARN", message);
-
-    /// <summary>Adds an error event.</summary>
-    /// <param name="message">The message.</param>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public void Error(string message) => Write("ERROR", message);
-
-    /// <summary>Returns the newest log entries.</summary>
-    /// <param name="count">The maximum number of entries.</param>
-    /// <returns>A stable snapshot ordered from oldest to newest.</returns>
-    public IReadOnlyList<DiagnosticLogEntry> Snapshot(int count)
-    {
-        lock (_syncRoot)
-        {
-            var skip = Math.Max(0, _history.Count - Math.Max(1, count));
-            return _history.Skip(skip).ToArray();
-        }
-    }
 
     /// <inheritdoc />
     public void Dispose()
@@ -71,6 +40,38 @@ internal sealed class DiagnosticLog : IDisposable
         (_entries as IDisposable)?.Dispose();
     }
 
+    /// <summary>Adds an informational event.</summary>
+    /// <param name="message">The message.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal void Info(string message) => Write("INFO", message);
+
+    /// <summary>Adds a warning event.</summary>
+    /// <param name="message">The message.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal void Warning(string message) => Write("WARN", message);
+
+    /// <summary>Adds an error event.</summary>
+    /// <param name="message">The message.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal void Error(string message) => Write("ERROR", message);
+
+    /// <summary>Returns the newest log entries.</summary>
+    /// <param name="count">The maximum number of entries.</param>
+    /// <returns>A stable snapshot ordered from oldest to newest.</returns>
+    internal IReadOnlyList<DiagnosticLogEntry> Snapshot(int count)
+    {
+        lock (_syncRoot)
+        {
+            var retained = _history.ToArray();
+            var newest = new DiagnosticLogEntry[Math.Min(retained.Length, Math.Max(1, count))];
+            Array.Copy(retained, retained.Length - newest.Length, newest, 0, newest.Length);
+            return newest;
+        }
+    }
+
+    /// <summary>Records an event and publishes it to subscribers.</summary>
+    /// <param name="level">The severity.</param>
+    /// <param name="message">The message.</param>
     private void Write(string level, string message)
     {
         if (Volatile.Read(ref _disposed) != 0)
@@ -78,12 +79,7 @@ internal sealed class DiagnosticLog : IDisposable
             return;
         }
 
-        var entry = new DiagnosticLogEntry
-        {
-            Timestamp = TimeProvider.System.GetLocalNow(),
-            Level = level,
-            Message = message,
-        };
+        var entry = new DiagnosticLogEntry { Timestamp = TimeProvider.System.GetLocalNow(), Level = level, Message = message };
         lock (_syncRoot)
         {
             _history.Enqueue(entry);

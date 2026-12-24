@@ -20,7 +20,7 @@ Captures display brightness and provider failures.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.BrightnessSnapshot CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.BrightnessMonitoring.Capture()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessMonitoring.cs:25`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessMonitoring.cs:21`.
 
 ```csharp
 internal static class ApiExample
@@ -42,7 +42,7 @@ Gets the current display inventory. Capture also exposes inventory errors.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.BrightnessSample[] CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.BrightnessMonitoring.GetDisplays()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessMonitoring.cs:75`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessMonitoring.cs:33`.
 
 ```csharp
 internal static class ApiExample
@@ -64,7 +64,7 @@ Observes brightness with an independent sampler per subscription.
 public static System.IObservable<CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.BrightnessSnapshot> CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.BrightnessMonitoring.Observe(System.TimeSpan interval)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessMonitoring.cs:81`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessMonitoring.cs:39`.
 
 - `interval` (`System.TimeSpan`): The positive polling interval.
 

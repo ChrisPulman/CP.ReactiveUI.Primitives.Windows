@@ -38,7 +38,11 @@ public readonly struct UserInfo : IEquatable<UserInfo>
     public string Username => _userName;
 
     /// <summary>Gets the domain name.</summary>
-    public string Domainname => _domainName;
+    public string Domain => _domainName;
+
+    /// <summary>Gets the value of <see cref="Domain" />, which is the property to use.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public string Domainname => Domain;
 
     /// <summary>Gets the connection name.</summary>
     public string ConnectionName => _connectionName;
@@ -72,5 +76,5 @@ public readonly struct UserInfo : IEquatable<UserInfo>
         StringComparer.Ordinal.GetHashCode(_connectionName ?? string.Empty));
 
     /// <inheritdoc/>
-    public override string ToString() => $"{Username}|{Domainname}|{ConnectionName}";
+    public override string ToString() => $"{Username}|{Domain}|{ConnectionName}";
 }

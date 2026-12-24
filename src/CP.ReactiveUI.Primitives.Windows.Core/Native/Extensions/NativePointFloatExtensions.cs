@@ -23,23 +23,23 @@ public static class NativePointFloatExtensions
         /// <returns>NativePointFloat.</returns>
         public NativePointFloat ChangeY(float y) => new(point.X, y);
 
-        /// <summary>Create a new NativePointFloat using no nullable offset values.</summary>
-        /// <returns>A native point at the previous default offset result.</returns>
+        /// <summary>Create a new NativePointFloat without an offset.</summary>
+        /// <returns>A native point with the same coordinates.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativePointFloat Offset() => point.Offset(null, null);
 
         /// <summary>Create a new NativePointFloat using the specified nullable X offset.</summary>
-        /// <param name="offsetX">The nullable X offset.</param>
+        /// <param name="offsetX">The nullable X offset; null leaves the coordinate unchanged.</param>
         /// <returns>The offset native point.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public NativePointFloat Offset(float? offsetX) => point.Offset(offsetX, null);
 
         /// <summary>Create a new NativePointFloat using the specified nullable offsets.</summary>
-        /// <param name="offsetX">The nullable X offset.</param>
-        /// <param name="offsetY">The nullable Y offset.</param>
+        /// <param name="offsetX">The nullable X offset; null leaves the coordinate unchanged.</param>
+        /// <param name="offsetY">The nullable Y offset; null leaves the coordinate unchanged.</param>
         /// <returns>The offset native point.</returns>
         public NativePointFloat Offset(float? offsetX, float? offsetY) =>
-            new((point.X + offsetX).GetValueOrDefault(), (point.Y + offsetY).GetValueOrDefault());
+            new(point.X + offsetX.GetValueOrDefault(), point.Y + offsetY.GetValueOrDefault());
 
         /// <summary>Create a new NativePointFloat by applying another point as an offset.</summary>
         /// <param name="offset">NativePointFloat</param>

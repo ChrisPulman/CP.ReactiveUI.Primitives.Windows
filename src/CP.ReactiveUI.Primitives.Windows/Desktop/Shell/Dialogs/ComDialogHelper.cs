@@ -89,7 +89,7 @@ internal static partial class ComDialogHelper
         setFileTypeIndex(1U);
     }
 
-    /// <summary>Sets the initial folder on the dialog.</summary>
+    /// <summary>Sets the initial folder on the dialog, and keeps the default folder when the shell rejects the path.</summary>
     /// <param name="setFolder">The method used to set the dialog folder.</param>
     /// <param name="path">The configured initial directory path.</param>
     internal static void ApplyInitialDirectory(Action<IShellItem> setFolder, string path)
@@ -101,15 +101,15 @@ internal static partial class ComDialogHelper
 
         try
         {
-            using var shellItem = ShellItemFromPath(path);
+            using var shellItem = ShellItemFromPath(Path.GetFullPath(path));
             setFolder(shellItem);
         }
-        catch (COMException)
+        catch (Exception exception) when (IsShellPathFailure(exception))
         {
         }
     }
 
-    /// <summary>Adds custom places to the dialog's navigation sidebar.</summary>
+    /// <summary>Adds custom places to the dialog's navigation sidebar, and skips the places that the shell rejects.</summary>
     /// <param name="addPlace">The method used to add a custom place.</param>
     /// <param name="places">The configured custom places.</param>
     internal static void ApplyPlaces(Action<IShellItem, FileDialogAddPlaceFlags> addPlace, IReadOnlyList<(string Path, bool AtTop)> places)
@@ -125,10 +125,10 @@ internal static partial class ComDialogHelper
             {
                 try
                 {
-                    using var shellItem = ShellItemFromPath(path);
+                    using var shellItem = ShellItemFromPath(Path.GetFullPath(path));
                     addPlace(shellItem, atTop ? FileDialogAddPlaceFlags.Top : FileDialogAddPlaceFlags.Bottom);
                 }
-                catch (COMException)
+                catch (Exception exception) when (IsShellPathFailure(exception))
                 {
                 }
             }
@@ -170,7 +170,7 @@ internal static partial class ComDialogHelper
     }
 
     /// <summary>Creates an IShellItem from a file-system path.</summary>
-    /// <param name="path">The file-system path.</param>
+    /// <param name="path">The full file-system path.</param>
     /// <returns>The created shell item.</returns>
     internal static IShellItem ShellItemFromPath(string path)
     {
@@ -190,6 +190,12 @@ internal static partial class ComDialogHelper
         CoCreateInstance = NativeMethods.CoCreateInstance;
         CreateShellItem = NativeMethods.SHCreateItemFromParsingName;
     }
+
+    /// <summary>Determines whether an exception reports that the shell cannot use a path.</summary>
+    /// <param name="exception">The exception.</param>
+    /// <returns><see langword="true" /> for the exception types that the runtime creates from shell path HRESULT values.</returns>
+    private static bool IsShellPathFailure(Exception exception) =>
+        exception is COMException or ArgumentException or IOException or UnauthorizedAccessException;
 
     /// <summary>Gets the COM interface identifier for a wrapper type.</summary>
     /// <typeparam name="T">The dialog wrapper type.</typeparam>

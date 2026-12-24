@@ -9,13 +9,12 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs;
 #endif
 /// <summary>
 /// Provides one-line convenience wrappers around the Windows Common Item Dialog for the most common scenarios.
-/// Returns <see langword="null" /> on cancellation; throws on unexpected errors.
+/// A cancelled dialog returns <see langword="null" />, or an empty list when several files can be selected. Unexpected errors throw.
 /// </summary>
 /// <remarks>
 /// For more control (custom sidebar places, multi-select, suggested filenames, etc.)
 /// use the builder classes directly: <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileOpenDialogBuilder" />,
 /// <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileSaveDialogBuilder" />, or <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FolderPickerBuilder" />.
-/// See <c>README.md</c> for full documentation and error-handling guidance.
 /// </remarks>
 public static class FileDialog
 {
@@ -69,25 +68,19 @@ public static class FileDialog
         return !result.WasCancelled ? result.SelectedPath : null;
     }
 
-    /// <summary>
-    /// Presents a modern open-file dialog with multiple selection enabled and returns the selected paths,
-    /// or <see langword="null" /> if the user cancelled.
-    /// </summary>
-    /// <returns>The selected file paths, or <see langword="null" /> when cancelled.</returns>
+    /// <summary>Presents a modern open-file dialog with multiple selection enabled and returns the selected paths.</summary>
+    /// <returns>The selected file paths, or an empty list when cancelled.</returns>
     /// <exception cref="T:System.Runtime.InteropServices.COMException">Unexpected COM failure.</exception>
     /// <exception cref="T:System.PlatformNotSupportedException">Called on a non-Windows platform.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IReadOnlyList<string> PickFilesToOpen() => PickFilesToOpen((IntPtr)0, null, null, null);
 
-    /// <summary>
-    /// Presents a modern open-file dialog with multiple selection enabled and returns the selected paths,
-    /// or <see langword="null" /> if the user cancelled.
-    /// </summary>
+    /// <summary>Presents a modern open-file dialog with multiple selection enabled and returns the selected paths.</summary>
     /// <param name="ownerHandle">Handle of the owner window (<see cref="F:System.IntPtr.Zero" /> for top-level).</param>
     /// <param name="title">Title bar text; <see langword="null" /> uses the Windows default ("Open").</param>
     /// <param name="initialDirectory">Folder shown on open; <see langword="null" /> reuses the last-visited folder.</param>
     /// <param name="filters">File-type filters, e.g. <c>new[] { ("Images", "*.png;*.jpg") }</c>.</param>
-    /// <returns>The selected file paths, or <see langword="null" /> when cancelled.</returns>
+    /// <returns>The selected file paths, or an empty list when cancelled.</returns>
     /// <exception cref="T:System.Runtime.InteropServices.COMException">Unexpected COM failure.</exception>
     /// <exception cref="T:System.PlatformNotSupportedException">Called on a non-Windows platform.</exception>
     public static IReadOnlyList<string> PickFilesToOpen(IntPtr ownerHandle, string title, string initialDirectory, (string Name, string Pattern)[] filters)

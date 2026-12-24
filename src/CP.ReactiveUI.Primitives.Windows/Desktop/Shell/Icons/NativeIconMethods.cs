@@ -53,8 +53,11 @@ public static partial class NativeIconMethods
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool GetIconInfoEx(IntPtr iconOrCursorHandle, ref IconInfoEx iconInfoEx) => _api.GetIconInfoEx(iconOrCursorHandle, ref iconInfoEx);
 
-    /// <summary>See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms648062(v=vs.85).aspx">CreateIconIndirect function</a>.</summary>
-    /// <param name="icon">Icon information.</param>
+    /// <summary>
+    /// Creates an icon or cursor from copies of the bitmaps in the icon information.
+    /// See <a href="https://msdn.microsoft.com/en-us/library/windows/desktop/ms648062(v=vs.85).aspx">CreateIconIndirect function</a>.
+    /// </summary>
+    /// <param name="icon">Icon information. The bitmask bitmap is required, and the bitmap handles must stay open until the call returns.</param>
     /// <returns>The created icon handle.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr CreateIconIndirect(ref IconInfo icon) => _api.CreateIconIndirect(ref icon);

@@ -6,9 +6,9 @@
     <Copyright>Copyright © Chris Pulman 2026</Copyright>
     <PackageIcon>icon.png</PackageIcon>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/chrispulman/CP.Reactive.Windows</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows</PackageProjectUrl>
     <RepositoryType>git</RepositoryType>
-    <RepositoryUrl>https://github.com/chrispulman/CP.Reactive.Windows</RepositoryUrl>
+    <RepositoryUrl>https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows</RepositoryUrl>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
 
     <LangVersion>latest</LangVersion>
@@ -36,6 +36,11 @@
 
   <PropertyGroup Condition="'$(TargetFramework)' == 'net47' Or '$(TargetFramework)' == 'net471' Or '$(TargetFramework)' == 'net472' Or '$(TargetFramework)' == 'net48' Or '$(TargetFramework)' == 'net481'">
     <DefineConstants>$(DefineConstants);NETFRAMEWORK</DefineConstants>
+  </PropertyGroup>
+
+  <!-- Every packable library supports Native AOT and trimming on modern .NET, and may only reference packages that do. -->
+  <PropertyGroup Condition="'$(TargetFramework)' != '' And $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0')) And !$(MSBuildProjectName.Contains('Tests')) And !$(MSBuildProjectName.Contains('Example'))">
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(TargetFramework)' != '' And $([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">

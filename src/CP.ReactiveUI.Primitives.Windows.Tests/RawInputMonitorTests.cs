@@ -201,6 +201,107 @@ public sealed class RawInputMonitorTests
         await Assert.That(source.MessagesStream.Disposals).IsEqualTo(1);
     }
 
+    /// <summary>Gives a failure of the observer during attachment to the subscriber instead of the error handler.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task Observe_ObserverFailureDuringAttachmentIsThrownAsync()
+    {
+        var source = new MessageSource();
+        source.MessagesStream.OnSubscribe = static observer => observer.OnNext(CreateMessage());
+        var expected = new InvalidOperationException();
+        Exception reported = null;
+        var stopped = 0;
+        var observation = RawInputMonitor.CreateObservation(
+            source,
+            WindowsMessages.WM_INPUT,
+            static _ => { },
+            static _ => new RawInputEventArgs(),
+            () => stopped++);
+
+        var actual = await Assert.That(() => observation.Subscribe(_ => throw expected, error => reported = error)).Throws<InvalidOperationException>();
+
+        await Assert.That(actual).IsSameReferenceAs(expected);
+        await Assert.That(reported).IsNull();
+        await Assert.That(stopped).IsEqualTo(1);
+        await Assert.That(source.Handles.Subscriptions).IsEqualTo(0);
+    }
+
+    /// <summary>Throws an attachment failure that follows completion, because the observer was already told that the stream ended.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task Observe_AttachmentFailureAfterCompletionIsThrownAsync()
+    {
+        var source = new MessageSource();
+        var expected = new InvalidOperationException();
+        source.MessagesStream.OnSubscribe = observer =>
+        {
+            observer.OnCompleted();
+            throw expected;
+        };
+        Exception reported = null;
+        var completed = 0;
+        var stopped = 0;
+        var observation = RawInputMonitor.CreateObservation(
+            source,
+            WindowsMessages.WM_INPUT,
+            static _ => { },
+            static _ => new RawInputEventArgs(),
+            () => stopped++);
+
+        var actual = await Assert.That(() => observation.Subscribe(static _ => { }, error => reported = error, () => completed++)).Throws<InvalidOperationException>();
+
+        await Assert.That(actual).IsSameReferenceAs(expected);
+        await Assert.That(reported).IsNull();
+        await Assert.That(completed).IsEqualTo(1);
+        await Assert.That(stopped).IsEqualTo(1);
+    }
+
+    /// <summary>Does not register a handle that arrives together with the end of the messages.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task Observe_CompletionDuringHandleAttachmentPreventsRegistrationAsync()
+    {
+        var source = new MessageSource();
+        source.Handles.OnSubscribe = _ => source.MessagesStream.Observer.OnCompleted();
+        source.Handles.InitialValue = WindowHandle;
+        var registrations = 0;
+        var completed = 0;
+        using var subscription = RawInputMonitor.CreateObservation(
+            source,
+            WindowsMessages.WM_INPUT,
+            _ => registrations++,
+            static _ => new RawInputEventArgs(),
+            static () => { }).Subscribe(static _ => { }, static _ => { }, () => completed++);
+
+        await Assert.That(registrations).IsEqualTo(0);
+        await Assert.That(completed).IsEqualTo(1);
+        await Assert.That(source.MessagesStream.Disposals).IsEqualTo(1);
+        await Assert.That(source.Handles.Disposals).IsEqualTo(1);
+    }
+
+    /// <summary>Ignores the end of the messages after the subscription was disposed.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task Observe_CompletionAfterDisposalIsIgnoredAsync()
+    {
+        var source = new MessageSource();
+        var completed = 0;
+        var stopped = 0;
+        var subscription = RawInputMonitor.CreateObservation(
+            source,
+            WindowsMessages.WM_INPUT,
+            static _ => { },
+            static _ => new RawInputEventArgs(),
+            () => stopped++).Subscribe(static _ => { }, static _ => { }, () => completed++);
+
+        subscription.Dispose();
+        source.MessagesStream.Observer.OnCompleted();
+
+        await Assert.That(completed).IsEqualTo(0);
+        await Assert.That(stopped).IsEqualTo(1);
+        await Assert.That(source.MessagesStream.Disposals).IsEqualTo(1);
+    }
+
     /// <summary>Creates an input message without a native payload.</summary>
     /// <returns>The synthetic input message.</returns>
     private static WindowMessage CreateMessage() => new((nint)WindowHandle, WindowsMessages.WM_INPUT, 0, 0);

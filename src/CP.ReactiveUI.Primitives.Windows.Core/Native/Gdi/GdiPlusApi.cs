@@ -5,7 +5,9 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+#if NETFRAMEWORK
 using System.Reflection;
+#endif
 using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
@@ -13,11 +15,7 @@ using CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi;
 
 /// <summary>Provides GDI+ blur-effect helpers.</summary>
-#if NETFRAMEWORK
 public static class GdiPlusApi
-#else
-public static partial class GdiPlusApi
-#endif
 {
     /// <summary>Specifies the earliest Windows version with GDI+ blur.</summary>
     private const int MinimumBlurWindowsMajorVersion = 6;
@@ -29,10 +27,13 @@ public static partial class GdiPlusApi
     private const int MinimumBlurRadius = 20;
 
     /// <summary>Provides logging for blur failures.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(GdiPlusApi));
+    private static readonly HostLogger Log = new(typeof(GdiPlusApi));
 
+#if NETFRAMEWORK
     /// <summary>Identifies the GDI+ blur effect.</summary>
     private static readonly Guid BlurEffectGuid = new("{633C80A4-1843-482B-9EF2-BE2834C5FDD4}");
+
+#endif
 
     /// <summary>Provides native and memory operations for GDI+ blur.</summary>
     private static GdiPlusBlurOperations _operations = GdiPlusBlurOperations.CreateNative();
@@ -47,6 +48,7 @@ public static partial class GdiPlusApi
     /// <param name="expandEdges">Whether the blur effect expands image edges.</param>
     /// <returns><see langword="true" /> when the effect is applied; otherwise, <see langword="false" />.</returns>
     public static bool ApplyBlur(Bitmap destinationBitmap, Rectangle area, int radius, bool expandEdges)
+#if NETFRAMEWORK
     {
         if (!IsBlurPossible(radius) || !TryCreateBlurEffect(radius, expandEdges, out var parametersMemory, out var effect))
         {
@@ -56,18 +58,40 @@ public static partial class GdiPlusApi
         try
         {
             NativeRect rectangle = area;
-            return LogResult(_operations.ApplyEffect(GetNativeImage(destinationBitmap), effect, ref rectangle, useAuxData: false, IntPtr.Zero, 0), "Couldn't apply effect: ");
+            var status = _operations.ApplyEffect(GetNativeImage(destinationBitmap), effect, ref rectangle, useAuxData: false, IntPtr.Zero, IntPtr.Zero);
+
+            // The native handle stays valid only while its managed owner is reachable.
+            GC.KeepAlive(destinationBitmap);
+            return LogResult(status, nameof(NativeMethods.GdipBitmapApplyEffect));
         }
         catch (Exception exception)
         {
-            DisableBlur(exception, "Problem using GdipBitmapApplyEffect: ");
+            DisableBlur(exception, nameof(NativeMethods.GdipBitmapApplyEffect));
             return false;
         }
         finally
         {
-            ReleaseBlurEffect(effect, parametersMemory, "Problem cleaning up ApplyBlur: ");
+            ReleaseBlurEffect(effect, parametersMemory, nameof(NativeMethods.GdipDeleteEffect));
         }
     }
+#else
+    {
+        if (!IsBlurPossible(radius))
+        {
+            return false;
+        }
+
+        try
+        {
+            _operations.ApplyBlur(destinationBitmap, area, radius, expandEdges);
+            return true;
+        }
+        catch (Exception exception)
+        {
+            return ReportFailure(exception, nameof(ApplyBlur));
+        }
+    }
+#endif
 
     /// <summary>Draws an image through a GDI+ blur effect.</summary>
     /// <param name="graphics">The graphics target.</param>
@@ -79,6 +103,7 @@ public static partial class GdiPlusApi
     /// <param name="expandEdges">Whether the blur effect expands image edges.</param>
     /// <returns><see langword="true" /> when the image is drawn; otherwise, <see langword="false" />.</returns>
     public static bool DrawWithBlur(Graphics graphics, Bitmap image, Rectangle source, Matrix transform, ImageAttributes imageAttributes, int radius, bool expandEdges)
+#if NETFRAMEWORK
     {
         if (!IsBlurPossible(radius) || !TryCreateBlurEffect(radius, expandEdges, out var parametersMemory, out var effect))
         {
@@ -88,27 +113,50 @@ public static partial class GdiPlusApi
         try
         {
             NativeRectFloat sourceRectangle = source;
-            return LogResult(
-                _operations.DrawImageFx(
-                    GetNativeGraphics(graphics),
-                    GetNativeImage(image),
-                    ref sourceRectangle,
-                    GetNativeMatrix(transform),
-                    effect,
-                    GetNativeImageAttributes(imageAttributes),
-                    GpUnit.UnitPixel),
-                "Couldn't draw image: ");
+            var status = _operations.DrawImageFx(
+                GetNativeGraphics(graphics),
+                GetNativeImage(image),
+                ref sourceRectangle,
+                GetNativeMatrix(transform),
+                effect,
+                GetNativeImageAttributes(imageAttributes),
+                GpUnit.UnitPixel);
+
+            // The native handles stay valid only while their managed owners are reachable.
+            GC.KeepAlive(graphics);
+            GC.KeepAlive(image);
+            GC.KeepAlive(transform);
+            GC.KeepAlive(imageAttributes);
+            return LogResult(status, nameof(NativeMethods.GdipDrawImageFX));
         }
         catch (Exception exception)
         {
-            DisableBlur(exception, "Problem using GdipDrawImageFX: ");
+            DisableBlur(exception, nameof(NativeMethods.GdipDrawImageFX));
             return false;
         }
         finally
         {
-            ReleaseBlurEffect(effect, parametersMemory, "Problem cleaning up DrawWithBlur: ");
+            ReleaseBlurEffect(effect, parametersMemory, nameof(NativeMethods.GdipDeleteEffect));
         }
     }
+#else
+    {
+        if (!IsBlurPossible(radius))
+        {
+            return false;
+        }
+
+        try
+        {
+            _operations.DrawWithBlur(graphics, image, source, transform, imageAttributes, radius, expandEdges);
+            return true;
+        }
+        catch (Exception exception)
+        {
+            return ReportFailure(exception, nameof(DrawWithBlur));
+        }
+    }
+#endif
 
     /// <summary>Returns whether GDI+ can create a blur effect for the supplied radius.</summary>
     /// <param name="radius">The blur radius.</param>
@@ -151,6 +199,7 @@ public static partial class GdiPlusApi
         _isBlurEnabled = state.IsBlurEnabled;
     }
 
+#if NETFRAMEWORK
     /// <summary>Gets a native handle from an object for deterministic tests.</summary>
     /// <param name="instance">The object that may contain the handle field.</param>
     /// <param name="fieldName">The field name to look for.</param>
@@ -164,11 +213,13 @@ public static partial class GdiPlusApi
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void WriteBlurParameters(BlurParams parameters, IntPtr parametersMemory) => Marshal.StructureToPtr(parameters, parametersMemory, fDeleteOld: false);
 
+#endif
     /// <summary>Gets the current operating-system version.</summary>
     /// <returns>The current operating-system version.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Version GetOperatingSystemVersion() => Environment.OSVersion.Version;
+    internal static Version GetOperatingSystemVersion() => WindowsVersion.SystemVersion;
 
+#if NETFRAMEWORK
     /// <summary>Creates a configured native GDI+ blur effect.</summary>
     /// <param name="radius">The blur radius.</param>
     /// <param name="expandEdges">Whether the blur effect expands image edges.</param>
@@ -184,8 +235,7 @@ public static partial class GdiPlusApi
             var parameters = BlurParams.Create(radius, expandEdges);
             parametersMemory = _operations.AllocateHGlobal(Marshal.SizeOf<BlurParams>());
             _operations.StructureToPtr(parameters, parametersMemory);
-            var effectIdentifier = BlurEffectGuid;
-            var status = _operations.CreateEffect(ref effectIdentifier, out effect);
+            var status = _operations.CreateEffect(BlurEffectGuid, out effect);
             if (status == GdiPlusStatus.Ok)
             {
                 status = _operations.SetEffectParameters(effect, parametersMemory, checked((uint)Marshal.SizeOf<BlurParams>()));
@@ -196,14 +246,14 @@ public static partial class GdiPlusApi
                 return true;
             }
 
-            Log.ErrorFormat("Couldn't configure blur effect: {0}", status);
+            Log.BlurFailed(null, nameof(NativeMethods.GdipCreateEffect), status.ToString());
         }
         catch (Exception exception)
         {
-            DisableBlur(exception, "Problem configuring GDI+ blur: ");
+            DisableBlur(exception, nameof(NativeMethods.GdipCreateEffect));
         }
 
-        ReleaseBlurEffect(effect, parametersMemory, "Problem cleaning up failed blur setup: ");
+        ReleaseBlurEffect(effect, parametersMemory, nameof(NativeMethods.GdipDeleteEffect));
         effect = IntPtr.Zero;
         parametersMemory = IntPtr.Zero;
         return false;
@@ -212,14 +262,14 @@ public static partial class GdiPlusApi
     /// <summary>Releases native resources created for a blur effect.</summary>
     /// <param name="effect">The native GDI+ effect.</param>
     /// <param name="parametersMemory">The allocated blur-parameter memory.</param>
-    /// <param name="failureMessage">The message to log when cleanup fails.</param>
-    private static void ReleaseBlurEffect(IntPtr effect, IntPtr parametersMemory, string failureMessage)
+    /// <param name="operation">The native operation to name when cleanup fails.</param>
+    private static void ReleaseBlurEffect(IntPtr effect, IntPtr parametersMemory, string operation)
     {
         try
         {
             if (effect != IntPtr.Zero && _operations.DeleteEffect(effect) != GdiPlusStatus.Ok)
             {
-                Log.Error("Couldn't delete effect.");
+                Log.BlurFailed(null, nameof(NativeMethods.GdipDeleteEffect), nameof(GdiPlusStatus.GenericError));
             }
 
             if (parametersMemory != IntPtr.Zero)
@@ -229,32 +279,32 @@ public static partial class GdiPlusApi
         }
         catch (Exception exception)
         {
-            DisableBlur(exception, failureMessage);
+            DisableBlur(exception, operation);
         }
     }
 
     /// <summary>Records a native status and reports whether it represents success.</summary>
     /// <param name="status">The native status.</param>
-    /// <param name="failureMessage">The message to log for a failure.</param>
+    /// <param name="operation">The native operation.</param>
     /// <returns><see langword="true" /> for a successful status; otherwise, <see langword="false" />.</returns>
-    private static bool LogResult(GdiPlusStatus status, string failureMessage)
+    private static bool LogResult(GdiPlusStatus status, string operation)
     {
         if (status == GdiPlusStatus.Ok)
         {
             return true;
         }
 
-        Log.ErrorFormat("{0}{1}", failureMessage, status);
+        Log.BlurFailed(null, operation, status.ToString());
         return false;
     }
 
     /// <summary>Disables blur support and records the exception that made it unavailable.</summary>
     /// <param name="exception">The exception raised by the native operation.</param>
-    /// <param name="message">The operation-specific log message.</param>
-    private static void DisableBlur(Exception exception, string message)
+    /// <param name="operation">The native operation.</param>
+    private static void DisableBlur(Exception exception, string operation)
     {
         _isBlurEnabled = false;
-        Log.Error(message, exception);
+        Log.BlurDisabled(exception, operation);
     }
 
     /// <summary>Gets the GDI+ graphics handle held by a <see cref="T:System.Drawing.Graphics" /> instance.</summary>
@@ -310,11 +360,7 @@ public static partial class GdiPlusApi
     }
 
     /// <summary>Contains native GDI+ entry points.</summary>
-#if NETFRAMEWORK
     internal static class NativeMethods
-#else
-    internal static partial class NativeMethods
-#endif
     {
         /// <summary>Invokes the native <c>GdipBitmapApplyEffect</c> entry point.</summary>
         /// <param name="bitmap">The native bitmap handle.</param>
@@ -322,9 +368,8 @@ public static partial class GdiPlusApi
         /// <param name="rectOfInterest">The affected rectangle.</param>
         /// <param name="useAuxData">Whether auxiliary data is supplied.</param>
         /// <param name="auxData">The auxiliary data.</param>
-        /// <param name="auxDataSize">The auxiliary data size.</param>
+        /// <param name="auxDataSize">The pointer that receives the auxiliary data size.</param>
         /// <returns>The native result.</returns>
-#if NETFRAMEWORK
         [DllImport("gdiplus.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern GdiPlusStatus GdipBitmapApplyEffect(
@@ -333,45 +378,22 @@ public static partial class GdiPlusApi
             ref NativeRect rectOfInterest,
             [MarshalAs(UnmanagedType.Bool)] bool useAuxData,
             IntPtr auxData,
-            int auxDataSize);
-#else
-        [LibraryImport("gdiplus.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial GdiPlusStatus GdipBitmapApplyEffect(
-            IntPtr bitmap,
-            IntPtr effect,
-            ref NativeRect rectOfInterest,
-            [MarshalAs(UnmanagedType.Bool)] bool useAuxData,
-            IntPtr auxData,
-            int auxDataSize);
-#endif
+            IntPtr auxDataSize);
 
         /// <summary>Invokes the native <c>GdipCreateEffect</c> entry point.</summary>
         /// <param name="guid">The effect identifier.</param>
         /// <param name="effect">Receives the created effect.</param>
         /// <returns>The native result.</returns>
-#if NETFRAMEWORK
         [DllImport("gdiplus.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern GdiPlusStatus GdipCreateEffect(ref Guid guid, out IntPtr effect);
-#else
-        [LibraryImport("gdiplus.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial GdiPlusStatus GdipCreateEffect(ref Guid guid, out IntPtr effect);
-#endif
+        internal static extern GdiPlusStatus GdipCreateEffect(Guid guid, out IntPtr effect);
 
         /// <summary>Invokes the native <c>GdipDeleteEffect</c> entry point.</summary>
         /// <param name="effect">The native effect handle.</param>
         /// <returns>The native result.</returns>
-#if NETFRAMEWORK
         [DllImport("gdiplus.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern GdiPlusStatus GdipDeleteEffect(IntPtr effect);
-#else
-        [LibraryImport("gdiplus.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial GdiPlusStatus GdipDeleteEffect(IntPtr effect);
-#endif
 
         /// <summary>Invokes the native <c>GdipDrawImageFX</c> entry point.</summary>
         /// <param name="graphics">The native graphics handle.</param>
@@ -382,7 +404,6 @@ public static partial class GdiPlusApi
         /// <param name="imageAttributes">The native image-attributes handle.</param>
         /// <param name="srcUnit">The source unit.</param>
         /// <returns>The native result.</returns>
-#if NETFRAMEWORK
         [DllImport("gdiplus.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern GdiPlusStatus GdipDrawImageFX(
@@ -393,38 +414,37 @@ public static partial class GdiPlusApi
             IntPtr effect,
             IntPtr imageAttributes,
             GpUnit srcUnit);
-#else
-        [LibraryImport("gdiplus.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial GdiPlusStatus GdipDrawImageFX(
-            IntPtr graphics,
-            IntPtr bitmap,
-            ref NativeRectFloat source,
-            IntPtr matrix,
-            IntPtr effect,
-            IntPtr imageAttributes,
-            GpUnit srcUnit);
-#endif
 
         /// <summary>Invokes the native <c>GdipSetEffectParameters</c> entry point.</summary>
         /// <param name="effect">The native effect handle.</param>
         /// <param name="parameters">The parameter buffer.</param>
         /// <param name="size">The parameter buffer size.</param>
         /// <returns>The native result.</returns>
-#if NETFRAMEWORK
         [DllImport("gdiplus.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern GdiPlusStatus GdipSetEffectParameters(
             IntPtr effect,
             IntPtr parameters,
             uint size);
-#else
-        [LibraryImport("gdiplus.dll", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial GdiPlusStatus GdipSetEffectParameters(
-            IntPtr effect,
-            IntPtr parameters,
-            uint size);
-#endif
     }
+#else
+    /// <summary>Reports a failed blur call, and disables blur when GDI+ lacks the effect entry points.</summary>
+    /// <param name="exception">The exception raised by GDI+.</param>
+    /// <param name="operation">The blur operation.</param>
+    /// <returns>Always <see langword="false" />, the result of a failed operation.</returns>
+    private static bool ReportFailure(Exception exception, string operation)
+    {
+        if (exception is TypeLoadException)
+        {
+            _isBlurEnabled = false;
+            Log.BlurDisabled(exception, operation);
+        }
+        else
+        {
+            Log.BlurFailed(exception, operation, exception.Message);
+        }
+
+        return false;
+    }
+#endif
 }

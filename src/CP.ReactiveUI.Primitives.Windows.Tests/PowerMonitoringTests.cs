@@ -2,13 +2,54 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+#if REACTIVE_TEST_SHIM
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
+#else
 using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
+#endif
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Verifies native power status sentinel interpretation.</summary>
 public sealed class PowerMonitoringTests
 {
+    /// <summary>Verifies Windows reports a coherent power state and the active scheme.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Capture_Windows_ReportsActiveSchemeAsync()
+    {
+        const byte fullCharge = 100;
+        var sample = PowerMonitoring.Capture();
+
+        await Assert.That(sample.ActivePlanId).IsEqualTo(PowerPlans.GetActive().Id);
+        await Assert.That(sample.BatteryChargePercent is null or <= fullCharge).IsTrue();
+        await Assert.That(sample.Timestamp.Offset).IsEqualTo(TimeSpan.Zero);
+    }
+
+    /// <summary>Verifies the stream starts with a current sample.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Observe_Windows_EmitsSampleAsync()
+    {
+        var before = TimeProvider.System.GetUtcNow();
+        var sample = await FirstSample.ReadAsync(PowerMonitoring.Observe(TimeSpan.FromSeconds(1)));
+
+        await Assert.That(sample.Timestamp >= before).IsTrue();
+        await Assert.That(sample.ActivePlanId).IsNotEqualTo(Guid.Empty);
+    }
+
+    /// <summary>Verifies a failed status read keeps its Windows error, and the error of an earlier call is ignored after success.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task ThrowIfFailed_NativeResult_ReportsErrorAsync()
+    {
+        const int accessDenied = 5;
+        var error = await Assert.That(static () => PowerMonitoring.ThrowIfFailed(0, accessDenied)).Throws<NativeWin32Exception>();
+
+        await Assert.That(error.NativeErrorCode).IsEqualTo(accessDenied);
+        await Assert.That(static () => PowerMonitoring.ThrowIfFailed(1, accessDenied)).ThrowsNothing();
+    }
+
     /// <summary>Unknown native battery fields remain unavailable.</summary>
     /// <returns>The asynchronous test.</returns>
     [Test]

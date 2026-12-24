@@ -23,7 +23,7 @@ Captures capability and brightness, retaining native failure information.
 public CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessSample CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay.Capture()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessDisplay.cs:98`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessDisplay.cs:55`.
 
 ```csharp
 internal static class ApiExample
@@ -45,7 +45,7 @@ Closes the owned physical monitor handle.
 public void CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay.Dispose()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessDisplay.cs:141`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessDisplay.cs:98`.
 
 ```csharp
 internal static class ApiExample
@@ -67,7 +67,7 @@ Opens physical monitors for a logical monitor. Dispose every returned session.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay[] CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay.OpenForMonitor(System.IntPtr monitor)
 ```
 
-Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessDisplay.cs:45`.
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessDisplay.cs:51`.
 
 - `monitor` (`System.IntPtr`): The logical monitor handle.
 
@@ -91,7 +91,7 @@ Opens physical monitors for a logical monitor. Dispose every returned session.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay[] CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay.OpenForMonitor(nint monitor)
 ```
 
-Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessDisplay.cs:45`.
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessDisplay.cs:51`.
 
 - `monitor` (`nint`): The logical monitor handle.
 
@@ -115,7 +115,7 @@ Immediately sets native brightness within the monitor's reported range.
 public CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay.SetBrightness(uint value)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessDisplay.cs:124`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessDisplay.cs:81`.
 
 - `value` (`uint`): The brightness in native monitor units.
 
@@ -139,7 +139,7 @@ Gets the physical monitor description.
 public string CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessDisplay.Description { get; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessDisplay.cs:39`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/BrightnessDisplay.cs:44`.
 
 ```csharp
 internal static class ApiExample

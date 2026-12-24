@@ -496,4 +496,228 @@ public enum WindowsProducts
     /// <summary>IoT Core Commercial.</summary>
     [Description("IoT Core Commercial")]
     PRODUCT_IOTUAPCOMMERCIAL = 131,
+
+    /// <summary>Windows 10 Holographic.</summary>
+    [Description("Windows 10 Holographic")]
+    PRODUCT_HOLOGRAPHIC = 135,
+
+    /// <summary>Windows 10 Holographic for Business.</summary>
+    [Description("Windows 10 Holographic for Business")]
+    PRODUCT_HOLOGRAPHIC_BUSINESS = 136,
+
+    /// <summary>Professional Single Language.</summary>
+    [Description("Professional Single Language")]
+    PRODUCT_PRO_SINGLE_LANGUAGE = 138,
+
+    /// <summary>Professional China.</summary>
+    [Description("Professional China")]
+    PRODUCT_PRO_CHINA = 139,
+
+    /// <summary>Enterprise Subscription.</summary>
+    [Description("Enterprise Subscription")]
+    PRODUCT_ENTERPRISE_SUBSCRIPTION = 140,
+
+    /// <summary>Enterprise Subscription N.</summary>
+    [Description("Enterprise Subscription N")]
+    PRODUCT_ENTERPRISE_SUBSCRIPTION_N = 141,
+
+    /// <summary>Server Datacenter (Nano Server installation).</summary>
+    [Description("Server Datacenter (Nano Server installation)")]
+    PRODUCT_DATACENTER_NANO_SERVER = 143,
+
+    /// <summary>Server Standard (Nano Server installation).</summary>
+    [Description("Server Standard (Nano Server installation)")]
+    PRODUCT_STANDARD_NANO_SERVER = 144,
+
+    /// <summary>Server Datacenter, Semi-Annual Channel (core installation).</summary>
+    [Description("Server Datacenter, Semi-Annual Channel (core installation)")]
+    PRODUCT_DATACENTER_A_SERVER_CORE = 145,
+
+    /// <summary>Server Standard, Semi-Annual Channel (core installation).</summary>
+    [Description("Server Standard, Semi-Annual Channel (core installation)")]
+    PRODUCT_STANDARD_A_SERVER_CORE = 146,
+
+    /// <summary>Windows Server Datacenter (core installation).</summary>
+    [Description("Windows Server Datacenter (core installation)")]
+    PRODUCT_DATACENTER_WS_SERVER_CORE = 147,
+
+    /// <summary>Windows Server Standard (core installation).</summary>
+    [Description("Windows Server Standard (core installation)")]
+    PRODUCT_STANDARD_WS_SERVER_CORE = 148,
+
+    /// <summary>Utility virtual machine.</summary>
+    [Description("Utility virtual machine")]
+    PRODUCT_UTILITY_VM = 149,
+
+    /// <summary>Server Datacenter (evaluation core installation).</summary>
+    [Description("Server Datacenter (evaluation core installation)")]
+    PRODUCT_DATACENTER_EVALUATION_SERVER_CORE = 159,
+
+    /// <summary>Server Standard (evaluation core installation).</summary>
+    [Description("Server Standard (evaluation core installation)")]
+    PRODUCT_STANDARD_EVALUATION_SERVER_CORE = 160,
+
+    /// <summary>Pro for Workstations.</summary>
+    [Description("Pro for Workstations")]
+    PRODUCT_PRO_WORKSTATION = 161,
+
+    /// <summary>Pro for Workstations N.</summary>
+    [Description("Pro for Workstations N")]
+    PRODUCT_PRO_WORKSTATION_N = 162,
+
+    /// <summary>Pro Education.</summary>
+    [Description("Pro Education")]
+    PRODUCT_PRO_FOR_EDUCATION = 164,
+
+    /// <summary>Pro Education N.</summary>
+    [Description("Pro Education N")]
+    PRODUCT_PRO_FOR_EDUCATION_N = 165,
+
+    /// <summary>Azure Server (core installation).</summary>
+    [Description("Azure Server (core installation)")]
+    PRODUCT_AZURE_SERVER_CORE = 168,
+
+    /// <summary>Azure Nano Server.</summary>
+    [Description("Azure Nano Server")]
+    PRODUCT_AZURE_NANO_SERVER = 169,
+
+    /// <summary>Enterprise G.</summary>
+    [Description("Enterprise G")]
+    PRODUCT_ENTERPRISEG = 171,
+
+    /// <summary>Enterprise G N.</summary>
+    [Description("Enterprise G N")]
+    PRODUCT_ENTERPRISEGN = 172,
+
+    /// <summary>Enterprise multi-session.</summary>
+    [Description("Enterprise multi-session")]
+    PRODUCT_SERVERRDSH = 175,
+
+    /// <summary>Windows 10 S.</summary>
+    [Description("Windows 10 S")]
+    PRODUCT_CLOUD = 178,
+
+    /// <summary>Windows 10 S N.</summary>
+    [Description("Windows 10 S N")]
+    PRODUCT_CLOUDN = 179,
+
+    /// <summary>Hub operating system.</summary>
+    [Description("Hub operating system")]
+    PRODUCT_HUBOS = 180,
+
+    /// <summary>OneCore update operating system.</summary>
+    [Description("OneCore update operating system")]
+    PRODUCT_ONECOREUPDATEOS = 182,
+
+    /// <summary>Cloud E.</summary>
+    [Description("Cloud E")]
+    PRODUCT_CLOUDE = 183,
+
+    /// <summary>IoT operating system.</summary>
+    [Description("IoT operating system")]
+    PRODUCT_IOTOS = 185,
+
+    /// <summary>Cloud E N.</summary>
+    [Description("Cloud E N")]
+    PRODUCT_CLOUDEN = 186,
+
+    /// <summary>IoT Edge operating system.</summary>
+    [Description("IoT Edge operating system")]
+    PRODUCT_IOTEDGEOS = 187,
+
+    /// <summary>IoT Enterprise.</summary>
+    [Description("IoT Enterprise")]
+    PRODUCT_IOTENTERPRISE = 188,
+
+    /// <summary>Windows Lite.</summary>
+    [Description("Windows Lite")]
+    PRODUCT_LITE = 189,
+
+    /// <summary>IoT Enterprise S.</summary>
+    [Description("IoT Enterprise S")]
+    PRODUCT_IOTENTERPRISES = 191,
+
+    /// <summary>Xbox system operating system.</summary>
+    [Description("Xbox system operating system")]
+    PRODUCT_XBOX_SYSTEMOS = 192,
+
+    /// <summary>Xbox game operating system.</summary>
+    [Description("Xbox game operating system")]
+    PRODUCT_XBOX_GAMEOS = 194,
+
+    /// <summary>Xbox ERA operating system.</summary>
+    [Description("Xbox ERA operating system")]
+    PRODUCT_XBOX_ERAOS = 195,
+
+    /// <summary>Xbox Durango host operating system.</summary>
+    [Description("Xbox Durango host operating system")]
+    PRODUCT_XBOX_DURANGOHOSTOS = 196,
+
+    /// <summary>Xbox Scarlett host operating system.</summary>
+    [Description("Xbox Scarlett host operating system")]
+    PRODUCT_XBOX_SCARLETTHOSTOS = 197,
+
+    /// <summary>Xbox Keystone operating system.</summary>
+    [Description("Xbox Keystone operating system")]
+    PRODUCT_XBOX_KEYSTONE = 198,
+
+    /// <summary>Azure Server cloud host.</summary>
+    [Description("Azure Server cloud host")]
+    PRODUCT_AZURE_SERVER_CLOUDHOST = 199,
+
+    /// <summary>Azure Server CloudMOS.</summary>
+    [Description("Azure Server CloudMOS")]
+    PRODUCT_AZURE_SERVER_CLOUDMOS = 200,
+
+    /// <summary>Windows SE N.</summary>
+    [Description("Windows SE N")]
+    PRODUCT_CLOUDEDITIONN = 202,
+
+    /// <summary>Windows SE.</summary>
+    [Description("Windows SE")]
+    PRODUCT_CLOUDEDITION = 203,
+
+    /// <summary>Windows validation operating system.</summary>
+    [Description("Windows validation operating system")]
+    PRODUCT_VALIDATION = 204,
+
+    /// <summary>IoT Enterprise S K.</summary>
+    [Description("IoT Enterprise S K")]
+    PRODUCT_IOTENTERPRISESK = 205,
+
+    /// <summary>IoT Enterprise K.</summary>
+    [Description("IoT Enterprise K")]
+    PRODUCT_IOTENTERPRISEK = 206,
+
+    /// <summary>IoT Enterprise S (evaluation installation).</summary>
+    [Description("IoT Enterprise S (evaluation installation)")]
+    PRODUCT_IOTENTERPRISESEVAL = 207,
+
+    /// <summary>Azure Server agent bridge.</summary>
+    [Description("Azure Server agent bridge")]
+    PRODUCT_AZURE_SERVER_AGENTBRIDGE = 208,
+
+    /// <summary>Azure Server Nano host.</summary>
+    [Description("Azure Server Nano host")]
+    PRODUCT_AZURE_SERVER_NANOHOST = 209,
+
+    /// <summary>The PRODUCT_WNC value.</summary>
+    [Description("The PRODUCT_WNC value")]
+    PRODUCT_WNC = 210,
+
+    /// <summary>Azure Stack HCI (core installation).</summary>
+    [Description("Azure Stack HCI (core installation)")]
+    PRODUCT_AZURESTACKHCI_SERVER_CORE = 406,
+
+    /// <summary>Server Datacenter: Azure Edition.</summary>
+    [Description("Server Datacenter: Azure Edition")]
+    PRODUCT_DATACENTER_SERVER_AZURE_EDITION = 407,
+
+    /// <summary>Server Datacenter: Azure Edition (core installation).</summary>
+    [Description("Server Datacenter: Azure Edition (core installation)")]
+    PRODUCT_DATACENTER_SERVER_CORE_AZURE_EDITION = 408,
+
+    /// <summary>Windows Server Datacenter: Azure Edition (core installation).</summary>
+    [Description("Windows Server Datacenter: Azure Edition (core installation)")]
+    PRODUCT_DATACENTER_WS_SERVER_CORE_AZURE_EDITION = 409,
 }

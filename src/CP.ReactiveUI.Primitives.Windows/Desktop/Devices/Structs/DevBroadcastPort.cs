@@ -17,18 +17,27 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs;
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
 public readonly struct DevBroadcastPort : IEquatable<DevBroadcastPort>
 {
+    /// <summary>The byte offset of the port name.</summary>
+    private const int NameOffset = DeviceBroadcastPayload.HeaderSize;
+
+    /// <summary>The number of characters in the marshalled port name, including the terminating null character.</summary>
+    private const int NameCapacity = 255;
+
+    /// <summary>The size of the marshalled structure in bytes, rounded up to the alignment of its members.</summary>
+    private const int MarshalledSize = (NameOffset + (NameCapacity * sizeof(char)) + sizeof(int) - 1) / sizeof(int) * sizeof(int);
+
     /// <summary>The structure size.</summary>
     private readonly int _size;
 
     /// <summary>The device type.</summary>
     private readonly DeviceBroadcastDeviceType _deviceType;
 
-    /// <summary>The port name.</summary>
-    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 255)]
-    private readonly string _name;
-
     /// <summary>The reserved value.</summary>
     private readonly int _reserved;
+
+    /// <summary>The port name.</summary>
+    [MarshalAs(UnmanagedType.ByValTStr, SizeConst = NameCapacity)]
+    private readonly string _name;
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs.DevBroadcastPort" /> struct.</summary>
     /// <param name="deviceType">The device type.</param>
@@ -37,8 +46,18 @@ public readonly struct DevBroadcastPort : IEquatable<DevBroadcastPort>
     {
         _size = size;
         _deviceType = deviceType;
-        _name = null;
         _reserved = 0;
+        _name = null;
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs.DevBroadcastPort" /> struct.</summary>
+    /// <param name="payload">The copied DEV_BROADCAST_PORT_W structure.</param>
+    private DevBroadcastPort(ReadOnlySpan<byte> payload)
+    {
+        _size = DeviceBroadcastPayload.Read<int>(payload, DeviceBroadcastPayload.SizeOffset);
+        _deviceType = DeviceBroadcastPayload.Read<DeviceBroadcastDeviceType>(payload, DeviceBroadcastPayload.DeviceTypeOffset);
+        _reserved = DeviceBroadcastPayload.Read<int>(payload, DeviceBroadcastPayload.ReservedOffset);
+        _name = DeviceBroadcastPayload.ReadText(payload, NameOffset);
     }
 
     /// <summary>Gets the name of the device.</summary>
@@ -59,7 +78,7 @@ public readonly struct DevBroadcastPort : IEquatable<DevBroadcastPort>
 
     /// <summary>Factory for an empty DevBroadcastPort.</summary>
     /// <returns>A DevBroadcastPort value.</returns>
-    public static DevBroadcastPort Create() => new(DeviceBroadcastDeviceType.Port, Marshal.SizeOf<DevBroadcastPort>());
+    public static DevBroadcastPort Create() => new(DeviceBroadcastDeviceType.Port, MarshalledSize);
 
     /// <inheritdoc />
     public override bool Equals(object obj) => obj is DevBroadcastPort other && Equals(other);
@@ -73,4 +92,10 @@ public readonly struct DevBroadcastPort : IEquatable<DevBroadcastPort>
 
     /// <inheritdoc />
     public override int GetHashCode() => HashCode.Combine(_size, _deviceType, _reserved, _name);
+
+    /// <summary>Creates a value from a copied DEV_BROADCAST_PORT_W structure.</summary>
+    /// <param name="payload">The copied structure.</param>
+    /// <returns>The port with its complete name.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static DevBroadcastPort FromPayload(ReadOnlySpan<byte> payload) => new(payload);
 }

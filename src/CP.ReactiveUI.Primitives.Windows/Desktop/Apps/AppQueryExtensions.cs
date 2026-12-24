@@ -199,13 +199,13 @@ public static class AppQueryExtensions
         internal string GetAppWindowIdentifierClass() =>
             isWindows8OrLater ? AppWindowClass : AppFrameWindowClass;
 
-        /// <summary>Gets the app launcher from supplied operating-system observations.</summary>
+        /// <summary>Gets the app launcher when app visibility support is available.</summary>
         /// <param name="findLauncher">Function returning the launcher handle.</param>
         /// <param name="createWindow">Function creating a window wrapper.</param>
         /// <returns>The app launcher window, or null.</returns>
         internal IInteropWindow GetAppLauncher(Func<IntPtr> findLauncher, Func<IntPtr, IInteropWindow> createWindow)
         {
-            var appLauncher = isWindows8OrLater ? IntPtr.Zero : findLauncher();
+            var appLauncher = GetAppLauncherHandle(isWindows8OrLater, findLauncher);
             return appLauncher == IntPtr.Zero ? null : createWindow(appLauncher);
         }
 
@@ -272,9 +272,6 @@ public static class AppQueryExtensions
     /// <summary>Window class name for the immersive gutter.</summary>
     private const string GutterClass = "ImmersiveGutter";
 
-    /// <summary>Window class for the App window; this depends on the Windows version.</summary>
-    private static readonly string AppWindowIdentifierClass = GetAppWindowIdentifierClass(WindowsVersion.IsWindows8);
-
     /// <summary>COM class identifier used by <see cref="IAppVisibility" />.</summary>
     private static readonly Guid CoClassGuidIAppVisibility = new("7E5FE3D9-985F-4908-91F9-EE19F9FD1514");
 
@@ -319,11 +316,14 @@ public static class AppQueryExtensions
     /// <summary>Gets handles of all Windows store apps.</summary>
     public static IEnumerable<IInteropWindow> WindowsStoreApps => EnumerateWindowsStoreApps();
 
-    /// <summary>Get the AppLauncher.</summary>
-    /// <returns>IInteropWindow.</returns>
+    /// <summary>Gets the window class of a top-level app window on the running Windows version.</summary>
+    internal static string AppWindowIdentifierClass => GetAppWindowIdentifierClass(WindowsVersion.IsWindows8X);
+
+    /// <summary>Gets the app launcher window, whether or not it is visible.</summary>
+    /// <returns>The app launcher window, or null when Windows has no app launcher window.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IInteropWindow GetAppLauncher() =>
-        GetAppLauncher(IsLauncherVisible, FindAppLauncherOperation, CreateInteropWindowOperation);
+        GetAppLauncher(_appVisibilityProvider() is not null, FindAppLauncherOperation, CreateInteropWindowOperation);
 
     /// <summary>Creates the app visibility COM wrapper from a supplied activation operation.</summary>
     /// <param name="createInstance">The operation that activates the app visibility COM object.</param>
@@ -380,11 +380,12 @@ public static class AppQueryExtensions
     /// <returns>The candidate app windows.</returns>
     private static IEnumerable<IInteropWindow> EnumerateAppWindows()
     {
-        var nextHandle = User32Api.FindWindow(AppWindowIdentifierClass, null);
+        var windowClass = AppWindowIdentifierClass;
+        var nextHandle = User32Api.FindWindow(windowClass, null);
         while (nextHandle != IntPtr.Zero)
         {
             yield return InteropWindowFactory.CreateFor(nextHandle);
-            nextHandle = User32Api.FindWindowEx(IntPtr.Zero, nextHandle, AppWindowIdentifierClass, null);
+            nextHandle = User32Api.FindWindowEx(IntPtr.Zero, nextHandle, windowClass, null);
         }
     }
 
@@ -402,7 +403,7 @@ public static class AppQueryExtensions
     /// <returns>The COM wrapper, or null when it is unavailable.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IDisposableCom<IAppVisibility> CreateAppVisibility() =>
-        CreateAppVisibility(static classIdentifier => Activator.CreateInstance(Type.GetTypeFromCLSID(classIdentifier)));
+        CreateAppVisibility(ComObjects.CreateInstance);
 
     /// <summary>Finds the immersive app-launcher window.</summary>
     /// <returns>The app-launcher window handle.</returns>

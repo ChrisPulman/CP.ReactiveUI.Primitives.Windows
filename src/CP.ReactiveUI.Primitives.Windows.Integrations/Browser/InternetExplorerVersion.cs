@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Browser;
@@ -39,9 +40,11 @@ public static class InternetExplorerVersion
 
     /// <summary>Changes the browser version to the highest possible version.</summary>
     /// <param name="ignoreDoctype"><see langword="true" /> to ignore the doctype when loading a page.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void ChangeEmbeddedVersion(bool ignoreDoctype) =>
-        ChangeEmbeddedVersion(Path.GetFileNameWithoutExtension(Assembly.GetEntryAssembly().Location), ignoreDoctype);
+    public static void ChangeEmbeddedVersion(bool ignoreDoctype)
+    {
+        using var process = Process.GetCurrentProcess();
+        ChangeEmbeddedVersion(process.ProcessName, ignoreDoctype);
+    }
 
     /// <summary>Changes the browser version for the specified application.</summary>
     /// <param name="applicationName">The process name.</param>
@@ -106,7 +109,9 @@ public static class InternetExplorerVersion
             return (browserVersion * DoctypeMultiplier) + (ignoreDoctype ? 1 : 0);
         }
 
-        return browserVersion > InternetExplorerSeven ? browserVersion * CompatibilityMultiplier : FallbackVersion;
+        return browserVersion > InternetExplorerSeven
+            ? browserVersion * (ignoreDoctype ? CompatibilityMultiplier : DoctypeMultiplier)
+            : FallbackVersion;
     }
 
     /// <summary>Changes an embedded browser version through a registry adapter.</summary>

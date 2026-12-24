@@ -73,14 +73,7 @@ public sealed class WindowsMove : IObservable<RxVoid>
     {
         Throw.IfNull(observer);
         using var process = Process.GetCurrentProcess();
-        var source = HwndSource.FromHwnd(process.MainWindowHandle);
-        if (source is not null)
-        {
-            return Subscribe(observer, source);
-        }
-
-        observer.OnError(new InvalidOperationException(SourceUnavailableMessage));
-        return Scope.Empty;
+        return Subscribe(observer, process.MainWindowHandle);
     }
 
     /// <summary>Installs the movement guard on an HWND source.</summary>
@@ -139,6 +132,22 @@ public sealed class WindowsMove : IObservable<RxVoid>
         Throw.IfNull(observer);
         Throw.IfNull(visual);
         if (PresentationSource.FromVisual(visual) is HwndSource source)
+        {
+            return Subscribe(observer, source);
+        }
+
+        observer.OnError(new InvalidOperationException(SourceUnavailableMessage));
+        return Scope.Empty;
+    }
+
+    /// <summary>Installs the movement guard on the HWND source of a window handle.</summary>
+    /// <param name="observer">The observer that receives a setup error when the handle has no HWND source.</param>
+    /// <param name="windowHandle">The window handle, or zero when there is no window.</param>
+    /// <returns>A disposable that removes the window-message hook.</returns>
+    internal IDisposable Subscribe(IObserver<RxVoid> observer, IntPtr windowHandle)
+    {
+        var source = windowHandle == IntPtr.Zero ? null : HwndSource.FromHwnd(windowHandle);
+        if (source is not null)
         {
             return Subscribe(observer, source);
         }

@@ -1,7 +1,6 @@
 // Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
-using System.Management;
 using System.Runtime.CompilerServices;
 
 #nullable enable
@@ -17,54 +16,13 @@ public static class BrightnessMonitoring
     /// <summary>The bounded WMI query timeout.</summary>
     private const int QueryTimeoutSeconds = 5;
 
-    /// <summary>The maximum brightness percentage.</summary>
-    private const byte MaximumPercentage = 100;
-
     /// <summary>Captures display brightness and provider failures.</summary>
     /// <returns>The brightness inventory.</returns>
     public static BrightnessSnapshot Capture()
     {
         var samples = new List<BrightnessSample>();
         var errors = new List<string>();
-        try
-        {
-            using var searcher = new ManagementObjectSearcher("root/wmi", "SELECT InstanceName, CurrentBrightness, Active FROM WmiMonitorBrightness");
-            searcher.Options.Timeout = TimeSpan.FromSeconds(QueryTimeoutSeconds);
-            using var objects = searcher.Get();
-            foreach (var item in objects)
-            {
-                var panel = (ManagementObject)item;
-                using (panel)
-                {
-                    if (panel["Active"] is true)
-                    {
-                        samples.Add(new BrightnessSample
-                        {
-                            Id = (string)panel["InstanceName"],
-                            Description = "Internal panel",
-                            Transport = BrightnessTransport.Wmi,
-                            IsSupported = true,
-                            Current = (byte)panel["CurrentBrightness"],
-                            Minimum = 0,
-                            Maximum = MaximumPercentage,
-                        });
-                    }
-                }
-            }
-        }
-        catch (ManagementException exception)
-        {
-            errors.Add(exception.Message);
-        }
-        catch (UnauthorizedAccessException exception)
-        {
-            errors.Add(exception.Message);
-        }
-        catch (COMException exception)
-        {
-            errors.Add(exception.Message);
-        }
-
+        AddPanels(QueryPanels(), samples, errors);
         BrightnessNativeMethods.Enumerate(samples, errors);
         return new BrightnessSnapshot { Timestamp = TimeProvider.System.GetUtcNow(), Displays = samples.ToArray(), Errors = errors.ToArray() };
     }
@@ -79,6 +37,46 @@ public static class BrightnessMonitoring
     /// <returns>The brightness stream.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<BrightnessSnapshot> Observe(TimeSpan interval) => SystemPolling.Observe(static () => new BrightnessSampler(), interval);
+
+    /// <summary>Adds the active internal panels, or the reason they are unavailable.</summary>
+    /// <param name="panels">The panel query result.</param>
+    /// <param name="samples">The sample destination.</param>
+    /// <param name="errors">The failure destination.</param>
+    internal static void AddPanels(WmiQueryResult panels, List<BrightnessSample> samples, List<string> errors)
+    {
+        foreach (var panel in panels.Rows)
+        {
+            if (panel.Boolean("Active") != true)
+            {
+                continue;
+            }
+
+            samples.Add(new()
+            {
+                Id = panel.String("InstanceName") ?? string.Empty,
+                Description = "Internal panel",
+                Transport = BrightnessTransport.Wmi,
+                IsSupported = true,
+                Current = panel.UInt32("CurrentBrightness"),
+                Minimum = 0,
+                Maximum = BrightnessPanel.MaximumPercentage,
+            });
+        }
+
+        if (panels.Error is not null)
+        {
+            errors.Add(panels.Error);
+        }
+    }
+
+    /// <summary>Reads internal panel brightness from the display driver provider.</summary>
+    /// <returns>The panel rows and provider availability.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static WmiQueryResult QueryPanels() =>
+        WindowsManagement.Query(
+            BrightnessPanel.PanelNamespace,
+            "SELECT InstanceName, CurrentBrightness, Active FROM WmiMonitorBrightness",
+            TimeSpan.FromSeconds(QueryTimeoutSeconds));
 
     /// <summary>Provides BrightnessSampler operations.</summary>
     private sealed class BrightnessSampler : ISystemSampler<BrightnessSnapshot>

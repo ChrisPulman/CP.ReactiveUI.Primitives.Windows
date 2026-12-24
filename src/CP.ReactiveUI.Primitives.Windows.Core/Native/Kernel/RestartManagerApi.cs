@@ -77,6 +77,17 @@ public static partial class RestartManagerApi
     /// <summary>The native session-start operation used by this process.</summary>
     private static unsafe RmStartSessionOperation _startSessionOperation = NativeMethods.RmStartSession;
 
+    /// <summary>The native operations used by this process.</summary>
+    private static RestartManagerNativeOperations _nativeOperations = new()
+    {
+        RegisterResources = NativeMethods.RmRegisterResources,
+        GetList = NativeMethods.RmGetList,
+        Shutdown = NativeMethods.RmShutdown,
+        Restart = NativeMethods.RmRestart,
+        JoinSession = NativeMethods.RmJoinSession,
+        CancelCurrentTask = NativeMethods.RmCancelCurrentTask,
+    };
+
     /// <summary>Gets the maximum length of a session key string, in characters.</summary>
     public static int SessionKeyLength => RmSessionKeyLength;
 
@@ -85,6 +96,9 @@ public static partial class RestartManagerApi
 
     /// <summary>Gets the invalid Terminal Services session ID.</summary>
     public static uint InvalidTerminalServicesSession => RmInvalidTsSession;
+
+    /// <summary>Gets the full path of the Restart Manager library in the Windows system directory.</summary>
+    internal static string LibraryPath => Path.Combine(Environment.SystemDirectory, NativeMethods.RstrtmgrLibraryName);
 
     /// <summary>
     ///     Starts a new Restart Manager session.
@@ -136,6 +150,34 @@ public static partial class RestartManagerApi
     }
 
     /// <summary>
+    ///     Joins an existing Restart Manager session, so that a secondary installer can register its resources.
+    ///     See <a href="https://learn.microsoft.com/en-us/windows/win32/api/restartmanager/nf-restartmanager-rmjoinsession">RmJoinSession function</a>
+    /// </summary>
+    /// <param name="sessionHandle">Receives a handle to the joined session.</param>
+    /// <param name="sessionKey">The session key returned by RmStartSession in the process that started the session.</param>
+    /// <returns>
+    ///     Returns ERROR_SUCCESS (0) on success, or an error code on failure.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">The session key is null.</exception>
+    public static int RmJoinSession(out int sessionHandle, string sessionKey)
+    {
+        Throw.IfNull(sessionKey);
+        return _nativeOperations.JoinSession(out sessionHandle, sessionKey);
+    }
+
+    /// <summary>
+    ///     Cancels the RmShutdown or RmRestart operation that is running for a session. The cancelled function returns ERROR_CANCELLED (1223).
+    ///     This function must be called from the application that started the session.
+    ///     See <a href="https://learn.microsoft.com/en-us/windows/win32/api/restartmanager/nf-restartmanager-rmcancelcurrenttask">RmCancelCurrentTask function</a>
+    /// </summary>
+    /// <param name="sessionHandle">A handle to an existing Restart Manager session.</param>
+    /// <returns>
+    ///     Returns ERROR_SUCCESS (0) on success, or an error code on failure.
+    /// </returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static int RmCancelCurrentTask(int sessionHandle) => _nativeOperations.CancelCurrentTask(sessionHandle);
+
+    /// <summary>
     ///     Ends the Restart Manager session.
     ///     This function should be called by the primary installer that has previously started the session by calling the RmStartSession function.
     ///     See <a href="https://docs.microsoft.com/en-us/windows/win32/api/restartmanager/nf-restartmanager-rmendsession">RmEndSession function</a>
@@ -171,7 +213,7 @@ public static partial class RestartManagerApi
     /// <returns>
     ///     Returns ERROR_SUCCESS (0) on success, or an error code on failure.
     /// </returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    /// <exception cref="ArgumentOutOfRangeException">A count is greater than the length of its array.</exception>
     public static int RmRegisterResources(
         int sessionHandle,
         uint fileCount,
@@ -179,8 +221,12 @@ public static partial class RestartManagerApi
         uint applicationCount,
         RmUniqueProcess[] applications,
         uint serviceCount,
-        string[] rgsServiceNames) =>
-        NativeMethods.RmRegisterResources(
+        string[] rgsServiceNames)
+    {
+        ThrowIfCountExceedsLength(fileCount, rgsFilenames, nameof(fileCount));
+        ThrowIfCountExceedsLength(applicationCount, applications, nameof(applicationCount));
+        ThrowIfCountExceedsLength(serviceCount, rgsServiceNames, nameof(serviceCount));
+        return _nativeOperations.RegisterResources(
             sessionHandle,
             fileCount,
             rgsFilenames,
@@ -188,6 +234,7 @@ public static partial class RestartManagerApi
             applications,
             serviceCount,
             rgsServiceNames);
+    }
 
     /// <summary>
     ///     Gets a list of all applications and services that are currently using resources that have been registered with the Restart Manager session.
@@ -199,7 +246,8 @@ public static partial class RestartManagerApi
     ///     If the buffer size is insufficient, this parameter receives the size required.
     /// </param>
     /// <param name="processInfoCount">
-    ///     A pointer to the total number of RM_PROCESS_INFO structures that are returned to the caller.
+    ///     The number of RM_PROCESS_INFO structures that the array can receive, and on return the number of structures written.
+    ///     A value greater than the array length is reduced to the array length.
     /// </param>
     /// <param name="affectedApplications">
     ///     An array of RM_PROCESS_INFO structures that list the applications and services using resources that have been registered with the session.
@@ -213,19 +261,21 @@ public static partial class RestartManagerApi
     ///     Returns ERROR_MORE_DATA if the affectedApplications buffer is too small.
     ///     Returns an error code on other failures.
     /// </returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static int RmGetList(
         int sessionHandle,
         out uint processInfoNeeded,
         ref uint processInfoCount,
         [In] [Out] RmProcessInfo[] affectedApplications,
-        out RmRebootReason lpdwRebootReasons) =>
-        NativeMethods.RmGetList(
+        out RmRebootReason lpdwRebootReasons)
+    {
+        processInfoCount = Math.Min(processInfoCount, GetLength(affectedApplications));
+        return _nativeOperations.GetList(
             sessionHandle,
             out processInfoNeeded,
             ref processInfoCount,
             affectedApplications,
             out lpdwRebootReasons);
+    }
 
     /// <summary>Initiates the shutdown of applications. See <a href="https://docs.microsoft.com/en-us/windows/win32/api/restartmanager/nf-restartmanager-rmshutdown">RmShutdown function</a>.</summary>
     /// <param name="sessionHandle">A handle to an existing Restart Manager session.</param>
@@ -235,6 +285,7 @@ public static partial class RestartManagerApi
     /// <param name="statusCallback">
     ///     A pointer to a status message callback function that is used to communicate status while the RmShutdown function is executing.
     ///     This parameter can be NULL if you do not want to receive status updates.
+    ///     An exception thrown by the callback stops further status updates and is thrown again after the native function returns.
     /// </param>
     /// <returns>
     ///     Returns ERROR_SUCCESS (0) on success, or an error code on failure.
@@ -244,12 +295,7 @@ public static partial class RestartManagerApi
         int sessionHandle,
         RmShutdownType actionFlags,
         RmStatusCallback statusCallback) =>
-        NativeMethods.RmShutdown(
-            sessionHandle,
-            actionFlags,
-            (statusCallback is null)
-                ? IntPtr.Zero
-                : Marshal.GetFunctionPointerForDelegate(statusCallback));
+        RunWithStatusCallback(statusCallback, status => _nativeOperations.Shutdown(sessionHandle, actionFlags, status));
 
     /// <summary>
     ///     Restarts applications and services that have been shut down by the RmShutdown function and that have been registered to be restarted using the RegisterApplicationRestart function.
@@ -260,6 +306,7 @@ public static partial class RestartManagerApi
     /// <param name="statusCallback">
     ///     A pointer to a status message callback function that is used to communicate status while the RmRestart function is executing.
     ///     This parameter can be NULL if you do not want to receive status updates.
+    ///     An exception thrown by the callback stops further status updates and is thrown again after the native function returns.
     /// </param>
     /// <returns>
     ///     Returns ERROR_SUCCESS (0) on success, or an error code on failure.
@@ -269,12 +316,18 @@ public static partial class RestartManagerApi
         int sessionHandle,
         int restartFlags,
         RmStatusCallback statusCallback) =>
-        NativeMethods.RmRestart(
-            sessionHandle,
-            restartFlags,
-            (statusCallback is null)
-                ? IntPtr.Zero
-                : Marshal.GetFunctionPointerForDelegate(statusCallback));
+        RunWithStatusCallback(statusCallback, status => _nativeOperations.Restart(sessionHandle, restartFlags, status));
+
+    /// <summary>Overrides the native operations for deterministic tests.</summary>
+    /// <param name="nativeOperations">The replacement operations.</param>
+    /// <returns>A scope that restores the previous operations.</returns>
+    internal static IDisposable OverrideNativeOperationsForTesting(RestartManagerNativeOperations nativeOperations)
+    {
+        Throw.IfNull(nativeOperations);
+        var previous = _nativeOperations;
+        _nativeOperations = nativeOperations;
+        return Scope.Create(previous, static operations => _nativeOperations = operations);
+    }
 
     /// <summary>Overrides the session-start operation for deterministic tests.</summary>
     /// <param name="startSessionOperation">The replacement session-start operation.</param>
@@ -335,6 +388,43 @@ public static partial class RestartManagerApi
             BinaryPrimitives.ReadInt32LittleEndian(source.Slice(RestartableOffset)) != 0);
     }
 
+    /// <summary>Runs a native call that reports progress, and keeps the callback thunk alive until it returns.</summary>
+    /// <param name="statusCallback">The status callback, or null.</param>
+    /// <param name="nativeCall">The native call, which receives the callback pointer or zero.</param>
+    /// <returns>The native result code.</returns>
+    private static int RunWithStatusCallback(RmStatusCallback statusCallback, Func<IntPtr, int> nativeCall)
+    {
+        if (statusCallback is null)
+        {
+            return nativeCall(IntPtr.Zero);
+        }
+
+        RestartManagerProgress progress = new(statusCallback.Invoke);
+        var nativeCallback = progress.CreateCallback();
+        var result = nativeCall(Marshal.GetFunctionPointerForDelegate(nativeCallback));
+        GC.KeepAlive(nativeCallback);
+        progress.ThrowIfFailed();
+        return result;
+    }
+
+    /// <summary>Gets the length of an optional array.</summary>
+    /// <param name="values">The array, or null.</param>
+    /// <returns>The length, or zero for null.</returns>
+    private static uint GetLength(Array values) => values is null ? 0U : checked((uint)values.Length);
+
+    /// <summary>Rejects a count that would make the native function read past the end of an array.</summary>
+    /// <param name="count">The declared count.</param>
+    /// <param name="values">The array, or null.</param>
+    /// <param name="parameterName">The name of the count parameter.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The count is greater than the array length.</exception>
+    private static void ThrowIfCountExceedsLength(uint count, Array values, string parameterName)
+    {
+        if (count > GetLength(values))
+        {
+            throw new ArgumentOutOfRangeException(parameterName, count, "The count is greater than the length of the array.");
+        }
+    }
+
     /// <summary>Native Restart Manager entry points.</summary>
 #if NETFRAMEWORK
     private static class NativeMethods
@@ -343,10 +433,10 @@ public static partial class RestartManagerApi
 #endif
     {
         /// <summary>The native Restart Manager DLL name.</summary>
-        private const string RstrtmgrLibraryName = "rstrtmgr.dll";
+        internal const string RstrtmgrLibraryName = "rstrtmgr.dll";
 
         /// <summary>The loaded Restart Manager module.</summary>
-        private static readonly IntPtr RestartManagerModule = NativeLibrary.Load(RstrtmgrLibraryName);
+        private static readonly IntPtr RestartManagerModule = NativeLibrary.Load(LibraryPath);
 
         /// <summary>The exported RmRegisterResources function pointer.</summary>
         private static readonly IntPtr RmRegisterResourcesPointer = NativeLibrary.GetExport(
@@ -392,6 +482,33 @@ public static partial class RestartManagerApi
             out int sessionHandle,
             int sessionFlags,
             char* sessionKey);
+#endif
+
+        /// <summary>Joins an existing Restart Manager session.</summary>
+        /// <param name="sessionHandle">Receives the session handle.</param>
+        /// <param name="sessionKey">The key of the session to join.</param>
+        /// <returns>Win32 result code.</returns>
+#if NETFRAMEWORK
+        [DllImport(RstrtmgrLibraryName, EntryPoint = nameof(RmJoinSession), CharSet = CharSet.Unicode, ExactSpelling = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static extern int RmJoinSession(out int sessionHandle, string sessionKey);
+#else
+        [LibraryImport(RstrtmgrLibraryName, EntryPoint = nameof(RmJoinSession), StringMarshalling = StringMarshalling.Utf16)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static partial int RmJoinSession(out int sessionHandle, string sessionKey);
+#endif
+
+        /// <summary>Cancels the running shutdown or restart of a session.</summary>
+        /// <param name="sessionHandle">Restart Manager session handle.</param>
+        /// <returns>Win32 result code.</returns>
+#if NETFRAMEWORK
+        [DllImport(RstrtmgrLibraryName, EntryPoint = nameof(RmCancelCurrentTask))]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static extern int RmCancelCurrentTask(int sessionHandle);
+#else
+        [LibraryImport(RstrtmgrLibraryName, EntryPoint = nameof(RmCancelCurrentTask))]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static partial int RmCancelCurrentTask(int sessionHandle);
 #endif
 
         /// <summary>Ends a Restart Manager session.</summary>

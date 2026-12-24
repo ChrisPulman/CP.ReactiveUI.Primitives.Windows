@@ -12,9 +12,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums;
 public enum RmShutdownType
 {
     /// <summary>
-    ///     Force unresponsive applications and services to shut down after the timeout period.
-    ///     An application that does not respond to a shutdown request by the Restart Manager is forced to shut down after 30 seconds.
-    ///     A service that does not respond to a shutdown request is forced to shut down after 20 seconds.
+    ///     Request the applications and services to shut down, without forcing those that do not respond.
+    ///     The shutdown fails when an application or service does not shut down by itself.
     /// </summary>
     None = 0,
 

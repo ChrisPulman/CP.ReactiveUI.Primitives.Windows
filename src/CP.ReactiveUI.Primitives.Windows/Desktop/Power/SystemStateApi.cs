@@ -51,12 +51,15 @@ public static partial class SystemStateApi
     /// <param name="inheritHandle">Whether child processes inherit the handle.</param>
     /// <param name="timerName">The timer name.</param>
     /// <returns>A safe handle to the timer object.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    /// <exception cref="ArgumentException"><paramref name="timerName"/> is null or empty.</exception>
     public static SafeWaitHandle OpenWaitableTimer(
         uint desiredAccess,
         [MarshalAs(UnmanagedType.Bool)] bool inheritHandle,
-        string timerName) =>
-        CreateSafeWaitHandle(_openWaitableTimer(desiredAccess, inheritHandle, timerName));
+        string timerName)
+    {
+        Throw.IfNullOrEmpty(timerName);
+        return CreateSafeWaitHandle(_openWaitableTimer(desiredAccess, inheritHandle, timerName));
+    }
 
     /// <summary>Activates the specified waitable timer.</summary>
     /// <param name="timerHandle">The timer safe handle.</param>
@@ -66,28 +69,28 @@ public static partial class SystemStateApi
     /// <param name="completionRoutineArgument">The optional completion routine argument.</param>
     /// <param name="resume">Whether the timer resumes the system.</param>
     /// <returns><see langword="true"/> when the timer is set.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    /// <exception cref="ArgumentNullException"><paramref name="timerHandle"/> is null.</exception>
     public static bool SetWaitableTimer(
         SafeWaitHandle timerHandle,
         ref long dueTime,
         int period,
         IntPtr completionRoutine,
         IntPtr completionRoutineArgument,
-        [MarshalAs(UnmanagedType.Bool)] bool resume) =>
-        _setWaitableTimer(
-            timerHandle,
-            ref dueTime,
-            period,
-            completionRoutine,
-            completionRoutineArgument,
-            resume);
+        [MarshalAs(UnmanagedType.Bool)] bool resume)
+    {
+        Throw.IfNull(timerHandle);
+        return _setWaitableTimer(timerHandle, ref dueTime, period, completionRoutine, completionRoutineArgument, resume);
+    }
 
     /// <summary>Cancels a waitable timer.</summary>
     /// <param name="timerHandle">The timer safe handle.</param>
     /// <returns><see langword="true"/> when the timer is cancelled.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool CancelWaitableTimer(SafeWaitHandle timerHandle) =>
-        NativeMethods.CancelWaitableTimer(timerHandle);
+    /// <exception cref="ArgumentNullException"><paramref name="timerHandle"/> is null.</exception>
+    public static bool CancelWaitableTimer(SafeWaitHandle timerHandle)
+    {
+        Throw.IfNull(timerHandle);
+        return NativeMethods.CancelWaitableTimer(timerHandle);
+    }
 
     /// <summary>Keeps the system awake and prevents the screen from turning off.</summary>
     /// <returns>The previous execution state, or <c>0</c> on failure.</returns>

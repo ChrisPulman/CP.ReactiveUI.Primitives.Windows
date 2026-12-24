@@ -13,9 +13,6 @@ public class SystemStateTests
     /// <summary>Defines the TestValue5 test value.</summary>
     private const int TestValue5 = 5;
 
-    /// <summary>Writes diagnostic messages for these tests.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(SystemStateTests));
-
     /// <summary>Test that SetThreadExecutionState can be called and returns a valid previous state.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -23,11 +20,11 @@ public class SystemStateTests
     {
         // Prevent the system from sleeping (keep the system awake)
         var previousState = SystemStateApi.PreventSystemSleep();
-        Log.Info($"Previous execution state: {previousState}");
+        TestLogging.Write($"Previous execution state: {previousState}");
 
         // Allow the system to sleep again
         var restoredState = SystemStateApi.AllowSleep();
-        Log.Info($"Restored execution state: {restoredState}");
+        TestLogging.Write($"Restored execution state: {restoredState}");
 
         // A successful call should return a non-zero value
         await Assert.That(restoredState != default).IsTrue();
@@ -40,11 +37,11 @@ public class SystemStateTests
     {
         // Prevent the display from turning off
         var previousState = SystemStateApi.PreventSleep();
-        Log.Info($"Previous execution state: {previousState}");
+        TestLogging.Write($"Previous execution state: {previousState}");
 
         // Allow the system to sleep again
         var restoredState = SystemStateApi.AllowSleep();
-        Log.Info($"Restored execution state: {restoredState}");
+        TestLogging.Write($"Restored execution state: {restoredState}");
 
         await Assert.That(restoredState != default).IsTrue();
     }

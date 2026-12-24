@@ -14,9 +14,6 @@ public static class InteropWindowExtensions
 public static partial class InteropWindowExtensions
 #endif
 {
-    /// <summary>Delta reported for one Windows mouse-wheel detent.</summary>
-    private const int MouseWheelDelta = 120;
-
     /// <summary>Byte offset for the RGNDATA rectangle count.</summary>
     private const int RegionDataRectangleCountOffset = 8;
 
@@ -39,7 +36,7 @@ public static partial class InteropWindowExtensions
     private const int NativeRectangleBottomOffset = 12;
 
     /// <summary>Logger for native window operations.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(InteropWindowExtensions));
+    private static readonly HostLogger Log = new(typeof(InteropWindowExtensions));
 
     /// <summary>Composable native operations used by interop-window extensions.</summary>
     private static InteropWindowOperations _operations = new();
@@ -52,8 +49,11 @@ public static partial class InteropWindowExtensions
         /// <returns>
         ///     True if the window still exists. Window handles are recycled, so the handle may point to a different window.
         /// </returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool Exists() => User32Api.IsWindow(interopWindow.Handle);
+        public bool Exists()
+        {
+            Throw.IfNull(interopWindow);
+            return User32Api.IsWindow(interopWindow.Handle);
+        }
 
         /// <summary>Fill all supported information of the InteropWindow.</summary>
         /// <returns>IInteropWindow for fluent calls.</returns>
@@ -65,6 +65,7 @@ public static partial class InteropWindowExtensions
         /// <returns>IInteropWindow for fluent calls.</returns>
         public IInteropWindow Fill(InteropWindowRetrieveSettings retrieveSettings)
         {
+            Throw.IfNull(interopWindow);
             ValidateRetrieveSettings(retrieveSettings);
             var forceUpdate = HasSetting(retrieveSettings, InteropWindowRetrieveSettings.ForceUpdate);
             var autoCorrect = HasSetting(retrieveSettings, InteropWindowRetrieveSettings.AutoCorrectValues);
@@ -83,34 +84,27 @@ public static partial class InteropWindowExtensions
         /// <returns>string with the caption.</returns>
         public string GetCaption(bool forceUpdate)
         {
+            Throw.IfNull(interopWindow);
             if (interopWindow.Caption is not null && !forceUpdate)
             {
                 return interopWindow.Caption;
             }
 
-            if (interopWindow.IsOwnedByCurrentThread())
-            {
-                interopWindow.Caption = string.Empty;
-                Log.WarnFormat("Do not call GetWindowText for a Window ({0}) which belongs the current thread. An empty string is returned.", interopWindow.Handle);
-            }
-            else
-            {
-                interopWindow.Caption = User32Api.GetText(interopWindow.Handle);
-            }
-
+            interopWindow.Caption = User32Api.GetText(interopWindow.Handle);
             return interopWindow.Caption;
         }
 
-        /// <summary>Get the children of the specified interopWindow; this is not lazy.</summary>
+        /// <summary>Get all descendants of the specified interopWindow with their parent handles; this is not lazy.</summary>
         /// <returns>IEnumerable with InteropWindow.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IEnumerable<IInteropWindow> GetChildren() => interopWindow.GetChildren(forceUpdate: false);
 
-        /// <summary>Get the children of the specified interopWindow; this is not lazy.</summary>
+        /// <summary>Get all descendants of the specified interopWindow with their parent handles; this is not lazy.</summary>
         /// <param name="forceUpdate">True to force updating.</param>
         /// <returns>IEnumerable with InteropWindow.</returns>
         public IEnumerable<IInteropWindow> GetChildren(bool forceUpdate)
         {
+            Throw.IfNull(interopWindow);
             if (interopWindow.HasChildren && !interopWindow.HasZOrderedChildren && !forceUpdate)
             {
                 return interopWindow.Children;
@@ -121,7 +115,11 @@ public static partial class InteropWindowExtensions
             interopWindow.Children = children;
             foreach (var child in WindowsEnumerator.EnumerateWindows(interopWindow))
             {
-                child.ParentWindow = interopWindow;
+                if (child.GetParent() == interopWindow.Handle)
+                {
+                    child.ParentWindow = interopWindow;
+                }
+
                 children.Add(child);
             }
 
@@ -138,6 +136,7 @@ public static partial class InteropWindowExtensions
         /// <returns>string with the class name.</returns>
         public string GetClassname(bool forceUpdate)
         {
+            Throw.IfNull(interopWindow);
             if (interopWindow.Classname is not null && !forceUpdate)
             {
                 return interopWindow.Classname;
@@ -160,34 +159,22 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Get the WindowInfo.</summary>
         /// <param name="forceUpdate">set to true to make sure the value is updated.</param>
-        /// <param name="autoCorrect">enable auto correction, e.g. have the bounds cropped to the parent.</param>
+        /// <param name="autoCorrect">enable auto correction, e.g. have the bounds of a child window cropped to the parent.</param>
         /// <returns>WindowInfo.</returns>
         public WindowInfo GetInfo(bool forceUpdate, bool autoCorrect)
         {
+            Throw.IfNull(interopWindow);
             if (interopWindow.Info.HasValue && !forceUpdate)
             {
                 return interopWindow.Info.Value;
             }
 
+            var operations = Volatile.Read(ref _operations);
             var windowInfo = WindowInfo.Create();
-            _ = User32Api.GetWindowInfo(interopWindow.Handle, ref windowInfo);
+            _ = operations.GetWindowInfo(interopWindow.Handle, ref windowInfo);
             if (autoCorrect)
             {
-                if (DwmApi.IsDwmEnabled
-                    && DwmApi.GetExtendedFrameBounds(interopWindow.Handle, out var extendedFrameBounds)
-                    && (interopWindow.IsApp()
-                        || (WindowsVersion.IsWindows10OrLater && !interopWindow.IsMaximized())))
-                {
-                    windowInfo.Bounds = extendedFrameBounds;
-                }
-
-                var parentWindow = interopWindow.GetParentWindow();
-                if (interopWindow.HasParent)
-                {
-                    var parentInfo = parentWindow.GetInfo(forceUpdate);
-                    windowInfo.Bounds = windowInfo.Bounds.Intersect(parentInfo.Bounds);
-                    windowInfo.ClientBounds = windowInfo.ClientBounds.Intersect(parentInfo.ClientBounds);
-                }
+                CorrectBounds(interopWindow, operations, forceUpdate, ref windowInfo);
             }
 
             interopWindow.Info = windowInfo;
@@ -204,6 +191,7 @@ public static partial class InteropWindowExtensions
         /// <returns>IntPtr for the parent.</returns>
         public IntPtr GetParent(bool forceUpdate)
         {
+            Throw.IfNull(interopWindow);
             if (interopWindow.Parent.HasValue && !forceUpdate)
             {
                 return interopWindow.Parent.Value;
@@ -230,12 +218,13 @@ public static partial class InteropWindowExtensions
         /// <returns>IInteropWindow for the parent.</returns>
         public IInteropWindow GetParentWindow(bool forceUpdate)
         {
+            Throw.IfNull(interopWindow);
             if (interopWindow.ParentWindow is not null && !forceUpdate)
             {
                 return interopWindow.ParentWindow;
             }
 
-            var parent = interopWindow.Parent ?? interopWindow.GetParent(forceUpdate);
+            var parent = interopWindow.GetParent(forceUpdate);
             interopWindow.ParentWindow = ((parent == IntPtr.Zero) ? null : InteropWindowFactory.CreateFor(parent));
             return interopWindow.ParentWindow;
         }
@@ -250,6 +239,7 @@ public static partial class InteropWindowExtensions
         /// <returns>WindowPlacement.</returns>
         public WindowPlacement GetPlacement(bool forceUpdate)
         {
+            Throw.IfNull(interopWindow);
             if (interopWindow.Placement.HasValue && !forceUpdate)
             {
                 return interopWindow.Placement.Value;
@@ -271,6 +261,7 @@ public static partial class InteropWindowExtensions
         /// <returns>int with process Id.</returns>
         public int GetProcessId(bool forceUpdate)
         {
+            Throw.IfNull(interopWindow);
             if (interopWindow.ProcessId.HasValue && !forceUpdate)
             {
                 return interopWindow.ProcessId.Value;
@@ -286,6 +277,7 @@ public static partial class InteropWindowExtensions
         /// <returns>The window region, or null when no region is available.</returns>
         public Region GetRegion()
         {
+            Throw.IfNull(interopWindow);
             var operations = Volatile.Read(ref _operations);
             using (var region = operations.CreateRectRegion())
             {
@@ -314,6 +306,7 @@ public static partial class InteropWindowExtensions
         /// <returns>string with the text.</returns>
         public string GetText(bool forceUpdate)
         {
+            Throw.IfNull(interopWindow);
             if (interopWindow.Text is not null && !forceUpdate)
             {
                 return interopWindow.Text;
@@ -346,46 +339,23 @@ public static partial class InteropWindowExtensions
         /// <returns>WindowScroller or null.</returns>
         public WindowScroller GetWindowScroller(ScrollBarTypes scrollBarType, bool forceUpdate)
         {
-            if (!forceUpdate && interopWindow.CanScroll.HasValue && !interopWindow.CanScroll.Value)
+            Throw.IfNull(interopWindow);
+            if (!forceUpdate && interopWindow.CanScroll == false)
             {
                 return null;
             }
 
-            var initialScrollInfo = ScrollInfo.Create(ScrollInfoMask.All);
-            checked
+            var operations = Volatile.Read(ref _operations);
+            if (TryCreateScroller(interopWindow, operations, scrollBarType, out var scroller)
+                || TryCreateScroller(interopWindow, operations, ScrollBarTypes.Control, out scroller))
             {
-                var operations = Volatile.Read(ref _operations);
-                if (operations.GetScrollInfo(interopWindow.Handle, scrollBarType, ref initialScrollInfo) && initialScrollInfo.Minimum != initialScrollInfo.Maximum)
-                {
-                    var result = new WindowScroller
-                    {
-                        ScrollingWindow = interopWindow,
-                        ScrollBarWindow = interopWindow,
-                        ScrollBarType = scrollBarType,
-                        InitialScrollInfo = initialScrollInfo,
-                        WheelDelta = (int)(MouseWheelDelta * unchecked(initialScrollInfo.PageSize / WindowScroller.ScrollWheelLinesFromRegistry)),
-                    };
-                    interopWindow.CanScroll = true;
-                    return result;
-                }
-
-                if (operations.GetScrollInfo(interopWindow.Handle, ScrollBarTypes.Control, ref initialScrollInfo) && initialScrollInfo.Minimum != initialScrollInfo.Maximum)
-                {
-                    var result2 = new WindowScroller
-                    {
-                        ScrollingWindow = interopWindow,
-                        ScrollBarWindow = interopWindow,
-                        ScrollBarType = ScrollBarTypes.Control,
-                        InitialScrollInfo = initialScrollInfo,
-                        WheelDelta = (int)(MouseWheelDelta * unchecked(initialScrollInfo.PageSize / WindowScroller.ScrollWheelLinesFromRegistry)),
-                    };
-                    interopWindow.CanScroll = true;
-                    return result2;
-                }
-
-                interopWindow.CanScroll = false;
-                return null;
+                interopWindow.CanScroll = true;
+                return scroller;
             }
+
+            interopWindow.CanScroll = TryGetScrollRange(interopWindow, operations, ScrollBarTypes.Vertical, out _)
+                || TryGetScrollRange(interopWindow, operations, ScrollBarTypes.Horizontal, out _);
+            return null;
         }
 
         /// <summary>Get the children from top to bottom; this is not lazy.</summary>
@@ -398,6 +368,7 @@ public static partial class InteropWindowExtensions
         /// <returns>IEnumerable with InteropWindow.</returns>
         public IEnumerable<IInteropWindow> GetZOrderedChildren(bool forceUpdate)
         {
+            Throw.IfNull(interopWindow);
             if (interopWindow.HasChildren && interopWindow.HasZOrderedChildren && !forceUpdate)
             {
                 return interopWindow.Children;
@@ -425,9 +396,13 @@ public static partial class InteropWindowExtensions
         /// <param name="otherWindow">IInteropWindow to compare against.</param>
         /// <param name="retrieveBoundsFunc">Function which returns the bounds for the IInteropWindow.</param>
         /// <returns>bool true if docked.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IsDockedToLeftOf(IInteropWindow otherWindow, Func<IInteropWindow, NativeRect> retrieveBoundsFunc) =>
-            retrieveBoundsFunc(interopWindow).IsDockedToLeftOf(retrieveBoundsFunc(otherWindow));
+        public bool IsDockedToLeftOf(IInteropWindow otherWindow, Func<IInteropWindow, NativeRect> retrieveBoundsFunc)
+        {
+            Throw.IfNull(interopWindow);
+            Throw.IfNull(otherWindow);
+            Throw.IfNull(retrieveBoundsFunc);
+            return retrieveBoundsFunc(interopWindow).IsDockedToLeftOf(retrieveBoundsFunc(otherWindow));
+        }
 
         /// <summary>Returns if this window is docked to the right of another window.</summary>
         /// <param name="otherWindow">IInteropWindow to compare against.</param>
@@ -439,9 +414,13 @@ public static partial class InteropWindowExtensions
         /// <param name="otherWindow">IInteropWindow to compare against.</param>
         /// <param name="retrieveBoundsFunc">Function which returns the bounds for the IInteropWindow.</param>
         /// <returns>bool true if docked.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public bool IsDockedToRightOf(IInteropWindow otherWindow, Func<IInteropWindow, NativeRect> retrieveBoundsFunc) =>
-            retrieveBoundsFunc(interopWindow).IsDockedToRightOf(retrieveBoundsFunc(otherWindow));
+        public bool IsDockedToRightOf(IInteropWindow otherWindow, Func<IInteropWindow, NativeRect> retrieveBoundsFunc)
+        {
+            Throw.IfNull(interopWindow);
+            Throw.IfNull(otherWindow);
+            Throw.IfNull(retrieveBoundsFunc);
+            return retrieveBoundsFunc(interopWindow).IsDockedToRightOf(retrieveBoundsFunc(otherWindow));
+        }
 
         /// <summary>Retrieve if the window is maximized.</summary>
         /// <returns>bool true if maximized.</returns>
@@ -453,9 +432,10 @@ public static partial class InteropWindowExtensions
         /// <returns>bool true if maximized.</returns>
         public bool IsMaximized(bool forceUpdate)
         {
+            Throw.IfNull(interopWindow);
             if (!interopWindow.IsMaximized.HasValue || forceUpdate)
             {
-                interopWindow.IsMaximized = User32Api.IsZoomed(interopWindow.Handle);
+                interopWindow.IsMaximized = Volatile.Read(ref _operations).IsZoomed(interopWindow.Handle);
             }
 
             return interopWindow.IsMaximized.Value;
@@ -471,6 +451,7 @@ public static partial class InteropWindowExtensions
         /// <returns>bool true if minimized.</returns>
         public bool IsMinimized(bool forceUpdate)
         {
+            Throw.IfNull(interopWindow);
             if (!interopWindow.IsMinimized.HasValue || forceUpdate)
             {
                 interopWindow.IsMinimized = User32Api.IsIconic(interopWindow.Handle);
@@ -489,6 +470,7 @@ public static partial class InteropWindowExtensions
         /// <returns>bool true if visible.</returns>
         public bool IsVisible(bool forceUpdate)
         {
+            Throw.IfNull(interopWindow);
             if (!interopWindow.IsVisible.HasValue || forceUpdate)
             {
                 interopWindow.IsVisible = User32Api.IsWindowVisible(interopWindow.Handle) && !DwmApi.IsWindowCloaked(interopWindow.Handle);
@@ -499,7 +481,11 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Test if the window is owned by the current process.</summary>
         /// <returns>bool true if the window is owned by the current process.</returns>
-        public bool IsOwnedByCurrentProcess() => Kernel32Api.GetCurrentProcessId() == interopWindow.GetProcessId();
+        public bool IsOwnedByCurrentProcess()
+        {
+            Throw.IfNull(interopWindow);
+            return Kernel32Api.GetCurrentProcessId() == interopWindow.GetProcessId();
+        }
 
         /// <summary>Test if the window is owned by the current thread.</summary>
         /// <returns>bool true if the window is owned by the current thread.</returns>
@@ -513,7 +499,8 @@ public static partial class InteropWindowExtensions
         /// <returns>IInteropWindow for fluent calls.</returns>
         public IInteropWindow Maximize()
         {
-            _ = User32Api.ShowWindow(interopWindow.Handle, ShowWindowCommands.Maximize);
+            Throw.IfNull(interopWindow);
+            ChangeShowState(interopWindow, ShowWindowCommands.Maximize);
             interopWindow.IsMaximized = true;
             interopWindow.IsMinimized = false;
             return interopWindow;
@@ -523,7 +510,8 @@ public static partial class InteropWindowExtensions
         /// <returns>IInteropWindow for fluent calls.</returns>
         public IInteropWindow Minimize()
         {
-            _ = User32Api.ShowWindow(interopWindow.Handle, ShowWindowCommands.Minimize);
+            Throw.IfNull(interopWindow);
+            ChangeShowState(interopWindow, ShowWindowCommands.Minimize);
             interopWindow.IsMinimized = true;
             return interopWindow;
         }
@@ -532,7 +520,8 @@ public static partial class InteropWindowExtensions
         /// <returns>IInteropWindow for fluent calls.</returns>
         public IInteropWindow Restore()
         {
-            _ = User32Api.ShowWindow(interopWindow.Handle, ShowWindowCommands.Restore);
+            Throw.IfNull(interopWindow);
+            ChangeShowState(interopWindow, ShowWindowCommands.Restore);
             interopWindow.IsMinimized = false;
             interopWindow.IsMaximized = false;
             return interopWindow;
@@ -543,6 +532,7 @@ public static partial class InteropWindowExtensions
         /// <returns>IInteropWindow for fluent calls.</returns>
         public IInteropWindow SetExtendedStyle(ExtendedWindowStyleFlags extendedWindowStyleFlags)
         {
+            Throw.IfNull(interopWindow);
             _ = User32Api.SetExtendedWindowStyle(interopWindow.Handle, extendedWindowStyleFlags);
             interopWindow.Info = null;
             return interopWindow;
@@ -553,18 +543,23 @@ public static partial class InteropWindowExtensions
         /// <returns>IInteropWindow for fluent calls.</returns>
         public IInteropWindow SetStyle(WindowStyleFlags windowStyleFlags)
         {
+            Throw.IfNull(interopWindow);
             _ = User32Api.SetWindowStyle(interopWindow.Handle, windowStyleFlags);
             interopWindow.Info = null;
             return interopWindow;
         }
 
-        /// <summary>Set the WindowPlacement.</summary>
+        /// <summary>Set the WindowPlacement and forget the cached bounds and show state.</summary>
         /// <param name="placement">WindowPlacement.</param>
         /// <returns>IInteropWindow for fluent calls.</returns>
         public IInteropWindow SetPlacement(WindowPlacement placement)
         {
-            _ = User32Api.SetWindowPlacement(interopWindow.Handle, ref placement);
+            Throw.IfNull(interopWindow);
+            _ = Volatile.Read(ref _operations).SetWindowPlacement(interopWindow.Handle, ref placement);
             interopWindow.Placement = placement;
+            interopWindow.Info = null;
+            interopWindow.IsMaximized = null;
+            interopWindow.IsMinimized = null;
             return interopWindow;
         }
 
@@ -612,6 +607,7 @@ public static partial class InteropWindowExtensions
         /// <returns>IInteropWindow for fluent calls.</returns>
         public IInteropWindow MoveTo(NativePoint location)
         {
+            Throw.IfNull(interopWindow);
             _ = User32Api.SetWindowPos(
                 interopWindow.Handle,
                 IntPtr.Zero,
@@ -628,14 +624,8 @@ public static partial class InteropWindowExtensions
         /// <returns>IEnumerable of IInteropWindow.</returns>
         public IEnumerable<IInteropWindow> GetLinkedWindows()
         {
-            var selectedProcessId = interopWindow.GetProcessId();
-            foreach (var window in Volatile.Read(ref _operations).GetTopLevelWindows())
-            {
-                if (window.Handle != interopWindow.Handle && window.GetProcessId() == selectedProcessId)
-                {
-                    yield return window;
-                }
-            }
+            Throw.IfNull(interopWindow);
+            return EnumerateLinkedWindows(interopWindow);
         }
 
         /// <summary>Get a location where this window would be visible.</summary>
@@ -647,32 +637,36 @@ public static partial class InteropWindowExtensions
             return GetVisibleLocation(windowRectangle, DisplayTopology.GetSnapshot(), out formLocation);
         }
 
-        /// <summary>Return a bitmap representing the Window as GDI+ draws it.</summary>
-        /// <returns>A bitmap capture, or null when capture fails.</returns>
+        /// <summary>Return a bitmap of the whole window rectangle, including invisible resize borders, as GDI+ draws it.</summary>
+        /// <returns>A bitmap capture, or null when capture fails or the window is empty.</returns>
         public Bitmap PrintWindow()
         {
-            var windowRect = interopWindow.GetInfo().Bounds;
-            Win32Exception exceptionOccurred = null;
+            Throw.IfNull(interopWindow);
+            var windowInfo = WindowInfo.Create();
+            _ = Volatile.Read(ref _operations).GetWindowInfo(interopWindow.Handle, ref windowInfo);
+            var windowRect = windowInfo.Bounds;
+            if (windowRect.Width <= 0 || windowRect.Height <= 0)
+            {
+                return null;
+            }
+
+            Win32Exception failure;
             using var region = interopWindow.GetRegion();
             var pixelFormat = GetCapturePixelFormat(region);
             Bitmap printWindowBitmap = new(windowRect.Width, windowRect.Height, pixelFormat);
             using (Graphics graphics = Graphics.FromImage(printWindowBitmap))
             {
-                if (!TryPrintWindow(interopWindow, graphics))
-                {
-                    exceptionOccurred = new();
-                }
-
+                failure = RenderWindow(interopWindow, graphics);
                 ApplyRegionTransparency(region, graphics);
                 graphics.Flush();
             }
 
-            if (exceptionOccurred is null)
+            if (failure is null)
             {
                 return printWindowBitmap;
             }
 
-            Log.ErrorFormat("Error calling print window: {0}", exceptionOccurred.Message);
+            Log.PrintWindowFailed(failure, interopWindow.Handle);
             printWindowBitmap.Dispose();
             return null;
         }
@@ -763,7 +757,7 @@ public static partial class InteropWindowExtensions
                     }
                 }
 
-                if (workingArea.AreRectangleCornersVisisble(windowRectangle))
+                if (workingArea.AreRectangleCornersVisible(windowRectangle))
                 {
                     return true;
                 }
@@ -771,12 +765,12 @@ public static partial class InteropWindowExtensions
                 foreach (var display2 in displays)
                 {
                     Rectangle newWindowRectangle = new(display2.WorkingArea.Location, windowRectangle.Size);
-                    if (!workingArea.AreRectangleCornersVisisble(newWindowRectangle))
+                    if (!workingArea.AreRectangleCornersVisible(newWindowRectangle))
                     {
                         continue;
                     }
 
-                    formLocation = display2.Bounds.Location;
+                    formLocation = display2.WorkingArea.Location;
                     return true;
                 }
             }
@@ -925,16 +919,103 @@ public static partial class InteropWindowExtensions
         }
     }
 
+    /// <summary>Corrects native window bounds for the visible frame and for clipping by the parent.</summary>
+    /// <param name="interopWindow">The window to correct.</param>
+    /// <param name="operations">The native operations.</param>
+    /// <param name="forceUpdate">true to refresh the window state that selects the correction.</param>
+    /// <param name="windowInfo">The information to correct.</param>
+    private static void CorrectBounds(IInteropWindow interopWindow, InteropWindowOperations operations, bool forceUpdate, ref WindowInfo windowInfo)
+    {
+        if (operations.TryGetExtendedFrameBounds(interopWindow.Handle, out var extendedFrameBounds)
+            && (interopWindow.IsApp()
+                || (WindowsVersion.IsWindows10OrLater && !interopWindow.IsMaximized(forceUpdate))))
+        {
+            windowInfo.Bounds = extendedFrameBounds;
+        }
+
+        var parentWindow = interopWindow.GetParentWindow(forceUpdate);
+        if (parentWindow is null || (windowInfo.Style & WindowStyleFlags.WS_CHILD) == WindowStyleFlags.None)
+        {
+            return;
+        }
+
+        var parentInfo = parentWindow.GetInfo(forceUpdate);
+        windowInfo.Bounds = windowInfo.Bounds.Intersect(parentInfo.Bounds);
+        windowInfo.ClientBounds = windowInfo.ClientBounds.Intersect(parentInfo.ClientBounds);
+    }
+
+    /// <summary>Changes the show state of a window and forgets the cached bounds and placement.</summary>
+    /// <param name="interopWindow">The window to change.</param>
+    /// <param name="command">The show command.</param>
+    private static void ChangeShowState(IInteropWindow interopWindow, ShowWindowCommands command)
+    {
+        _ = Volatile.Read(ref _operations).ShowWindow(interopWindow.Handle, command);
+        interopWindow.Info = null;
+        interopWindow.Placement = null;
+    }
+
+    /// <summary>Reads the scroll range of a scroll bar.</summary>
+    /// <param name="interopWindow">The window that owns the scroll bar.</param>
+    /// <param name="operations">The native operations.</param>
+    /// <param name="scrollBarType">The scroll bar to read.</param>
+    /// <param name="scrollInfo">The scroll information.</param>
+    /// <returns>true when the scroll bar has a range to scroll through.</returns>
+    private static bool TryGetScrollRange(IInteropWindow interopWindow, InteropWindowOperations operations, ScrollBarTypes scrollBarType, out ScrollInfo scrollInfo)
+    {
+        scrollInfo = ScrollInfo.Create(ScrollInfoMask.All);
+        return operations.GetScrollInfo(interopWindow.Handle, scrollBarType, ref scrollInfo) && scrollInfo.Minimum != scrollInfo.Maximum;
+    }
+
+    /// <summary>Creates a scroller for a scroll bar that has a range.</summary>
+    /// <param name="interopWindow">The window to scroll.</param>
+    /// <param name="operations">The native operations.</param>
+    /// <param name="scrollBarType">The scroll bar to use.</param>
+    /// <param name="scroller">The scroller, or null when the scroll bar has no range.</param>
+    /// <returns>true when the scroller was created.</returns>
+    private static bool TryCreateScroller(IInteropWindow interopWindow, InteropWindowOperations operations, ScrollBarTypes scrollBarType, out WindowScroller scroller)
+    {
+        if (!TryGetScrollRange(interopWindow, operations, scrollBarType, out var scrollInfo))
+        {
+            scroller = null;
+            return false;
+        }
+
+        scroller = new()
+        {
+            ScrollingWindow = interopWindow,
+            ScrollBarWindow = interopWindow,
+            ScrollBarType = scrollBarType,
+            InitialScrollInfo = scrollInfo,
+            WheelDelta = WindowScroller.GetPageWheelDelta(scrollInfo.PageSize),
+        };
+        return true;
+    }
+
+    /// <summary>Enumerates the other top-level windows of the process that owns a window.</summary>
+    /// <param name="interopWindow">The window whose process is selected.</param>
+    /// <returns>The other windows of the process.</returns>
+    private static IEnumerable<IInteropWindow> EnumerateLinkedWindows(IInteropWindow interopWindow)
+    {
+        var selectedProcessId = interopWindow.GetProcessId();
+        foreach (var window in Volatile.Read(ref _operations).GetTopLevelWindows())
+        {
+            if (window.Handle != interopWindow.Handle && window.GetProcessId() == selectedProcessId)
+            {
+                yield return window;
+            }
+        }
+    }
+
     /// <summary>Renders a window into a graphics device context.</summary>
     /// <param name="interopWindow">The window to render.</param>
     /// <param name="graphics">The graphics surface.</param>
-    /// <returns>true when the window was rendered.</returns>
-    private static bool TryPrintWindow(IInteropWindow interopWindow, Graphics graphics)
+    /// <returns>The Windows error, or null when the window was rendered.</returns>
+    private static Win32Exception RenderWindow(IInteropWindow interopWindow, Graphics graphics)
     {
         var deviceContext = graphics.GetHdc();
         try
         {
-            return User32Api.PrintWindow(interopWindow.Handle, deviceContext, PrintWindowFlags.PW_COMPLETE);
+            return Volatile.Read(ref _operations).PrintWindow(interopWindow.Handle, deviceContext) ? null : new Win32Exception();
         }
         finally
         {
@@ -1011,6 +1092,46 @@ public static partial class InteropWindowExtensions
                 region,
                 static handle => NativeMethods.GetRegionData(handle, 0U, IntPtr.Zero),
                 NativeMethods.GetRegionData);
+
+        /// <summary>Gets the native bounds and styles of a window.</summary>
+        /// <param name="windowHandle">The window handle.</param>
+        /// <param name="windowInfo">The target window information.</param>
+        /// <returns>true when information was retrieved.</returns>
+        internal virtual bool GetWindowInfo(IntPtr windowHandle, ref WindowInfo windowInfo) => User32Api.GetWindowInfo(windowHandle, ref windowInfo);
+
+        /// <summary>Gets the visible frame of a window from the Desktop Window Manager.</summary>
+        /// <param name="windowHandle">The window handle.</param>
+        /// <param name="bounds">The visible frame.</param>
+        /// <returns>true when composition is enabled and the frame was retrieved.</returns>
+        internal virtual bool TryGetExtendedFrameBounds(IntPtr windowHandle, out NativeRect bounds)
+        {
+            bounds = NativeRect.Empty;
+            return DwmApi.IsDwmEnabled && DwmApi.GetExtendedFrameBounds(windowHandle, out bounds);
+        }
+
+        /// <summary>Gets whether a window is maximized.</summary>
+        /// <param name="windowHandle">The window handle.</param>
+        /// <returns>true when the window is maximized.</returns>
+        internal virtual bool IsZoomed(IntPtr windowHandle) => User32Api.IsZoomed(windowHandle);
+
+        /// <summary>Changes the show state of a window.</summary>
+        /// <param name="windowHandle">The window handle.</param>
+        /// <param name="command">The show command.</param>
+        /// <returns>true when the window was visible before.</returns>
+        internal virtual bool ShowWindow(IntPtr windowHandle, ShowWindowCommands command) => User32Api.ShowWindow(windowHandle, command);
+
+        /// <summary>Renders a complete window into a device context.</summary>
+        /// <param name="windowHandle">The window handle.</param>
+        /// <param name="deviceContext">The target device context.</param>
+        /// <returns>true when the window was rendered.</returns>
+        internal virtual bool PrintWindow(IntPtr windowHandle, IntPtr deviceContext) =>
+            User32Api.PrintWindow(windowHandle, deviceContext, PrintWindowFlags.PW_COMPLETE);
+
+        /// <summary>Sets the placement of a window.</summary>
+        /// <param name="windowHandle">The window handle.</param>
+        /// <param name="placement">The placement to apply.</param>
+        /// <returns>true when the placement was applied.</returns>
+        internal virtual bool SetWindowPlacement(IntPtr windowHandle, ref WindowPlacement placement) => User32Api.SetWindowPlacement(windowHandle, ref placement);
 
         /// <summary>Gets scroll information for a window.</summary>
         /// <param name="windowHandle">The window handle.</param>

@@ -21,11 +21,43 @@ public class SafeHBitmapHandle : SafeObjectHandle
         SetHandle(preexistingHandle);
     }
 
+    /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles.SafeHBitmapHandle" /> class from an existing handle.</summary>
+    /// <param name="preexistingHandle">The existing HBITMAP handle.</param>
+    /// <param name="ownsHandle"><see langword="true" /> to delete the bitmap when this instance is released; otherwise, <see langword="false" />.</param>
+    public SafeHBitmapHandle(IntPtr preexistingHandle, bool ownsHandle)
+        : base(ownsHandle)
+    {
+        SetHandle(preexistingHandle);
+    }
+
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles.SafeHBitmapHandle" /> class from a bitmap.</summary>
     /// <param name="bitmap">The bitmap from which to obtain an HBITMAP.</param>
     public SafeHBitmapHandle(Bitmap bitmap)
         : base(ownsHandle: true)
     {
+        Throw.IfNull(bitmap);
         SetHandle(bitmap.GetHbitmap());
+    }
+
+    /// <summary>Uses the native handle while this safe handle is reference-counted.</summary>
+    /// <typeparam name="T">The result type.</typeparam>
+    /// <param name="handleAction">The action that uses the native handle.</param>
+    /// <returns>The action result.</returns>
+    internal T UseNativeHandle<T>(Func<IntPtr, T> handleAction)
+    {
+        Throw.IfNull(handleAction);
+        var handleAcquired = false;
+        try
+        {
+            DangerousAddRef(ref handleAcquired);
+            return handleAction(handle);
+        }
+        finally
+        {
+            if (handleAcquired)
+            {
+                DangerousRelease();
+            }
+        }
     }
 }

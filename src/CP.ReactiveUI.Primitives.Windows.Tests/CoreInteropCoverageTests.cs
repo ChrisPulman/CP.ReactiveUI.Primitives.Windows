@@ -226,9 +226,9 @@ public sealed class CoreInteropCoverageTests
         await Assert.That(matchingAppBarData.Equals(new object())).IsFalse();
         await Assert.That(matchingAppBarData.GetHashCode()).IsEqualTo(0);
 
-        matchingAppBarData.State = AppBarStates.AllwaysOnTop;
+        matchingAppBarData.State = AppBarStates.AlwaysOnTop;
         await Assert.That(matchingAppBarData.AutoHide).IsTrue();
-        await Assert.That(matchingAppBarData.State).IsEqualTo(AppBarStates.AllwaysOnTop);
+        await Assert.That(matchingAppBarData.State).IsEqualTo(AppBarStates.AlwaysOnTop);
 
         var shellInfo = new ShellFileInfo(IntPtr.Zero, ShellIconIndex, ShellAttributeValue, DisplayName, TypeName);
         var sameShellInfo = new ShellFileInfo(IntPtr.Zero, ShellIconIndex, ShellAttributeValue, DisplayName, TypeName);

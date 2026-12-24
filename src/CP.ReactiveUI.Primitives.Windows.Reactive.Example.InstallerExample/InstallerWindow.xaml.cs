@@ -4,7 +4,6 @@
 
 using System;
 using System.Diagnostics;
-using System.Globalization;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 using ReactiveUI.Reactive;
 
@@ -14,14 +13,17 @@ namespace CPDeploymentStudio.Reactive.Example;
 [DebuggerDisplay("Deployment Studio")]
 public partial class InstallerWindow : ReactiveWindow<InstallerViewModel>
 {
+    /// <summary>The column width of a stage name in the event line.</summary>
+    private const int StageColumnWidth = 10;
+
     /// <summary>Initializes a new instance of the <see cref="InstallerWindow"/> class.</summary>
     public InstallerWindow()
     {
         InitializeComponent();
-        ViewModel = new InstallerViewModel();
+        ViewModel = new();
         DataContext = ViewModel;
 
-        this.WhenActivated(disposables =>
+        _ = this.WhenActivated(disposables =>
         {
             var viewModel = ViewModel;
             if (viewModel is null)
@@ -31,13 +33,8 @@ public partial class InstallerWindow : ReactiveWindow<InstallerViewModel>
 
             disposables.Add(viewModel.Events.Subscribe(deploymentEvent =>
             {
-                EventStreamText.Text = string.Format(
-                    CultureInfo.InvariantCulture,
-                    "{0:HH:mm:ss}  {1,-10}  {2}  ·  {3:0}%",
-                    deploymentEvent.Timestamp,
-                    deploymentEvent.Stage,
-                    deploymentEvent.Message,
-                    deploymentEvent.Progress);
+                EventStreamText.Text = FormattableString.Invariant(
+                    $"{deploymentEvent.Timestamp:HH':'mm':'ss}  {deploymentEvent.Stage,-StageColumnWidth}  {deploymentEvent.Message}  ·  {deploymentEvent.Progress:0}%");
             }));
 
             disposables.Add(EnvironmentMonitor.EnvironmentChangeEvents

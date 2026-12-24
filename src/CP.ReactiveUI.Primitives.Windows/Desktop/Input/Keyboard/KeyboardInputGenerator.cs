@@ -16,8 +16,10 @@ public static class KeyboardInputGenerator
     /// <summary>Generate key down.</summary>
     /// <param name="keycodes">VirtualKeyCodes for the key downs.</param>
     /// <returns>number of input events generated.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="keycodes"/> is <see langword="null"/>.</exception>
     public static uint KeyDown(params VirtualKeyCode[] keycodes)
     {
+        Throw.IfNull(keycodes, nameof(keycodes));
         if (keycodes.Length == 0)
         {
             return 0U;
@@ -37,8 +39,10 @@ public static class KeyboardInputGenerator
     /// <summary>Generate a key combination press(es).</summary>
     /// <param name="keycodes">params VirtualKeyCodes.</param>
     /// <returns>number of input events generated.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="keycodes"/> is <see langword="null"/>.</exception>
     public static uint KeyCombinationPress(params VirtualKeyCode[] keycodes)
     {
+        Throw.IfNull(keycodes, nameof(keycodes));
         if (keycodes.Length == 0)
         {
             return 0U;
@@ -69,8 +73,10 @@ public static class KeyboardInputGenerator
     /// <summary>Generate key press(es).</summary>
     /// <param name="keycodes">params VirtualKeyCodes.</param>
     /// <returns>number of input events generated.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="keycodes"/> is <see langword="null"/>.</exception>
     public static uint KeyPresses(params VirtualKeyCode[] keycodes)
     {
+        Throw.IfNull(keycodes, nameof(keycodes));
         if (keycodes.Length == 0)
         {
             return 0U;
@@ -95,8 +101,10 @@ public static class KeyboardInputGenerator
     /// <summary>Generate key(s) up.</summary>
     /// <param name="keycodes">VirtualKeyCodes for the keys to release.</param>
     /// <returns>number of input events generated.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="keycodes"/> is <see langword="null"/>.</exception>
     public static uint KeyUp(params VirtualKeyCode[] keycodes)
     {
+        Throw.IfNull(keycodes, nameof(keycodes));
         if (keycodes.Length == 0)
         {
             return 0U;

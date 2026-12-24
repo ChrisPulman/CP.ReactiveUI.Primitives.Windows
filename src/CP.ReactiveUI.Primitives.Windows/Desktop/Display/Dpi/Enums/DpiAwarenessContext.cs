@@ -11,6 +11,12 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums;
 public enum DpiAwarenessContext
 {
     /// <summary>
+    ///     DPI unaware with improved quality of GDI-based content.
+    ///     This window behaves like a DPI unaware window, but the system scales text and other GDI primitives itself instead of stretching a bitmap.
+    ///     This value was made available in the October 2018 update of Windows 10 (also known as 1809), and is not available on earlier versions of the operating system.
+    /// </summary>
+    UnawareGdiScaled = -5,
+    /// <summary>
     ///     Also known as Per Monitor v2. An advancement over the original per-monitor DPI awareness mode.
     ///     Per Monitor v2 was made available in the Creators Update of Windows 10, and is not available on earlier versions of the operating system.
     ///     The additional behaviors introduced are as follows:

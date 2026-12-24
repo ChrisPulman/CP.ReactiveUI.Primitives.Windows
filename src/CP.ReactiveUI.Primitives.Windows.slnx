@@ -32,6 +32,7 @@
   </Folder>
   <Folder Name="/Tests/">
     <Project Path="CP.ReactiveUI.Primitives.Windows.Tests.Benchmarks/CP.ReactiveUI.Primitives.Windows.Tests.Benchmarks.csproj" />
+    <Project Path="CP.ReactiveUI.Primitives.Windows.Tests.NativeAot/CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.csproj" />
     <Project Path="CP.ReactiveUI.Primitives.Windows.Tests/CP.ReactiveUI.Primitives.Windows.Tests.csproj" />
   </Folder>
   <Project Path="../build/_build.csproj">

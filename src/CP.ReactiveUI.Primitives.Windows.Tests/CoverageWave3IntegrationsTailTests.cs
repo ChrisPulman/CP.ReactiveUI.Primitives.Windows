@@ -23,10 +23,16 @@ public sealed class CoverageWave3IntegrationsTailTests
     /// <summary>The expected IE 7 fallback emulation value.</summary>
     private const int SevenThousand = 7000;
 
-    /// <summary>The expected IE 8 compatibility emulation value.</summary>
+    /// <summary>The expected IE 8 emulation value which respects doctype.</summary>
+    private const int EightThousand = 8000;
+
+    /// <summary>The expected IE 8 emulation value which ignores doctype.</summary>
     private const int EightThousandEightHundredEightyEight = 8888;
 
-    /// <summary>The expected IE 9 compatibility emulation value.</summary>
+    /// <summary>The expected IE 9 emulation value which respects doctype.</summary>
+    private const int NineThousand = 9000;
+
+    /// <summary>The expected IE 9 emulation value which ignores doctype.</summary>
     private const int NineThousandNineHundredNinetyNine = 9999;
 
     /// <summary>An explicit emulation version used for a write-capture test.</summary>
@@ -49,7 +55,9 @@ public sealed class CoverageWave3IntegrationsTailTests
             await Assert.That(InternetExplorerVersion.GetEmbVersion()).IsEqualTo(ElevenThousandOne);
             await Assert.That(InternetExplorerVersion.GetEmbVersion(false)).IsEqualTo(ElevenThousand);
             await Assert.That(InternetExplorerVersion.GetEmbVersion(true, Seven)).IsEqualTo(SevenThousand);
-            await Assert.That(InternetExplorerVersion.GetEmbVersion(false, Eight)).IsEqualTo(EightThousandEightHundredEightyEight);
+            await Assert.That(InternetExplorerVersion.GetEmbVersion(false, Eight)).IsEqualTo(EightThousand);
+            await Assert.That(InternetExplorerVersion.GetEmbVersion(true, Eight)).IsEqualTo(EightThousandEightHundredEightyEight);
+            await Assert.That(InternetExplorerVersion.GetEmbVersion(false, Nine)).IsEqualTo(NineThousand);
             await Assert.That(InternetExplorerVersion.GetEmbVersion(true, Nine)).IsEqualTo(NineThousandNineHundredNinetyNine);
 
             InternetExplorerVersion.ChangeEmbeddedVersion();

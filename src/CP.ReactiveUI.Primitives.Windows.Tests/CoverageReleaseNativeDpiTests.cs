@@ -157,6 +157,7 @@ public sealed class CoverageReleaseNativeDpiTests
             using (NativeDpiMethods.ExchangePlatform(static () => true, static () => false, static _ => false))
             {
                 await Assert.That(GetDpiForWindow(new(Three))).IsEqualTo((int)TestDpiX);
+                await Assert.That(coreInterop.WindowMonitorFallback).IsEqualTo(MonitorFrom.DefaultToNearest);
             }
 
             using (NativeDpiMethods.ExchangePlatform(static () => false, static () => false, static _ => false))
@@ -174,6 +175,7 @@ public sealed class CoverageReleaseNativeDpiTests
             using (NativeDpiMethods.ExchangePlatform(static () => true, static () => false, static _ => false))
             {
                 await Assert.That(NativeDpiMethods.GetDpiCore(new NativePoint(Eight, Nine))).IsEqualTo((int)TestDpiX);
+                await Assert.That(coreInterop.RectangleMonitorFallback).IsEqualTo(MonitorFrom.DefaultToNearest);
                 exports.MonitorResult = HResult.Fail;
                 await Assert.That(NativeDpiMethods.GetDpiCore(new NativePoint(Ten, Eleven)))
                     .IsEqualTo(DpiCalculator.DefaultScreenDpi);
@@ -275,6 +277,8 @@ public sealed class CoverageReleaseNativeDpiTests
             WindowResultDelegate windowResult = GetWindowResult;
             ParametersDelegate parameters = Parameters;
 
+            ContextPairDelegate contextPair = static (first, second) => first == second ? 1 : 0;
+
             _shcore = new(StringComparer.Ordinal) { ["GetProcessDpiAwareness"] = processAwareness, ["SetProcessDpiAwareness"] = setAwareness, ["GetDpiForMonitor"] = monitorDpi, };
             _user32 = new(StringComparer.Ordinal)
             {
@@ -284,6 +288,7 @@ public sealed class CoverageReleaseNativeDpiTests
                 ["GetAwarenessFromDpiAwarenessContext"] = awareness,
                 ["GetDpiFromDpiAwarenessContext"] = contextDpi,
                 ["IsValidDpiAwarenessContext"] = setProcessContext,
+                ["AreDpiAwarenessContextsEqual"] = contextPair,
                 ["GetWindowDpiHostingBehavior"] = windowHosting,
                 ["SetThreadDpiHostingBehavior"] = threadHosting,
                 ["GetThreadDpiHostingBehavior"] = getHosting,
@@ -574,6 +579,13 @@ public sealed class CoverageReleaseNativeDpiTests
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         private delegate int ContextDelegate(IntPtr context);
 
+        /// <summary>Compares two DPI contexts.</summary>
+        /// <param name="first">The first DPI context.</param>
+        /// <param name="second">The second DPI context.</param>
+        /// <returns>The native Boolean result.</returns>
+        [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        private delegate int ContextPairDelegate(IntPtr first, IntPtr second);
+
         /// <summary>Gets the current thread DPI context.</summary>
         /// <returns>The current DPI context.</returns>
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
@@ -692,6 +704,12 @@ public sealed class CoverageReleaseNativeDpiTests
         /// <summary>Gets or sets a value indicating whether the supplied handle is a window.</summary>
         public bool IsWindowResult { get; set; } = true;
 
+        /// <summary>Gets the fallback of the last <see cref="MonitorFromRect"/> call.</summary>
+        public MonitorFrom RectangleMonitorFallback { get; private set; }
+
+        /// <summary>Gets the fallback of the last <see cref="MonitorFromWindow"/> call.</summary>
+        public MonitorFrom WindowMonitorFallback { get; private set; }
+
         /// <inheritdoc />
         public int GetDeviceCaps(SafeWindowDcHandle deviceContextHandle, GdiEnums.DeviceCaps deviceCaps)
         {
@@ -718,7 +736,7 @@ public sealed class CoverageReleaseNativeDpiTests
         public IntPtr MonitorFromRect(ref NativeRect rect, MonitorFrom flags)
         {
             _ = rect;
-            _ = flags;
+            RectangleMonitorFallback = flags;
             return new(Fifteen);
         }
 
@@ -726,7 +744,7 @@ public sealed class CoverageReleaseNativeDpiTests
         public IntPtr MonitorFromWindow(IntPtr windowHandle, MonitorFrom flags)
         {
             _ = windowHandle;
-            _ = flags;
+            WindowMonitorFallback = flags;
             return new(Fourteen);
         }
     }

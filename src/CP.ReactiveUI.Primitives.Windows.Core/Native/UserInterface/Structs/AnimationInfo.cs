@@ -19,6 +19,9 @@ public struct AnimationInfo : IEquatable<AnimationInfo>
     /// <summary>Stores the minimum animate value.</summary>
     private int _minimumAnimate;
 
+    /// <summary>Gets a value indicating whether the minimize and restore animation is enabled.</summary>
+    public readonly bool IsAnimationEnabled => _minimumAnimate != 0;
+
     /// <summary>Factory method to create AnimationInfo with animations enabled.</summary>
     /// <returns>The initialized animation information.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -1,7 +1,15 @@
 <Project>
+  <UsingTask TaskName="ValidateSourceIntegrity"
+             TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Code Source="$(MSBuildThisFileDirectory)tools\ValidateSourceIntegrity.cs" />
+    </Task>
+  </UsingTask>
+
   <Target Name="ValidateRepositorySourceIntegrity"
           BeforeTargets="CoreCompile"
           Condition="'$(DesignTimeBuild)' != 'true' And '$(MSBuildProjectName)' == 'CP.ReactiveUI.Primitives.Windows.Core' And '$(TargetFramework)' == 'net47'">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)tools\Validate-SourceIntegrity.ps1&quot; -RepositoryRoot &quot;$(MSBuildThisFileDirectory).&quot;" />
+    <ValidateSourceIntegrity RepositoryRoot="$(MSBuildThisFileDirectory)" />
   </Target>
 </Project>

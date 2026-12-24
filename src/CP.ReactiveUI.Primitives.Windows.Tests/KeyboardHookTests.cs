@@ -25,9 +25,6 @@ public class KeyboardHookTests
     /// <summary>The hook API name expected in missing-entry-point failures.</summary>
     private const string SetWindowsHookExApiName = "SetWindowsHookEx";
 
-    /// <summary>Writes diagnostic messages for these tests.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(KeyboardHookTests));
-
     /// <summary>Tests Key Handler Single Combination.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -79,8 +76,8 @@ public class KeyboardHookTests
         {
             subscription = KeyboardHook.KeyboardHookEvents.Where(sequenceHandler).SubscribeOnNext(keyboardHookEventArgs =>
             {
-                Log.Info("Key combination was pressed, slow handling!");
-                Log.Info("Key combination was pressed, finished!");
+                TestLogging.Write("Key combination was pressed, slow handling!");
+                TestLogging.Write("Key combination was pressed, finished!");
                 pressCount++;
             });
         }
@@ -92,12 +89,12 @@ public class KeyboardHookTests
 
         using (subscription)
         {
-            Log.Info("Pressing key combination");
+            TestLogging.Write("Pressing key combination");
             _ = KeyboardInputGenerator.KeyCombinationPress(VirtualKeyCode.Shift, VirtualKeyCode.KeyA);
-            Log.Info("Pressed key combination");
-            Log.Info("Pressing key combination");
+            TestLogging.Write("Pressed key combination");
+            TestLogging.Write("Pressing key combination");
             _ = KeyboardInputGenerator.KeyCombinationPress(VirtualKeyCode.Shift, VirtualKeyCode.KeyA);
-            Log.Info("Pressed key combination");
+            TestLogging.Write("Pressed key combination");
             await Task.Delay(waitForPressHandling);
             await Assert.That(pressCount).IsEqualTo(TestValue2);
         }

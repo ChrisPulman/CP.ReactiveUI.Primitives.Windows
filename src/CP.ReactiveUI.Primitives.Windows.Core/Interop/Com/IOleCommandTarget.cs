@@ -2,19 +2,31 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+#if !NETFRAMEWORK
+using System.Runtime.InteropServices.Marshalling;
+#endif
+
 namespace CP.ReactiveUI.Primitives.Windows.Interop.Com;
 
 /// <summary>
 /// Enables objects and their containers to dispatch commands to each other.
 /// See the IOleCommandTarget interface documentation.
 /// </summary>
+#if NETFRAMEWORK
 [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 [ComVisible(true)]
 [Guid("B722BCCB-4E68-101B-A2BC-00AA00404770")]
 public interface IOleCommandTarget
+#else
+[GeneratedComInterface]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+[ComVisible(true)]
+[Guid("B722BCCB-4E68-101B-A2BC-00AA00404770")]
+public partial interface IOleCommandTarget
+#endif
 {
     /// <summary>Queries the object for the status of one or more commands.</summary>
-    /// <param name="commandGroup">The unique identifier of the command group.</param>
+    /// <param name="commandGroup">A pointer to the GUID of the command group, or zero for the standard group.</param>
     /// <param name="commandCount">The number of commands in the commands array.</param>
     /// <param name="commands">A caller-allocated array of OLECMD structures.</param>
     /// <param name="commandText">A pointer to an OLECMDTEXT structure.</param>
@@ -31,10 +43,10 @@ public interface IOleCommandTarget
     /// </returns>
     [PreserveSig]
     [return: MarshalAs(UnmanagedType.I4)]
-    int QueryStatus(Guid commandGroup, int commandCount, IntPtr commands, IntPtr commandText);
+    int QueryStatus(IntPtr commandGroup, int commandCount, IntPtr commands, IntPtr commandText);
 
     /// <summary>Executes the specified command or displays help for the command.</summary>
-    /// <param name="commandGroup">The unique identifier of the command group.</param>
+    /// <param name="commandGroup">A pointer to the GUID of the command group, or zero for the standard group.</param>
     /// <param name="commandId">The command to be executed.</param>
     /// <param name="commandOptions">Specifies how the object should execute the command.</param>
     /// <param name="input">A pointer to a VARIANTARG structure containing input arguments.</param>
@@ -54,5 +66,5 @@ public interface IOleCommandTarget
     /// </returns>
     [PreserveSig]
     [return: MarshalAs(UnmanagedType.I4)]
-    int Exec(Guid commandGroup, int commandId, int commandOptions, IntPtr input, IntPtr output);
+    int Exec(IntPtr commandGroup, int commandId, int commandOptions, IntPtr input, IntPtr output);
 }

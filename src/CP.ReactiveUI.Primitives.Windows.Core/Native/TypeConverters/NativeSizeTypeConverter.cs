@@ -23,21 +23,21 @@ public class NativeSizeTypeConverter : TypeConverter
     {
         if (value is string sizeStringValue)
         {
-            var hw = sizeStringValue.Split(',');
+            var widthAndHeight = sizeStringValue.Split(',');
             if (
-                hw.Length == 2
+                widthAndHeight.Length == 2
                 && int.TryParse(
-                    hw[0],
+                    widthAndHeight[0],
                     NumberStyles.Integer,
                     CultureInfo.InvariantCulture,
-                    out var h)
+                    out var width)
                 && int.TryParse(
-                    hw[1],
+                    widthAndHeight[1],
                     NumberStyles.Integer,
                     CultureInfo.InvariantCulture,
-                    out var w))
+                    out var height))
             {
-                return new NativeSize(h, w);
+                return new NativeSize(width, height);
             }
         }
 
@@ -52,5 +52,8 @@ public class NativeSizeTypeConverter : TypeConverter
         Type destinationType) =>
         destinationType != typeof(string) || value is not NativeSize nativeSize
             ? base.ConvertTo(context, culture, value, destinationType)
-            : $"{nativeSize.Height},{nativeSize.Width}";
+            : string.Join(
+                ",",
+                nativeSize.Width.ToString(CultureInfo.InvariantCulture),
+                nativeSize.Height.ToString(CultureInfo.InvariantCulture));
 }

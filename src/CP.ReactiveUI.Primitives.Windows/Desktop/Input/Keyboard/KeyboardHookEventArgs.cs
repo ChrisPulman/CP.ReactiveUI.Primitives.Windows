@@ -86,7 +86,7 @@ public class KeyboardHookEventArgs : EventArgs
     public bool IsInjectedByProcess => (Flags & ExtendedKeyFlags.Injected) != 0;
 
     /// <summary>Gets a value indicating whether a lower-integrity process injected this event.</summary>
-    public bool IsInjectedByLowerIntegrityLevelProcess => (Flags & ExtendedKeyFlags.Injected) != ExtendedKeyFlags.None && (Flags & ExtendedKeyFlags.LowerIntegretyInjected) != ExtendedKeyFlags.None;
+    public bool IsInjectedByLowerIntegrityLevelProcess => (Flags & ExtendedKeyFlags.Injected) != ExtendedKeyFlags.None && (Flags & ExtendedKeyFlags.LowerIntegrityInjected) != ExtendedKeyFlags.None;
 
     /// <summary>Generate KeyboardHookEventArgs for a key down.</summary>
     /// <param name="virtualKeyCode">VirtualKeyCode.</param>
@@ -103,12 +103,10 @@ public class KeyboardHookEventArgs : EventArgs
     /// <summary>Gets the event time using the supplied time provider.</summary>
     /// <param name="timeProvider">The time provider.</param>
     /// <returns>The calculated event time.</returns>
-    public DateTimeOffset GetEventTime(TimeProvider timeProvider)
-    {
-        Throw.IfNull(timeProvider);
-        var runningTimeSpan = TimeSpan.FromMilliseconds(checked(Environment.TickCount - TimeStamp));
-        return timeProvider.GetLocalNow().Subtract(runningTimeSpan);
-    }
+    /// <exception cref="ArgumentNullException"><paramref name="timeProvider"/> is <see langword="null"/>.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public DateTimeOffset GetEventTime(TimeProvider timeProvider) =>
+        NativeEventTime.GetEventTime(timeProvider, TimeStamp, NativeEventTime.TickCount);
 
     /// <inheritdoc />
     public override string ToString()

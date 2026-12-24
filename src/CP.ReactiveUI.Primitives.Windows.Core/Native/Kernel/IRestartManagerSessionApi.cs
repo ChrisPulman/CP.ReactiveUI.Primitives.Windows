@@ -17,6 +17,12 @@ internal interface IRestartManagerSessionApi
     /// <returns>Win32 result code.</returns>
     int StartSession(out int sessionHandle, int sessionFlags, StringBuilder sessionKey);
 
+    /// <summary>Joins an existing Restart Manager session.</summary>
+    /// <param name="sessionHandle">Restart Manager session handle.</param>
+    /// <param name="sessionKey">Key of the session to join.</param>
+    /// <returns>Win32 result code.</returns>
+    int JoinSession(out int sessionHandle, string sessionKey);
+
     /// <summary>Ends a Restart Manager session.</summary>
     /// <param name="sessionHandle">Restart Manager session handle.</param>
     /// <returns>Win32 result code.</returns>
@@ -67,4 +73,9 @@ internal interface IRestartManagerSessionApi
     /// <param name="statusCallback">Status callback.</param>
     /// <returns>Win32 result code.</returns>
     int Restart(int sessionHandle, int restartFlags, RmStatusCallback statusCallback);
+
+    /// <summary>Cancels the running shutdown or restart.</summary>
+    /// <param name="sessionHandle">Restart Manager session handle.</param>
+    /// <returns>Win32 result code.</returns>
+    int CancelCurrentTask(int sessionHandle);
 }

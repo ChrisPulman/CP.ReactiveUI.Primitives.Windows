@@ -17,7 +17,7 @@ public readonly record struct RawMouse
 {
     /// <summary>Stores the native mouse state flags.</summary>
     [FieldOffset(0)]
-    private readonly MouseStates _flags;
+    private readonly ushort _flags;
 
     /// <summary>Stores the native reserved buttons value.</summary>
     [FieldOffset(4)]
@@ -25,7 +25,7 @@ public readonly record struct RawMouse
 
     /// <summary>Stores the native mouse button state flags.</summary>
     [FieldOffset(4)]
-    private readonly MouseButtonStates _buttonFlags;
+    private readonly ushort _buttonFlags;
 
     /// <summary>Stores the native mouse button data.</summary>
     [FieldOffset(6)]
@@ -48,12 +48,12 @@ public readonly record struct RawMouse
     private readonly uint _extraInformation;
 
     /// <summary>Gets the mouse state.</summary>
-    public MouseStates State => _flags;
+    public MouseStates State => (MouseStates)_flags;
 
     /// <summary>Gets the button state.</summary>
-    public MouseButtonStates ButtonState => _buttonFlags;
+    public MouseButtonStates ButtonState => (MouseButtonStates)_buttonFlags;
 
-    /// <summary>Gets if usButtonFlags is RI_MOUSE_WHEEL, this member is a signed value that specifies the wheel delta.</summary>
+    /// <summary>Gets the signed delta of the wheel or horizontal wheel that <see cref="ButtonState" /> reports.</summary>
     public short WheelData => _buttonData;
 
     /// <summary>Gets the motion in the X direction. This is signed relative motion or absolute motion, depending on the value of usFlags.</summary>

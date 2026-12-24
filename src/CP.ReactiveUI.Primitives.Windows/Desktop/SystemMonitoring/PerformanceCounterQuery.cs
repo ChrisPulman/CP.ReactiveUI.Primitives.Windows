@@ -10,11 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 
 /// <summary>Owns a PDH query over English counter paths, including wildcard instances.</summary>
 [System.Diagnostics.DebuggerDisplay("PerformanceCounterQuery: {_gate}")]
-public sealed
-#if !NETFRAMEWORK
-partial
-#endif
-class PerformanceCounterQuery : ISystemSampler<IReadOnlyList<PerformanceCounterSample>>
+public sealed class PerformanceCounterQuery : ISystemSampler<IReadOnlyList<PerformanceCounterSample>>
 {
     /// <summary>The PDH buffer-size status.</summary>
     private const uint MoreData = 0x800007D2;
@@ -33,6 +29,9 @@ class PerformanceCounterQuery : ISystemSampler<IReadOnlyList<PerformanceCounterS
 
     /// <summary>The maximum array-buffer attempts.</summary>
     private const int MaximumAttempts = 3;
+
+    /// <summary>The PDH calls.</summary>
+    private readonly IPerformanceCounterApi _api;
 
     /// <summary>Serializes captures and disposal.</summary>
     private readonly Lock _gate = new();
@@ -55,7 +54,16 @@ class PerformanceCounterQuery : ISystemSampler<IReadOnlyList<PerformanceCounterS
     /// <summary>Initializes a new instance of the <see cref="PerformanceCounterQuery"/> class. Native resources are acquired on the first capture.</summary>
     /// <param name="englishCounterPaths">Nonempty English PDH counter paths.</param>
     public PerformanceCounterQuery(IEnumerable<string> englishCounterPaths)
+        : this(englishCounterPaths, new PerformanceCounterApi())
     {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="PerformanceCounterQuery"/> class.</summary>
+    /// <param name="englishCounterPaths">Nonempty English PDH counter paths.</param>
+    /// <param name="api">The PDH calls.</param>
+    internal PerformanceCounterQuery(IEnumerable<string> englishCounterPaths, IPerformanceCounterApi api)
+    {
+        _api = api;
         _paths = ValidatePaths(englishCounterPaths);
         _counters = new IntPtr[_paths.Length];
         _statuses = new uint[_paths.Length];
@@ -71,7 +79,7 @@ class PerformanceCounterQuery : ISystemSampler<IReadOnlyList<PerformanceCounterS
             var results = new List<PerformanceCounterSample>();
             if (_query is null)
             {
-                var openStatus = NativeMethods.PdhOpenQueryW(null, UIntPtr.Zero, out var handle);
+                var openStatus = _api.OpenQuery(out var handle);
                 if (openStatus != 0)
                 {
                     foreach (var path in _paths)
@@ -82,14 +90,14 @@ class PerformanceCounterQuery : ISystemSampler<IReadOnlyList<PerformanceCounterS
                     return results.AsReadOnly();
                 }
 
-                _query = new(handle);
+                _query = new(_api, handle);
                 for (var index = 0; index < _paths.Length; index++)
                 {
-                    _statuses[index] = NativeMethods.PdhAddEnglishCounterW(_query, _paths[index], UIntPtr.Zero, out _counters[index]);
+                    _statuses[index] = _api.AddCounter(_query, _paths[index], out _counters[index]);
                 }
             }
 
-            var collectStatus = NativeMethods.PdhCollectQueryData(_query);
+            var collectStatus = _api.Collect(_query);
             for (var index = 0; index < _paths.Length; index++)
             {
                 var status = _statuses[index];
@@ -159,11 +167,35 @@ class PerformanceCounterQuery : ISystemSampler<IReadOnlyList<PerformanceCounterS
     /// <returns>The unavailable sample.</returns>
     private static PerformanceCounterSample Unavailable(string path, uint status) => new() { CounterPath = path, Status = status };
 
+    /// <summary>Extracts the explicit instance from a counter path, whose object and counter names can also contain parentheses.</summary>
+    /// <param name="path">The requested path.</param>
+    /// <returns>The instance name, or an empty string for a counter without instances.</returns>
+    private static string InstanceFromPath(string path)
+    {
+        var end = path.LastIndexOf(@")\", StringComparison.Ordinal);
+        var depth = 0;
+        for (var index = end; index >= 0; index--)
+        {
+            depth += path[index] switch
+            {
+                ')' => 1,
+                '(' => -1,
+                _ => 0,
+            };
+            if (depth == 0)
+            {
+                return path.Substring(index + 1, end - index - 1);
+            }
+        }
+
+        return string.Empty;
+    }
+
     /// <summary>Reads a single counter or wildcard array.</summary>
     /// <param name="path">The requested path.</param>
     /// <param name="counter">The query-owned counter.</param>
     /// <param name="results">The destination samples.</param>
-    private static void ReadCounter(string path, IntPtr counter, List<PerformanceCounterSample> results)
+    private void ReadCounter(string path, IntPtr counter, List<PerformanceCounterSample> results)
     {
         if (path.IndexOf('*') < 0)
         {
@@ -175,7 +207,7 @@ class PerformanceCounterQuery : ISystemSampler<IReadOnlyList<PerformanceCounterS
         for (var attempt = 0; attempt < MaximumAttempts; attempt++)
         {
             uint size = 0;
-            var status = NativeMethods.PdhGetFormattedCounterArrayW(counter, Format, ref size, out _, IntPtr.Zero);
+            var status = _api.ReadArray(counter, Format, ref size, out _, IntPtr.Zero);
             if (status != MoreData || size == 0)
             {
                 results.Add(Unavailable(path, status));
@@ -185,7 +217,7 @@ class PerformanceCounterQuery : ISystemSampler<IReadOnlyList<PerformanceCounterS
             var buffer = Marshal.AllocHGlobal(checked((int)size));
             try
             {
-                status = NativeMethods.PdhGetFormattedCounterArrayW(counter, Format, ref size, out var count, buffer);
+                status = _api.ReadArray(counter, Format, ref size, out var count, buffer);
                 if (status == MoreData)
                 {
                     continue;
@@ -228,14 +260,14 @@ class PerformanceCounterQuery : ISystemSampler<IReadOnlyList<PerformanceCounterS
     /// <param name="path">The requested path.</param>
     /// <param name="counter">The query-owned counter.</param>
     /// <param name="results">The destination samples.</param>
-    private static void ReadSingleCounter(string path, IntPtr counter, List<PerformanceCounterSample> results)
+    private void ReadSingleCounter(string path, IntPtr counter, List<PerformanceCounterSample> results)
     {
         var buffer = Marshal.AllocHGlobal(ValueSize);
         try
         {
             Marshal.WriteInt64(buffer, 0);
             Marshal.WriteInt64(buffer, ValueOffset, 0);
-            var status = NativeMethods.PdhGetFormattedCounterValue(counter, Format, IntPtr.Zero, buffer);
+            var status = _api.ReadValue(counter, Format, buffer);
             var counterStatus = unchecked((uint)Marshal.ReadInt32(buffer));
             results.Add(new PerformanceCounterSample
             {
@@ -251,153 +283,23 @@ class PerformanceCounterQuery : ISystemSampler<IReadOnlyList<PerformanceCounterS
         }
     }
 
-    /// <summary>Extracts the explicit instance from a counter path.</summary>
-    /// <param name="path">The requested path.</param>
-    /// <returns>The instance name.</returns>
-    private static string InstanceFromPath(string path)
-    {
-        var start = path.IndexOf('(');
-        var end = path.LastIndexOf(')');
-        return start >= 0 && end > start ? path.Substring(start + 1, end - start - 1) : string.Empty;
-    }
-
-    /// <summary>Contains native PDH entry points.</summary>
-    private static
-#if !NETFRAMEWORK
-    partial
-#endif
-    class NativeMethods
-    {
-#if NETFRAMEWORK
-        /// <summary>Invokes the native PdhOpenQueryW operation.</summary>
-        /// <param name="dataSource">The native dataSource parameter.</param>
-        /// <param name="userData">The native userData parameter.</param>
-        /// <param name="query">The native query parameter.</param>
-        /// <returns>The native PDH status.</returns>
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [DllImport("pdh.dll", EntryPoint = "PdhOpenQueryW", ExactSpelling = true, CharSet = CharSet.Unicode)]
-        internal static extern uint PdhOpenQueryW(string dataSource, UIntPtr userData, out IntPtr query);
-#else
-        /// <summary>Invokes the native PdhOpenQueryW operation.</summary>
-        /// <param name="dataSource">The native dataSource parameter.</param>
-        /// <param name="userData">The native userData parameter.</param>
-        /// <param name="query">The native query parameter.</param>
-        /// <returns>The native PDH status.</returns>
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [LibraryImport("pdh.dll", EntryPoint = "PdhOpenQueryW", StringMarshalling = StringMarshalling.Utf16)]
-        internal static partial uint PdhOpenQueryW(string dataSource, UIntPtr userData, out IntPtr query);
-#endif
-
-#if NETFRAMEWORK
-        /// <summary>Invokes the native PdhAddEnglishCounterW operation.</summary>
-        /// <param name="query">The native query parameter.</param>
-        /// <param name="path">The native path parameter.</param>
-        /// <param name="userData">The native userData parameter.</param>
-        /// <param name="counter">The native counter parameter.</param>
-        /// <returns>The native PDH status.</returns>
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [DllImport("pdh.dll", EntryPoint = "PdhAddEnglishCounterW", ExactSpelling = true, CharSet = CharSet.Unicode)]
-        internal static extern uint PdhAddEnglishCounterW(QueryHandle query, string path, UIntPtr userData, out IntPtr counter);
-#else
-        /// <summary>Invokes the native PdhAddEnglishCounterW operation.</summary>
-        /// <param name="query">The native query parameter.</param>
-        /// <param name="path">The native path parameter.</param>
-        /// <param name="userData">The native userData parameter.</param>
-        /// <param name="counter">The native counter parameter.</param>
-        /// <returns>The native PDH status.</returns>
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [LibraryImport("pdh.dll", EntryPoint = "PdhAddEnglishCounterW", StringMarshalling = StringMarshalling.Utf16)]
-        internal static partial uint PdhAddEnglishCounterW(QueryHandle query, string path, UIntPtr userData, out IntPtr counter);
-#endif
-
-#if NETFRAMEWORK
-        /// <summary>Invokes the native PdhCollectQueryData operation.</summary>
-        /// <param name="query">The native query parameter.</param>
-        /// <returns>The native PDH status.</returns>
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [DllImport("pdh.dll", EntryPoint = "PdhCollectQueryData", ExactSpelling = true)]
-        internal static extern uint PdhCollectQueryData(QueryHandle query);
-#else
-        /// <summary>Invokes the native PdhCollectQueryData operation.</summary>
-        /// <param name="query">The native query parameter.</param>
-        /// <returns>The native PDH status.</returns>
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [LibraryImport("pdh.dll", EntryPoint = "PdhCollectQueryData")]
-        internal static partial uint PdhCollectQueryData(QueryHandle query);
-#endif
-
-#if NETFRAMEWORK
-        /// <summary>Invokes the native PdhGetFormattedCounterValue operation.</summary>
-        /// <param name="counter">The native counter parameter.</param>
-        /// <param name="format">The native format parameter.</param>
-        /// <param name="type">The native type parameter.</param>
-        /// <param name="value">The native value parameter.</param>
-        /// <returns>The native PDH status.</returns>
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [DllImport("pdh.dll", EntryPoint = "PdhGetFormattedCounterValue", ExactSpelling = true)]
-        internal static extern uint PdhGetFormattedCounterValue(IntPtr counter, uint format, IntPtr type, IntPtr value);
-#else
-        /// <summary>Invokes the native PdhGetFormattedCounterValue operation.</summary>
-        /// <param name="counter">The native counter parameter.</param>
-        /// <param name="format">The native format parameter.</param>
-        /// <param name="type">The native type parameter.</param>
-        /// <param name="value">The native value parameter.</param>
-        /// <returns>The native PDH status.</returns>
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [LibraryImport("pdh.dll", EntryPoint = "PdhGetFormattedCounterValue")]
-        internal static partial uint PdhGetFormattedCounterValue(IntPtr counter, uint format, IntPtr type, IntPtr value);
-#endif
-
-#if NETFRAMEWORK
-        /// <summary>Invokes the native PdhGetFormattedCounterArrayW operation.</summary>
-        /// <param name="counter">The native counter parameter.</param>
-        /// <param name="format">The native format parameter.</param>
-        /// <param name="size">The native size parameter.</param>
-        /// <param name="count">The native count parameter.</param>
-        /// <param name="items">The native items parameter.</param>
-        /// <returns>The native PDH status.</returns>
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [DllImport("pdh.dll", EntryPoint = "PdhGetFormattedCounterArrayW", ExactSpelling = true)]
-        internal static extern uint PdhGetFormattedCounterArrayW(IntPtr counter, uint format, ref uint size, out uint count, IntPtr items);
-#else
-        /// <summary>Invokes the native PdhGetFormattedCounterArrayW operation.</summary>
-        /// <param name="counter">The native counter parameter.</param>
-        /// <param name="format">The native format parameter.</param>
-        /// <param name="size">The native size parameter.</param>
-        /// <param name="count">The native count parameter.</param>
-        /// <param name="items">The native items parameter.</param>
-        /// <returns>The native PDH status.</returns>
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [LibraryImport("pdh.dll", EntryPoint = "PdhGetFormattedCounterArrayW")]
-        internal static partial uint PdhGetFormattedCounterArrayW(IntPtr counter, uint format, ref uint size, out uint count, IntPtr items);
-#endif
-
-#if NETFRAMEWORK
-        /// <summary>Invokes the native PdhCloseQuery operation.</summary>
-        /// <param name="query">The native query parameter.</param>
-        /// <returns>The native PDH status.</returns>
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [DllImport("pdh.dll", EntryPoint = "PdhCloseQuery", ExactSpelling = true)]
-        internal static extern uint PdhCloseQuery(IntPtr query);
-#else
-        /// <summary>Invokes the native PdhCloseQuery operation.</summary>
-        /// <param name="query">The native query parameter.</param>
-        /// <returns>The native PDH status.</returns>
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [LibraryImport("pdh.dll", EntryPoint = "PdhCloseQuery")]
-        internal static partial uint PdhCloseQuery(IntPtr query);
-#endif
-    }
-
     /// <summary>Closes a native query exactly once.</summary>
     private sealed class QueryHandle : SafeHandleZeroOrMinusOneIsInvalid
     {
+        /// <summary>The PDH calls.</summary>
+        private readonly IPerformanceCounterApi _api;
+
         /// <summary>Initializes a new instance of the <see cref="QueryHandle"/> class.</summary>
+        /// <param name="api">The PDH calls.</param>
         /// <param name="value">The owned query.</param>
-        internal QueryHandle(IntPtr value)
-            : base(true) => SetHandle(value);
+        internal QueryHandle(IPerformanceCounterApi api, IntPtr value)
+            : base(true)
+        {
+            _api = api;
+            SetHandle(value);
+        }
 
         /// <inheritdoc/>
-        protected override bool ReleaseHandle() => NativeMethods.PdhCloseQuery(handle) == 0;
+        protected override bool ReleaseHandle() => _api.CloseQuery(handle) == 0;
     }
 }

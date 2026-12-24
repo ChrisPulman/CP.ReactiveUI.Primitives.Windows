@@ -12,6 +12,17 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 /// <summary>Exercises User32 wrappers with read-only or invalid-handle native operations.</summary>
 public sealed class CoverageWave4User32NativeWrapperTests
 {
+    /// <summary>Verifies that attaching the input of a thread to itself, which Windows refuses, returns zero.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AttachThreadInput_SameThread_ReturnsZeroAsync()
+    {
+        const int Attach = 1;
+        var threadId = Kernel32Api.GetCurrentThreadId();
+
+        await Assert.That(User32Api.AttachThreadInput(threadId, threadId, Attach)).IsEqualTo(IntPtr.Zero);
+    }
+
     /// <summary>Exercises cursor, display, text, and process-resource read operations.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

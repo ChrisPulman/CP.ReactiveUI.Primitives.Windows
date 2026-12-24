@@ -60,13 +60,17 @@ jobs:
       - name: 'Run: Compile'
         run: ./build.cmd Compile
 
-      - name: Build Reactive shared-source TUnit host
+      - name: Build Reactive shared-source TUnit hosts
+        id: test-hosts
         shell: pwsh
         run: |
-          dotnet build .\src\CP.ReactiveUI.Primitives.Windows.Tests\CP.ReactiveUI.Primitives.Windows.Tests.csproj `
-            --configuration Release `
-            --framework net10.0-windows `
-            -p:ReactiveTestShim=true
+          foreach ($framework in 'net10.0-windows', 'net481') {
+            dotnet build .\src\CP.ReactiveUI.Primitives.Windows.Tests\CP.ReactiveUI.Primitives.Windows.Tests.csproj `
+              --configuration Release `
+              --framework $framework `
+              -p:ReactiveTestShim=true
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - name: Tests + Coverage (.NET 10, MTP)
         shell: pwsh
@@ -80,6 +84,7 @@ jobs:
             --coverage-output-format cobertura
 
       - name: Reactive shared-source Tests + Coverage (.NET 10, MTP)
+        if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
         shell: pwsh
         run: |
           dotnet .\src\CP.ReactiveUI.Primitives.Windows.Tests\bin\Release\net10.0-windows\reactive-shim\net10.0-windows\CP.ReactiveUI.Primitives.Windows.Tests.dll `
@@ -91,6 +96,7 @@ jobs:
             --coverage-output-format cobertura
 
       - name: Tests (.NET 11, MTP)
+        if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
         shell: pwsh
         run: |
           dotnet .\src\CP.ReactiveUI.Primitives.Windows.Tests\bin\Release\net11.0-windows\CP.ReactiveUI.Primitives.Windows.Tests.dll `
@@ -98,7 +104,36 @@ jobs:
             --config-file "$env:GITHUB_WORKSPACE\testconfig.json" `
             --results-directory "$env:GITHUB_WORKSPACE\src\TestResults\net11"
 
+      - name: Tests + Coverage (.NET Framework 4.8.1, MTP)
+        if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          .\src\CP.ReactiveUI.Primitives.Windows.Tests\bin\Release\net481\CP.ReactiveUI.Primitives.Windows.Tests.exe `
+            --minimum-expected-tests 1 `
+            --config-file "$env:GITHUB_WORKSPACE\testconfig.json" `
+            --results-directory "$env:GITHUB_WORKSPACE\src\TestResults\net481" `
+            --coverage `
+            --coverage-output CP.ReactiveUI.Primitives.Windows.NetFramework.Tests.cobertura.xml `
+            --coverage-output-format cobertura
+
+      - name: Reactive shared-source Tests + Coverage (.NET Framework 4.8.1, MTP)
+        if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          .\src\CP.ReactiveUI.Primitives.Windows.Tests\bin\Release\net481\reactive-shim\net481\CP.ReactiveUI.Primitives.Windows.Tests.exe `
+            --minimum-expected-tests 1 `
+            --config-file "$env:GITHUB_WORKSPACE\testconfig.json" `
+            --results-directory "$env:GITHUB_WORKSPACE\src\TestResults\reactive-net481" `
+            --coverage `
+            --coverage-output CP.ReactiveUI.Primitives.Windows.Reactive.NetFramework.Tests.cobertura.xml `
+            --coverage-output-format cobertura
+
+      - name: Check coverage
+        shell: pwsh
+        run: dotnet run .\tools\check-coverage.cs -- .\src\TestResults 100
+
       - name: Upload coverage
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: tmp-coverage
@@ -106,3 +141,35 @@ jobs:
             ./src/TestResults/**/*.cobertura.xml
           if-no-files-found: warn
           retention-days: 3
+
+  native-aot:
+    name: Native AOT
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+          dotnet-quality: ga
+
+      - name: Publish and run the packages as native executables
+        shell: pwsh
+        run: |
+          $project = 'CP.ReactiveUI.Primitives.Windows.Tests.NativeAot'
+          foreach ($framework in 'net10.0-windows', 'net11.0-windows') {
+            dotnet publish ".\src\$project\$project.csproj" `
+              --configuration Release `
+              --framework $framework `
+              --runtime win-x64 `
+              --output ".\artifacts\native-aot\$framework"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            & ".\artifacts\native-aot\$framework\$project.exe"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }

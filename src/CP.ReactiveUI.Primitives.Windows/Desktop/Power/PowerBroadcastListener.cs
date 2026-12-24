@@ -19,7 +19,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Power;
 public static class PowerBroadcastListener
 {
     /// <summary>The shared observable sequence of power broadcast events.</summary>
-    private static readonly IObservable<PowerBroadcastEvent> BroadcastEvents;
+    private static readonly RestartableShare<PowerBroadcastEvent> BroadcastEvents;
 
     /// <summary>Initializes static members of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerBroadcastListener" /> class.</summary>
     static PowerBroadcastListener() => BroadcastEvents = CreatePowerBroadcastEvents(SharedMessageWindow.WindowMessageEvents);
@@ -64,8 +64,8 @@ public static class PowerBroadcastListener
     /// <param name="windowMessageEvents">The source Windows message stream.</param>
     /// <returns>A shared stream of power-broadcast events.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<PowerBroadcastEvent> CreatePowerBroadcastEvents(IObservable<WindowMessage> windowMessageEvents) =>
-        (from message in windowMessageEvents
-         where message.Msg == WindowsMessages.WM_POWERBROADCAST
-         select (PowerBroadcastEvent)checked((uint)message.WParam)).ShareLatest();
+    private static RestartableShare<PowerBroadcastEvent> CreatePowerBroadcastEvents(IObservable<WindowMessage> windowMessageEvents) =>
+        new(from message in windowMessageEvents
+            where message.Msg == WindowsMessages.WM_POWERBROADCAST
+            select unchecked((PowerBroadcastEvent)message.WParam));
 }

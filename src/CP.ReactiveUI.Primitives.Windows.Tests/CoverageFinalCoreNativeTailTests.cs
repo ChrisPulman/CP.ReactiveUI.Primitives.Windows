@@ -67,7 +67,7 @@ public sealed class CoverageFinalCoreNativeTailTests
         var partiallyOverlapping = new NativeRectFloat(CoordinateTwoFloat, CoordinateTwoFloat, CoordinateFourFloat, CoordinateFourFloat);
         var separate = new NativeRectFloat(CoordinateEightFloat, CoordinateEightFloat, CoordinateOneFloat, CoordinateOneFloat);
 
-        await Assert.That(rectangle.Contains(new NativePointFloat(CoordinateOneFloat, CoordinateOneFloat))).IsTrue();
+        await Assert.That(rectangle.Contains(new(CoordinateOneFloat, CoordinateOneFloat))).IsTrue();
         await Assert.That(rectangle.Contains(CoordinateOneFloat, CoordinateOneFloat)).IsTrue();
         await Assert.That(rectangle.HasOverlap(partiallyOverlapping)).IsTrue();
         await Assert.That(rectangle.HasOverlap(separate)).IsFalse();
@@ -135,7 +135,7 @@ public sealed class CoverageFinalCoreNativeTailTests
 
         await Assert.That(() => sizeConverter.ConvertTo(null, CultureInfo.InvariantCulture, size, typeof(object))).Throws<NotSupportedException>();
         await Assert.That(sizeConverter.ConvertTo(null, CultureInfo.InvariantCulture, InvalidText, typeof(string))).IsEqualTo(InvalidText);
-        await Assert.That(sizeConverter.ConvertTo(null, CultureInfo.InvariantCulture, size, typeof(string))).IsEqualTo("4,3");
+        await Assert.That(sizeConverter.ConvertTo(null, CultureInfo.InvariantCulture, size, typeof(string))).IsEqualTo("3,4");
         await Assert.That(() => sizeFloatConverter.ConvertTo(null, CultureInfo.InvariantCulture, sizeFloat, typeof(object))).Throws<NotSupportedException>();
         await Assert.That(sizeFloatConverter.ConvertTo(null, CultureInfo.InvariantCulture, InvalidText, typeof(string))).IsEqualTo(InvalidText);
         await Assert.That(sizeFloatConverter.ConvertTo(null, CultureInfo.InvariantCulture, sizeFloat, typeof(string))).IsEqualTo("3.5,4.5");

@@ -13,10 +13,13 @@ internal sealed class ClipboardNativeInfo : IDisposable
     /// <summary>The global memory unlock operation used by this type.</summary>
     private static Func<IntPtr, bool> _globalUnlock = Kernel32Api.GlobalUnlock;
 
+    /// <summary>The global memory size query used by this type.</summary>
+    private static Func<IntPtr, int> _globalSize = Kernel32Api.GlobalSize;
+
     /// <summary>Gets or sets the global clipboard memory handle.</summary>
     internal IntPtr GlobalHandle { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether the data must be committed to the clipboard.</summary>
+    /// <summary>Gets or sets a value indicating whether this instance owns the memory until <see cref="Commit" /> hands it to the clipboard.</summary>
     internal bool NeedsWrite { get; set; }
 
     /// <summary>Gets or sets the format id which is processed.</summary>
@@ -26,9 +29,9 @@ internal sealed class ClipboardNativeInfo : IDisposable
     internal IntPtr MemoryPtr { get; set; }
 
     /// <summary>Gets the size of the clipboard area.</summary>
-    internal int Size => Kernel32Api.GlobalSize(GlobalHandle);
+    internal int Size => _globalSize(GlobalHandle);
 
-    /// <summary>Cleanup this native info by unlocking the global handle.</summary>
+    /// <summary>Unlocks the memory, and frees it when it was allocated for writing and not committed.</summary>
     public void Dispose()
     {
         if (GlobalHandle == IntPtr.Zero)
@@ -36,18 +39,13 @@ internal sealed class ClipboardNativeInfo : IDisposable
             return;
         }
 
-        if (MemoryPtr != IntPtr.Zero)
-        {
-            _ = _globalUnlock(GlobalHandle);
-            MemoryPtr = IntPtr.Zero;
-        }
-
+        Unlock();
         if (!NeedsWrite)
         {
             return;
         }
 
-        NativeMethods.SetClipboardDataWithErrorHandling(FormatId, GlobalHandle);
+        GlobalHandle.FreeMemory();
         GlobalHandle = IntPtr.Zero;
     }
 
@@ -60,5 +58,37 @@ internal sealed class ClipboardNativeInfo : IDisposable
         var previous = _globalUnlock;
         _globalUnlock = globalUnlock;
         return Scope.Create(previous, static previousOperation => _globalUnlock = previousOperation);
+    }
+
+    /// <summary>Overrides the global memory size query for deterministic tests.</summary>
+    /// <param name="globalSize">The replacement global size query.</param>
+    /// <returns>A scope that restores the previous operation.</returns>
+    internal static IDisposable OverrideGlobalSizeForTesting(Func<IntPtr, int> globalSize)
+    {
+        Throw.IfNull(globalSize);
+        var previous = _globalSize;
+        _globalSize = globalSize;
+        return Scope.Create(previous, static previousOperation => _globalSize = previousOperation);
+    }
+
+    /// <summary>Places the written memory on the clipboard, which owns the memory from then on.</summary>
+    /// <exception cref="Win32Exception">The clipboard rejected the data. This instance still owns the memory.</exception>
+    internal void Commit()
+    {
+        Unlock();
+        NativeMethods.SetClipboardDataWithErrorHandling(FormatId, GlobalHandle);
+        GlobalHandle = IntPtr.Zero;
+    }
+
+    /// <summary>Unlocks the memory when it is locked.</summary>
+    private void Unlock()
+    {
+        if (MemoryPtr == IntPtr.Zero)
+        {
+            return;
+        }
+
+        _ = _globalUnlock(GlobalHandle);
+        MemoryPtr = IntPtr.Zero;
     }
 }

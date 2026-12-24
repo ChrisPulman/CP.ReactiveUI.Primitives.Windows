@@ -20,15 +20,19 @@ namespace CP.ReactiveUI.Primitives.Windows.Example.ConsoleDemo;
 /// <summary>Owns the dashboard's reactive state, commands, activation, and native subscriptions.</summary>
 internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewModel, IDisposable
 {
+    /// <summary>The interval between cursor samples, in milliseconds.</summary>
+    private const int CursorSampleMilliseconds = 500;
+
+    /// <summary>The interval between automatic snapshots, in seconds.</summary>
+    private const int AutomaticRefreshSeconds = 3;
+
+    /// <summary>The event log.</summary>
     private readonly DiagnosticLog _log;
+
+    /// <summary>Holds the derived status text.</summary>
     private readonly ObservableAsPropertyHelper<string> _activityText;
-    private DiagnosticSnapshot _lastSnapshot;
-    private bool _isBusy;
-    private bool _isWatching;
-    private bool _isKeepingAwake;
-    private int _displayCount;
-    private int _nativeEventCount;
-    private string _cursor = "unknown";
+
+    /// <summary>Non-zero once the view model has been disposed.</summary>
     private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="DiagnosticsViewModel"/> class.</summary>
@@ -37,7 +41,7 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
     {
         _log = log;
         Activator = new();
-        Refresh = ReactiveCommand.CreateFromTask<DiagnosticSnapshot>(DiagnosticsService.CaptureSnapshotAsync);
+        Refresh = ReactiveCommand.CreateFromTask(DiagnosticsService.CaptureSnapshotAsync);
         Wait = ReactiveCommand.CreateFromTask<TimeSpan, string>(WaitAsync);
         SetWatching = ReactiveCommand.Create<bool, bool>(enabled => IsWatching = enabled);
         SetKeepingAwake = ReactiveCommand.Create<bool, bool>(SetAwake);
@@ -56,7 +60,7 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
             ObserveCursor(disposables);
             ObserveAutomaticRefresh(disposables);
             _log.Info("Reactive activation started; native subscriptions are live.");
-            disposables(Scope.Create(() => _log.Info("Reactive activation stopped; subscriptions disposed.")));
+            disposables(Scope.Create(_log, static log => log.Info("Reactive activation stopped; subscriptions disposed.")));
         });
     }
 
@@ -81,50 +85,50 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
     /// <summary>Gets the most recent snapshot.</summary>
     public DiagnosticSnapshot LastSnapshot
     {
-        get => _lastSnapshot;
-        private set => this.RaiseAndSetIfChanged(ref _lastSnapshot, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>Gets a value indicating whether a command is executing.</summary>
     public bool IsBusy
     {
-        get => _isBusy;
-        private set => this.RaiseAndSetIfChanged(ref _isBusy, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>Gets a value indicating whether periodic refresh is active.</summary>
     public bool IsWatching
     {
-        get => _isWatching;
-        private set => this.RaiseAndSetIfChanged(ref _isWatching, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>Gets a value indicating whether Windows has been asked to keep the system awake.</summary>
     public bool IsKeepingAwake
     {
-        get => _isKeepingAwake;
-        private set => this.RaiseAndSetIfChanged(ref _isKeepingAwake, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>Gets the latest display count reported by the topology observable.</summary>
     public int DisplayCount
     {
-        get => _displayCount;
-        private set => this.RaiseAndSetIfChanged(ref _displayCount, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>Gets the latest sampled cursor location.</summary>
     public string Cursor
     {
-        get => _cursor;
-        private set => this.RaiseAndSetIfChanged(ref _cursor, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = "unknown";
 
     /// <summary>Gets the number of native events seen during this activation.</summary>
     public int NativeEventCount
     {
-        get => _nativeEventCount;
-        private set => this.RaiseAndSetIfChanged(ref _nativeEventCount, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <inheritdoc />
@@ -148,12 +152,19 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
         _activityText.Dispose();
     }
 
+    /// <summary>Waits for a duration without blocking a thread.</summary>
+    /// <param name="duration">How long to wait.</param>
+    /// <param name="cancellationToken">Cancels the wait.</param>
+    /// <returns>A description of the completed wait.</returns>
     private static async Task<string> WaitAsync(TimeSpan duration, CancellationToken cancellationToken)
     {
         await Task.Delay(duration, cancellationToken).ConfigureAwait(false);
         return $"Waited {duration.TotalSeconds:0.###} seconds without blocking the dashboard thread.";
     }
 
+    /// <summary>Requests or releases system-sleep prevention.</summary>
+    /// <param name="enabled">Whether the system should be kept awake.</param>
+    /// <returns>The requested state.</returns>
     private bool SetAwake(bool enabled)
     {
         _ = enabled ? SystemStateApi.PreventSystemSleep() : SystemStateApi.AllowSleep();
@@ -162,6 +173,8 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
         return enabled;
     }
 
+    /// <summary>Follows the results, progress and failures of the commands.</summary>
+    /// <param name="register">Ties a subscription to the activation.</param>
     private void ObserveCommandState(Action<IDisposable> register)
     {
         register(Refresh.IsExecuting.Subscribe(executing => IsBusy = executing));
@@ -177,6 +190,8 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
         register(SetKeepingAwake.ThrownExceptions.Subscribe(exception => _log.Error($"Power request failed: {exception.Message}")));
     }
 
+    /// <summary>Records display, clipboard, environment and session changes.</summary>
+    /// <param name="register">Ties a subscription to the activation.</param>
     private void ObserveWindowsEvents(Action<IDisposable> register)
     {
         register(ObserveSafely(
@@ -195,7 +210,7 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
                 sequence => RecordNativeEvent($"Clipboard sequence changed to {sequence}."),
                 exception => _log.Warning($"Clipboard polling stopped: {exception.Message}")));
         register(ObserveSafely(
-            () => EnvironmentMonitor.EnvironmentChangeEvents,
+            static () => EnvironmentMonitor.EnvironmentChangeEvents,
             change => RecordNativeEvent($"Environment changed: {change.Area ?? "unspecified"} ({change.SystemParametersInfoAction})."),
             "environment"));
 
@@ -207,18 +222,22 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
             "session"));
     }
 
+    /// <summary>Samples the cursor position.</summary>
+    /// <param name="register">Ties a subscription to the activation.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void ObserveCursor(Action<IDisposable> register) =>
-        register(Signal.Every(TimeSpan.FromMilliseconds(500))
+        register(Signal.Every(TimeSpan.FromMilliseconds(CursorSampleMilliseconds))
             .Map(static _ => User32Api.GetCursorLocation())
             .Unique()
             .Subscribe(
                 point => Cursor = $"X={point.X}, Y={point.Y}",
                 exception => _log.Warning($"Cursor sampling stopped: {exception.Message}")));
 
+    /// <summary>Refreshes periodically while watching is on.</summary>
+    /// <param name="register">Ties a subscription to the activation.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void ObserveAutomaticRefresh(Action<IDisposable> register) =>
-        register(Signal.Every(TimeSpan.FromSeconds(3))
+        register(Signal.Every(TimeSpan.FromSeconds(AutomaticRefreshSeconds))
             .Keep(_ => IsWatching && !IsBusy)
             .FlatMap(_ => Refresh.Execute().Recover<DiagnosticSnapshot, Exception>(exception =>
             {
@@ -227,6 +246,12 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
             }))
             .Subscribe());
 
+    /// <summary>Subscribes to a source, logging instead of failing when it is unavailable.</summary>
+    /// <typeparam name="T">The type of the source values.</typeparam>
+    /// <param name="sourceFactory">Creates the source.</param>
+    /// <param name="onNext">Handles each value.</param>
+    /// <param name="name">The stream name used in warnings.</param>
+    /// <returns>The subscription, or an empty one when the source could not start.</returns>
     private IDisposable ObserveSafely<T>(Func<IObservable<T>> sourceFactory, Action<T> onNext, string name)
     {
         try
@@ -240,6 +265,8 @@ internal sealed class DiagnosticsViewModel : ReactiveObject, IActivatableViewMod
         }
     }
 
+    /// <summary>Counts and logs a native event.</summary>
+    /// <param name="message">The log message.</param>
     private void RecordNativeEvent(string message)
     {
         NativeEventCount++;

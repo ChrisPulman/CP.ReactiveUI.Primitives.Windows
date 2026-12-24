@@ -576,5 +576,16 @@ public sealed class CoverageFinalRestartManagerTests
             statusCallback?.Invoke(RestartProgress);
             return RestartResult;
         }
+
+        /// <inheritdoc/>
+        public int JoinSession(out int sessionHandle, string sessionKey)
+        {
+            sessionHandle = SessionHandle;
+            return Success;
+        }
+
+        /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public int CancelCurrentTask(int sessionHandle) => Success;
     }
 }

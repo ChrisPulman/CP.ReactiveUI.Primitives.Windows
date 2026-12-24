@@ -138,8 +138,10 @@ public sealed class IntegrationCoverageTests
         var equal = new ClientLatency(Ten, Twenty, Thirty);
         var different = new ClientLatency(Ten, Twenty, ThirtyOne);
 
+        await Assert.That(value.Average).IsEqualTo(UIntTen);
         await Assert.That(value.Avarage).IsEqualTo(UIntTen);
         await Assert.That(value.Last).IsEqualTo(UIntTwenty);
+        await Assert.That(value.Deviation).IsEqualTo(UIntThirty);
         await Assert.That(value.Derivation).IsEqualTo(UIntThirty);
         await Assert.That(value.Equals((object)equal)).IsTrue();
         await Assert.That(value.Equals("not latency")).IsFalse();
@@ -229,6 +231,7 @@ public sealed class IntegrationCoverageTests
         var different = new UserInfo("other", UserInfoDomainName, UserInfoConnectionName);
 
         await Assert.That(value.Username).IsEqualTo("user");
+        await Assert.That(value.Domain).IsEqualTo(UserInfoDomainName);
         await Assert.That(value.Domainname).IsEqualTo(UserInfoDomainName);
         await Assert.That(value.ConnectionName).IsEqualTo(UserInfoConnectionName);
         await Assert.That(value.Equals((object)equal)).IsTrue();
@@ -244,7 +247,7 @@ public sealed class IntegrationCoverageTests
     [Test]
     public async Task WinFrame_WhenWfApiIsUnavailable_ReturnsFalseAndThrowsForDirectCallsAsync()
     {
-        await Assert.That(WinFrame.IsAvailabe).IsFalse();
+        await Assert.That(WinFrame.IsAvailable).IsFalse();
         await Assert.That(static () => WinFrame.QuerySessionConnectState()).Throws<Exception>();
         await Assert.That(static () => WinFrame.QuerySessionInformation(InfoClasses.ClientName)).Throws<Exception>();
         await Assert.That(static () => WinFrame.GetClientName()).Throws<Exception>();
@@ -279,11 +282,21 @@ public sealed class IntegrationCoverageTests
         using var browser = new BrowserProbe();
         var commandTarget = browser.CreateCommandTarget();
 
-        await Assert.That(commandTarget.QueryStatus(Guid.Empty, 0, IntPtr.Zero, IntPtr.Zero)).IsEqualTo(OleCmmdErrENotsupported);
-        await Assert.That(commandTarget.Exec(CGID_DocHostCommandHandler, OleCmdDidShowScriptError, 0, IntPtr.Zero, IntPtr.Zero)).IsEqualTo(Ok);
-        await Assert.That(commandTarget.Exec(Guid.Empty, OleCmdDidShowScriptError, 0, IntPtr.Zero, IntPtr.Zero)).IsEqualTo(OleCmmdErrENotsupported);
-        await Assert.That(commandTarget.Exec(CGID_DocHostCommandHandler, OleCmdDidShowScriptError + 1, 0, IntPtr.Zero, IntPtr.Zero)).IsEqualTo(OleCmmdErrENotsupported);
+        await Assert.That(commandTarget.QueryStatus(IntPtr.Zero, 0, IntPtr.Zero, IntPtr.Zero)).IsEqualTo(OleCmmdErrENotsupported);
+        await Assert.That(ExecuteCommand(commandTarget, CGID_DocHostCommandHandler, OleCmdDidShowScriptError)).IsEqualTo(Ok);
+        await Assert.That(ExecuteCommand(commandTarget, Guid.Empty, OleCmdDidShowScriptError)).IsEqualTo(OleCmmdErrENotsupported);
+        await Assert.That(ExecuteCommand(commandTarget, CGID_DocHostCommandHandler, OleCmdDidShowScriptError + 1)).IsEqualTo(OleCmmdErrENotsupported);
+        await Assert.That(commandTarget.Exec(IntPtr.Zero, OleCmdDidShowScriptError, 0, IntPtr.Zero, IntPtr.Zero)).IsEqualTo(OleCmmdErrENotsupported);
     }
+
+    /// <summary>Executes a command of a command group.</summary>
+    /// <param name="commandTarget">The command target.</param>
+    /// <param name="commandGroup">The command group.</param>
+    /// <param name="commandId">The command identifier.</param>
+    /// <returns>The result code.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static unsafe int ExecuteCommand(IOleCommandTarget commandTarget, Guid commandGroup, int commandId) =>
+        commandTarget.Exec((IntPtr)(&commandGroup), commandId, 0, IntPtr.Zero, IntPtr.Zero);
 
     /// <summary>Creates a Citrix client address buffer.</summary>
     /// <param name="first">The first displayed IP address byte.</param>
@@ -316,7 +329,7 @@ public sealed class IntegrationCoverageTests
         }
 
         return installedVersion > internetExplorerSeven
-            ? installedVersion * BrowserCompatibilityMultiplier
+            ? installedVersion * (ignoreDoctype ? BrowserCompatibilityMultiplier : BrowserDoctypeMultiplier)
             : BrowserEmulationFallback;
     }
 

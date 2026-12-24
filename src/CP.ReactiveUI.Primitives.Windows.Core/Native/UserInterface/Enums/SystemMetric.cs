@@ -22,11 +22,11 @@ public enum SystemMetric
     /// </summary>
     SM_CYSCREEN = 1,
 
-    /// <summary>Width of a horizontal scroll bar, in pixels.</summary>
-    SM_CYVSCROLL = 2,
+    /// <summary>Width of a vertical scroll bar, in pixels.</summary>
+    SM_CXVSCROLL = 2,
 
     /// <summary>Height of a horizontal scroll bar, in pixels.</summary>
-    SM_CXVSCROLL = 3,
+    SM_CYHSCROLL = 3,
 
     /// <summary>Height of a caption area, in pixels.</summary>
     SM_CYCAPTION = 4,
@@ -98,7 +98,7 @@ public enum SystemMetric
     SM_MOUSEPRESENT = 19,
 
     /// <summary>Height of the arrow bitmap on a vertical scroll bar, in pixels.</summary>
-    SM_CYHSCROLL = 20,
+    SM_CYVSCROLL = 20,
 
     /// <summary>Width of the arrow bitmap on a horizontal scroll bar, in pixels.</summary>
     SM_CXHSCROLL = 21,
@@ -341,8 +341,11 @@ public enum SystemMetric
     /// <summary>Nonzero if the current operating system is the Windows XP, Media Center Edition, zero if not.</summary>
     SM_MEDIACENTER = 87,
 
-    /// <summary>Metrics Windows NT.</summary>
-    SM_CMETRICS_NT = 88,
+    /// <summary>Nonzero if the current operating system is a Starter Edition of Windows; otherwise, 0.</summary>
+    SM_STARTER = 88,
+
+    /// <summary>Another name for <see cref="SM_STARTER" />, which is the name to use in new code.</summary>
+    SM_CMETRICS_NT = SM_STARTER,
 
     /// <summary>The build number if the system is Windows Server 2003 R2; otherwise, 0.</summary>
     SM_SERVERR2 = 89,
@@ -379,4 +382,13 @@ public enum SystemMetric
 
     /// <summary>Windows XP (v5.1+) This system metric is used in a Terminal Services environment. Its value is nonzero if the current session is remotely controlled; zero otherwise.</summary>
     SM_REMOTECONTROL = 8193,
+
+    /// <summary>Nonzero if the caret blinks in edit controls; otherwise, 0. Windows 8 and later.</summary>
+    SM_CARETBLINKINGENABLED = 8194,
+
+    /// <summary>The state of the laptop or slate mode: 0 for slate mode, nonzero otherwise. Windows 8 and later.</summary>
+    SM_CONVERTIBLESLATEMODE = 8195,
+
+    /// <summary>The state of the docking mode: 0 for undocked mode, nonzero otherwise. Windows 8 and later.</summary>
+    SM_SYSTEMDOCKED = 8196,
 }

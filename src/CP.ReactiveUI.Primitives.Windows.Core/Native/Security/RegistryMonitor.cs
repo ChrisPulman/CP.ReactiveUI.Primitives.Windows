@@ -9,8 +9,18 @@ using Microsoft.Win32;
 namespace CP.ReactiveUI.Primitives.Windows.Native.Security;
 
 /// <summary>Monitors registry keys for changes.</summary>
+/// <remarks>
+/// The watch does not depend on the thread that registers it on Windows 8 and later. Older versions also report a change
+/// when that thread exits. A failure is delivered as a <see cref="Win32Exception"/> with the code that the registry function returned.
+/// </remarks>
 public static class RegistryMonitor
 {
+    /// <summary>The major version of Windows 8.</summary>
+    private const int Windows8MajorVersion = 6;
+
+    /// <summary>The minor version of Windows 8.</summary>
+    private const int Windows8MinorVersion = 2;
+
     /// <summary>Create an observable to monitor for registry changes.</summary>
     /// <param name="hive">RegistryHive</param>
     /// <param name="subKey">string</param>
@@ -67,9 +77,21 @@ public static class RegistryMonitor
         ISequencer registrationScheduler,
         RegistryNotifyFilter filter) =>
         Signal.CreateWithState(
-            new(key, subKey, registrationScheduler, filter),
+            new(
+                key,
+                subKey,
+                registrationScheduler,
+                CreateNativeFilter(filter, WindowsRuntimeVersion.IsAtLeast(Windows8MajorVersion, Windows8MinorVersion, 0, 0))),
             static (RegistryObservationState state, IObserver<RxVoid> observer) =>
                 state.Subscribe(observer));
+
+    /// <summary>Creates the filter that is passed to the native registration.</summary>
+    /// <param name="filter">The requested changes.</param>
+    /// <param name="supportsThreadAgnostic">Whether Windows supports registrations that outlive their thread.</param>
+    /// <returns>The native filter.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static RegistryNotifyFilter CreateNativeFilter(RegistryNotifyFilter filter, bool supportsThreadAgnostic) =>
+        supportsThreadAgnostic ? filter | RegistryNotifyFilter.ThreadAgnostic : filter;
 
     /// <summary>State for a registry observation subscription.</summary>
     private sealed class RegistryObservationState
@@ -111,18 +133,18 @@ public static class RegistryMonitor
         {
             try
             {
-                if (
-                    Advapi32Api.RegOpenKeyEx(
-                        _key,
-                        _subKey,
-                        RegistryOpenOptions.None,
-                        RegistryKeySecurityAccessRights.QueryValue
-                            | RegistryKeySecurityAccessRights.EnumerateSubKeys
-                            | RegistryKeySecurityAccessRights.Notify
-                            | RegistryKeySecurityAccessRights.ReadControl,
-                        out var registryKey) != 0)
+                var result = Advapi32Api.RegOpenKeyEx(
+                    _key,
+                    _subKey,
+                    RegistryOpenOptions.None,
+                    RegistryKeySecurityAccessRights.QueryValue
+                        | RegistryKeySecurityAccessRights.EnumerateSubKeys
+                        | RegistryKeySecurityAccessRights.Notify
+                        | RegistryKeySecurityAccessRights.ReadControl,
+                    out var registryKey);
+                if (result != 0)
                 {
-                    throw new Win32Exception(Marshal.GetLastWin32Error());
+                    throw new Win32Exception(result);
                 }
 
                 var subscription = CreateKeyValuesChangedObservable(registryKey, _filter)
@@ -180,10 +202,11 @@ public static class RegistryMonitor
         internal IDisposable Subscribe(IObserver<RxVoid> observer)
         {
             AutoResetEvent eventNotify = new(initialState: false);
-            if (RegisterKeyChangeNotification(_key, _filter, eventNotify) != 0)
+            var result = RegisterKeyChangeNotification(_key, _filter, eventNotify);
+            if (result != 0)
             {
                 eventNotify.Dispose();
-                observer.OnError(new Win32Exception(Marshal.GetLastWin32Error()));
+                observer.OnError(new Win32Exception(result));
                 return Scope.Create(static () => { });
             }
 

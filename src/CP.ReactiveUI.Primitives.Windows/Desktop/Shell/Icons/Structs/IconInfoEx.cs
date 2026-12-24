@@ -27,10 +27,10 @@ public readonly struct IconInfoEx : IEquatable<IconInfoEx>, IDisposable
     private readonly int _hotspotY;
 
     /// <summary>Stores the bitmask bitmap handle.</summary>
-    private readonly IntPtr _maskBitmapHandle;
+    private readonly IconBitmapHandle _maskBitmapHandle;
 
     /// <summary>Stores the color bitmap handle.</summary>
-    private readonly IntPtr _colorBitmapHandle;
+    private readonly IconBitmapHandle _colorBitmapHandle;
 
     /// <summary>Stores the resource identifier.</summary>
     private readonly ushort _resourceId;
@@ -62,11 +62,11 @@ public readonly struct IconInfoEx : IEquatable<IconInfoEx>, IDisposable
         }
     }
 
-    /// <summary>Gets a new owning icon bitmask bitmap handle that the caller must dispose.</summary>
-    public SafeHBitmapHandle BitmaskBitmapHandle => CreateBitmaskBitmapHandle();
+    /// <summary>Gets a view of the icon bitmask bitmap handle. The view does not own the bitmap, and disposing it does not delete the bitmap.</summary>
+    public SafeHBitmapHandle BitmaskBitmapHandle => _maskBitmapHandle.CreateView();
 
-    /// <summary>Gets a new owning icon color bitmap handle that the caller must dispose.</summary>
-    public SafeHBitmapHandle ColorBitmapHandle => CreateColorBitmapHandle();
+    /// <summary>Gets a view of the icon color bitmap handle. The view does not own the bitmap, and disposing it does not delete the bitmap.</summary>
+    public SafeHBitmapHandle ColorBitmapHandle => _colorBitmapHandle.CreateView();
 
     /// <summary>Gets the resource identifier of the resource in the module name.</summary>
     public ushort ResourceId => _resourceId;
@@ -99,13 +99,15 @@ public readonly struct IconInfoEx : IEquatable<IconInfoEx>, IDisposable
     /// <returns>A value indicating whether the values are not equal.</returns>
     public static bool operator !=(IconInfoEx left, IconInfoEx right) => !left.Equals(right);
 
-    /// <summary>Creates an owning bitmask bitmap handle that the caller must dispose.</summary>
+    /// <summary>Creates an owning bitmask bitmap handle that the caller must dispose. Call it at most once, and do not also dispose this structure.</summary>
     /// <returns>A new owning handle for the native bitmap.</returns>
-    public SafeHBitmapHandle CreateBitmaskBitmapHandle() => new(_maskBitmapHandle);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public SafeHBitmapHandle CreateBitmaskBitmapHandle() => _maskBitmapHandle.CreateOwner();
 
-    /// <summary>Creates an owning color bitmap handle that the caller must dispose.</summary>
+    /// <summary>Creates an owning color bitmap handle that the caller must dispose. Call it at most once, and do not also dispose this structure.</summary>
     /// <returns>A new owning handle for the native bitmap.</returns>
-    public SafeHBitmapHandle CreateColorBitmapHandle() => new(_colorBitmapHandle);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public SafeHBitmapHandle CreateColorBitmapHandle() => _colorBitmapHandle.CreateOwner();
 
     /// <inheritdoc />
     public bool Equals(IconInfoEx other) =>
@@ -125,11 +127,11 @@ public readonly struct IconInfoEx : IEquatable<IconInfoEx>, IDisposable
     /// <inheritdoc />
     public override int GetHashCode() => HashCode.Combine(_structureSize, _isIcon, _hotspotX, _hotspotY, _maskBitmapHandle, _colorBitmapHandle, _resourceId);
 
-    /// <inheritdoc />
+    /// <summary>Deletes both bitmaps and clears the bitmap handles, the resource identifier and the names.</summary>
     public void Dispose()
     {
-        ColorBitmapHandle.Dispose();
-        BitmaskBitmapHandle.Dispose();
+        _colorBitmapHandle.Delete();
+        _maskBitmapHandle.Delete();
         Unsafe.AsRef(in _resourceId) = 0;
         _moduleName.Clear();
         _resourceName.Clear();

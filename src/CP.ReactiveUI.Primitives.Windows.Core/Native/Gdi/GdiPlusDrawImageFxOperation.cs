@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+#if NETFRAMEWORK
 using CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums;
 
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi;
@@ -23,3 +24,4 @@ internal delegate GdiPlusStatus GdiPlusDrawImageFxOperation(
     nint effect,
     nint imageAttributes,
     GpUnit sourceUnit);
+#endif

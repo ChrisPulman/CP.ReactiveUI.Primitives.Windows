@@ -15,7 +15,6 @@ using System.Reactive.Subjects;
 using System.Runtime.CompilerServices;
 using System.Security;
 using System.Security.Principal;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Browser;
@@ -26,6 +25,7 @@ using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Software;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 using ReactiveUI.Binding.Reactive;
 using ReactiveUI.Reactive;
+using SystemEnvironment = System.Environment;
 
 namespace CPDeploymentStudio.Reactive.Example;
 
@@ -33,26 +33,76 @@ namespace CPDeploymentStudio.Reactive.Example;
 [DebuggerDisplay("{Headline,nq} ({Progress}%)")]
 public sealed class InstallerViewModel : ReactiveObject, IDisposable
 {
+    /// <summary>The name of the inspection stage.</summary>
+    private const string InspectStage = "Inspect";
+
+    /// <summary>The name of the apply stage, also used as its diagnostic source.</summary>
+    private const string ApplyStage = "Apply";
+
+    /// <summary>The diagnostic source for shell integration.</summary>
+    private const string ShellSource = "Shell";
+
+    /// <summary>The diagnostic source for the simulated workflow.</summary>
+    private const string WorkflowSource = "Workflow";
+
+    /// <summary>The progress value of completed work, in percent.</summary>
+    private const double CompleteProgress = 100D;
+
+    /// <summary>The largest number of diagnostics kept.</summary>
+    private const int DiagnosticCapacity = 200;
+
+    /// <summary>The number of installed products sampled for metadata.</summary>
+    private const int PackageSampleLimit = 250;
+
+    /// <summary>The number of window handles sampled.</summary>
+    private const int WindowSampleLimit = 75;
+
+    /// <summary>The longest wait for the window sample, in seconds.</summary>
+    private const int WindowSampleTimeoutSeconds = 3;
+
+    /// <summary>The number of bytes in the next larger size unit.</summary>
+    private const int BytesPerUnit = 1024;
+
+    /// <summary>The simulated duration of validation, in milliseconds.</summary>
+    private const int ValidationDelayMilliseconds = 450;
+
+    /// <summary>The simulated duration of lock inspection, in milliseconds.</summary>
+    private const int LockInspectionDelayMilliseconds = 350;
+
+    /// <summary>The simulated duration of staging, in milliseconds.</summary>
+    private const int StagingDelayMilliseconds = 850;
+
+    /// <summary>The simulated duration of applying, in milliseconds.</summary>
+    private const int ApplyDelayMilliseconds = 900;
+
+    /// <summary>The simulated duration of verification, in milliseconds.</summary>
+    private const int VerificationDelayMilliseconds = 300;
+
+    /// <summary>Publishes workflow events.</summary>
     private readonly Subject<DeploymentEvent> _events = new();
+
+    /// <summary>Holds whether an operation is active.</summary>
     private readonly ObservableAsPropertyHelper<bool> _isBusy;
+
+    /// <summary>Holds whether the plan is valid.</summary>
     private readonly ObservableAsPropertyHelper<bool> _planIsValid;
+
+    /// <summary>Holds the validation message.</summary>
     private readonly ObservableAsPropertyHelper<string> _validationSummary;
+
+    /// <summary>The subscription that surfaces command errors.</summary>
     private readonly IDisposable _errorSubscription;
+
+    /// <summary>Cancels the current simulation.</summary>
     private CancellationTokenSource _workflowCancellation;
+
+    /// <summary>The package to inspect.</summary>
     private string _packagePath;
+
+    /// <summary>The proposed installation root.</summary>
     private string _installRoot;
-    private string _environmentName = "Production";
-    private string _releaseChannel = "Stable";
-    private bool _createStartMenuShortcut = true;
-    private bool _updateUserPath;
-    private bool _dryRun = true;
-    private bool _acceptSimulation = true;
-    private double _progress;
-    private string _headline = "Ready to inspect this workstation";
-    private string _status = "No changes are made by this studio.";
-    private string _lastError = string.Empty;
-    private EnvironmentSnapshot _environment;
-    private DeploymentStageViewModel _currentStage;
+
+    /// <summary>Non-zero once the view model has been disposed.</summary>
     private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="InstallerViewModel"/> class.</summary>
@@ -61,23 +111,23 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         var executablePath = GetExecutablePath();
         _packagePath = executablePath;
         _installRoot = Path.Combine(
-            global::System.Environment.GetFolderPath(global::System.Environment.SpecialFolder.ProgramFiles),
+            SystemEnvironment.GetFolderPath(SystemEnvironment.SpecialFolder.ProgramFiles),
             "Contoso",
             "Orbit Desktop");
 
         Stages = new ObservableCollection<DeploymentStageViewModel>
         {
-            new("Inspect", "Inventory OS, identity, installed products and active windows"),
+            new(InspectStage, "Inventory OS, identity, installed products and active windows"),
             new("Validate", "Normalize paths and verify package, space and policy prerequisites"),
             new("Resolve", "Ask Restart Manager which processes hold the simulated payload"),
             new("Stage", "Model package extraction and environment-variable mutations"),
-            new("Apply", "Simulate files, shortcuts, registration and process execution"),
+            new(ApplyStage, "Simulate files, shortcuts, registration and process execution"),
             new("Verify", "Run read-only diagnostics and produce the deployment report"),
         };
 
-        EnvironmentFacts = new ObservableCollection<FactRow>();
-        PlannedOperations = new ObservableCollection<PlanOperation>();
-        Diagnostics = new ObservableCollection<DiagnosticEntry>();
+        EnvironmentFacts = new();
+        PlannedOperations = new();
+        Diagnostics = new();
 
         var validation = this.WhenAnyValue(
                 static x => x.PackagePath,
@@ -134,95 +184,95 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
     /// <summary>Gets or sets the selected deployment environment.</summary>
     public string EnvironmentName
     {
-        get => _environmentName;
-        set => this.RaiseAndSetIfChanged(ref _environmentName, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = "Production";
 
     /// <summary>Gets or sets the selected release channel.</summary>
     public string ReleaseChannel
     {
-        get => _releaseChannel;
-        set => this.RaiseAndSetIfChanged(ref _releaseChannel, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = "Stable";
 
     /// <summary>Gets or sets a value indicating whether a Start menu shortcut is planned.</summary>
     public bool CreateStartMenuShortcut
     {
-        get => _createStartMenuShortcut;
-        set => this.RaiseAndSetIfChanged(ref _createStartMenuShortcut, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = true;
 
     /// <summary>Gets or sets a value indicating whether a user PATH update is planned.</summary>
     public bool UpdateUserPath
     {
-        get => _updateUserPath;
-        set => this.RaiseAndSetIfChanged(ref _updateUserPath, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>Gets or sets a value indicating whether the studio is in dry-run mode.</summary>
     public bool DryRun
     {
-        get => _dryRun;
+        get;
         set
         {
             if (!value)
             {
                 AddDiagnostic(DiagnosticSeverity.Warning, "Safety", "Simulation lock prevented live mode. This example never writes to the machine.");
-                this.RaisePropertyChanged(nameof(DryRun));
+                this.RaisePropertyChanged();
                 return;
             }
 
-            this.RaiseAndSetIfChanged(ref _dryRun, true);
+            _ = this.RaiseAndSetIfChanged(ref field, true);
         }
-    }
+    } = true;
 
     /// <summary>Gets or sets a value indicating acceptance of the simulation notice.</summary>
     public bool AcceptSimulation
     {
-        get => _acceptSimulation;
-        set => this.RaiseAndSetIfChanged(ref _acceptSimulation, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = true;
 
     /// <summary>Gets the workflow completion percentage.</summary>
     public double Progress
     {
-        get => _progress;
-        private set => this.RaiseAndSetIfChanged(ref _progress, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>Gets the prominent workflow heading.</summary>
     public string Headline
     {
-        get => _headline;
-        private set => this.RaiseAndSetIfChanged(ref _headline, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = "Ready to inspect this workstation";
 
     /// <summary>Gets the detailed workflow status.</summary>
     public string Status
     {
-        get => _status;
-        private set => this.RaiseAndSetIfChanged(ref _status, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = "No changes are made by this studio.";
 
     /// <summary>Gets the most recent surfaced command error.</summary>
     public string LastError
     {
-        get => _lastError;
-        private set => this.RaiseAndSetIfChanged(ref _lastError, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     /// <summary>Gets the latest environment snapshot.</summary>
     public EnvironmentSnapshot Environment
     {
-        get => _environment;
-        private set => this.RaiseAndSetIfChanged(ref _environment, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>Gets the active deployment stage.</summary>
     public DeploymentStageViewModel CurrentStage
     {
-        get => _currentStage;
-        private set => this.RaiseAndSetIfChanged(ref _currentStage, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>Gets a value indicating whether any asynchronous operation is active.</summary>
@@ -305,6 +355,8 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         ClearDiagnostics.Dispose();
     }
 
+    /// <summary>Gets the path of the running executable.</summary>
+    /// <returns>The path, or an empty string when it is unavailable.</returns>
     private static string GetExecutablePath()
     {
         var processId = Kernel32Api.GetCurrentProcessId();
@@ -319,6 +371,11 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         }
     }
 
+    /// <summary>Checks the inputs of the plan.</summary>
+    /// <param name="packagePath">The package to inspect.</param>
+    /// <param name="installRoot">The proposed installation root.</param>
+    /// <param name="accepted">Whether the simulation notice is accepted.</param>
+    /// <returns>"Plan is valid", or the first problem found.</returns>
     private static string ValidatePlan(string packagePath, string installRoot, bool accepted)
     {
         if (!accepted)
@@ -357,76 +414,74 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         return "Plan is valid";
     }
 
-    private async Task InspectEnvironmentAsync()
-    {
-        Headline = "Inspecting workstation";
-        Status = "Reading Windows, identity, registry and desktop state…";
-        Publish("Inspect", "Read-only inventory started", 0);
-
-        var snapshot = await Task.Run(CreateEnvironmentSnapshot);
-        Environment = snapshot;
-        EnvironmentFacts.Clear();
-        EnvironmentFacts.Add(new FactRow("Operating system", snapshot.OperatingSystem));
-        EnvironmentFacts.Add(new FactRow("Process / thread", $"{snapshot.ProcessId} / {snapshot.ThreadId}"));
-        EnvironmentFacts.Add(new FactRow("Architecture", snapshot.Architecture));
-        EnvironmentFacts.Add(new FactRow("Identity", snapshot.UserName));
-        EnvironmentFacts.Add(new FactRow("Administrator", snapshot.IsAdministrator ? "Elevated" : "Standard token"));
-        EnvironmentFacts.Add(new FactRow("Logon session SID", snapshot.SessionId));
-        EnvironmentFacts.Add(new FactRow("Installed products", snapshot.InstalledProductCount.ToString(CultureInfo.InvariantCulture)));
-        EnvironmentFacts.Add(new FactRow("Package metadata", snapshot.PackageMetadataCount.ToString(CultureInfo.InvariantCulture)));
-        EnvironmentFacts.Add(new FactRow("Top-level windows", snapshot.VisibleWindowSample.ToString(CultureInfo.InvariantCulture) + " sampled"));
-        EnvironmentFacts.Add(new FactRow("Legacy browser mode", snapshot.BrowserVersion));
-        EnvironmentFacts.Add(new FactRow("Available system drive", FormatBytes(snapshot.AvailableSystemDriveBytes)));
-
-        BuildPlan();
-        Headline = snapshot.IsAdministrator ? "Elevated deployment simulation" : "Standard-user deployment simulation";
-        Status = "Inventory complete. Review validation and planned operations.";
-        Publish("Inspect", "Inventory completed", 100);
-        AddDiagnostic(DiagnosticSeverity.Success, "Inspection", "Read-only environment inspection completed.");
-    }
-
+    /// <summary>Reads the workstation inventory.</summary>
+    /// <returns>The inventory.</returns>
     private static EnvironmentSnapshot CreateEnvironmentSnapshot()
     {
         var processId = Kernel32Api.GetCurrentProcessId();
         var threadId = Kernel32Api.GetCurrentThreadId();
-        var systemDrive = new DriveInfo(Path.GetPathRoot(global::System.Environment.SystemDirectory));
+        var systemDrive = new DriveInfo(Path.GetPathRoot(SystemEnvironment.SystemDirectory));
         using var identity = WindowsIdentity.GetCurrent();
         var principal = new WindowsPrincipal(identity);
         var isAdministrator = principal.IsInRole(WindowsBuiltInRole.Administrator);
-        var installedProductCount = InstallationInformation.InstalledSoftware()
-            .Count(static item => !string.IsNullOrWhiteSpace(item.DisplayName) && !item.SystemComponent);
-        var packageMetadataCount = InstallationInformation.InstalledSoftware()
-            .Take(250)
-            .Count(static item => item.Id != Guid.Empty || !string.IsNullOrWhiteSpace(item.DisplayVersion));
+        var (installedProductCount, packageMetadataCount) = CountInstalledSoftware();
         var visibleWindowSample = CountRxWindowStream();
         var browserMajor = InternetExplorerVersion.Version;
         var browserMode = browserMajor > 0
             ? $"IE {browserMajor} / emulation {InternetExplorerVersion.GetEmbVersion()}"
             : "Not detected";
 
-        return new EnvironmentSnapshot(
-            global::System.Environment.OSVersion.VersionString,
-            global::System.Environment.Is64BitProcess ? "X64" : "X86",
-            global::System.Environment.UserDomainName + "\\" + global::System.Environment.UserName,
-            processId,
-            threadId,
-            isAdministrator,
-            SafeGetSessionId(),
-            installedProductCount,
-            packageMetadataCount,
-            visibleWindowSample,
-            browserMode,
-            systemDrive.AvailableFreeSpace);
+        return new()
+        {
+            OperatingSystem = SystemEnvironment.OSVersion.VersionString,
+            Architecture = SystemEnvironment.Is64BitProcess ? "X64" : "X86",
+            UserName = $"{SystemEnvironment.UserDomainName}\\{SystemEnvironment.UserName}",
+            ProcessId = processId,
+            ThreadId = threadId,
+            IsAdministrator = isAdministrator,
+            SessionId = SafeGetSessionId(),
+            InstalledProductCount = installedProductCount,
+            PackageMetadataCount = packageMetadataCount,
+            VisibleWindowSample = visibleWindowSample,
+            BrowserVersion = browserMode,
+            AvailableSystemDriveBytes = systemDrive.AvailableFreeSpace,
+        };
     }
 
+    /// <summary>Counts the installed products and those in the sample that carry metadata.</summary>
+    /// <returns>The product count and the metadata count.</returns>
+    private static (int Products, int WithMetadata) CountInstalledSoftware()
+    {
+        var index = 0;
+        var products = 0;
+        var withMetadata = 0;
+        foreach (var item in InstallationInformation.InstalledSoftware())
+        {
+            if (!string.IsNullOrWhiteSpace(item.DisplayName) && !item.SystemComponent)
+            {
+                products++;
+            }
+
+            if (index < PackageSampleLimit && (item.Id != Guid.Empty || !string.IsNullOrWhiteSpace(item.DisplayVersion)))
+            {
+                withMetadata++;
+            }
+
+            index++;
+        }
+
+        return (products, withMetadata);
+    }
+
+    /// <summary>Samples window handles through the Rx API.</summary>
+    /// <returns>The number of handles seen.</returns>
     private static int CountRxWindowStream()
     {
-        const int sampleLimit = 75;
         using var completed = new ManualResetEventSlim();
         var count = 0;
         Exception streamError = null;
         using var subscription = WindowsEnumerator.ObserveWindowHandles()
-            .Take(sampleLimit)
+            .Take(WindowSampleLimit)
             .Subscribe(
                 _ => Interlocked.Increment(ref count),
                 error =>
@@ -435,7 +490,7 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
                     completed.Set();
                 },
                 completed.Set);
-        _ = completed.Wait(TimeSpan.FromSeconds(3));
+        _ = completed.Wait(TimeSpan.FromSeconds(WindowSampleTimeoutSeconds));
         if (streamError is not null)
         {
             throw streamError;
@@ -444,6 +499,8 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         return count;
     }
 
+    /// <summary>Reads the logon session identifier.</summary>
+    /// <returns>The identifier, or "Unavailable".</returns>
     private static string SafeGetSessionId()
     {
         try
@@ -456,6 +513,69 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         }
     }
 
+    /// <summary>Normalizes a path for display.</summary>
+    /// <param name="path">The path.</param>
+    /// <returns>The full path, or a placeholder.</returns>
+    private static string NormalizePath(string path)
+    {
+        try
+        {
+            return string.IsNullOrWhiteSpace(path) ? "<not configured>" : Path.GetFullPath(path);
+        }
+        catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return "<invalid path>";
+        }
+    }
+
+    /// <summary>Formats a byte count with a binary unit.</summary>
+    /// <param name="bytes">The byte count.</param>
+    /// <returns>The formatted size.</returns>
+    private static string FormatBytes(long bytes)
+    {
+        string[] suffixes = ["B", "KB", "MB", "GB", "TB"];
+        double value = bytes;
+        var suffixIndex = 0;
+        while (value >= BytesPerUnit && suffixIndex < suffixes.Length - 1)
+        {
+            value /= BytesPerUnit;
+            suffixIndex++;
+        }
+
+        return $"{value.ToString("0.##", CultureInfo.InvariantCulture)} {suffixes[suffixIndex]}";
+    }
+
+    /// <summary>Reads the workstation inventory and displays it.</summary>
+    /// <returns>A task that completes when the inventory is shown.</returns>
+    private async Task InspectEnvironmentAsync()
+    {
+        Headline = "Inspecting workstation";
+        Status = "Reading Windows, identity, registry and desktop state…";
+        Publish(InspectStage, "Read-only inventory started", 0);
+
+        var snapshot = await Task.Run(CreateEnvironmentSnapshot);
+        Environment = snapshot;
+        EnvironmentFacts.Clear();
+        EnvironmentFacts.Add(new("Operating system", snapshot.OperatingSystem));
+        EnvironmentFacts.Add(new("Process / thread", $"{snapshot.ProcessId} / {snapshot.ThreadId}"));
+        EnvironmentFacts.Add(new("Architecture", snapshot.Architecture));
+        EnvironmentFacts.Add(new("Identity", snapshot.UserName));
+        EnvironmentFacts.Add(new("Administrator", snapshot.IsAdministrator ? "Elevated" : "Standard token"));
+        EnvironmentFacts.Add(new("Logon session SID", snapshot.SessionId));
+        EnvironmentFacts.Add(new("Installed products", snapshot.InstalledProductCount.ToString(CultureInfo.InvariantCulture)));
+        EnvironmentFacts.Add(new("Package metadata", snapshot.PackageMetadataCount.ToString(CultureInfo.InvariantCulture)));
+        EnvironmentFacts.Add(new("Top-level windows", $"{snapshot.VisibleWindowSample.ToString(CultureInfo.InvariantCulture)} sampled"));
+        EnvironmentFacts.Add(new("Legacy browser mode", snapshot.BrowserVersion));
+        EnvironmentFacts.Add(new("Available system drive", FormatBytes(snapshot.AvailableSystemDriveBytes)));
+
+        BuildPlan();
+        Headline = snapshot.IsAdministrator ? "Elevated deployment simulation" : "Standard-user deployment simulation";
+        Status = "Inventory complete. Review validation and planned operations.";
+        Publish(InspectStage, "Inventory completed", CompleteProgress);
+        AddDiagnostic(DiagnosticSeverity.Success, "Inspection", "Read-only environment inspection completed.");
+    }
+
+    /// <summary>Lets the user choose the package.</summary>
     private void BrowseForPackage()
     {
         var selectedPath = FileDialog.PickFileToOpen();
@@ -466,48 +586,63 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
 
         PackagePath = selectedPath;
         BuildPlan();
-        AddDiagnostic(DiagnosticSeverity.Information, "Shell", "Package selected through CP file-dialog integration.");
+        AddDiagnostic(DiagnosticSeverity.Information, ShellSource, "Package selected through CP file-dialog integration.");
     }
 
+    /// <summary>Rebuilds the planned operations.</summary>
     private void BuildPlan()
     {
         PlannedOperations.Clear();
         var root = NormalizePath(InstallRoot);
         var packageName = string.IsNullOrWhiteSpace(PackagePath) ? "<not selected>" : Path.GetFileName(PackagePath);
-        PlannedOperations.Add(new PlanOperation("Filesystem", $"Inspect {packageName} and model extraction to {root}", "SIMULATED"));
-        PlannedOperations.Add(new PlanOperation("Environment", UpdateUserPath ? $"Append {root} to user PATH" : "Leave user and machine PATH unchanged", UpdateUserPath ? "PLANNED" : "SKIPPED"));
-        PlannedOperations.Add(new PlanOperation("Shell", CreateStartMenuShortcut ? "Model a per-user Start menu shortcut" : "Do not create shortcuts", CreateStartMenuShortcut ? "PLANNED" : "SKIPPED"));
-        PlannedOperations.Add(new PlanOperation("Registration", $"Model {ReleaseChannel} channel registration for {EnvironmentName}", "SIMULATED"));
-        PlannedOperations.Add(new PlanOperation("Process", "Run only the read-only `cmd /c ver` diagnostic probe", "SAFE"));
-        PlannedOperations.Add(new PlanOperation("Recovery", "Inspect package locks with Restart Manager; never shut down a process", "READ ONLY"));
+        var pathOperation = UpdateUserPath ? $"Append {root} to user PATH" : "Leave user and machine PATH unchanged";
+        var shortcutOperation = CreateStartMenuShortcut ? "Model a per-user Start menu shortcut" : "Do not create shortcuts";
+        PlannedOperations.Add(new("Filesystem", $"Inspect {packageName} and model extraction to {root}", "SIMULATED"));
+        PlannedOperations.Add(new("Environment", pathOperation, UpdateUserPath ? "PLANNED" : "SKIPPED"));
+        PlannedOperations.Add(new(ShellSource, shortcutOperation, CreateStartMenuShortcut ? "PLANNED" : "SKIPPED"));
+        PlannedOperations.Add(new("Registration", $"Model {ReleaseChannel} channel registration for {EnvironmentName}", "SIMULATED"));
+        PlannedOperations.Add(new("Process", "Run only the read-only `cmd /c ver` diagnostic probe", "SAFE"));
+        PlannedOperations.Add(new("Recovery", "Inspect package locks with Restart Manager; never shut down a process", "READ ONLY"));
         Publish("Plan", "Deployment plan rebuilt", Progress);
     }
 
+    /// <summary>Runs the six simulated stages.</summary>
+    /// <returns>A task that completes when the simulation ends.</returns>
     private async Task RunWorkflowAsync()
     {
         _workflowCancellation?.Dispose();
-        _workflowCancellation = new CancellationTokenSource();
+        _workflowCancellation = new();
         var token = _workflowCancellation.Token;
         LastError = string.Empty;
         Progress = 0;
         ResetStages();
         BuildPlan();
         Headline = "Deployment simulation running";
-        AddDiagnostic(DiagnosticSeverity.Information, "Workflow", "Six-stage dry-run started. No write operations are implemented.");
+        AddDiagnostic(DiagnosticSeverity.Information, WorkflowSource, "Six-stage dry-run started. No write operations are implemented.");
+
+        // The order matches the order of Stages.
+        (string Detail, Func<Task> Action)[] steps =
+        [
+            ("Refreshing environment inventory", InspectEnvironmentAsync),
+            ("Validating package, path, capacity and elevation policy", ValidateWorkflowAsync),
+            ("Inspecting resource locks with Windows Restart Manager", InspectLocksAsync),
+            ("Modeling package staging and environment changes", SimulateStagingAsync),
+            ("Simulating registration, shortcuts and process launch", SimulateApplyAsync),
+            ("Executing read-only verification probe", VerifyAsync),
+        ];
 
         try
         {
-            await ExecuteStageAsync(0, "Refreshing environment inventory", InspectEnvironmentAsync, token);
-            await ExecuteStageAsync(1, "Validating package, path, capacity and elevation policy", ValidateWorkflowAsync, token);
-            await ExecuteStageAsync(2, "Inspecting resource locks with Windows Restart Manager", InspectLocksAsync, token);
-            await ExecuteStageAsync(3, "Modeling package staging and environment changes", SimulateStagingAsync, token);
-            await ExecuteStageAsync(4, "Simulating registration, shortcuts and process launch", SimulateApplyAsync, token);
-            await ExecuteStageAsync(5, "Executing read-only verification probe", VerifyAsync, token);
-            Progress = 100;
+            for (var index = 0; index < steps.Length; index++)
+            {
+                await ExecuteStageAsync(index, steps[index].Detail, steps[index].Action, token);
+            }
+
+            Progress = CompleteProgress;
             Headline = "Simulation completed safely";
             Status = "All stages completed. Zero files, registry values, variables or processes were changed.";
-            Publish("Complete", Status, 100);
-            AddDiagnostic(DiagnosticSeverity.Success, "Workflow", "Dry-run completed with zero machine changes.");
+            Publish("Complete", Status, CompleteProgress);
+            AddDiagnostic(DiagnosticSeverity.Success, WorkflowSource, "Dry-run completed with zero machine changes.");
         }
         catch (OperationCanceledException)
         {
@@ -520,10 +655,16 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
             Headline = "Simulation cancelled";
             Status = "Cancellation observed between safe simulation operations.";
             Publish("Cancelled", Status, Progress);
-            AddDiagnostic(DiagnosticSeverity.Warning, "Workflow", "Simulation cancelled; no rollback was required.");
+            AddDiagnostic(DiagnosticSeverity.Warning, WorkflowSource, "Simulation cancelled; no rollback was required.");
         }
     }
 
+    /// <summary>Runs one stage and tracks its state.</summary>
+    /// <param name="index">The position in Stages.</param>
+    /// <param name="detail">What the stage is doing.</param>
+    /// <param name="action">The work of the stage.</param>
+    /// <param name="token">Cancels the simulation.</param>
+    /// <returns>A task that completes when the stage is done.</returns>
     private async Task ExecuteStageAsync(int index, string detail, Func<Task> action, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -532,16 +673,19 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         stage.State = DeploymentStageState.Running;
         stage.Detail = detail;
         Status = detail;
-        Progress = index * (100d / Stages.Count);
+        Progress = index * (CompleteProgress / Stages.Count);
         Publish(stage.Name, detail, Progress);
         await action();
         token.ThrowIfCancellationRequested();
         stage.State = DeploymentStageState.Complete;
         stage.Detail = "Completed safely";
-        Progress = (index + 1) * (100d / Stages.Count);
+        Progress = (index + 1) * (CompleteProgress / Stages.Count);
         Publish(stage.Name, "Completed", Progress);
     }
 
+    /// <summary>Validates the plan and package.</summary>
+    /// <returns>A task that completes after the simulated delay.</returns>
+    /// <exception cref="InvalidOperationException">The plan is not valid.</exception>
     private Task ValidateWorkflowAsync()
     {
         if (!PlanIsValid)
@@ -552,9 +696,11 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         var fullRoot = Path.GetFullPath(InstallRoot);
         var package = new FileInfo(PackagePath);
         AddDiagnostic(DiagnosticSeverity.Success, "Validation", $"Package: {package.Name} ({FormatBytes(package.Length)}); normalized target: {fullRoot}");
-        return DelaySimulationAsync(450);
+        return DelaySimulationAsync(ValidationDelayMilliseconds);
     }
 
+    /// <summary>Reports the processes holding the package.</summary>
+    /// <returns>A task that completes when the locks are reported.</returns>
     private async Task InspectLocksAsync()
     {
         var token = _workflowCancellation.Token;
@@ -570,36 +716,45 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
                     ? $"No locking processes. Reboot reason: {rebootReason}."
                     : $"{holders.Count} process(es) reference the package. Reboot reason: {rebootReason}. No shutdown requested.";
                 return new DiagnosticEntry(
-                    DateTimeOffset.Now,
+                    TimeProvider.System.GetLocalNow(),
                     holders.Count == 0 ? DiagnosticSeverity.Success : DiagnosticSeverity.Information,
                     "Restart Manager",
                     message);
             },
             token);
         AddDiagnostic(result.Severity, result.Source, result.Message);
-        await DelaySimulationAsync(350);
+        await DelaySimulationAsync(LockInspectionDelayMilliseconds);
     }
 
+    /// <summary>Describes the staging that would happen.</summary>
+    /// <returns>A task that completes after the simulated delay.</returns>
     private async Task SimulateStagingAsync()
     {
         AddDiagnostic(DiagnosticSeverity.Information, "Staging", $"Would create: {NormalizePath(InstallRoot)}");
         AddDiagnostic(DiagnosticSeverity.Information, "Staging", UpdateUserPath ? "Would update the current user's PATH." : "PATH mutation omitted by plan.");
-        await DelaySimulationAsync(850);
+        await DelaySimulationAsync(StagingDelayMilliseconds);
     }
 
+    /// <summary>Describes the changes that would be applied.</summary>
+    /// <returns>A task that completes after the simulated delay.</returns>
     private async Task SimulateApplyAsync()
     {
-        AddDiagnostic(DiagnosticSeverity.Information, "Apply", CreateStartMenuShortcut ? "Would create a per-user Start menu shortcut." : "Shortcut creation skipped.");
-        AddDiagnostic(DiagnosticSeverity.Information, "Apply", "Registration and file copy are represented as events only.");
-        await DelaySimulationAsync(900);
+        AddDiagnostic(DiagnosticSeverity.Information, ApplyStage, CreateStartMenuShortcut ? "Would create a per-user Start menu shortcut." : "Shortcut creation skipped.");
+        AddDiagnostic(DiagnosticSeverity.Information, ApplyStage, "Registration and file copy are represented as events only.");
+        await DelaySimulationAsync(ApplyDelayMilliseconds);
     }
 
+    /// <summary>Runs the verification probe.</summary>
+    /// <returns>A task that completes after the simulated delay.</returns>
     private async Task VerifyAsync()
     {
         await RunReadOnlyProbeAsync();
-        await DelaySimulationAsync(300);
+        await DelaySimulationAsync(VerificationDelayMilliseconds);
     }
 
+    /// <summary>Runs <c>cmd /c ver</c> and logs its output.</summary>
+    /// <returns>A task that completes when the process has exited.</returns>
+    /// <exception cref="InvalidOperationException">The probe did not start or failed.</exception>
     private async Task RunReadOnlyProbeAsync()
     {
         const string fileName = "cmd.exe";
@@ -634,27 +789,35 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         AddDiagnostic(DiagnosticSeverity.Success, "Process", string.IsNullOrWhiteSpace(output) ? "`cmd /c ver` completed." : output);
     }
 
+    /// <summary>Waits to make a simulated step visible.</summary>
+    /// <param name="milliseconds">How long to wait.</param>
+    /// <returns>A task that completes after the delay or on cancellation.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private Task DelaySimulationAsync(int milliseconds) => Task.Delay(milliseconds, _workflowCancellation?.Token ?? CancellationToken.None);
 
+    /// <summary>Requests cancellation of the simulation.</summary>
     private void CancelCurrentWorkflow()
     {
         _workflowCancellation?.Cancel();
         Status = "Cancellation requested…";
     }
 
+    /// <summary>Selects the package in Windows Explorer.</summary>
     private void RevealPackageInExplorer()
     {
         var fullPath = Path.GetFullPath(PackagePath);
-        using var process = Process.Start(new ProcessStartInfo
-        {
-            FileName = "explorer.exe",
-            Arguments = $"/select,\"{fullPath}\"",
-            UseShellExecute = true,
-        });
-        AddDiagnostic(DiagnosticSeverity.Information, "Shell", "Selected package revealed in Windows Explorer.");
+        var startInfo = new ProcessStartInfo { FileName = "explorer.exe", UseShellExecute = true };
+#if NETFRAMEWORK
+        startInfo.Arguments = $"/select,\"{fullPath}\"";
+#else
+        startInfo.ArgumentList.Add("/select,");
+        startInfo.ArgumentList.Add(fullPath);
+#endif
+        using var process = Process.Start(startInfo);
+        AddDiagnostic(DiagnosticSeverity.Information, ShellSource, "Selected package revealed in Windows Explorer.");
     }
 
+    /// <summary>Removes all diagnostics.</summary>
     private void ClearDiagnosticLog()
     {
         Diagnostics.Clear();
@@ -662,6 +825,7 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         AddDiagnostic(DiagnosticSeverity.Information, "Studio", "Diagnostic log cleared.");
     }
 
+    /// <summary>Returns every stage to pending.</summary>
     private void ResetStages()
     {
         foreach (var stage in Stages)
@@ -673,253 +837,34 @@ public sealed class InstallerViewModel : ReactiveObject, IDisposable
         CurrentStage = null;
     }
 
+    /// <summary>Shows a command failure.</summary>
+    /// <param name="error">The failure.</param>
     private void ReportCommandError(Exception error)
     {
         LastError = error.Message;
         Headline = "An operation needs attention";
         Status = error.Message;
-        AddDiagnostic(DiagnosticSeverity.Error, "Command", error.GetType().Name + ": " + error.Message);
+        AddDiagnostic(DiagnosticSeverity.Error, "Command", $"{error.GetType().Name}: {error.Message}");
     }
 
+    /// <summary>Adds a diagnostic at the top of the log.</summary>
+    /// <param name="severity">The severity.</param>
+    /// <param name="source">The source component.</param>
+    /// <param name="message">The message.</param>
     private void AddDiagnostic(DiagnosticSeverity severity, string source, string message)
     {
-        Diagnostics.Insert(0, new DiagnosticEntry(DateTimeOffset.Now, severity, source, message));
-        while (Diagnostics.Count > 200)
+        Diagnostics.Insert(0, new(TimeProvider.System.GetLocalNow(), severity, source, message));
+        while (Diagnostics.Count > DiagnosticCapacity)
         {
             Diagnostics.RemoveAt(Diagnostics.Count - 1);
         }
     }
 
-    private void Publish(string stage, string message, double progress)
-    {
-        _events.OnNext(new DeploymentEvent(DateTimeOffset.Now, stage, message, progress));
-    }
-
-    private static string NormalizePath(string path)
-    {
-        try
-        {
-            return string.IsNullOrWhiteSpace(path) ? "<not configured>" : Path.GetFullPath(path);
-        }
-        catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            return "<invalid path>";
-        }
-    }
-
-    private static string FormatBytes(long bytes)
-    {
-        string[] suffixes = ["B", "KB", "MB", "GB", "TB"];
-        double value = bytes;
-        var suffixIndex = 0;
-        while (value >= 1024 && suffixIndex < suffixes.Length - 1)
-        {
-            value /= 1024;
-            suffixIndex++;
-        }
-
-        return value.ToString("0.##", CultureInfo.InvariantCulture) + " " + suffixes[suffixIndex];
-    }
-}
-
-/// <summary>Represents a simulated deployment stage.</summary>
-[DebuggerDisplay("{Name,nq}: {State}")]
-public sealed class DeploymentStageViewModel : ReactiveObject
-{
-    private DeploymentStageState _state;
-    private string _detail;
-
-    /// <summary>Initializes a new instance of the <see cref="DeploymentStageViewModel"/> class.</summary>
-    /// <param name="name">Stage name.</param>
-    /// <param name="description">Stage description.</param>
-    public DeploymentStageViewModel(string name, string description)
-    {
-        Name = name;
-        Description = description;
-        _detail = description;
-    }
-
-    /// <summary>Gets the short stage name.</summary>
-    public string Name { get; }
-
-    /// <summary>Gets the original stage description.</summary>
-    public string Description { get; }
-
-    /// <summary>Gets or sets the stage state.</summary>
-    public DeploymentStageState State
-    {
-        get => _state;
-        set => this.RaiseAndSetIfChanged(ref _state, value);
-    }
-
-    /// <summary>Gets or sets the current stage detail.</summary>
-    public string Detail
-    {
-        get => _detail;
-        set => this.RaiseAndSetIfChanged(ref _detail, value);
-    }
-}
-
-/// <summary>Describes the state of a simulated deployment stage.</summary>
-public enum DeploymentStageState
-{
-    /// <summary>The stage has not started.</summary>
-    Pending = 0,
-
-    /// <summary>The stage is active.</summary>
-    Running = 1,
-
-    /// <summary>The stage completed.</summary>
-    Complete = 2,
-
-    /// <summary>The stage was cancelled.</summary>
-    Cancelled = 3,
-}
-
-/// <summary>Stores a key/value environment fact.</summary>
-[DebuggerDisplay("{Name,nq}: {Value,nq}")]
-public sealed class FactRow
-{
-    /// <summary>Initializes a new instance of the <see cref="FactRow"/> class.</summary>
-    public FactRow(string name, string value) => (Name, Value) = (name, value);
-
-    /// <summary>Gets the fact name.</summary>
-    public string Name { get; }
-
-    /// <summary>Gets the fact value.</summary>
-    public string Value { get; }
-}
-
-/// <summary>Describes a proposed, never-applied deployment operation.</summary>
-[DebuggerDisplay("{Category,nq}: {Description,nq} ({Disposition,nq})")]
-public sealed class PlanOperation
-{
-    /// <summary>Initializes a new instance of the <see cref="PlanOperation"/> class.</summary>
-    public PlanOperation(string category, string description, string disposition) =>
-        (Category, Description, Disposition) = (category, description, disposition);
-
-    /// <summary>Gets the operation category.</summary>
-    public string Category { get; }
-
-    /// <summary>Gets the proposed operation.</summary>
-    public string Description { get; }
-
-    /// <summary>Gets its safety disposition.</summary>
-    public string Disposition { get; }
-}
-
-/// <summary>Represents one item in the structured diagnostic log.</summary>
-[DebuggerDisplay("{Severity}: {Message,nq}")]
-public sealed class DiagnosticEntry
-{
-    /// <summary>Initializes a new instance of the <see cref="DiagnosticEntry"/> class.</summary>
-    public DiagnosticEntry(DateTimeOffset timestamp, DiagnosticSeverity severity, string source, string message) =>
-        (Timestamp, Severity, Source, Message) = (timestamp, severity, source, message);
-
-    /// <summary>Gets the timestamp.</summary>
-    public DateTimeOffset Timestamp { get; }
-
-    /// <summary>Gets the diagnostic severity.</summary>
-    public DiagnosticSeverity Severity { get; }
-
-    /// <summary>Gets the source component.</summary>
-    public string Source { get; }
-
-    /// <summary>Gets the message.</summary>
-    public string Message { get; }
-}
-
-/// <summary>Classifies a diagnostic entry.</summary>
-public enum DiagnosticSeverity
-{
-    /// <summary>Informational event.</summary>
-    Information = 0,
-
-    /// <summary>Successful result.</summary>
-    Success = 1,
-
-    /// <summary>Recoverable warning.</summary>
-    Warning = 2,
-
-    /// <summary>Surfaced command failure.</summary>
-    Error = 3,
-}
-
-/// <summary>Represents a typed item on the deployment event stream.</summary>
-[DebuggerDisplay("{Stage,nq}: {Message,nq} ({Progress}%)")]
-public sealed class DeploymentEvent
-{
-    /// <summary>Initializes a new instance of the <see cref="DeploymentEvent"/> class.</summary>
-    public DeploymentEvent(DateTimeOffset timestamp, string stage, string message, double progress) =>
-        (Timestamp, Stage, Message, Progress) = (timestamp, stage, message, progress);
-
-    /// <summary>Gets the timestamp.</summary>
-    public DateTimeOffset Timestamp { get; }
-
-    /// <summary>Gets the stage.</summary>
-    public string Stage { get; }
-
-    /// <summary>Gets the event message.</summary>
-    public string Message { get; }
-
-    /// <summary>Gets the completion percentage.</summary>
-    public double Progress { get; }
-}
-
-/// <summary>Contains a point-in-time, read-only Windows inventory.</summary>
-[DebuggerDisplay("{UserName,nq} on {OperatingSystem,nq}")]
-public sealed class EnvironmentSnapshot
-{
-    /// <summary>Initializes a new instance of the <see cref="EnvironmentSnapshot"/> class.</summary>
-    public EnvironmentSnapshot(
-        string operatingSystem,
-        string architecture,
-        string userName,
-        int processId,
-        int threadId,
-        bool isAdministrator,
-        string sessionId,
-        int installedProductCount,
-        int packageMetadataCount,
-        int visibleWindowSample,
-        string browserVersion,
-        long availableSystemDriveBytes) =>
-        (OperatingSystem, Architecture, UserName, ProcessId, ThreadId, IsAdministrator, SessionId, InstalledProductCount, PackageMetadataCount, VisibleWindowSample, BrowserVersion, AvailableSystemDriveBytes) =
-        (operatingSystem, architecture, userName, processId, threadId, isAdministrator, sessionId, installedProductCount, packageMetadataCount, visibleWindowSample, browserVersion, availableSystemDriveBytes);
-
-    /// <summary>Gets the operating system description.</summary>
-    public string OperatingSystem { get; }
-
-    /// <summary>Gets the process architecture.</summary>
-    public string Architecture { get; }
-
-    /// <summary>Gets the current identity.</summary>
-    public string UserName { get; }
-
-    /// <summary>Gets the native process identifier.</summary>
-    public int ProcessId { get; }
-
-    /// <summary>Gets the native thread identifier captured by the inspection worker.</summary>
-    public int ThreadId { get; }
-
-    /// <summary>Gets a value indicating whether the token is an administrator token.</summary>
-    public bool IsAdministrator { get; }
-
-    /// <summary>Gets the logon session SID.</summary>
-    public string SessionId { get; }
-
-    /// <summary>Gets the product count from the standard Windows package.</summary>
-    public int InstalledProductCount { get; }
-
-    /// <summary>Gets the number of sampled products with version or product-code metadata.</summary>
-    public int PackageMetadataCount { get; }
-
-    /// <summary>Gets the bounded native window sample count.</summary>
-    public int VisibleWindowSample { get; }
-
-    /// <summary>Gets the read-only legacy browser compatibility information.</summary>
-    public string BrowserVersion { get; }
-
-    /// <summary>Gets the available system-drive bytes.</summary>
-    public long AvailableSystemDriveBytes { get; }
+    /// <summary>Publishes a workflow event.</summary>
+    /// <param name="stage">The stage name.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="progress">The completion percentage.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Publish(string stage, string message, double progress) =>
+        _events.OnNext(new(TimeProvider.System.GetLocalNow(), stage, message, progress));
 }

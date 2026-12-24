@@ -24,14 +24,16 @@ public static partial class Gdi32Api
     /// <param name="source">The source point.</param>
     /// <param name="rasterOperation">The raster operation.</param>
     /// <returns><see langword="true" /> when the transfer succeeds; otherwise, <see langword="false" />.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool BitBlt(
         SafeHandle destinationDeviceContext,
         Rectangle destination,
         SafeHandle sourceDeviceContext,
         Point source,
-        RasterOperations rasterOperation) =>
-        NativeMethods.BitBlt(
+        RasterOperations rasterOperation)
+    {
+        Throw.IfNull(destinationDeviceContext);
+        Throw.IfNull(sourceDeviceContext);
+        return NativeMethods.BitBlt(
             destinationDeviceContext,
             destination.Left,
             destination.Top,
@@ -41,13 +43,16 @@ public static partial class Gdi32Api
             source.X,
             source.Y,
             rasterOperation);
+    }
 
     /// <summary>Creates a memory device context compatible with <paramref name="deviceContext" />.</summary>
     /// <param name="deviceContext">The device context to match.</param>
     /// <returns>A compatible memory device context.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static SafeCompatibleDcHandle CreateCompatibleDC(SafeHandle deviceContext) =>
-        NativeMethods.CreateCompatibleDC(deviceContext);
+    public static SafeCompatibleDcHandle CreateCompatibleDC(SafeHandle deviceContext)
+    {
+        Throw.IfNull(deviceContext);
+        return NativeMethods.CreateCompatibleDC(deviceContext);
+    }
 
     /// <summary>Creates a device-independent bitmap section.</summary>
     /// <param name="deviceContext">The device context for the bitmap.</param>
@@ -57,21 +62,23 @@ public static partial class Gdi32Api
     /// <param name="sectionHandle">The optional file-mapping handle.</param>
     /// <param name="offset">The byte offset in the file mapping.</param>
     /// <returns>A handle for the bitmap section.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static SafeDibSectionHandle CreateDIBSection(
         SafeHandle deviceContext,
         ref BitmapV5Header bitmapInfo,
         DibColors usage,
         out IntPtr bits,
         IntPtr sectionHandle,
-        uint offset) =>
-        NativeMethods.CreateDIBSection(
+        uint offset)
+    {
+        Throw.IfNull(deviceContext);
+        return NativeMethods.CreateDIBSection(
             deviceContext,
             ref bitmapInfo,
             usage,
             out bits,
             sectionHandle,
             offset);
+    }
 
     /// <summary>Creates a rectangular GDI region.</summary>
     /// <param name="left">The left coordinate.</param>
@@ -87,21 +94,25 @@ public static partial class Gdi32Api
     /// <param name="deviceContextHandle">The device context.</param>
     /// <param name="index">The requested capability.</param>
     /// <returns>The capability value.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int GetDeviceCaps(SafeHandle deviceContextHandle, DeviceCaps index) =>
-        NativeMethods.GetDeviceCaps(deviceContextHandle, index);
+    public static int GetDeviceCaps(SafeHandle deviceContextHandle, DeviceCaps index)
+    {
+        Throw.IfNull(deviceContextHandle);
+        return NativeMethods.GetDeviceCaps(deviceContextHandle, index);
+    }
 
     /// <summary>Gets the COLORREF value for a pixel in a device context.</summary>
     /// <param name="deviceContextHandle">The device context.</param>
     /// <param name="horizontalPosition">The horizontal pixel position.</param>
     /// <param name="verticalPosition">The vertical pixel position.</param>
     /// <returns>The pixel COLORREF value.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static uint GetPixel(
         SafeHandle deviceContextHandle,
         int horizontalPosition,
-        int verticalPosition) =>
-        NativeMethods.GetPixel(deviceContextHandle, horizontalPosition, verticalPosition);
+        int verticalPosition)
+    {
+        Throw.IfNull(deviceContextHandle);
+        return NativeMethods.GetPixel(deviceContextHandle, horizontalPosition, verticalPosition);
+    }
 
     /// <summary>Selects a GDI object into a device context.</summary>
     /// <param name="deviceContext">The device context.</param>
@@ -119,14 +130,16 @@ public static partial class Gdi32Api
     /// <param name="source">The source rectangle.</param>
     /// <param name="rasterOperation">The raster operation.</param>
     /// <returns><see langword="true" /> when the transfer succeeds; otherwise, <see langword="false" />.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool StretchBlt(
         SafeHandle destinationDeviceContext,
         Rectangle destination,
         SafeHandle sourceDeviceContext,
         Rectangle source,
-        RasterOperations rasterOperation) =>
-        NativeMethods.StretchBlt(
+        RasterOperations rasterOperation)
+    {
+        Throw.IfNull(destinationDeviceContext);
+        Throw.IfNull(sourceDeviceContext);
+        return NativeMethods.StretchBlt(
             destinationDeviceContext,
             destination.Left,
             destination.Top,
@@ -138,18 +151,21 @@ public static partial class Gdi32Api
             source.Width,
             source.Height,
             rasterOperation);
+    }
 
     /// <summary>Copies bitmap information into <paramref name="destinationObject" />.</summary>
     /// <param name="graphicsObject">The bitmap handle.</param>
     /// <param name="bufferSize">The size of the destination structure.</param>
     /// <param name="destinationObject">Receives bitmap information.</param>
     /// <returns>The number of bytes copied.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetObject(
         SafeHBitmapHandle graphicsObject,
         int bufferSize,
-        ref GdiBitmap destinationObject) =>
-        NativeMethods.GetObject(graphicsObject, bufferSize, ref destinationObject);
+        ref GdiBitmap destinationObject)
+    {
+        Throw.IfNull(graphicsObject);
+        return NativeMethods.GetObject(graphicsObject, bufferSize, ref destinationObject);
+    }
 
     /// <summary>Deletes a GDI object.</summary>
     /// <param name="objectHandle">The object handle to delete.</param>
@@ -172,7 +188,6 @@ public static partial class Gdi32Api
     /// <param name="bitmapInfo">The bitmap metadata.</param>
     /// <param name="usage">The color-table interpretation.</param>
     /// <returns>The number of scan lines copied.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetDIBits(
         SafeWindowDcHandle deviceContextHandle,
         SafeHBitmapHandle bitmap,
@@ -180,8 +195,11 @@ public static partial class Gdi32Api
         uint lineCount,
         IntPtr bits,
         ref BitmapInfoHeader bitmapInfo,
-        DibColors usage) =>
-        NativeMethods.GetDIBits(
+        DibColors usage)
+    {
+        Throw.IfNull(deviceContextHandle);
+        Throw.IfNull(bitmap);
+        return NativeMethods.GetDIBits(
             deviceContextHandle,
             bitmap,
             start,
@@ -189,14 +207,18 @@ public static partial class Gdi32Api
             bits,
             ref bitmapInfo,
             usage);
+    }
 
     /// <summary>Selects an object through the single native entry-point owner.</summary>
     /// <param name="deviceContext">The device context.</param>
     /// <param name="objectHandle">The object to select.</param>
     /// <returns>The previously selected object handle.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IntPtr SelectObjectHandle(SafeHandle deviceContext, SafeHandle objectHandle) =>
-        NativeMethods.SelectObject(deviceContext, objectHandle);
+    internal static IntPtr SelectObjectHandle(SafeHandle deviceContext, SafeHandle objectHandle)
+    {
+        Throw.IfNull(deviceContext);
+        Throw.IfNull(objectHandle);
+        return NativeMethods.SelectObject(deviceContext, objectHandle);
+    }
 
     /// <summary>Restores a previously selected GDI object.</summary>
     /// <param name="deviceContext">The device context.</param>

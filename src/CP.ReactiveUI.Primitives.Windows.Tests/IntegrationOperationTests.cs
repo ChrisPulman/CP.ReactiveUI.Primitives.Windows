@@ -3,7 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 using CP.ReactiveUI.Primitives.Windows.Integrations;
+using CP.ReactiveUI.Primitives.Windows.Integrations.Browser;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
+using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
@@ -24,6 +26,9 @@ public sealed class IntegrationOperationTests
 
     /// <summary>The distinct disconnect result code.</summary>
     private const int DisconnectResultCode = 17;
+
+    /// <summary>The name of every virtual-channel feature.</summary>
+    private const string FeatureName = "feature";
 
     /// <summary>The distinct logoff result code.</summary>
     private const int LogoffResultCode = 23;
@@ -98,6 +103,112 @@ public sealed class IntegrationOperationTests
         await Assert.That(observer.Error).IsSameReferenceAs(failure);
         await Assert.That(observer.Values).IsEqualTo(0);
         await Assert.That(observer.Completions).IsEqualTo(0);
+    }
+
+    /// <summary>Verifies that driver operations reach the driver only when they run, without a cancellation token.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task DriverOperations_CallTheDriverOnCaptureAsync()
+    {
+        var driver = new FakeVirtualDriver();
+        CitrixVirtualChannelHandle channel = new(QuerySessionId);
+        var close = driver.DriverCloseOperation(channel);
+        var write = driver.DriverWriteOperation(new(channel, [1]));
+        var register = driver.RegisterFeatureOperation(new(FeatureName, new(1, 0)));
+        await Assert.That(driver.Calls.Count).IsEqualTo(0);
+
+        var closed = close.Capture();
+        var written = write.Capture();
+        var registered = register.Capture();
+
+        await Assert.That(string.Join("|", driver.Calls)).IsEqualTo("close 42|write 42|register feature");
+        await Assert.That(driver.LastToken.CanBeCanceled).IsFalse();
+        await Assert.That(closed.Channel).IsEqualTo(channel);
+        await Assert.That(written.BytesWritten).IsEqualTo(1);
+        await Assert.That(registered.FeatureName).IsEqualTo(FeatureName);
+    }
+
+    /// <summary>Verifies that driver operations pass the cancellation token of the caller.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task DriverOperations_PassTheCancellationTokenAsync()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var token = cancellation.Token;
+        var closing = new FakeVirtualDriver();
+        var writing = new FakeVirtualDriver();
+        var registering = new FakeVirtualDriver();
+
+        _ = closing.DriverCloseOperation(new(QuerySessionId), token).Capture();
+        _ = writing.DriverWriteOperation(new(new(QuerySessionId), []), token).Capture();
+        _ = registering.RegisterFeatureOperation(new(FeatureName, new(1, 0)), token).Capture();
+
+        await Assert.That(closing.LastToken).IsEqualTo(token);
+        await Assert.That(writing.LastToken).IsEqualTo(token);
+        await Assert.That(registering.LastToken).IsEqualTo(token);
+    }
+
+    /// <summary>Verifies that a session is closed when its operation runs, and only once by the driver.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task SessionClose_ReachesTheDriverOnceAsync()
+    {
+        var driver = new FakeVirtualDriver();
+        using var session = driver.DriverOpenOperation(new("CPTEST")).Capture();
+        var operation = session.CloseOperation();
+        await Assert.That(session.IsOpen).IsTrue();
+
+        var first = operation.Capture();
+        var second = operation.Capture();
+
+        await Assert.That(first.Status).IsEqualTo(CitrixVirtualChannelStatus.Success);
+        await Assert.That(second.Status).IsEqualTo(CitrixVirtualChannelStatus.Closed);
+        await Assert.That(session.IsOpen).IsFalse();
+        await Assert.That(string.Join("|", driver.Calls)).IsEqualTo("open CPTEST|close 7");
+    }
+
+    /// <summary>Verifies that browser operations reach the browser only when they run.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task BrowserOperations_ReachTheBrowserOnCaptureAsync()
+    {
+        using var browser = new RefreshCountingBrowser();
+        var refresh = browser.RefreshOperation();
+        var navigate = browser.NavigateOperation(new("page.html", UriKind.Relative));
+        await Assert.That(browser.Refreshes).IsEqualTo(0);
+
+        _ = refresh.Capture();
+        _ = refresh.Capture();
+
+        await Assert.That(browser.Refreshes).IsEqualTo(SubscriberCount);
+        await Assert.That(() => navigate.Capture()).Throws<ArgumentException>();
+    }
+
+    /// <summary>Verifies that operations need their receiver and their input.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Operations_NeedReceiverAndInputAsync()
+    {
+        using var browser = new RefreshCountingBrowser();
+        var driver = new FakeVirtualDriver();
+
+        await Assert.That(static () => ((ExtendedWebBrowser)null).NavigateOperation(new("about:blank"))).Throws<ArgumentNullException>();
+        await Assert.That(static () => ((ExtendedWebBrowser)null).RefreshOperation()).Throws<ArgumentNullException>();
+        await Assert.That(static () => ((CitrixVirtualChannelSession)null).CloseOperation()).Throws<ArgumentNullException>();
+        await Assert.That(static () => ((ICitrixVirtualDriverAdapter)null).DriverCloseOperation(default)).Throws<ArgumentNullException>();
+        await Assert.That(() => browser.NavigateOperation(null)).Throws<ArgumentNullException>();
+        await Assert.That(() => driver.DriverWriteOperation(null)).Throws<ArgumentNullException>();
+        await Assert.That(() => driver.RegisterFeatureOperation(null)).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>Counts the refresh requests instead of loading a page.</summary>
+    private sealed class RefreshCountingBrowser : ExtendedWebBrowser
+    {
+        /// <summary>Gets the number of refresh requests.</summary>
+        internal int Refreshes { get; private set; }
+
+        /// <inheritdoc />
+        public override void Refresh() => Refreshes++;
     }
 
     /// <summary>Records calls and disposal of a caller-owned adapter.</summary>

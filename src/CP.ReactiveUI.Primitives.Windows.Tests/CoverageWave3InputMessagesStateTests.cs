@@ -144,7 +144,7 @@ public sealed class CoverageWave3InputMessagesStateTests
         subscription.Observer.OnNext(new(
             0,
             WindowsMessages.WM_ENDSESSION,
-            0,
+            1,
             EndSessionReasons.ENDSESSION_CLOSEAPP.Value));
         subscription.Observer.OnCompleted();
         subscription.Observer.OnError(new InvalidOperationException("expected"));
@@ -160,7 +160,7 @@ public sealed class CoverageWave3InputMessagesStateTests
             static _ => false,
             connect: false);
         handled.Observer.OnNext(new(0, WindowsMessages.WM_QUERYENDSESSION, 0, 0));
-        handled.Observer.OnNext(new(0, WindowsMessages.WM_ENDSESSION, 0, 0));
+        handled.Observer.OnNext(new(0, WindowsMessages.WM_ENDSESSION, 1, 0));
         handled.Lifetime.Dispose();
         await Assert.That(handledObserver.Values).IsEmpty();
 
@@ -219,15 +219,10 @@ public sealed class CoverageWave3InputMessagesStateTests
     [Test]
     public async Task MultimediaMethodsRouteWithoutPlayingAudioAsync()
     {
-        var byteCalls = 0;
+        var releaseCalls = 0;
         var nameCalls = new List<(string Name, SoundSettings Settings)>();
         var pointerCalls = new List<(IntPtr Pointer, SoundSettings Settings)>();
         using var scope = WinMm.OverrideOperationsForTesting(
-            (bytes, _, _) =>
-            {
-                byteCalls += bytes.Length;
-                return true;
-            },
             (name, _, settings) =>
             {
                 nameCalls.Add((name, settings));
@@ -237,6 +232,11 @@ public sealed class CoverageWave3InputMessagesStateTests
             {
                 pointerCalls.Add((pointer, settings));
                 return true;
+            },
+            pointer =>
+            {
+                releaseCalls++;
+                Marshal.FreeHGlobal(pointer);
             });
 
         WinMm.PlaySystemSound(SystemSounds.SystemAsterisk);
@@ -244,10 +244,10 @@ public sealed class CoverageWave3InputMessagesStateTests
         WinMm.Play(unchecked((nint)TestNativeValue), SoundSettings.Memory);
         WinMm.Play(TestAudioBytes);
         WinMm.StopPlaying();
-        await Assert.That(byteCalls).IsEqualTo(Three);
+        await Assert.That(releaseCalls).IsEqualTo(One);
         await Assert.That(nameCalls.Count).IsEqualTo(Three);
         await Assert.That(nameCalls[nameCalls.Count - One].Name).IsNull();
-        await Assert.That(pointerCalls.Count).IsEqualTo(One);
+        await Assert.That(pointerCalls.Count).IsEqualTo(Two);
     }
 
     /// <summary>Covers message-loop overloads and handler branches through deterministic operations.</summary>

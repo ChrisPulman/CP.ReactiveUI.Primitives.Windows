@@ -36,7 +36,7 @@ public readonly record struct LastInputInfo
     public uint TickCountLastInput => _time;
 
     /// <summary>Gets the timespan for how long ago the last input was.</summary>
-    public TimeSpan LastInputTimeSpan => TimeSpan.FromMilliseconds(unchecked((uint)Environment.TickCount - _time));
+    public TimeSpan LastInputTimeSpan => TimeSpan.FromMilliseconds(unchecked(NativeEventTime.TickCount - _time));
 
     /// <summary>Gets returns the DateTimeOffset for the tick count of the last input.</summary>
     public DateTimeOffset LastInputDateTime => GetLastInputDateTime(TimeProvider.System);

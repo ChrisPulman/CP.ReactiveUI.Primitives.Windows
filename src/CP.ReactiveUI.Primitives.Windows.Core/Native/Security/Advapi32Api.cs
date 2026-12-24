@@ -246,7 +246,7 @@ public static partial class Advapi32Api
         /// <param name="asynchronous">Whether notification is asynchronous.</param>
         /// <returns>Win32 result code.</returns>
 #if NETFRAMEWORK
-        [DllImport(Advapi32Dll, SetLastError = true)]
+        [DllImport(Advapi32Dll)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern int RegNotifyChangeKeyValue(
             SafeRegistryHandle key,
@@ -255,7 +255,7 @@ public static partial class Advapi32Api
             SafeWaitHandle eventHandle,
             [MarshalAs(UnmanagedType.Bool)] bool asynchronous);
 #else
-        [LibraryImport(Advapi32Dll, SetLastError = true)]
+        [LibraryImport(Advapi32Dll)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static partial int RegNotifyChangeKeyValue(
             SafeRegistryHandle key,
@@ -276,7 +276,6 @@ public static partial class Advapi32Api
         [DllImport(
             Advapi32Dll,
             EntryPoint = "RegOpenKeyExW",
-            SetLastError = true,
             CharSet = CharSet.Unicode)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern int RegOpenKeyEx(
@@ -289,7 +288,6 @@ public static partial class Advapi32Api
         [LibraryImport(
             Advapi32Dll,
             EntryPoint = "RegOpenKeyExW",
-            SetLastError = true,
             StringMarshalling = StringMarshalling.Utf16)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static partial int RegOpenKeyEx(

@@ -19,10 +19,12 @@ public class KeyCombinationHandler : IKeyboardHookEventHandler
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyCombinationHandler" /> class.</summary>
     /// <param name="keyCombination">IEnumerable with VirtualKeyCodes.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="keyCombination"/> is <see langword="null"/>.</exception>
     public KeyCombinationHandler(IEnumerable<VirtualKeyCode> keyCombination) => Configure(keyCombination);
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyCombinationHandler" /> class.</summary>
     /// <param name="keyCombination">params with VirtualKeyCodes.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="keyCombination"/> is <see langword="null"/>.</exception>
     public KeyCombinationHandler(params VirtualKeyCode[] keyCombination) => Configure(keyCombination);
 
     /// <summary>Gets get the VirtualKeyCodes which trigger the combination.</summary>
@@ -58,8 +60,10 @@ public class KeyCombinationHandler : IKeyboardHookEventHandler
 
     /// <summary>Configure the key combinations.</summary>
     /// <param name="keyCombination">IEnumerable of VirtualKeyCode.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="keyCombination"/> is <see langword="null"/>.</exception>
     public void Configure(IEnumerable<VirtualKeyCode> keyCombination)
     {
+        Throw.IfNull(keyCombination, nameof(keyCombination));
         TriggerCombination = DistinctKeys(keyCombination);
         _availableKeys = new bool[TriggerCombination.Length];
         _pressedCombinationKeyCount = 0;

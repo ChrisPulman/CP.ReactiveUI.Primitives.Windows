@@ -8,7 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 #endif
 /// <summary>A global keyboard hook using ReactiveUI.Primitives.Reactive.</summary>
-[System.Diagnostics.DebuggerDisplay("KeyboardHook: {_keyObservable}")]
+[System.Diagnostics.DebuggerDisplay("KeyboardHook: {_hook}")]
 public sealed class KeyboardHook
 {
     /// <summary>The key down Windows message id.</summary>
@@ -32,17 +32,19 @@ public sealed class KeyboardHook
     /// <summary>The system key up Windows message pointer.</summary>
     private static readonly IntPtr WmSysKeyUpParameter = (IntPtr)WmSysKeyUp;
 
-    /// <summary>Stores the shared keyboard event stream.</summary>
-    private readonly IObservable<KeyboardHookEventArgs> _keyObservable;
-
-    /// <summary>Stores the native hook callback so it cannot be garbage collected while hooked.</summary>
-    private LowLevelHookProc _callback;
+    /// <summary>The shared native keyboard hook.</summary>
+    private readonly LowLevelHookStream<KeyboardHookEventArgs> _hook = new(HookTypes.WH_KEYBOARD_LL, CreateKeyboardEventArgs, static e => e.Handled);
 
     /// <summary>Initializes a new instance of the <see cref="KeyboardHook" /> class.</summary>
-    private KeyboardHook() => _keyObservable = ReactiveSignal.CreateSafe<KeyboardHookEventArgs>(CreateSubscription).Publish().RefCount();
+    private KeyboardHook()
+    {
+    }
 
-    /// <summary>Gets the global keyboard hook event stream.</summary>
-    public static IObservable<KeyboardHookEventArgs> KeyboardHookEvents => Singleton.Value._keyObservable;
+    /// <summary>
+    /// Gets the global keyboard hook event stream. Subscribe on a thread that runs a message loop.
+    /// The stream fails with a <see cref="Win32Exception" /> when Windows does not install the hook.
+    /// </summary>
+    public static IObservable<KeyboardHookEventArgs> KeyboardHookEvents => Singleton.Value._hook.Events;
 
     /// <summary>Creates keyboard event arguments from native hook parameters.</summary>
     /// <param name="parameter">The hook message parameter.</param>
@@ -60,6 +62,7 @@ public sealed class KeyboardHook
             Key = key,
             Flags = keyboardLowLevelHookStruct.Flags,
             IsModifier = key.IsModifier(),
+            IsSystemKey = parameter == WmSysKeyDownParameter || parameter == WmSysKeyUpParameter,
             IsKeyDown = isKeyDown,
             IsLeftShift = keyState.LeftShift,
             IsRightShift = keyState.RightShift,
@@ -73,14 +76,18 @@ public sealed class KeyboardHook
             IsNumLockActive = keyState.NumLock,
             IsCapsLockActive = keyState.CapsLock,
         };
-        if (!keyEventArgs.IsAlt && (parameter == WmSysKeyDownParameter || parameter == WmSysKeyUpParameter))
+        if (!keyEventArgs.IsAlt && !IsAltKey(key) && (keyEventArgs.Flags & ExtendedKeyFlags.AltDown) != ExtendedKeyFlags.None)
         {
             keyEventArgs.IsLeftAlt = true;
-            keyEventArgs.IsSystemKey = true;
         }
 
         return keyEventArgs;
     }
+
+    /// <summary>Checks whether a key is an Alt key.</summary>
+    /// <param name="key">The key to check.</param>
+    /// <returns><see langword="true" /> when the key is an Alt key.</returns>
+    private static bool IsAltKey(VirtualKeyCode key) => key is VirtualKeyCode.Menu or VirtualKeyCode.LeftMenu or VirtualKeyCode.RightMenu;
 
     /// <summary>Gets the current keyboard state adjusted with the active hook event.</summary>
     /// <param name="key">The key associated with the active hook event.</param>
@@ -127,34 +134,6 @@ public sealed class KeyboardHook
     /// <param name="keyCode">The virtual key code.</param>
     /// <returns><see langword="true" /> when the lock key is active.</returns>
     private static bool IsLockKeyActive(VirtualKeyCode keyCode) => (NativeHookMethods.GetKeyState(keyCode) & 1) != 0;
-
-    /// <summary>Creates the subscription that owns the native keyboard hook.</summary>
-    /// <param name="observer">The observer that receives keyboard hook events.</param>
-    /// <returns>The hook lifetime.</returns>
-    private ActionDisposable CreateSubscription(IObserver<KeyboardHookEventArgs> observer)
-    {
-        var hookId = IntPtr.Zero;
-        _callback = (code, parameter, data) =>
-        {
-            if (code >= 0)
-            {
-                var e = CreateKeyboardEventArgs(parameter, data);
-                observer.OnNext(e);
-                if (e.Handled)
-                {
-                    return (IntPtr)1;
-                }
-            }
-
-            return NativeHookMethods.CallNextHookEx(hookId, code, parameter, data);
-        };
-        hookId = NativeHookMethods.SetWindowsHookEx(HookTypes.WH_KEYBOARD_LL, _callback, IntPtr.Zero, 0U);
-        return new(() =>
-        {
-            _ = NativeHookMethods.UnhookWindowsHookEx(hookId);
-            _callback = null;
-        });
-    }
 
     /// <summary>The resolved keyboard state for a hook event.</summary>
     /// <param name="LeftShift">A value indicating whether the left Shift key is pressed.</param>

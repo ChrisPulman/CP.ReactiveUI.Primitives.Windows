@@ -95,9 +95,9 @@ public sealed class CoverageWave3DesktopInteropTests
         await Assert.That(AppQueryExtensions.AppVisible(displayBounds, null, [display], static _ => IntPtr.Zero)).IsTrue();
         await Assert.That(AppQueryExtensions.AppVisible(partialBounds, null, [display], static _ => new IntPtr(SyntheticMonitorHandle))).IsTrue();
         await Assert.That(AppQueryExtensions.AppVisible(outsideBounds, null, [display], static _ => new IntPtr(SyntheticMonitorHandle))).IsTrue();
-        await Assert.That(AppQueryExtensions.GetAppLauncher(true, static () => new IntPtr(SyntheticHandle), static handle => new InteropWindow(handle))).IsNull();
-        await Assert.That(AppQueryExtensions.GetAppLauncher(false, static () => IntPtr.Zero, static handle => new InteropWindow(handle))).IsNull();
-        var foundLauncher = AppQueryExtensions.GetAppLauncher(false, static () => new IntPtr(SyntheticHandle), static _ => CreateWindow(AppLauncherClass));
+        await Assert.That(AppQueryExtensions.GetAppLauncher(false, static () => new IntPtr(SyntheticHandle), static handle => new InteropWindow(handle))).IsNull();
+        await Assert.That(AppQueryExtensions.GetAppLauncher(true, static () => IntPtr.Zero, static handle => new InteropWindow(handle))).IsNull();
+        var foundLauncher = AppQueryExtensions.GetAppLauncher(true, static () => new IntPtr(SyntheticHandle), static _ => CreateWindow(AppLauncherClass));
         await Assert.That(foundLauncher).IsNotNull();
         await Assert.That(foundLauncher?.Classname).IsEqualTo(AppLauncherClass);
         await Assert.That(foundLauncher?.Handle).IsEqualTo(new IntPtr(SyntheticHandle));
@@ -133,7 +133,7 @@ public sealed class CoverageWave3DesktopInteropTests
 
         var nativeWindow = InteropWindowFactory.CreateFor(form.Handle);
 
-        await Assert.That(nativeWindow.IsTopLevel(false)).IsFalse();
+        await Assert.That(nativeWindow.IsTopLevel(false)).IsTrue();
         await Assert.That(nativeWindow.IsPopup(false)).IsFalse();
     }
 

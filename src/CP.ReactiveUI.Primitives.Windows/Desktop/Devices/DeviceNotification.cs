@@ -16,30 +16,42 @@ public static partial class DeviceNotification
 public static class DeviceNotification
 #endif
 {
+    /// <summary>The bit that marks an event whose second message parameter points to a device broadcast structure.</summary>
+    private const long StructureEventFlag = 0x8000;
+
     /// <summary>The registration operation used by native device notifications.</summary>
     private static Func<IntPtr, IntPtr, DeviceNotifyFlags, IntPtr> _registerDeviceNotification = NativeMethods.RegisterDeviceNotification;
 
-    /// <summary>Gets the shared observable device-notification stream.</summary>
-    public static IObservable<DeviceNotificationEvent> DeviceNotificationEvents { get; } = ObserveDeviceNotifications();
+    /// <summary>
+    /// Gets the shared observable device-notification stream. It includes the events without a device broadcast structure,
+    /// such as <see cref="DeviceChangeEvent.DevNodesChanged"/> and <see cref="DeviceChangeEvent.ConfigChanged"/>.
+    /// Windows reports only the changes after the registration, so no observer gets an arrival for a device that is already there.
+    /// </summary>
+    public static IObservable<DeviceNotificationEvent> DeviceNotificationEvents { get; } = ObserveDeviceNotifications(
+        SharedMessageWindow.ObserveWindowMessages,
+        RegisterDeviceNotification,
+        NativeMethods.UnregisterDeviceNotification);
 
-    /// <summary>Creates a device-notification observable.</summary>
-    /// <returns>An observable sequence of device-notification events.</returns>
+    /// <summary>Creates a device-notification observable for all device interface classes.</summary>
+    /// <returns>An observable sequence of the device changes that happen while it is observed.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IObservable<DeviceNotificationEvent> ObserveDeviceNotifications() => ObserveDeviceNotifications(DeviceInterfaceClass.Unknown);
+    public static IObservable<DeviceNotificationEvent> ObserveDeviceNotifications() => DeviceNotificationEvents;
 
-    /// <summary>Creates a device-notification observable.</summary>
+    /// <summary>
+    /// Creates a device-notification observable for a device interface class. It leaves out the interfaces of other classes and
+    /// includes the events that belong to no class, such as volume changes. It uses the registration of
+    /// <see cref="DeviceNotificationEvents"/>, because Windows sends a change once for each registration of a window.
+    /// </summary>
     /// <param name="deviceInterfaceClass">The device interface class to observe.</param>
-    /// <returns>An observable sequence of device-notification events.</returns>
+    /// <returns>
+    /// An observable sequence of the device changes that happen while it is observed. Windows reports no devices that are already
+    /// there when the first observer subscribes, and later observers get no repeated or initial arrivals.
+    /// </returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<DeviceNotificationEvent> ObserveDeviceNotifications(DeviceInterfaceClass deviceInterfaceClass) =>
-        deviceInterfaceClass != DeviceInterfaceClass.Unknown || DeviceNotificationEvents is null
-            ? ObserveDeviceNotifications(
-                deviceInterfaceClass,
-                SharedMessageWindow.ObserveWindowMessages,
-                RegisterDeviceNotification,
-                NativeMethods.UnregisterDeviceNotification)
-            : DeviceNotificationEvents;
+        ObserveDeviceNotifications(DeviceNotificationEvents, deviceInterfaceClass);
 
-    /// <summary>Filters device-arrival notifications.</summary>
+    /// <summary>Filters device-arrival notifications. Devices that are already there when the observation starts are not reported.</summary>
     /// <returns>An observable sequence of device-interface arrival details.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<DeviceInterfaceChangeInfo> ObserveDeviceArrivals() => ObserveDeviceArrivals(DeviceNotificationEvents);
@@ -123,36 +135,40 @@ public static class DeviceNotification
                                                                                                                     where volumeInfo.EventType == DeviceChangeEvent.DeviceRemoveComplete
                                                                                                                     select volumeInfo;
 
-    /// <summary>Creates a composed device-notification observable.</summary>
+    /// <summary>Selects the events that are meant for the observers of a device interface class.</summary>
+    /// <param name="events">The events of all device interface classes.</param>
     /// <param name="deviceInterfaceClass">The device interface class to observe.</param>
+    /// <returns>The events that describe an interface of the class or no device interface at all.</returns>
+    internal static IObservable<DeviceNotificationEvent> ObserveDeviceNotifications(
+        IObservable<DeviceNotificationEvent> events,
+        DeviceInterfaceClass deviceInterfaceClass)
+    {
+        if (deviceInterfaceClass == DeviceInterfaceClass.Unknown)
+        {
+            return events;
+        }
+
+        _ = DeviceInterfaceClassGuids.TryGetGuid(deviceInterfaceClass, out var classGuid);
+        return events.Where(deviceNotificationEvent => CanBelongToClass(deviceNotificationEvent, classGuid));
+    }
+
+    /// <summary>Creates a composed device-notification observable, which registers once for all device interface classes.</summary>
     /// <param name="listen">Creates the source window-message stream.</param>
     /// <param name="register">Registers device notifications for a window handle.</param>
     /// <param name="unregister">Unregisters a device-notification handle.</param>
     /// <returns>An observable sequence of device-notification events.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<DeviceNotificationEvent> ObserveDeviceNotifications(
-        DeviceInterfaceClass deviceInterfaceClass,
         Func<Action<long>, Action<long>, IObservable<WindowMessage>> listen,
         Func<IntPtr, DevBroadcastDeviceInterface, DeviceNotifyFlags, IntPtr> register,
         Func<IntPtr, bool> unregister) =>
-        ReactiveSignal.Create((IObserver<DeviceNotificationEvent> observer) =>
+        new RestartableShare<DeviceNotificationEvent>(ReactiveSignal.Create((IObserver<DeviceNotificationEvent> observer) =>
         {
-            var devBroadcastDeviceInterface = DevBroadcastDeviceInterface.Create();
-            var deviceNotifyFlags = DeviceNotifyFlags.None;
-            if (deviceInterfaceClass != DeviceInterfaceClass.Unknown)
-            {
-                devBroadcastDeviceInterface.DeviceClass = deviceInterfaceClass;
-            }
-            else
-            {
-                deviceNotifyFlags |= DeviceNotifyFlags.AllInterfaceClasses;
-            }
-
             var deviceNotificationHandle = IntPtr.Zero;
             return (from message in listen(
                 windowHandle =>
                 {
-                    deviceNotificationHandle = register((nint)windowHandle, devBroadcastDeviceInterface, deviceNotifyFlags);
+                    deviceNotificationHandle = register((nint)windowHandle, DevBroadcastDeviceInterface.Create(), DeviceNotifyFlags.AllInterfaceClasses);
                     if (deviceNotificationHandle == IntPtr.Zero)
                     {
                         observer.OnError(new Win32Exception());
@@ -167,12 +183,9 @@ public static class DeviceNotification
                     }
                 })
                     where message.Msg == WindowsMessages.WM_DEVICECHANGE
-                        && message.LParam != 0
-                    select message).Subscribe(
-                message => observer.OnNext(new((nint)message.WParam, (nint)message.LParam)),
-                observer.OnError,
-                observer.OnCompleted);
-        }).ShareLatest();
+                        && (message.LParam != 0 || (message.WParam & StructureEventFlag) == 0)
+                    select new DeviceNotificationEvent((nint)message.WParam, (nint)message.LParam)).Subscribe(observer);
+        }));
 
     /// <summary>Registers a device-notification recipient through the supplied registration operation.</summary>
     /// <param name="recipientHandle">The recipient window handle.</param>
@@ -180,21 +193,17 @@ public static class DeviceNotification
     /// <param name="flags">The notification flags.</param>
     /// <param name="register">The native registration operation.</param>
     /// <returns>The device-notification handle.</returns>
-    internal static IntPtr RegisterDeviceNotificationCore(
+    internal static unsafe IntPtr RegisterDeviceNotificationCore(
         IntPtr recipientHandle,
         DevBroadcastDeviceInterface notificationFilter,
         DeviceNotifyFlags flags,
         Func<IntPtr, IntPtr, DeviceNotifyFlags, IntPtr> register)
     {
-        var notificationFilterPointer = Marshal.AllocHGlobal(Marshal.SizeOf<DevBroadcastDeviceInterface>());
-        try
+        var marshalledFilter = new byte[DevBroadcastDeviceInterface.MarshalledSize];
+        notificationFilter.WriteTo(marshalledFilter);
+        fixed (byte* notificationFilterPointer = &marshalledFilter[0])
         {
-            Marshal.StructureToPtr(notificationFilter, notificationFilterPointer, fDeleteOld: false);
-            return register(recipientHandle, notificationFilterPointer, flags);
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(notificationFilterPointer);
+            return register(recipientHandle, (IntPtr)notificationFilterPointer, flags);
         }
     }
 
@@ -221,6 +230,14 @@ public static class DeviceNotification
         _registerDeviceNotification = registerDeviceNotification;
         return previousRegisterDeviceNotification;
     }
+
+    /// <summary>Determines whether an event is meant for the observers of a device interface class.</summary>
+    /// <param name="deviceNotificationEvent">The event.</param>
+    /// <param name="classGuid">The GUID of the observed class.</param>
+    /// <returns><see langword="true" /> when the event describes an interface of the class or no device interface at all.</returns>
+    private static bool CanBelongToClass(DeviceNotificationEvent deviceNotificationEvent, Guid classGuid) =>
+        !deviceNotificationEvent.TryGetDevBroadcastDeviceInterface(out var devBroadcastDeviceInterface)
+        || devBroadcastDeviceInterface.DeviceClassGuid == classGuid;
 
     /// <summary>Contains native device-notification methods.</summary>
 #if NET7_0_OR_GREATER

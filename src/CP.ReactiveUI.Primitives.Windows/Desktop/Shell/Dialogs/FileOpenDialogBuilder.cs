@@ -80,8 +80,11 @@ public sealed class FileOpenDialogBuilder
     /// <param name="name">Friendly name, e.g. <c>"Image files"</c>.</param>
     /// <param name="pattern">File pattern, e.g. <c>"*.png;*.jpg"</c>.</param>
     /// <returns>The current builder or result value.</returns>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="name" /> or <paramref name="pattern" /> is <see langword="null" />.</exception>
     public FileOpenDialogBuilder AddFilter(string name, string pattern)
     {
+        Throw.IfNull(name);
+        Throw.IfNull(pattern);
         _filters.Add((name, pattern));
         return this;
     }

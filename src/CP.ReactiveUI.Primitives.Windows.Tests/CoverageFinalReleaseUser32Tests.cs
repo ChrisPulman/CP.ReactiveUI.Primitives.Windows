@@ -245,6 +245,8 @@ public sealed class CoverageFinalReleaseUser32Tests
             GetMonitorInfo = getMonitorInfo ?? (static (IntPtr _, ref MonitorInfoEx monitorInfo) => false),
             OpenInputDesktop = GetOpenInputDesktop(desktopOperations),
             SetThreadDesktop = GetSetThreadDesktop(desktopOperations),
+            GetThreadDesktop = static _ => IntPtr.Zero,
+            GetCurrentThreadId = static () => 1,
             CloseDesktop = GetCloseDesktop(desktopOperations),
             GetClassLong = static (_, _) => new IntPtr(PointerWidth32Value),
             GetClassLongPtr = static (_, _) => new IntPtr(PointerWidth64Value),

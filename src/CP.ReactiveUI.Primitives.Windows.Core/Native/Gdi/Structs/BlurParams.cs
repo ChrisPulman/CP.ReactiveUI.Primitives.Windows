@@ -7,7 +7,6 @@ using System.Runtime.CompilerServices;
 namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
 
 /// <summary>Contains members that specify the nature of a Gaussian blur.</summary>
-/// <remarks>Cannot be pinned with GCHandle due to bool value.</remarks>
 [System.Diagnostics.DebuggerDisplay("BlurParams: {_radius}")]
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 public struct BlurParams : IEquatable<BlurParams>
@@ -15,8 +14,8 @@ public struct BlurParams : IEquatable<BlurParams>
     /// <summary>The blur radius, in pixels.</summary>
     private float _radius;
 
-    /// <summary>Whether the bitmap expands by an amount equal to the blur radius.</summary>
-    private bool _expandEdges;
+    /// <summary>The native BOOL that is nonzero when the bitmap expands by an amount equal to the blur radius.</summary>
+    private int _expandEdges;
 
     /// <summary>Creates blur parameters.</summary>
     /// <param name="radius">
@@ -32,7 +31,7 @@ public struct BlurParams : IEquatable<BlurParams>
     /// <returns>The blur parameters.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static BlurParams Create(float radius, bool expandEdges) =>
-        new BlurParams { _radius = radius, _expandEdges = expandEdges };
+        new BlurParams { _radius = radius, _expandEdges = expandEdges ? 1 : 0 };
 
     /// <summary>Determines whether two blur parameters are equal.</summary>
     /// <param name="left">The first blur parameters.</param>

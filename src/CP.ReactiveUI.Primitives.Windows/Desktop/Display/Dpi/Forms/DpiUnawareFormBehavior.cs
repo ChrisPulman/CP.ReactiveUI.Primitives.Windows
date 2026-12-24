@@ -10,11 +10,18 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Forms;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Forms;
 #endif
 /// <summary>Composes DPI-unaware behavior onto an existing form.</summary>
+/// <remarks>
+/// The thread uses the unaware context only while this class creates the handle. Windows Forms on .NET creates every handle of a form
+/// in the context that the thread had when the form was constructed, also when the form recreates its handle, so construct the form
+/// inside <see cref="NativeDpiMethods.ScopedThreadDpiAwarenessContext(DpiAwarenessContext)" />. Windows Forms on .NET Framework can
+/// use the context that the thread has when it creates a handle, so also change properties that recreate the handle, such as
+/// <see cref="Form.ShowInTaskbar" />, inside that scope.
+/// </remarks>
 [System.Diagnostics.DebuggerDisplay("Disposed = {_disposed}")]
 public sealed class DpiUnawareFormBehavior : IDisposable
 {
     /// <summary>Creates the form handle inside the requested DPI awareness context.</summary>
-    private readonly FormDpiAwarenessHandleScope _handleScope;
+    private readonly FormHandleCreator _handleCreator;
 
     /// <summary>Tracks whether the behavior has been disposed.</summary>
     private int _disposed;
@@ -23,26 +30,19 @@ public sealed class DpiUnawareFormBehavior : IDisposable
     /// <param name="form">The form to attach DPI-unaware behavior to.</param>
     public DpiUnawareFormBehavior(Form form)
     {
-        _handleScope = new(form, DpiAwarenessContext.Unaware);
+        _handleCreator = new(form, DpiAwarenessContext.Unaware);
         EnsureHandleCreated();
     }
 
     /// <inheritdoc />
-    public void Dispose()
-    {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
-        {
-            return;
-        }
-
-        _handleScope.Dispose();
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => Volatile.Write(ref _disposed, 1);
 
     /// <summary>Creates the form handle inside the configured DPI awareness context when needed.</summary>
     public void EnsureHandleCreated()
     {
         ThrowIfDisposed();
-        _handleScope.EnsureHandleCreated();
+        _handleCreator.EnsureHandleCreated();
     }
 
     /// <summary>Throws when this behavior has been disposed.</summary>

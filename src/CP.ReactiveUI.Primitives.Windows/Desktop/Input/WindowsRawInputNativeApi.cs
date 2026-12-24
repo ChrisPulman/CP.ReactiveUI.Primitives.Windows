@@ -40,14 +40,7 @@ internal sealed class WindowsRawInputNativeApi : IRawInputNativeApi
     }
 
     /// <inheritdoc />
-    public unsafe int GetRawInputData(IntPtr rawInputHandle, RawInputDataCommands command, ref RawInput data, ref int size, int headerSize)
-    {
-        fixed (RawInput* dataPointer = &data)
-        {
-            fixed (int* sizePointer = &size)
-            {
-                return RawInputNativeMethods.GetRawInputData(rawInputHandle, command, dataPointer, sizePointer, headerSize);
-            }
-        }
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public int GetRawInputData(IntPtr rawInputHandle, RawInputDataCommands command, IntPtr data, ref int size, int headerSize) =>
+        RawInputNativeMethods.GetRawInputData(rawInputHandle, command, data, ref size, headerSize);
 }

@@ -15,13 +15,20 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 /// <summary>Explicitly captures Windows CPU-set topology without adding work to utilization polling.</summary>
 public static class CpuTopologyMonitoring
 {
-    /// <summary>The number of attempts permitted when the topology changes during capture.</summary>
+    /// <summary>The number of reads permitted after the size query when the topology changes during capture.</summary>
     private const int MaximumAttempts = 4;
 
     /// <summary>Captures all system CPU sets, or an independent unavailable or failed result.</summary>
     /// <returns>The topology and capture status. Windows versions without CPU-set APIs are unavailable.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static MonitoringResult<CpuTopologySnapshot> Capture() => MonitoringResult<CpuTopologySnapshot>.Capture(CaptureNative);
+    public static MonitoringResult<CpuTopologySnapshot> Capture() => Capture(QueryNative);
+
+    /// <summary>Captures the CPU sets that a query reports.</summary>
+    /// <param name="query">Reads the native records.</param>
+    /// <returns>The topology and capture status.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static MonitoringResult<CpuTopologySnapshot> Capture(CpuSetQuery query) =>
+        MonitoringResult<CpuTopologySnapshot>.Capture(() => CaptureSupported(query));
 
     /// <summary>Parses native variable-length records, skipping unknown record types.</summary>
     /// <param name="buffer">The copied native records.</param>
@@ -76,16 +83,15 @@ public static class CpuTopologyMonitoring
         return new CpuTopologySnapshot { Timestamp = TimeProvider.System.GetUtcNow(), CpuSets = sets.AsReadOnly() };
     }
 
-    /// <summary>Queries the native API with bounded retries for concurrent topology changes.</summary>
+    /// <summary>Queries the CPU sets and reports a missing API as unsupported.</summary>
+    /// <param name="query">Reads the native records.</param>
     /// <returns>The captured CPU sets.</returns>
     /// <exception cref="NotSupportedException">Windows does not expose CPU sets.</exception>
-    /// <exception cref="NativeWin32Exception">Windows fails to capture CPU sets.</exception>
-    /// <exception cref="InvalidDataException">Windows returns an invalid buffer size.</exception>
-    private static CpuTopologySnapshot CaptureNative()
+    private static CpuTopologySnapshot CaptureSupported(CpuSetQuery query)
     {
         try
         {
-            return CaptureNativeCore();
+            return CaptureRecords(query);
         }
         catch (EntryPointNotFoundException error)
         {
@@ -97,51 +103,35 @@ public static class CpuTopologyMonitoring
         }
     }
 
-    /// <summary>Reads the variable-sized native topology with bounded buffer retries.</summary>
+    /// <summary>Reads the variable-sized records, starting with a size query and growing the buffer when the topology changes.</summary>
+    /// <param name="query">Reads the native records.</param>
     /// <returns>The copied CPU-set topology.</returns>
     /// <exception cref="InvalidDataException">The native buffer size is invalid.</exception>
+    /// <exception cref="NotSupportedException">The native API is unsupported.</exception>
     /// <exception cref="NativeWin32Exception">The topology could not be captured.</exception>
-    private static unsafe CpuTopologySnapshot CaptureNativeCore()
+    private static CpuTopologySnapshot CaptureRecords(CpuSetQuery query)
     {
-        uint required = 0;
-        var success = Kernel32Api.QuerySystemCpuSets(null, 0, &required);
-        var error = Marshal.GetLastWin32Error();
-        if (!success && error != (int)WIN32_ERROR.ERROR_INSUFFICIENT_BUFFER)
+        var buffer = Array.Empty<byte>();
+        for (var attempt = 0; attempt <= MaximumAttempts; attempt++)
         {
-            ThrowNativeError(error);
-        }
-
-        for (var attempt = 0; attempt < MaximumAttempts; attempt++)
-        {
-            if (required > int.MaxValue)
+            if (query(buffer, out var length, out var error))
             {
-                throw new InvalidDataException("The CPU-set buffer is too large.");
-            }
-
-            var buffer = new byte[(int)required];
-            uint returned = 0;
-            fixed (byte* pointer = buffer)
-            {
-                success = Kernel32Api.QuerySystemCpuSets(pointer, required, &returned);
-                error = Marshal.GetLastWin32Error();
-            }
-
-            if (success)
-            {
-                if (returned > buffer.Length)
-                {
-                    throw new InvalidDataException("The CPU-set API returned an invalid buffer length.");
-                }
-
-                return Parse(buffer.AsSpan(0, (int)returned));
+                return length <= buffer.Length
+                    ? Parse(buffer.AsSpan(0, (int)length))
+                    : throw new InvalidDataException("The CPU-set API returned an invalid buffer length.");
             }
 
             if (error != (int)WIN32_ERROR.ERROR_INSUFFICIENT_BUFFER)
             {
-                ThrowNativeError(error);
+                throw CreateNativeError(error);
             }
 
-            required = returned;
+            if (length > int.MaxValue)
+            {
+                throw new InvalidDataException("The CPU-set buffer is too large.");
+            }
+
+            buffer = new byte[(int)length];
         }
 
         throw new NativeWin32Exception((int)WIN32_ERROR.ERROR_INSUFFICIENT_BUFFER);
@@ -149,15 +139,26 @@ public static class CpuTopologyMonitoring
 
     /// <summary>Classifies unsupported API results separately from native failures.</summary>
     /// <param name="error">The Windows error code.</param>
-    /// <exception cref="NotSupportedException">The native API is unsupported.</exception>
-    /// <exception cref="NativeWin32Exception">The native API failed.</exception>
-    private static void ThrowNativeError(int error)
-    {
-        if (error is (int)WIN32_ERROR.ERROR_NOT_SUPPORTED or (int)WIN32_ERROR.ERROR_CALL_NOT_IMPLEMENTED)
-        {
-            throw new NotSupportedException("Windows CPU-set information is unsupported.");
-        }
+    /// <returns>The exception for the error code.</returns>
+    private static Exception CreateNativeError(int error) =>
+        error is (int)WIN32_ERROR.ERROR_NOT_SUPPORTED or (int)WIN32_ERROR.ERROR_CALL_NOT_IMPLEMENTED
+            ? new NotSupportedException("Windows CPU-set information is unsupported.")
+            : new NativeWin32Exception(error);
 
-        throw new NativeWin32Exception(error);
+    /// <summary>Reads the CPU-set records of this computer.</summary>
+    /// <param name="buffer">The destination, which is empty for a size query.</param>
+    /// <param name="length">Receives the required or written length in bytes.</param>
+    /// <param name="error">Receives the Windows error code of a failed call.</param>
+    /// <returns><see langword="true"/> when the records fit into the buffer.</returns>
+    private static unsafe bool QueryNative(Span<byte> buffer, out uint length, out int error)
+    {
+        uint returned = 0;
+        fixed (byte* pointer = buffer)
+        {
+            var succeeded = Kernel32Api.QuerySystemCpuSets(pointer, (uint)buffer.Length, &returned);
+            error = Marshal.GetLastWin32Error();
+            length = returned;
+            return succeeded;
+        }
     }
 }

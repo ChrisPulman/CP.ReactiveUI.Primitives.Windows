@@ -20,15 +20,27 @@ public static class FormsDpiExtensions
     /// <param name="contextMenuStrip">The context menu strip to attach DPI behavior to.</param>
     extension(ContextMenuStrip contextMenuStrip)
     {
-        /// <summary>Handle DPI changes for the specified ContextMenuStrip.</summary>
+        /// <summary>
+        /// Handle DPI changes for the specified ContextMenuStrip. A menu without a handle gets one at once, while the calling thread
+        /// uses a per-monitor DPI awareness context.
+        /// </summary>
         /// <returns>DpiHandler.</returns>
         public DpiHandler AttachDpiHandler()
         {
-            DpiHandler dpiHandler = new(needsListenerWorkaround: true);
-            dpiHandler.MessageHandler = _windowMessageSource(contextMenuStrip).Subscribe(message =>
+            Throw.IfNull(contextMenuStrip);
+
+            var windowMessages = _windowMessageSource(contextMenuStrip);
+            DpiHandler dpiHandler = new(needsListenerWorkaround: true, changesThreadContext: false);
+            dpiHandler.MessageHandler = windowMessages.Subscribe(message =>
             {
+                if (message.Message == WindowsMessages.WM_DESTROY && contextMenuStrip.RecreatingHandle)
+                {
+                    return;
+                }
+
                 _ = dpiHandler.HandleContextMenuMessages(message);
             });
+            EnsureHandleCreated(dpiHandler, contextMenuStrip);
             return dpiHandler;
         }
     }
@@ -41,16 +53,23 @@ public static class FormsDpiExtensions
         ///     Handle DPI changes for the specified Form
         ///     Using this DOES NOT enable dpi scaling in the non client area, for this you will need to call:
         ///     DpiHandler.TryEnableNonClientDpiScaling(this.Handle) from the WndProc in the WM_NCCREATE message.
-        ///     Prefer AttachDpiAwareBehavior when the form handle should be created in a DPI-aware context.
+        ///     A form without a handle gets one at once, while the calling thread uses a per-monitor DPI awareness context.
+        ///     Prefer AttachDpiAwareBehavior, which also enables the scaling of the non client area.
+        ///     The handler follows the form when its handle is recreated and ends when the form is disposed.
         /// </summary>
         /// <returns>DpiHandler.</returns>
+        /// <remarks>
+        ///     Windows Forms on .NET creates every handle of a form in the DPI awareness context that the thread had when the form was
+        ///     constructed, so construct the form inside <see cref="NativeDpiMethods.DefaultScopedThreadDpiAwarenessContext" />.
+        /// </remarks>
         public DpiHandler AttachDpiHandler()
         {
-            DpiHandler dpiHandler = new(needsListenerWorkaround: true);
-            dpiHandler.MessageHandler = _windowMessageSource(form).Subscribe(message =>
-            {
-                _ = dpiHandler.HandleWindowMessages(message);
-            });
+            Throw.IfNull(form);
+            Throw.IfDisposed(form.IsDisposed, form);
+
+            DpiHandler dpiHandler = new(needsListenerWorkaround: true, changesThreadContext: false);
+            dpiHandler.MessageHandler = new FormDpiConnection(form, dpiHandler, _windowMessageSource, scalesNonClientArea: false);
+            EnsureHandleCreated(dpiHandler, form);
             return dpiHandler;
         }
 
@@ -74,6 +93,19 @@ public static class FormsDpiExtensions
         var previousWindowMessageSource = _windowMessageSource;
         _windowMessageSource = windowMessageSource;
         return previousWindowMessageSource;
+    }
+
+    /// <summary>Creates the handle of a control in a per-monitor DPI awareness context when the control has none.</summary>
+    /// <param name="dpiHandler">The handler that follows the control.</param>
+    /// <param name="control">The control.</param>
+    private static void EnsureHandleCreated(DpiHandler dpiHandler, Control control)
+    {
+        if (control.IsHandleCreated)
+        {
+            return;
+        }
+
+        dpiHandler.CreatePerMonitorWindow(() => _ = control.Handle);
     }
 
     /// <summary>Creates DPI-unaware behavior for the specified form.</summary>

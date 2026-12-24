@@ -50,7 +50,7 @@ public class InteropWindow : IEquatable<IInteropWindow>, IInteropWindow
     public bool HasClassname => !string.IsNullOrEmpty(Classname);
 
     /// <inheritdoc />
-    public bool HasParent => Parent.HasValue && Parent != IntPtr.Zero;
+    public bool HasParent => Parent.GetValueOrDefault() != IntPtr.Zero;
 
     /// <inheritdoc />
     public IntPtr? Parent { get; set; }

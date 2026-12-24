@@ -69,7 +69,7 @@ Gets the event time using the supplied time provider.
 public System.DateTimeOffset CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardHookEventArgs.GetEventTime(System.TimeProvider timeProvider)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Keyboard/KeyboardHookEventArgs.cs:106`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Keyboard/KeyboardHookEventArgs.cs:108`.
 
 - `timeProvider` (`System.TimeProvider`): The time provider.
 
@@ -141,7 +141,7 @@ Returns a string that represents the current object.
 public override string CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardHookEventArgs.ToString()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Keyboard/KeyboardHookEventArgs.cs:114`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Keyboard/KeyboardHookEventArgs.cs:112`.
 
 ```csharp
 internal static class ApiExample

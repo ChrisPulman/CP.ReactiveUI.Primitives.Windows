@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Buffers;
+
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard;
 #else
@@ -10,9 +12,6 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
 /// <summary>These are extensions to work with the clipboard.</summary>
 public static class ClipboardFileExtensions
 {
-    /// <summary>The maximum path length used by DragQueryFileW.</summary>
-    private const int MaximumPathLength = 260;
-
     /// <summary>The number of trailing null characters in each file name.</summary>
     private const int TerminalCharacterCount = 1;
 
@@ -35,33 +34,31 @@ public static class ClipboardFileExtensions
         {
             clipboardAccessToken.ThrowWhenNoAccess();
             using var readInfo = clipboardAccessToken.ReadInfo((uint)StandardClipboardFormats.Drop);
-            unsafe
+            var files = QueryFile(readInfo.GlobalHandle, uint.MaxValue, null, 0);
+            if (files <= 0)
             {
-                var files = NativeMethods.DragQueryFile(readInfo.GlobalHandle, uint.MaxValue, null, 0);
-                if (files <= 0)
-                {
-                    return [];
-                }
-
-                List<string> result = [with(capacity: files)];
-                var filename = stackalloc char[MaximumPathLength];
-                for (var i = 0U; i < files; i = checked(i + 1))
-                {
-                    var characterCount = NativeMethods.DragQueryFile(readInfo.GlobalHandle, i, filename, MaximumPathLength);
-                    if (characterCount != 0)
-                    {
-                        result.Add(new(filename, 0, characterCount));
-                    }
-                }
-
-                return result;
+                return [];
             }
+
+            List<string> result = [with(capacity: files)];
+            for (var i = 0U; i < files; i = checked(i + 1))
+            {
+                var fileName = GetFileName(readInfo.GlobalHandle, i);
+                if (fileName.Length != 0)
+                {
+                    result.Add(fileName);
+                }
+            }
+
+            return result;
         }
 
         /// <summary>Set a list of file-names on the clipboard in CF_HDROP (Drop) format.</summary>
         /// <param name="fileNames">IEnumerable of strings with the fully-qualified file names.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="fileNames" /> is <see langword="null" />.</exception>
         public void SetFileNames(IEnumerable<string> fileNames)
         {
+            Throw.IfNull(fileNames);
             clipboardAccessToken.ThrowWhenNoAccess();
             List<string> files = new();
             var dataSize = DropFilesHeaderSize + WideCharacterSize;
@@ -84,7 +81,47 @@ public static class ClipboardFileExtensions
                     Marshal.Copy(fileBytes, 0, writeInfo.MemoryPtr + offset, fileBytes.Length);
                     offset += fileBytes.Length;
                 }
+
+                writeInfo.Commit();
             }
+        }
+    }
+
+    /// <summary>Reads one dropped file name of any length.</summary>
+    /// <param name="dropHandle">The HDROP handle.</param>
+    /// <param name="fileIndex">The zero-based file index.</param>
+    /// <returns>The file name, or an empty string when the index has no name.</returns>
+    private static string GetFileName(IntPtr dropHandle, uint fileIndex)
+    {
+        var length = QueryFile(dropHandle, fileIndex, null, 0);
+        if (length <= 0)
+        {
+            return string.Empty;
+        }
+
+        var capacity = checked(length + TerminalCharacterCount);
+        var buffer = ArrayPool<char>.Shared.Rent(capacity);
+        try
+        {
+            return new(buffer, 0, QueryFile(dropHandle, fileIndex, buffer, capacity));
+        }
+        finally
+        {
+            ArrayPool<char>.Shared.Return(buffer);
+        }
+    }
+
+    /// <summary>Queries a dropped file name, or its length when no buffer is given.</summary>
+    /// <param name="dropHandle">The HDROP handle.</param>
+    /// <param name="fileIndex">The zero-based file index, or uint.MaxValue for the number of files.</param>
+    /// <param name="buffer">The buffer that receives the file name, or <see langword="null" />.</param>
+    /// <param name="capacity">The number of characters that may be written, including the terminating null character.</param>
+    /// <returns>The number of files, the length of the file name, or the number of copied characters.</returns>
+    private static unsafe int QueryFile(IntPtr dropHandle, uint fileIndex, char[] buffer, int capacity)
+    {
+        fixed (char* fileName = buffer)
+        {
+            return NativeMethods.DragQueryFile(dropHandle, fileIndex, fileName, capacity);
         }
     }
 }

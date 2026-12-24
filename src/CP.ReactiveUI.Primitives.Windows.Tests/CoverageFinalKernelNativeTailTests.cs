@@ -87,6 +87,8 @@ public sealed class CoverageFinalKernelNativeTailTests
             var shutdownWithCallbackResult = RestartManagerApi.RmShutdown(InvalidSession, RmShutdownType.None, static _ => { });
             var restartWithoutCallbackResult = RestartManagerApi.RmRestart(InvalidSession, 0, null);
             var restartWithCallbackResult = RestartManagerApi.RmRestart(InvalidSession, 0, static _ => { });
+            var joinResult = RestartManagerApi.RmJoinSession(out _, "00000000000000000000000000000000");
+            var cancelResult = RestartManagerApi.RmCancelCurrentTask(InvalidSession);
 
             await Assert.That(RestartManagerApi.InvalidSession).IsEqualTo(InvalidSession);
             await Assert.That(RestartManagerApi.InvalidTerminalServicesSession).IsEqualTo(uint.MaxValue);
@@ -99,6 +101,8 @@ public sealed class CoverageFinalKernelNativeTailTests
             await Assert.That(shutdownWithCallbackResult).IsGreaterThanOrEqualTo(0);
             await Assert.That(restartWithoutCallbackResult).IsGreaterThanOrEqualTo(0);
             await Assert.That(restartWithCallbackResult).IsGreaterThanOrEqualTo(0);
+            await Assert.That(joinResult).IsNotEqualTo(0);
+            await Assert.That(cancelResult).IsNotEqualTo(0);
             await Assert.That(neededWithoutBuffer).IsGreaterThanOrEqualTo(0U);
             await Assert.That(neededWithBuffer).IsGreaterThanOrEqualTo(0U);
             await Assert.That(rebootWithoutBuffer).IsEqualTo(RmRebootReason.None);
@@ -168,5 +172,16 @@ public sealed class CoverageFinalKernelNativeTailTests
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int Restart(int sessionHandle, int restartFlags, RmStatusCallback statusCallback) => 0;
+
+        /// <inheritdoc/>
+        public int JoinSession(out int sessionHandle, string sessionKey)
+        {
+            sessionHandle = SessionHandle;
+            return 0;
+        }
+
+        /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public int CancelCurrentTask(int sessionHandle) => 0;
     }
 }

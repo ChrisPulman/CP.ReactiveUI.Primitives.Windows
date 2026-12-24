@@ -21,7 +21,7 @@ Attach DPI-aware behavior to the specified Form.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Forms.DpiAwareFormBehavior CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Forms.FormsDpiExtensions.AttachDpiAwareBehavior(System.Windows.Forms.Form form)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/Forms/FormsDpiExtensions.cs:59`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/Forms/FormsDpiExtensions.cs:78`.
 
 - `form` (`System.Windows.Forms.Form`): The form to attach DPI behavior to.
 
@@ -40,13 +40,13 @@ internal static class ApiExample
 
 ## `M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Forms.FormsDpiExtensions.AttachDpiHandler(System.Windows.Forms.ContextMenuStrip)`
 
-Handle DPI changes for the specified ContextMenuStrip.
+Handle DPI changes for the specified ContextMenuStrip. A menu without a handle gets one at once, while the calling thread uses a per-monitor DPI awareness context.
 
 ```csharp
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Forms.FormsDpiExtensions.AttachDpiHandler(System.Windows.Forms.ContextMenuStrip contextMenuStrip)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/Forms/FormsDpiExtensions.cs:25`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/Forms/FormsDpiExtensions.cs:28`.
 
 - `contextMenuStrip` (`System.Windows.Forms.ContextMenuStrip`): The context menu strip to attach DPI behavior to.
 
@@ -65,13 +65,13 @@ internal static class ApiExample
 
 ## `M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Forms.FormsDpiExtensions.AttachDpiHandler(System.Windows.Forms.Form)`
 
-Handle DPI changes for the specified Form Using this DOES NOT enable dpi scaling in the non client area, for this you will need to call: DpiHandler.TryEnableNonClientDpiScaling(this.Handle) from the WndProc in the WM_NCCREATE message. Prefer AttachDpiAwareBehavior when the form handle should be created in a DPI-aware context.
+Handle DPI changes for the specified Form Using this DOES NOT enable dpi scaling in the non client area, for this you will need to call: DpiHandler.TryEnableNonClientDpiScaling(this.Handle) from the WndProc in the WM_NCCREATE message. A form without a handle gets one at once, while the calling thread uses a per-monitor DPI awareness context. Prefer AttachDpiAwareBehavior, which also enables the scaling of the non client area. The handler follows the form when its handle is recreated and ends when the form is disposed.
 
 ```csharp
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Forms.FormsDpiExtensions.AttachDpiHandler(System.Windows.Forms.Form form)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/Forms/FormsDpiExtensions.cs:47`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/Forms/FormsDpiExtensions.cs:65`.
 
 - `form` (`System.Windows.Forms.Form`): The form to attach DPI behavior to.
 
@@ -96,7 +96,7 @@ Attach DPI-unaware behavior to the specified Form.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Forms.DpiUnawareFormBehavior CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Forms.FormsDpiExtensions.AttachDpiUnawareBehavior(System.Windows.Forms.Form form)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/Forms/FormsDpiExtensions.cs:64`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/Forms/FormsDpiExtensions.cs:83`.
 
 - `form` (`System.Windows.Forms.Form`): The form to attach DPI behavior to.
 

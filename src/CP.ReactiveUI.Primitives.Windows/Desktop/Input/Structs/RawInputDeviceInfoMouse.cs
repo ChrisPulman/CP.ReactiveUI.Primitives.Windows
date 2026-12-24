@@ -14,6 +14,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs;
 /// For the mouse, the Usage Page is 1 and the Usage is 2.
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("RawInputDeviceInfoMouse: {Id}")]
+[StructLayout(LayoutKind.Sequential)]
 public readonly record struct RawInputDeviceInfoMouse
 {
     /// <summary>Gets the identifier of the mouse device.</summary>
@@ -26,5 +27,8 @@ public readonly record struct RawInputDeviceInfoMouse
     public int SampleRate { get; }
 
     /// <summary>Gets a value indicating whether the mouse has a wheel for horizontal scrolling.</summary>
-    public bool HasHorizontalWheel { get; }
+    public bool HasHorizontalWheel => HorizontalWheelFlag != 0;
+
+    /// <summary>Gets the native BOOL that is not zero when the mouse has a horizontal wheel.</summary>
+    internal int HorizontalWheelFlag { get; }
 }

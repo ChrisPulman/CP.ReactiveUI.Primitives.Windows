@@ -24,4 +24,18 @@ public sealed class BlurParamsTests
         await Assert.That(zero.Equals(BlurParams.Create(float.Epsilon, true))).IsFalse();
         await Assert.That(zero.Equals(BlurParams.Create(0F, false))).IsFalse();
     }
+
+    /// <summary>Verifies the managed bytes are the native radius followed by a four-byte BOOL.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CreateUsesTheNativeLayoutAsync()
+    {
+        const int NativeSize = 8;
+        BlurParams[] parameters = [BlurParams.Create(1F, true), BlurParams.Create(1F, false)];
+        var bytes = MemoryMarshal.AsBytes(parameters.AsSpan()).ToArray();
+        byte[] expected = [0, 0, 0x80, 0x3F, 1, 0, 0, 0, 0, 0, 0x80, 0x3F, 0, 0, 0, 0];
+
+        await Assert.That(Marshal.SizeOf<BlurParams>()).IsEqualTo(NativeSize);
+        await Assert.That(bytes).IsEquivalentTo(expected);
+    }
 }

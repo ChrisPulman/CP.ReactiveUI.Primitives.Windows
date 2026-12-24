@@ -48,7 +48,7 @@ Indicates whether the current object is equal to another object of the same type
 public bool CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress.Equals(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress other)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/ClientAddress.cs:135`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/ClientAddress.cs:136`.
 
 - `other` (`CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress`): An object to compare with this object.
 
@@ -72,7 +72,7 @@ Indicates whether this instance and a specified object are equal.
 public override bool CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress.Equals(object obj)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/ClientAddress.cs:132`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/ClientAddress.cs:133`.
 
 - `obj` (`object`): The object to compare with the current instance.
 
@@ -96,7 +96,7 @@ Returns the hash code for this instance.
 public override int CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress.GetHashCode()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/ClientAddress.cs:139`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/ClientAddress.cs:140`.
 
 ```csharp
 internal static class ApiExample
@@ -118,7 +118,7 @@ Returns the fully qualified type name of this instance.
 public override string CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress.ToString()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/ClientAddress.cs:152`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/ClientAddress.cs:153`.
 
 ```csharp
 internal static class ApiExample
@@ -140,7 +140,7 @@ Determines whether two values are equal.
 public static bool CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress.operator ==(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress left, CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress right)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/ClientAddress.cs:123`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/ClientAddress.cs:124`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress`): The first value.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress`): The second value.
@@ -165,7 +165,7 @@ Determines whether two values are not equal.
 public static bool CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress.operator !=(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress left, CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress right)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/ClientAddress.cs:129`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/ClientAddress.cs:130`.
 
 - `left` (`CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress`): The first value.
 - `right` (`CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress`): The second value.
@@ -206,7 +206,7 @@ internal static class ApiExample
 
 ## `P:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress.IpAddress`
 
-Gets the IP address used.
+Gets the IPv4 address, or null when the client uses another address family.
 
 ```csharp
 public string CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress.IpAddress { get; }

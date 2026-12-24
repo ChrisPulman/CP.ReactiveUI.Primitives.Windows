@@ -8,7 +8,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles;
 [System.Diagnostics.DebuggerDisplay("SafeSelectObjectHandle: {_deviceContext}")]
 public class SafeSelectObjectHandle : SafeHandleZeroOrMinusOneIsInvalid
 {
-    /// <summary>Stores the device context whose selected object is restored on release.</summary>
+    /// <summary>Defines the handle value that reports a failed region selection.</summary>
+    private static readonly IntPtr _selectionError = new(-1);
+
+    /// <summary>Stores the referenced device context whose selected object is restored on release.</summary>
     private readonly SafeHandle _deviceContext;
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles.SafeSelectObjectHandle" /> class.</summary>
@@ -21,8 +24,24 @@ public class SafeSelectObjectHandle : SafeHandleZeroOrMinusOneIsInvalid
     public SafeSelectObjectHandle(SafeHandle deviceContextHandle, SafeHandle newObjectSafeHandle)
         : base(ownsHandle: true)
     {
-        _deviceContext = deviceContextHandle;
-        SetHandle(GdiSafeHandleApi.Current.SelectObject(deviceContextHandle, newObjectSafeHandle));
+        var referenceAdded = false;
+        var selected = false;
+        try
+        {
+            deviceContextHandle?.DangerousAddRef(ref referenceAdded);
+            var previousObject = GdiSafeHandleApi.Current.SelectObject(deviceContextHandle, newObjectSafeHandle);
+            selected = previousObject != IntPtr.Zero && previousObject != _selectionError;
+            SetHandle(previousObject);
+            _deviceContext = deviceContextHandle;
+        }
+        finally
+        {
+            // ReleaseHandle does not run for an invalid handle, so the reference is returned here.
+            if (referenceAdded && !selected)
+            {
+                deviceContextHandle.DangerousRelease();
+            }
+        }
     }
 
     /// <inheritdoc />
@@ -33,7 +52,14 @@ public class SafeSelectObjectHandle : SafeHandleZeroOrMinusOneIsInvalid
             return false;
         }
 
-        _ = GdiSafeHandleApi.Current.RestoreObject(_deviceContext, handle);
-        return true;
+        try
+        {
+            _ = GdiSafeHandleApi.Current.RestoreObject(_deviceContext, handle);
+            return true;
+        }
+        finally
+        {
+            _deviceContext.DangerousRelease();
+        }
     }
 }

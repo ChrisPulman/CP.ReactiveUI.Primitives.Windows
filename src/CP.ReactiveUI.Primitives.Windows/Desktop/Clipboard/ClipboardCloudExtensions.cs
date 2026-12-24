@@ -20,15 +20,15 @@ public static class ClipboardCloudExtensions
     extension(IClipboardAccessToken clipboardAccessToken)
     {
         /// <summary>
-        /// Sets cloud clipboard options on the clipboard to control clipboard history and cloud sync behavior.
-        /// This is a simplified method that sets all three cloud clipboard formats at once.
+        /// Allows the clipboard content in the clipboard history and in the cloud clipboard.
+        /// This is a simplified method that sets all cloud clipboard options at once.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetCloudClipboardOptions() => clipboardAccessToken.SetCloudClipboardOptions(canIncludeInHistory: true, canUploadToCloud: true, excludeFromMonitoring: false);
 
         /// <summary>
         /// Sets cloud clipboard options on the clipboard to control clipboard history and cloud sync behavior.
-        /// This is a simplified method that sets all three cloud clipboard formats at once.
+        /// This is a simplified method that sets all cloud clipboard options at once.
         /// </summary>
         /// <param name="canIncludeInHistory">
         /// When true (default), allows the clipboard content to be included in clipboard history.
@@ -39,15 +39,15 @@ public static class ClipboardCloudExtensions
         /// When false, prevents the content from being synced to cloud.
         /// </param>
         /// <param name="excludeFromMonitoring">
-        /// When true, excludes the clipboard content from being processed by clipboard monitoring applications.
-        /// When false (default), allows monitoring applications to process the content.
+        /// When true, excludes the clipboard content from clipboard monitoring applications, the clipboard history and the cloud clipboard.
+        /// When false (default), nothing is written. Only emptying the clipboard removes an exclusion that is already set.
         /// </param>
         public void SetCloudClipboardOptions(bool canIncludeInHistory, bool canUploadToCloud, bool excludeFromMonitoring)
         {
             clipboardAccessToken.ThrowWhenNoAccess();
             SetDWordFormat(clipboardAccessToken, CanIncludeInClipboardHistoryFormat, canIncludeInHistory ? 1U : 0U);
             SetDWordFormat(clipboardAccessToken, CanUploadToCloudClipboardFormat, canUploadToCloud ? 1U : 0U);
-            SetDWordFormat(clipboardAccessToken, ExcludeClipboardContentFromMonitorProcessingFormat, excludeFromMonitoring ? 1U : 0U);
+            clipboardAccessToken.SetExcludeClipboardContentFromMonitorProcessing(excludeFromMonitoring);
         }
 
         /// <summary>Sets whether clipboard content can be included in clipboard history.</summary>
@@ -74,16 +74,22 @@ public static class ClipboardCloudExtensions
             SetDWordFormat(clipboardAccessToken, CanUploadToCloudClipboardFormat, canUpload ? 1U : 0U);
         }
 
-        /// <summary>Sets whether clipboard content should be excluded from clipboard monitor processing.</summary>
+        /// <summary>Excludes clipboard content from clipboard monitor processing, the clipboard history and the cloud clipboard.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void SetExcludeClipboardContentFromMonitorProcessing() => clipboardAccessToken.SetExcludeClipboardContentFromMonitorProcessing(exclude: true);
 
-        /// <summary>Sets whether clipboard content should be excluded from clipboard monitor processing.</summary>
-        /// <param name="exclude">True to exclude from monitoring, false to allow monitoring.</param>
+        /// <summary>
+        /// Excludes clipboard content from clipboard monitor processing, the clipboard history and the cloud clipboard.
+        /// Windows excludes the content when the format is present, whatever its value is, so only emptying the clipboard removes an exclusion.
+        /// </summary>
+        /// <param name="exclude">True to exclude the content, false to write nothing.</param>
         public void SetExcludeClipboardContentFromMonitorProcessing(bool exclude)
         {
             clipboardAccessToken.ThrowWhenNoAccess();
-            SetDWordFormat(clipboardAccessToken, ExcludeClipboardContentFromMonitorProcessingFormat, exclude ? 1U : 0U);
+            if (exclude)
+            {
+                SetDWordFormat(clipboardAccessToken, ExcludeClipboardContentFromMonitorProcessingFormat, 1U);
+            }
         }
     }
 
@@ -106,5 +112,6 @@ public static class ClipboardCloudExtensions
         var formatId = ClipboardFormatExtensions.MapFormatToId(format);
         using var writeInfo = clipboardAccessToken.WriteInfo(formatId, DWordByteCount);
         Marshal.WriteInt32(writeInfo.MemoryPtr, checked((int)value));
+        writeInfo.Commit();
     }
 }

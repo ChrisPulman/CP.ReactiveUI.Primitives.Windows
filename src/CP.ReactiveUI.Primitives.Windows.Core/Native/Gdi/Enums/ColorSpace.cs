@@ -22,14 +22,14 @@ public enum ColorSpace
     /// <summary>Maintains the white point by mapping colors to the nearest destination-gamut color.</summary>
     LCS_GM_ABS_COLORIMETRIC = 8,
 
-    /// <summary>Specifies the Windows default color space.</summary>
-    LCS_WINDOWS_COLOR_SPACE = 1_466_527_264,
-
     /// <summary>Specifies that the profile data points to a profile file name.</summary>
-    PROFILE_LINKED = 1_466_527_265,
+    PROFILE_LINKED = 1_279_872_587,
 
     /// <summary>Specifies that the profile data points to an in-memory profile buffer.</summary>
-    PROFILE_EMBEDDED = 1_466_527_266,
+    PROFILE_EMBEDDED = 1_296_188_740,
+
+    /// <summary>Specifies the Windows default color space.</summary>
+    LCS_WINDOWS_COLOR_SPACE = 1_466_527_264,
 
     /// <summary>Specifies the sRGB color space.</summary>
     LCS_sRGB = 1_934_772_034,

@@ -237,6 +237,34 @@ public sealed class CoverageFinalWindowScrollerTests
         await Assert.That(recording.KeyPressKeys.Count).IsEqualTo(ExpectedSix);
     }
 
+    /// <summary>Verifies the keyboard mode reports input that was not sent, and releases a pressed control key.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task KeyboardMode_ReportsInputThatWasNotSentAsync()
+    {
+        var recording = new RecordingScrollOperations { KeyPressResult = FailedInputCount };
+        using var overrideScope = WindowScroller.OverrideOperationsForTesting(recording);
+        var scroller = CreateScroller();
+        scroller.ScrollMode = ScrollModes.KeyboardPageUpDown;
+
+        await Assert.That(scroller.Start()).IsFalse();
+        await Assert.That(scroller.End()).IsFalse();
+        await Assert.That(recording.KeyUpCount).IsEqualTo(ExpectedTwo);
+
+        recording.KeyPressResult = ExpectedTwo;
+        recording.KeyUpResult = FailedInputCount;
+
+        await Assert.That(scroller.Start()).IsFalse();
+
+        recording.KeyUpResult = ExpectedOne;
+        recording.KeyDownResult = FailedInputCount;
+        recording.KeyPressKeys.Clear();
+
+        await Assert.That(scroller.End()).IsFalse();
+        await Assert.That(recording.KeyPressKeys).IsEmpty();
+        await Assert.That(recording.KeyUpCount).IsEqualTo(ExpectedThree);
+    }
+
     /// <summary>Covers mouse-wheel direct moves and boundary loops.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -268,7 +296,98 @@ public sealed class CoverageFinalWindowScrollerTests
         recording.MouseWheelResult = FailedInputCount;
         recording.Position = StartPosition;
 
+        await Assert.That(scroller.End()).IsFalse();
+    }
+
+    /// <summary>Verifies mouse-wheel boundary moves end when the window cannot report or change its position.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MouseWheelMode_StopsWhenWindowDoesNotScrollAsync()
+    {
+        var recording = new RecordingScrollOperations { WheelMovesPosition = false };
+        using var overrideScope = WindowScroller.OverrideOperationsForTesting(recording);
+        var scroller = CreateScroller();
+        scroller.ScrollMode = ScrollModes.MouseWheel;
+
+        await Assert.That(scroller.End()).IsFalse();
+        await Assert.That(recording.WheelDeltas.Count).IsEqualTo(ExpectedOne);
+        await Assert.That(recording.WaitCount).IsEqualTo(Fifty);
+
+        recording.Position = EndPosition;
+
+        await Assert.That(scroller.Start()).IsFalse();
+        await Assert.That(recording.WheelDeltas.Count).IsEqualTo(ExpectedTwo);
+
+        recording.WheelBreaksScrollInfo = true;
+
+        await Assert.That(scroller.Start()).IsFalse();
+        await Assert.That(recording.WheelDeltas.Count).IsEqualTo(ExpectedThree);
+
+        await Assert.That(scroller.End()).IsFalse();
+        await Assert.That(recording.WheelDeltas.Count).IsEqualTo(ExpectedThree);
+    }
+
+    /// <summary>Verifies mouse-wheel boundary moves wait for the window and scroll one detent for a zero delta.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MouseWheelMode_WaitsForDelayedMovementAsync()
+    {
+        var recording = new RecordingScrollOperations { WheelMovesPosition = false, PositionAfterWait = EndPosition };
+        using var overrideScope = WindowScroller.OverrideOperationsForTesting(recording);
+        var scroller = CreateScroller();
+        scroller.ScrollMode = ScrollModes.MouseWheel;
+        scroller.WheelDelta = StartPosition;
+
         await Assert.That(scroller.End()).IsTrue();
+        await Assert.That(recording.WheelDeltas[StartPosition]).IsEqualTo(-WheelDeltaValue);
+        await Assert.That(recording.WaitCount).IsEqualTo(ExpectedOne);
+
+        recording.PositionAfterWait = StartPosition;
+
+        await Assert.That(scroller.Start()).IsTrue();
+        await Assert.That(recording.WheelDeltas[ExpectedOne]).IsEqualTo(WheelDeltaValue);
+    }
+
+    /// <summary>Verifies absolute positions beyond a signed word are packed into both scroll messages.</summary>
+    /// <param name="scrollBarType">The scroll bar type.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(ScrollBarTypes.Horizontal)]
+    [Arguments(ScrollBarTypes.Vertical)]
+    public async Task Reset_PacksLargePositionsAsync(ScrollBarTypes scrollBarType)
+    {
+        const int largePosition = 40_000;
+        const int expectedParameter = unchecked(ExpectedFour + (largePosition << Sixteen));
+        var recording = new RecordingScrollOperations();
+        using var overrideScope = WindowScroller.OverrideOperationsForTesting(recording);
+        var scroller = CreateScroller();
+        var initialScrollInfo = ScrollInfo.Create(ScrollInfoMask.All);
+        initialScrollInfo.Position = largePosition;
+        scroller.InitialScrollInfo = initialScrollInfo;
+        scroller.ScrollBarType = scrollBarType;
+
+        await Assert.That(scroller.Reset()).IsTrue();
+        await Assert.That(recording.IntegerParameters[StartPosition]).IsEqualTo(expectedParameter);
+    }
+
+    /// <summary>Verifies the wheel delta of a page stays within the range of a wheel message.</summary>
+    /// <param name="scrollLines">The configured lines per detent.</param>
+    /// <param name="pageSize">The lines in a page.</param>
+    /// <param name="expected">The expected wheel delta.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("0", UIntTen, WheelDeltaValue)]
+    [Arguments("-1", UIntTen, WheelDeltaValue)]
+    [Arguments("4294967295", UIntTen, WheelDeltaValue)]
+    [Arguments("1000", UIntTen, WheelDeltaValue)]
+    [Arguments("3", UIntTen, ThreeHundredSixty)]
+    [Arguments("3", uint.MaxValue, (int)short.MaxValue)]
+    public async Task GetPageWheelDelta_HandlesEveryWheelSettingAsync(string scrollLines, uint pageSize, int expected)
+    {
+        var recording = new RecordingScrollOperations { ScrollWheelLines = scrollLines };
+        using var overrideScope = WindowScroller.OverrideOperationsForTesting(recording);
+
+        await Assert.That(WindowScroller.GetPageWheelDelta(pageSize)).IsEqualTo(expected);
     }
 
     /// <summary>Covers unsupported scroll mode branches for all movement methods.</summary>
@@ -345,6 +464,20 @@ public sealed class CoverageFinalWindowScrollerTests
         await Assert.That(operations.MoveMouseWheel(StartPosition, null)).IsEqualTo(FailedInputCount);
     }
 
+    /// <summary>Verifies the default wait lasts at least the requested time.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DefaultWait_LastsRequestedTimeAsync()
+    {
+        var operations = new WindowScroller.WindowScrollerOperations();
+        var startTimestamp = Stopwatch.GetTimestamp();
+
+        operations.Wait(Hundred);
+
+        var elapsedSeconds = (double)(Stopwatch.GetTimestamp() - startTimestamp) / Stopwatch.Frequency;
+        await Assert.That(elapsedSeconds * Hundred >= Eight).IsTrue();
+    }
+
     /// <summary>Creates a scroller with cached synthetic windows.</summary>
     /// <returns>The configured scroller.</returns>
     private static WindowScroller CreateScroller()
@@ -404,6 +537,9 @@ public sealed class CoverageFinalWindowScrollerTests
         /// <summary>Gets recorded integer messages.</summary>
         internal List<WindowsMessages> IntegerMessages { get; } = [];
 
+        /// <summary>Gets recorded integer message parameters.</summary>
+        internal List<int> IntegerParameters { get; } = [];
+
         /// <summary>Gets recorded wheel deltas.</summary>
         internal List<int> WheelDeltas { get; } = [];
 
@@ -431,8 +567,26 @@ public sealed class CoverageFinalWindowScrollerTests
         /// <summary>Gets or sets the key press result.</summary>
         internal uint KeyPressResult { get; set; } = SuccessfulKeyPressCount;
 
+        /// <summary>Gets or sets the key down result.</summary>
+        internal uint KeyDownResult { get; set; } = KeyTransitionCount;
+
+        /// <summary>Gets or sets the key up result.</summary>
+        internal uint KeyUpResult { get; set; } = KeyTransitionCount;
+
         /// <summary>Gets or sets the mouse wheel result.</summary>
         internal uint MouseWheelResult { get; set; } = SuccessfulMouseWheelCount;
+
+        /// <summary>Gets or sets a value indicating whether a wheel step changes the position at once.</summary>
+        internal bool WheelMovesPosition { get; set; } = true;
+
+        /// <summary>Gets or sets a value indicating whether scroll info retrieval fails after a wheel step.</summary>
+        internal bool WheelBreaksScrollInfo { get; set; }
+
+        /// <summary>Gets or sets the position that the window reaches while the caller waits.</summary>
+        internal int? PositionAfterWait { get; set; }
+
+        /// <summary>Gets the number of waits.</summary>
+        internal int WaitCount { get; private set; }
 
         /// <summary>Gets the key down call count.</summary>
         internal int KeyDownCount { get; private set; }
@@ -490,6 +644,7 @@ public sealed class CoverageFinalWindowScrollerTests
         internal override IntPtr SendIntegerMessage(IntPtr windowHandle, WindowsMessages message, int wordParameter, int parameter)
         {
             IntegerMessages.Add(message);
+            IntegerParameters.Add(wordParameter);
             return IntPtr.Zero;
         }
 
@@ -515,7 +670,7 @@ public sealed class CoverageFinalWindowScrollerTests
         internal override uint KeyDown(params VirtualKeyCode[] keycodes)
         {
             KeyDownCount++;
-            return KeyTransitionCount;
+            return KeyDownResult;
         }
 
         /// <summary>Records key press input.</summary>
@@ -537,7 +692,7 @@ public sealed class CoverageFinalWindowScrollerTests
         internal override uint KeyUp(params VirtualKeyCode[] keycodes)
         {
             KeyUpCount++;
-            return KeyTransitionCount;
+            return KeyUpResult;
         }
 
         /// <summary>Records mouse-wheel input.</summary>
@@ -548,12 +703,21 @@ public sealed class CoverageFinalWindowScrollerTests
         {
             WheelDeltas.Add(wheelDelta);
             WheelLocations.Add(location.GetValueOrDefault());
-            if (MouseWheelResult == SuccessfulMouseWheelCount)
+            if (MouseWheelResult == SuccessfulMouseWheelCount && WheelMovesPosition)
             {
                 Position = wheelDelta < StartPosition ? EndPosition : StartPosition;
             }
 
+            GetScrollInfoResult &= !WheelBreaksScrollInfo;
             return MouseWheelResult;
+        }
+
+        /// <summary>Records a wait and applies the delayed position.</summary>
+        /// <param name="milliseconds">The requested time.</param>
+        internal override void Wait(int milliseconds)
+        {
+            WaitCount++;
+            Position = PositionAfterWait ?? Position;
         }
     }
 }

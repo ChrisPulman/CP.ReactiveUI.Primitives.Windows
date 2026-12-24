@@ -17,7 +17,7 @@ public static partial class PowerManagementApi
 #endif
 {
     /// <summary>Power-management operations used by this process.</summary>
-    private static PowerManagementOperations _operations = new(NativeMethods.SetSuspendState, NativeMethods.ExitWindowsEx);
+    private static PowerManagementOperations _operations = new(NativeMethods.SetSuspendState, NativeMethods.ExitWindowsEx, ShutdownPrivilege.Enable);
 
     /// <summary>
     /// Suspends the system by transitioning it to sleep mode or hibernation.
@@ -65,34 +65,43 @@ public static partial class PowerManagementApi
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool ExitWindowsEx(ExitWindowsFlags flags) => ExitWindowsEx(flags, 0U);
 
-    /// <summary>Suspends the system (puts it to sleep).</summary>
+    /// <summary>Suspends the system (puts it to sleep) after enabling the SE_SHUTDOWN_NAME privilege, which the account must hold.</summary>
     /// <returns><c>true</c> if the system was suspended successfully.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Sleep() => Sleep(disableWakeEvent: false);
 
-    /// <summary>Suspends the system (puts it to sleep).</summary>
+    /// <summary>Suspends the system (puts it to sleep) after enabling the SE_SHUTDOWN_NAME privilege, which the account must hold.</summary>
     /// <param name="disableWakeEvent">If <c>true</c>, disables all wake events.</param>
     /// <returns><c>true</c> if the system was suspended successfully.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Sleep(bool disableWakeEvent) => SetSuspendState(hibernate: false, forceCritical: false, disableWakeEvent);
+    public static bool Sleep(bool disableWakeEvent) => SuspendWithPrivilege(hibernate: false, disableWakeEvent);
 
-    /// <summary>Hibernates the system.</summary>
+    /// <summary>Hibernates the system after enabling the SE_SHUTDOWN_NAME privilege, which the account must hold.</summary>
     /// <returns><c>true</c> if the system was hibernated successfully.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Hibernate() => Hibernate(disableWakeEvent: false);
 
-    /// <summary>Hibernates the system.</summary>
+    /// <summary>Hibernates the system after enabling the SE_SHUTDOWN_NAME privilege, which the account must hold.</summary>
     /// <param name="disableWakeEvent">If <c>true</c>, disables all wake events.</param>
     /// <returns><c>true</c> if the system was hibernated successfully.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool Hibernate(bool disableWakeEvent) => SetSuspendState(hibernate: true, forceCritical: false, disableWakeEvent);
+    public static bool Hibernate(bool disableWakeEvent) => SuspendWithPrivilege(hibernate: true, disableWakeEvent);
 
-    /// <summary>Shuts down the system. The calling process must have the SE_SHUTDOWN_NAME privilege.</summary>
+    /// <summary>
+    /// Enables the SE_SHUTDOWN_NAME privilege in the token of the current process, where it is disabled by default.
+    /// <see cref="ExitWindowsEx(ExitWindowsFlags, uint)"/> and <see cref="SetSuspendState(bool, bool, bool)"/> need it.
+    /// It stays enabled until the process ends.
+    /// </summary>
+    /// <returns><c>true</c> if the privilege is enabled; <c>false</c> if the account does not hold it or the token cannot be changed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool EnableShutdownPrivilege() => _operations.EnableShutdownPrivilege();
+
+    /// <summary>Shuts down the system after enabling the SE_SHUTDOWN_NAME privilege, which the account must hold.</summary>
     /// <returns><c>true</c> if the operation was initiated successfully.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Shutdown() => Shutdown(force: false);
 
-    /// <summary>Shuts down the system. The calling process must have the SE_SHUTDOWN_NAME privilege.</summary>
+    /// <summary>Shuts down the system after enabling the SE_SHUTDOWN_NAME privilege, which the account must hold.</summary>
     /// <param name="force">If <c>true</c>, forces running applications to close.</param>
     /// <returns><c>true</c> if the operation was initiated successfully.</returns>
     public static bool Shutdown(bool force)
@@ -103,15 +112,15 @@ public static partial class PowerManagementApi
             flags |= ExitWindowsFlags.EWX_FORCE;
         }
 
-        return ExitWindowsEx(flags);
+        return ExitWithPrivilege(flags);
     }
 
-    /// <summary>Restarts the system. The calling process must have the SE_SHUTDOWN_NAME privilege.</summary>
+    /// <summary>Restarts the system after enabling the SE_SHUTDOWN_NAME privilege, which the account must hold.</summary>
     /// <returns><c>true</c> if the operation was initiated successfully.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool Restart() => Restart(force: false);
 
-    /// <summary>Restarts the system. The calling process must have the SE_SHUTDOWN_NAME privilege.</summary>
+    /// <summary>Restarts the system after enabling the SE_SHUTDOWN_NAME privilege, which the account must hold.</summary>
     /// <param name="force">If <c>true</c>, forces running applications to close.</param>
     /// <returns><c>true</c> if the operation was initiated successfully.</returns>
     public static bool Restart(bool force)
@@ -122,7 +131,7 @@ public static partial class PowerManagementApi
             flags |= ExitWindowsFlags.EWX_FORCE;
         }
 
-        return ExitWindowsEx(flags);
+        return ExitWithPrivilege(flags);
     }
 
     /// <summary>Logs off the current user.</summary>
@@ -144,27 +153,59 @@ public static partial class PowerManagementApi
         return ExitWindowsEx(flags);
     }
 
-    /// <summary>Overrides native power-management operations for deterministic tests.</summary>
+    /// <summary>Overrides native power-management operations for deterministic tests. The shutdown privilege is reported as enabled.</summary>
     /// <param name="setSuspendState">The replacement suspend-state operation.</param>
     /// <param name="exitWindows">The replacement exit-Windows operation.</param>
     /// <returns>A scope that restores the previous operations.</returns>
-    internal static IDisposable OverrideOperationsForTesting(Func<bool, bool, bool, bool> setSuspendState, Func<ExitWindowsFlags, uint, bool> exitWindows)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IDisposable OverrideOperationsForTesting(Func<bool, bool, bool, bool> setSuspendState, Func<ExitWindowsFlags, uint, bool> exitWindows) =>
+        OverrideOperationsForTesting(setSuspendState, exitWindows, static () => true);
+
+    /// <summary>Overrides native power-management operations for deterministic tests.</summary>
+    /// <param name="setSuspendState">The replacement suspend-state operation.</param>
+    /// <param name="exitWindows">The replacement exit-Windows operation.</param>
+    /// <param name="enableShutdownPrivilege">The replacement privilege operation.</param>
+    /// <returns>A scope that restores the previous operations.</returns>
+    internal static IDisposable OverrideOperationsForTesting(
+        Func<bool, bool, bool, bool> setSuspendState,
+        Func<ExitWindowsFlags, uint, bool> exitWindows,
+        Func<bool> enableShutdownPrivilege)
     {
         Throw.IfNull(setSuspendState);
         Throw.IfNull(exitWindows);
+        Throw.IfNull(enableShutdownPrivilege);
         var operations = _operations;
-        _operations = new(setSuspendState, exitWindows);
+        _operations = new(setSuspendState, exitWindows, enableShutdownPrivilege);
         return Scope.Create(operations, static previous =>
         {
             _operations = previous;
         });
     }
 
+    /// <summary>Ends the session with the shutdown privilege. Without the privilege Windows still reports why the call fails.</summary>
+    /// <param name="flags">The shutdown type.</param>
+    /// <returns><c>true</c> if the operation was initiated successfully.</returns>
+    private static bool ExitWithPrivilege(ExitWindowsFlags flags)
+    {
+        _ = EnableShutdownPrivilege();
+        return ExitWindowsEx(flags);
+    }
+
+    /// <summary>Suspends the system with the shutdown privilege. Without the privilege Windows still reports why the call fails.</summary>
+    /// <param name="hibernate">Whether to hibernate instead of sleep.</param>
+    /// <param name="disableWakeEvent">Whether to disable all wake events.</param>
+    /// <returns><c>true</c> if the system was suspended successfully.</returns>
+    private static bool SuspendWithPrivilege(bool hibernate, bool disableWakeEvent)
+    {
+        _ = EnableShutdownPrivilege();
+        return SetSuspendState(hibernate, forceCritical: false, disableWakeEvent);
+    }
+
     /// <summary>Contains native methods used by power-management APIs.</summary>
 #if NETFRAMEWORK
-    private static class NativeMethods
+    internal static class NativeMethods
 #else
-    private static partial class NativeMethods
+    internal static partial class NativeMethods
 #endif
     {
         /// <summary>The Powrprof library name.</summary>
@@ -173,7 +214,7 @@ public static partial class PowerManagementApi
         /// <summary>The User32 library name.</summary>
         private const string User32Dll = "user32.dll";
 
-        /// <summary>Suspends the system by transitioning it to sleep mode or hibernation.</summary>
+        /// <summary>Suspends the system by transitioning it to sleep mode or hibernation. The native BOOLEAN type is one byte.</summary>
         /// <param name="hibernate">A value indicating whether the system should hibernate.</param>
         /// <param name="forceCritical">A value indicating whether the system should suspend immediately.</param>
         /// <param name="disableWakeEvent">A value indicating whether wake events should be disabled.</param>
@@ -181,19 +222,19 @@ public static partial class PowerManagementApi
 #if NETFRAMEWORK
         [DllImport(PowrprofDll, SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [return: MarshalAs(UnmanagedType.Bool)]
+        [return: MarshalAs(UnmanagedType.U1)]
         internal static extern bool SetSuspendState(
-            [MarshalAs(UnmanagedType.Bool)] bool hibernate,
-            [MarshalAs(UnmanagedType.Bool)] bool forceCritical,
-            [MarshalAs(UnmanagedType.Bool)] bool disableWakeEvent);
+            [MarshalAs(UnmanagedType.U1)] bool hibernate,
+            [MarshalAs(UnmanagedType.U1)] bool forceCritical,
+            [MarshalAs(UnmanagedType.U1)] bool disableWakeEvent);
 #else
         [LibraryImport(PowrprofDll, SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [return: MarshalAs(UnmanagedType.Bool)]
+        [return: MarshalAs(UnmanagedType.U1)]
         internal static partial bool SetSuspendState(
-            [MarshalAs(UnmanagedType.Bool)] bool hibernate,
-            [MarshalAs(UnmanagedType.Bool)] bool forceCritical,
-            [MarshalAs(UnmanagedType.Bool)] bool disableWakeEvent);
+            [MarshalAs(UnmanagedType.U1)] bool hibernate,
+            [MarshalAs(UnmanagedType.U1)] bool forceCritical,
+            [MarshalAs(UnmanagedType.U1)] bool disableWakeEvent);
 #endif
 
         /// <summary>Logs off the interactive user, shuts down the system, or shuts down and restarts the system.</summary>
@@ -216,10 +257,17 @@ public static partial class PowerManagementApi
     /// <summary>Composes power-management operations without invoking them during construction.</summary>
     /// <param name="setSuspendState">The suspend-state operation.</param>
     /// <param name="exitWindows">The exit-Windows operation.</param>
+    /// <param name="enableShutdownPrivilege">The operation that enables the shutdown privilege.</param>
     private sealed class PowerManagementOperations(
         Func<bool, bool, bool, bool> setSuspendState,
-        Func<ExitWindowsFlags, uint, bool> exitWindows)
+        Func<ExitWindowsFlags, uint, bool> exitWindows,
+        Func<bool> enableShutdownPrivilege)
     {
+        /// <summary>Invokes the configured privilege operation.</summary>
+        /// <returns>The configured operation result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool EnableShutdownPrivilege() => enableShutdownPrivilege();
+
         /// <summary>Invokes the configured exit-Windows operation.</summary>
         /// <param name="flags">The exit flags.</param>
         /// <param name="reason">The exit reason.</param>

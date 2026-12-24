@@ -116,34 +116,15 @@ public sealed class CoverageFinalCoreValueBranchTests
         }
     }
 
-    /// <summary>Verifies all null converter fallbacks exposed by the placement converter.</summary>
+    /// <summary>Verifies that a malformed component of a placement string is rejected.</summary>
+    /// <param name="placement">The placement string.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task WindowPlacementTypeConverter_NullComponentConversions_UseEmptyValuesAsync()
-    {
-        var pointProvider = TypeDescriptor.AddAttributes(
-            typeof(NativePoint),
-            new TypeConverterAttribute(typeof(NullNativePointTypeConverter)));
-        var rectangleProvider = TypeDescriptor.AddAttributes(
-            typeof(NativeRect),
-            new TypeConverterAttribute(typeof(NullNativeRectTypeConverter)));
-        try
-        {
-            var converter = new WindowPlacementTypeConverter();
-            var nullMinimum = (WindowPlacement)converter.ConvertFromInvariantString("Normal|null-point|3,4|5,6,7,8");
-            var nullMaximum = (WindowPlacement)converter.ConvertFromInvariantString("Normal|1,2|null-point|5,6,7,8");
-            var nullNormal = (WindowPlacement)converter.ConvertFromInvariantString("Normal|1,2|3,4|null-rectangle");
-
-            await Assert.That(nullMinimum.MinPosition).IsEqualTo(NativePoint.Empty);
-            await Assert.That(nullMaximum.MaxPosition).IsEqualTo(NativePoint.Empty);
-            await Assert.That(nullNormal.NormalPosition).IsEqualTo(NativeRect.Empty);
-        }
-        finally
-        {
-            TypeDescriptor.RemoveProvider(rectangleProvider, typeof(NativeRect));
-            TypeDescriptor.RemoveProvider(pointProvider, typeof(NativePoint));
-        }
-    }
+    [Arguments("Normal|invalid|3,4|5,6,7,8")]
+    [Arguments("Normal|1,2|invalid|5,6,7,8")]
+    [Arguments("Normal|1,2|3,4|invalid")]
+    public async Task WindowPlacementTypeConverter_WithAMalformedComponent_ThrowsAsync(string placement) =>
+        await Assert.That(() => new WindowPlacementTypeConverter().ConvertFromInvariantString(placement)).Throws<NotSupportedException>();
 
     /// <summary>Creates a message value from managed native-layout bytes.</summary>
     /// <param name="handle">The window handle.</param>
@@ -322,25 +303,5 @@ public sealed class CoverageFinalCoreValueBranchTests
         GC.KeepAlive(informationLength);
         returnLength = Zero;
         return false;
-    }
-
-    /// <summary>Converts selected point text to a null native value for defensive fallback coverage.</summary>
-    public sealed class NullNativePointTypeConverter : NativePointTypeConverter
-    {
-        /// <inheritdoc />
-        public override object ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, object value) =>
-            value is string pointText && string.Equals(pointText, "null-point", StringComparison.Ordinal)
-                ? null!
-                : base.ConvertFrom(context, culture, value);
-    }
-
-    /// <summary>Converts selected rectangle text to a null native value for defensive fallback coverage.</summary>
-    public sealed class NullNativeRectTypeConverter : NativeRectTypeConverter
-    {
-        /// <inheritdoc />
-        public override object ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, object value) =>
-            value is string rectangleText && string.Equals(rectangleText, "null-rectangle", StringComparison.Ordinal)
-                ? null!
-                : base.ConvertFrom(context, culture, value);
     }
 }

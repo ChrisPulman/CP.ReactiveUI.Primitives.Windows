@@ -17,9 +17,6 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons;
 /// <summary>Helper methods for using cursor information.</summary>
 public static class CursorHelper
 {
-    /// <summary>The byte offset of the alpha channel in BGRA pixels.</summary>
-    private const int AlphaByteOffset = 3;
-
     /// <summary>The default cursor size in pixels.</summary>
     private const int DefaultCursorSize = 32;
 
@@ -29,8 +26,8 @@ public static class CursorHelper
     /// <summary>The divisor for monochrome mask bitmap height.</summary>
     private const int MonochromeMaskHeightDivisor = 2;
 
-    /// <summary>The byte count in one BGRA pixel.</summary>
-    private const int PixelByteCount = 4;
+    /// <summary>The divisor that gives the half of a divisor, which is added before a division to round its result.</summary>
+    private const int RoundingDivisor = 2;
 
     /// <summary>The bit count in a 32-bit pixel.</summary>
     private const int ThirtyTwoBitPixel = 32;
@@ -116,8 +113,9 @@ public static class CursorHelper
     /// <param name="hasAlpha">When the method returns, contains a value indicating whether the extracted bitmap includes an alpha channel.</param>
     /// <returns>A 32-bit color bitmap representing the extracted image, or null if extraction fails or the parameters are
     /// invalid.</returns>
-    /// <remarks>The returned bitmap uses premultiplied alpha format to prevent color distortion. If the
-    /// source bitmap does not contain an alpha channel, the method forces all pixels to be fully opaque.</remarks>
+    /// <remarks>The returned bitmap has a premultiplied alpha channel. Its colors are multiplied by the alpha of the
+    /// source bitmap, which Windows stores with straight alpha. If the source bitmap does not contain an alpha channel,
+    /// the method forces all pixels to be fully opaque.</remarks>
     public static Bitmap ExtractRawColorBitmap(SafeHBitmapHandle colorBitmapHandle, int width, int height, out bool hasAlpha)
     {
         hasAlpha = false;
@@ -221,10 +219,10 @@ public static class CursorHelper
     /// blending techniques based on the cursor type.
     /// </summary>
     /// <param name="targetGraphics">The graphics context where the cursor will be drawn. This must not be null.</param>
-    /// <param name="cursor">The cursor to be drawn, represented as a CapturedCursor containing the color and mask layers. This must not be
-    /// null, and the ColorLayer must be available.</param>
-    /// <param name="position">The position on the graphics context where the cursor will be drawn, specified as a NativePoint. The cursor will
-    /// be offset by its hot spot.</param>
+    /// <param name="cursor">The cursor to be drawn. Nothing is drawn when it is null or has no color layer.</param>
+    /// <param name="position">The position of the upper left corner of the cursor. Subtract the hotspot of the cursor from the mouse
+    /// position to draw the cursor where Windows shows it.</param>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="targetGraphics" /> is <see langword="null" />.</exception>
     /// <remarks>This method supports both modern system cursors and legacy XOR/mask cursors, utilizing
     /// different drawing strategies based on the cursor's properties. It handles transparency and blending
     /// appropriately for each case.</remarks>
@@ -236,11 +234,13 @@ public static class CursorHelper
     /// blending techniques based on the cursor type.
     /// </summary>
     /// <param name="targetGraphics">The graphics context where the cursor will be drawn. This must not be null.</param>
-    /// <param name="cursor">The cursor to be drawn.</param>
-    /// <param name="position">The position on the graphics context where the cursor will be drawn.</param>
-    /// <param name="destinationSize">The destination size.</param>
+    /// <param name="cursor">The cursor to be drawn. Nothing is drawn when it is null or has no color layer.</param>
+    /// <param name="position">The position of the upper left corner of the cursor. The hotspot of the cursor is not subtracted.</param>
+    /// <param name="destinationSize">The destination size. If empty, uses the cursor's natural size.</param>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="targetGraphics" /> is <see langword="null" />.</exception>
     public static void DrawCursorOnGraphics(Graphics targetGraphics, CapturedCursor cursor, NativePoint position, NativeSize destinationSize)
     {
+        Throw.IfNull(targetGraphics);
         if (cursor is null || cursor.ColorLayer is null)
         {
             return;
@@ -269,7 +269,7 @@ public static class CursorHelper
                 srcX: 0,
                 srcY: 0,
                 srcWidth: sourceWidth,
-                srcHeight: sourceWidth,
+                srcHeight: sourceHeight,
                 srcUnit: GraphicsUnit.Pixel,
                 imageAttr: wrapMode);
 
@@ -277,9 +277,9 @@ public static class CursorHelper
             return;
         }
 
-        Point[] pts = [new(position.X, position.Y)];
-        targetGraphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, pts);
-        position = new(pts[0].X, pts[0].Y);
+        Point[] corners = [new(x, y), new(x + destinationSize.Width, y + destinationSize.Height)];
+        targetGraphics.TransformPoints(CoordinateSpace.Device, CoordinateSpace.World, corners);
+        Rectangle deviceBounds = new(corners[0], new(corners[1].X - corners[0].X, corners[1].Y - corners[0].Y));
         using var hdcDest = SafeGraphicsDcHandle.FromGraphics(targetGraphics);
         using var hdcSrc = Gdi32Api.CreateCompatibleDC(hdcDest);
         using SafeHBitmapHandle hbmMask = new(cursor.MaskLayer.GetHbitmap());
@@ -287,13 +287,13 @@ public static class CursorHelper
         ThrowIfObjectSelectionFailed(hbmOld.IsInvalid, Marshal.GetLastWin32Error());
 
         ThrowIfRasterOperationFailed(
-            Gdi32Api.StretchBlt(hdcDest, new(x, y, destinationSize.Width, destinationSize.Height), hdcSrc, new(0, 0, sourceWidth, sourceHeight), RasterOperations.SourceAnd),
+            Gdi32Api.StretchBlt(hdcDest, deviceBounds, hdcSrc, new(0, 0, sourceWidth, sourceHeight), RasterOperations.SourceAnd),
             Marshal.GetLastWin32Error());
 
         using SafeHBitmapHandle hbmColor = new(cursor.ColorLayer.GetHbitmap());
         _ = Gdi32Api.SelectObject(hdcSrc, hbmColor);
         ThrowIfRasterOperationFailed(
-            Gdi32Api.StretchBlt(hdcDest, new(x, y, destinationSize.Width, destinationSize.Height), hdcSrc, new(0, 0, sourceWidth, sourceHeight), RasterOperations.SourceInvert),
+            Gdi32Api.StretchBlt(hdcDest, deviceBounds, hdcSrc, new(0, 0, sourceWidth, sourceHeight), RasterOperations.SourceInvert),
             Marshal.GetLastWin32Error());
 
         _ = Gdi32Api.SelectObject(hdcSrc, hbmOld);
@@ -304,9 +304,10 @@ public static class CursorHelper
     /// This method is more reliable than DrawCursorOnGraphics when working directly with Bitmap objects.
     /// </summary>
     /// <param name="targetBitmap">The bitmap to draw the cursor onto.</param>
-    /// <param name="cursor">The captured cursor data to draw.</param>
-    /// <param name="position">The position at which to draw the cursor (typically mouse coordinates).</param>
-    /// <exception cref="T:System.ArgumentNullException">Thrown when targetBitmap or cursor is null.</exception>
+    /// <param name="cursor">The captured cursor data to draw. Nothing is drawn when it is null or has no color layer.</param>
+    /// <param name="position">The position of the upper left corner of the cursor. Subtract the hotspot of the cursor from the mouse
+    /// position to draw the cursor where Windows shows it.</param>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="targetBitmap" /> is <see langword="null" />.</exception>
     /// <exception cref="T:System.NotSupportedException">Thrown when the target bitmap's pixel format is not supported.</exception>
     /// <remarks>
     /// This method uses typed Span-based pixel access (Bgra32/Bgr24) for efficient and readable bitmap manipulation.
@@ -337,10 +338,10 @@ public static class CursorHelper
     /// This method is more reliable than DrawCursorOnGraphics when working directly with Bitmap objects.
     /// </summary>
     /// <param name="targetBitmap">The bitmap to draw the cursor onto.</param>
-    /// <param name="cursor">The captured cursor data to draw.</param>
-    /// <param name="position">The position at which to draw the cursor.</param>
+    /// <param name="cursor">The captured cursor data to draw. Nothing is drawn when it is null or has no color layer.</param>
+    /// <param name="position">The position of the upper left corner of the cursor. The hotspot of the cursor is not subtracted.</param>
     /// <param name="destinationSize">The destination size. If empty, uses the cursor's natural size.</param>
-    /// <exception cref="T:System.ArgumentNullException">Thrown when targetBitmap or cursor is null.</exception>
+    /// <exception cref="T:System.ArgumentNullException"><paramref name="targetBitmap" /> is <see langword="null" />.</exception>
     /// <exception cref="T:System.NotSupportedException">Thrown when the target bitmap's pixel format is not supported.</exception>
     public static void DrawCursorOnBitmap(Bitmap targetBitmap, CapturedCursor cursor, NativePoint position, NativeSize destinationSize)
     {
@@ -469,22 +470,31 @@ public static class CursorHelper
         var baseSize = GetCursorBaseSize();
         var dpi = NativeDpiMethods.GetDpiForSystem();
         var targetWidth = checked((int)((float)baseSize * ((float)dpi / DpiScaleBase)));
-        var targetHeight = targetWidth;
-        var bestCursor = GetBestCursorHandle(in iconInfo, cursorHandle, targetWidth, targetHeight);
-        var nativeSize = GetNativeCursorSize(in iconInfo, bestCursor.IsFresh, targetWidth, targetHeight);
-        var isCustomCursor = nativeSize.Width != DefaultCursorSize || nativeSize.Height != DefaultCursorSize;
-        ApplyCursorSize(
-            result,
-            in iconInfo,
-            targetWidth,
-            targetHeight,
-            nativeSize,
-            baseSize > DefaultCursorSize,
-            isCustomCursor);
-        CaptureCursorLayers(result, in iconInfo, bestCursor.ToIntPtr(), new(targetWidth, targetHeight), nativeSize, isCustomCursor);
-        if (bestCursor.IsFresh)
+        NativeSize targetSize = new(targetWidth, targetWidth);
+        var isCursorEnlarged = baseSize > DefaultCursorSize;
+        var loadedCursorHandle = LoadSystemCursor(in iconInfo, targetSize);
+        if (loadedCursorHandle == IntPtr.Zero)
         {
-            _ = User32Api.DestroyCursor(bestCursor.ToIntPtr());
+            CaptureSelectedCursor(result, cursorHandle, in iconInfo, targetSize, isCursorEnlarged);
+            return;
+        }
+
+        var loadedIconInfo = IconInfoEx.Create();
+        try
+        {
+            if (_cursorIconInfoProvider(loadedCursorHandle, ref loadedIconInfo))
+            {
+                CaptureSelectedCursor(result, loadedCursorHandle, in loadedIconInfo, targetSize, isCursorEnlarged);
+            }
+            else
+            {
+                CaptureSelectedCursor(result, cursorHandle, in iconInfo, targetSize, isCursorEnlarged);
+            }
+        }
+        finally
+        {
+            loadedIconInfo.Dispose();
+            _ = User32Api.DestroyCursor(loadedCursorHandle);
         }
     }
 
@@ -493,9 +503,12 @@ public static class CursorHelper
     /// <returns>The configured size, or <see langword="null" /> when the value is not an integer.</returns>
     internal static int? GetConfiguredCursorBaseSize(object value) => value is int size ? size : null;
 
-    /// <summary>Finalizes a raw cursor bitmap after its native pixels have been copied.</summary>
+    /// <summary>
+    /// Finalizes a raw cursor bitmap after its native pixels have been copied. The copied colors have straight alpha and are
+    /// multiplied by it, and a bitmap without any alpha becomes opaque.
+    /// </summary>
     /// <param name="copiedScanLines">The number of scan lines copied by the native operation.</param>
-    /// <param name="bitmap">The locked destination bitmap.</param>
+    /// <param name="bitmap">The locked destination bitmap with a premultiplied pixel format.</param>
     /// <param name="bitmapData">The bitmap lock data.</param>
     /// <param name="width">The bitmap width.</param>
     /// <param name="height">The bitmap height.</param>
@@ -517,11 +530,10 @@ public static class CursorHelper
             return null;
         }
 
-        var pixel = unchecked((byte*)(void*)bitmapData.Scan0);
-        var byteCount = checked(width * height * PixelByteCount);
-        for (var index = AlphaByteOffset; index < byteCount; index += PixelByteCount)
+        Span<Bgra32> pixels = new((void*)bitmapData.Scan0, checked(width * height));
+        foreach (ref readonly var pixel in pixels)
         {
-            if (pixel[index] == 0)
+            if (pixel.A == 0)
             {
                 continue;
             }
@@ -530,12 +542,9 @@ public static class CursorHelper
             break;
         }
 
-        if (!hasAlpha)
+        foreach (ref var pixel in pixels)
         {
-            for (var index = AlphaByteOffset; index < byteCount; index += PixelByteCount)
-            {
-                pixel[index] = byte.MaxValue;
-            }
+            pixel = hasAlpha ? Premultiply(pixel) : new(pixel.R, pixel.G, pixel.B);
         }
 
         bitmap.UnlockBits(bitmapData);
@@ -631,6 +640,20 @@ public static class CursorHelper
         }
     }
 
+    /// <summary>Captures the size, the hotspot and the layers of the selected cursor.</summary>
+    /// <param name="result">The captured cursor to update.</param>
+    /// <param name="cursorHandle">The handle of the selected cursor.</param>
+    /// <param name="iconInfo">The native icon information of the selected cursor.</param>
+    /// <param name="targetSize">The target size.</param>
+    /// <param name="isCursorEnlarged">A value indicating whether the cursor is enlarged.</param>
+    private static void CaptureSelectedCursor(CapturedCursor result, IntPtr cursorHandle, in IconInfoEx iconInfo, NativeSize targetSize, bool isCursorEnlarged)
+    {
+        var nativeSize = GetNativeCursorSize(in iconInfo, targetSize);
+        var isCustomCursor = nativeSize.Width != DefaultCursorSize || nativeSize.Height != DefaultCursorSize;
+        ApplyCursorSize(result, in iconInfo, targetSize.Width, targetSize.Height, nativeSize, isCursorEnlarged, isCustomCursor);
+        CaptureCursorLayers(result, in iconInfo, cursorHandle, isCustomCursor);
+    }
+
     /// <summary>Applies the captured cursor size and hotspot.</summary>
     /// <param name="result">The captured cursor to update.</param>
     /// <param name="iconInfo">The native icon information.</param>
@@ -654,61 +677,30 @@ public static class CursorHelper
         result.Size = new(targetWidth, targetHeight);
     }
 
-    /// <summary>Captures cursor color and mask layers.</summary>
+    /// <summary>Captures cursor color and mask layers at the size of the captured cursor.</summary>
     /// <param name="result">The captured cursor to update.</param>
     /// <param name="iconInfo">The native icon information.</param>
     /// <param name="cursorHandle">The cursor handle.</param>
-    /// <param name="targetSize">The target cursor size.</param>
-    /// <param name="nativeSize">The native cursor size.</param>
     /// <param name="isCustomCursor">A value indicating whether the cursor is custom-sized.</param>
-    private static void CaptureCursorLayers(CapturedCursor result, in IconInfoEx iconInfo, IntPtr cursorHandle, NativeSize targetSize, NativeSize nativeSize, bool isCustomCursor)
+    private static void CaptureCursorLayers(CapturedCursor result, in IconInfoEx iconInfo, IntPtr cursorHandle, bool isCustomCursor)
     {
-        if (iconInfo.ColorBitmapHandle.IsInvalid)
+        var size = result.Size;
+        using var colorBitmapHandle = iconInfo.ColorBitmapHandle;
+        if (colorBitmapHandle.IsInvalid)
         {
-            result.ColorLayer = BitmapFromHIcon(cursorHandle, targetSize.Width, targetSize.Height, DrawIconExFlags.DI_IMAGE, PixelFormat.Format24bppRgb);
-            result.MaskLayer = BitmapFromHIcon(cursorHandle, targetSize.Width, targetSize.Height, DrawIconExFlags.DI_MASK, PixelFormat.Format24bppRgb);
+            result.ColorLayer = BitmapFromHIcon(cursorHandle, size.Width, size.Height, DrawIconExFlags.DI_IMAGE, PixelFormat.Format24bppRgb);
+            result.MaskLayer = BitmapFromHIcon(cursorHandle, size.Width, size.Height, DrawIconExFlags.DI_MASK, PixelFormat.Format24bppRgb);
+            return;
         }
-        else
-        {
-            result.ColorLayer = GetColorCursorLayer(result, in iconInfo, cursorHandle, targetSize, nativeSize, isCustomCursor, out var hasAlpha);
-            result.MaskLayer = CreateMaskLayer(hasAlpha, cursorHandle, targetSize);
-        }
-    }
 
-    /// <summary>Gets the best cursor handle for capture.</summary>
-    /// <param name="iconInfo">The native icon information.</param>
-    /// <param name="fallbackHandle">The fallback cursor handle.</param>
-    /// <param name="targetWidth">The target width.</param>
-    /// <param name="targetHeight">The target height.</param>
-    /// <returns>The selected cursor handle and ownership flag.</returns>
-    private static CursorHandleSelection GetBestCursorHandle(in IconInfoEx iconInfo, IntPtr fallbackHandle, int targetWidth, int targetHeight)
-    {
-        var cursorHandle = LoadSystemCursor(in iconInfo, targetWidth, targetHeight);
-        return cursorHandle != IntPtr.Zero
-            ? new(cursorHandle, isFresh: true)
-            : new(fallbackHandle, isFresh: false);
-    }
-
-    /// <summary>Gets a color cursor layer.</summary>
-    /// <param name="result">The captured cursor to update.</param>
-    /// <param name="iconInfo">The native icon information.</param>
-    /// <param name="cursorHandle">The cursor handle.</param>
-    /// <param name="targetSize">The target cursor size.</param>
-    /// <param name="nativeSize">The native cursor size.</param>
-    /// <param name="isCustomCursor">A value indicating whether the cursor is custom-sized.</param>
-    /// <param name="hasAlpha">A value indicating whether the color layer has alpha.</param>
-    /// <returns>The color layer bitmap.</returns>
-    private static Bitmap GetColorCursorLayer(CapturedCursor result, in IconInfoEx iconInfo, IntPtr cursorHandle, NativeSize targetSize, NativeSize nativeSize, bool isCustomCursor, out bool hasAlpha)
-    {
         if (!isCustomCursor)
         {
-            hasAlpha = true;
-            return BitmapFromHIcon(cursorHandle, targetSize.Width, targetSize.Height);
+            result.ColorLayer = BitmapFromHIcon(cursorHandle, size.Width, size.Height);
+            return;
         }
 
-        result.HotSpot = iconInfo.Hotspot;
-        result.Size = nativeSize;
-        return ExtractRawColorBitmap(iconInfo.ColorBitmapHandle, nativeSize.Width, nativeSize.Height, out hasAlpha);
+        result.ColorLayer = ExtractRawColorBitmap(colorBitmapHandle, size.Width, size.Height, out var hasAlpha);
+        result.MaskLayer = CreateMaskLayer(hasAlpha, cursorHandle, size);
     }
 
     /// <summary>Creates a cursor mask bitmap through the native icon renderer.</summary>
@@ -725,31 +717,28 @@ public static class CursorHelper
     /// <returns>The mask width.</returns>
     private static int GetMaskWidth(in IconInfoEx iconInfo)
     {
+        using var maskBitmapHandle = iconInfo.BitmaskBitmapHandle;
         GdiBitmap maskInfo = default;
-        var copiedBytes = Gdi32Api.GetObject(iconInfo.BitmaskBitmapHandle, Marshal.SizeOf<GdiBitmap>(), ref maskInfo);
+        var copiedBytes = Gdi32Api.GetObject(maskBitmapHandle, Marshal.SizeOf<GdiBitmap>(), ref maskInfo);
         return GetBitmapWidth(copiedBytes, maskInfo.Width);
     }
 
-    /// <summary>Gets the native cursor size.</summary>
+    /// <summary>Gets the size of a cursor from its bitmaps.</summary>
     /// <param name="iconInfo">The native icon information.</param>
-    /// <param name="isFreshHandle">A value indicating whether a fresh handle was loaded.</param>
-    /// <param name="targetWidth">The target width.</param>
-    /// <param name="targetHeight">The target height.</param>
-    /// <returns>The native cursor size.</returns>
-    private static NativeSize GetNativeCursorSize(in IconInfoEx iconInfo, bool isFreshHandle, int targetWidth, int targetHeight)
+    /// <param name="targetSize">The target size.</param>
+    /// <returns>The cursor size, or the target size when Windows does not describe the bitmap.</returns>
+    private static NativeSize GetNativeCursorSize(in IconInfoEx iconInfo, NativeSize targetSize)
     {
-        if (isFreshHandle)
-        {
-            return new(targetWidth, targetHeight);
-        }
-
+        using var colorBitmapHandle = iconInfo.ColorBitmapHandle;
+        using var maskBitmapHandle = iconInfo.BitmaskBitmapHandle;
+        var isMonochrome = colorBitmapHandle.IsInvalid;
         GdiBitmap bitmapInfo = default;
-        if (Gdi32Api.GetObject(iconInfo.ColorBitmapHandle.IsInvalid ? iconInfo.BitmaskBitmapHandle : iconInfo.ColorBitmapHandle, Marshal.SizeOf<GdiBitmap>(), ref bitmapInfo) <= 0)
+        if (Gdi32Api.GetObject(isMonochrome ? maskBitmapHandle : colorBitmapHandle, Marshal.SizeOf<GdiBitmap>(), ref bitmapInfo) <= 0)
         {
-            return new(targetWidth, targetHeight);
+            return targetSize;
         }
 
-        var height = iconInfo.ColorBitmapHandle.IsInvalid
+        var height = isMonochrome
             ? bitmapInfo.Height / MonochromeMaskHeightDivisor
             : bitmapInfo.Height;
         return new(bitmapInfo.Width, height);
@@ -757,10 +746,9 @@ public static class CursorHelper
 
     /// <summary>Loads a system cursor at the target size when possible.</summary>
     /// <param name="iconInfo">The native icon information.</param>
-    /// <param name="targetWidth">The target width.</param>
-    /// <param name="targetHeight">The target height.</param>
-    /// <returns>The loaded cursor handle, or zero.</returns>
-    private static IntPtr LoadSystemCursor(in IconInfoEx iconInfo, int targetWidth, int targetHeight)
+    /// <param name="targetSize">The target size.</param>
+    /// <returns>The loaded cursor handle, which the caller must destroy, or zero.</returns>
+    private static IntPtr LoadSystemCursor(in IconInfoEx iconInfo, NativeSize targetSize)
     {
         if (!IsSystemCursor(iconInfo.ModuleName) || string.IsNullOrEmpty(iconInfo.ModuleName))
         {
@@ -772,15 +760,15 @@ public static class CursorHelper
                 IntPtr.Zero,
                 iconInfo.ModuleName,
                 ImageType.IMAGE_CURSOR,
-                targetWidth,
-                targetHeight,
+                targetSize.Width,
+                targetSize.Height,
                 LoadImageFlags.LR_LOADFROMFILE)
             : NativeCursorMethods.LoadImage(
                 Kernel32Api.GetModuleHandle(iconInfo.ModuleName),
                 (IntPtr)iconInfo.ResourceId,
                 ImageType.IMAGE_CURSOR,
-                targetWidth,
-                targetHeight,
+                targetSize.Width,
+                targetSize.Height,
                 LoadImageFlags.None);
     }
 
@@ -884,6 +872,8 @@ public static class CursorHelper
         {
             using BitmapAccessor<TTarget> targetAccessor = new(targetBitmap, readOnly: false);
             using BitmapAccessor<Bgra32> cursorAccessor = new(cursorBitmap, readOnly: true);
+            var targetFormat = targetBitmap.PixelFormat;
+            var cursorFormat = cursorBitmap.PixelFormat;
             for (var cy = 0; cy < cursorBitmap.Height; cy++)
             {
                 var ty = y + cy;
@@ -902,10 +892,10 @@ public static class CursorHelper
                         continue;
                     }
 
-                    ref var cursorPixel = ref cursorRow[cx];
+                    var cursorPixel = cursorRow[cx];
                     if (cursorPixel.A != 0)
                     {
-                        BlendAlphaPixel(targetRow, tx, cursorPixel);
+                        BlendAlphaPixel(targetRow, tx, GetStraightPixel(cursorPixel, cursorFormat), targetFormat);
                     }
                 }
             }
@@ -916,19 +906,83 @@ public static class CursorHelper
     /// <typeparam name="TTarget">The target pixel type.</typeparam>
     /// <param name="targetRow">The target row.</param>
     /// <param name="targetIndex">The target pixel index.</param>
-    /// <param name="cursorPixel">The cursor pixel.</param>
-    private static void BlendAlphaPixel<TTarget>(Span<TTarget> targetRow, int targetIndex, Bgra32 cursorPixel)
+    /// <param name="cursorPixel">The cursor pixel with straight alpha.</param>
+    /// <param name="targetFormat">The pixel format of the target, which tells how a 32-bit target stores its alpha.</param>
+    private static void BlendAlphaPixel<TTarget>(Span<TTarget> targetRow, int targetIndex, Bgra32 cursorPixel, PixelFormat targetFormat)
         where TTarget : struct
     {
-        if (typeof(TTarget) == typeof(Bgra32))
-        {
-            Bgra32.AlphaBlend(ref Unsafe.As<TTarget, Bgra32>(ref targetRow[targetIndex]), cursorPixel);
-        }
-        else
+        if (typeof(TTarget) != typeof(Bgra32))
         {
             Bgr24.AlphaBlend(ref Unsafe.As<TTarget, Bgr24>(ref targetRow[targetIndex]), cursorPixel);
+            return;
+        }
+
+        ref var target = ref Unsafe.As<TTarget, Bgra32>(ref targetRow[targetIndex]);
+        switch (targetFormat)
+        {
+            case PixelFormat.Format32bppArgb:
+            {
+                Bgra32.AlphaBlend(ref target, cursorPixel);
+                break;
+            }
+
+            case PixelFormat.Format32bppPArgb:
+            {
+                target = BlendPremultiplied(target, cursorPixel);
+                break;
+            }
+
+            default:
+            {
+                Bgra32.AlphaBlendOpaque(ref target, cursorPixel);
+                break;
+            }
         }
     }
+
+    /// <summary>Blends a pixel with straight alpha over a pixel with premultiplied alpha.</summary>
+    /// <param name="target">The target pixel with premultiplied alpha.</param>
+    /// <param name="source">The source pixel with straight alpha.</param>
+    /// <returns>The blended pixel with premultiplied alpha.</returns>
+    private static Bgra32 BlendPremultiplied(Bgra32 target, Bgra32 source)
+    {
+        var targetWeight = byte.MaxValue - source.A;
+        return new(
+            DivideByMaximum((source.R * source.A) + (target.R * targetWeight)),
+            DivideByMaximum((source.G * source.A) + (target.G * targetWeight)),
+            DivideByMaximum((source.B * source.A) + (target.B * targetWeight)),
+            DivideByMaximum((source.A * byte.MaxValue) + (target.A * targetWeight)));
+    }
+
+    /// <summary>Multiplies the colors of a pixel by its alpha.</summary>
+    /// <param name="pixel">The pixel with straight alpha.</param>
+    /// <returns>The pixel with premultiplied alpha.</returns>
+    private static Bgra32 Premultiply(Bgra32 pixel) => new(
+        DivideByMaximum(pixel.R * pixel.A),
+        DivideByMaximum(pixel.G * pixel.A),
+        DivideByMaximum(pixel.B * pixel.A),
+        pixel.A);
+
+    /// <summary>Gets a pixel with straight alpha. The colors of a pixel with premultiplied alpha are divided by its alpha.</summary>
+    /// <param name="pixel">The pixel.</param>
+    /// <param name="format">The pixel format of its bitmap.</param>
+    /// <returns>The pixel with straight alpha. The colors of a transparent pixel stay as they are.</returns>
+    private static Bgra32 GetStraightPixel(Bgra32 pixel, PixelFormat format) =>
+        format != PixelFormat.Format32bppPArgb || pixel.A == 0
+            ? pixel
+            : new(DivideByAlpha(pixel.R, pixel.A), DivideByAlpha(pixel.G, pixel.A), DivideByAlpha(pixel.B, pixel.A), pixel.A);
+
+    /// <summary>Divides the product of two channel values by the largest channel value and rounds the result.</summary>
+    /// <param name="product">The product, or a weighted sum with a total weight of the largest channel value.</param>
+    /// <returns>The channel value.</returns>
+    private static byte DivideByMaximum(int product) => (byte)((product + (byte.MaxValue / RoundingDivisor)) / byte.MaxValue);
+
+    /// <summary>Divides a premultiplied color by its alpha and rounds the result.</summary>
+    /// <param name="color">The premultiplied color.</param>
+    /// <param name="alpha">The alpha, which is not zero.</param>
+    /// <returns>The straight color.</returns>
+    private static byte DivideByAlpha(byte color, byte alpha) =>
+        (byte)Math.Min(byte.MaxValue, ((color * byte.MaxValue) + (alpha / RoundingDivisor)) / alpha);
 
     /// <summary>Draws a legacy cursor with mask using AND/XOR operations.</summary>
     /// <param name="targetBitmap">The target bitmap.</param>
@@ -968,27 +1022,50 @@ public static class CursorHelper
         if (Is32BitFormat(colorBitmap.PixelFormat))
         {
             using BitmapAccessor<Bgra32> colorAccessor = new(colorBitmap, readOnly: true);
+            ApplyMask(targetAccessor, colorAccessor, maskBitmap, x, y);
+            return;
+        }
+
+        using BitmapAccessor<Bgr24> colorAccessor2 = new(colorBitmap, readOnly: true);
+        ApplyMask(targetAccessor, colorAccessor2, maskBitmap, x, y);
+    }
+
+    /// <summary>Applies a mask bitmap through an accessor that matches its own pixel format.</summary>
+    /// <typeparam name="TTarget">The target pixel type.</typeparam>
+    /// <typeparam name="TColor">The color pixel type.</typeparam>
+    /// <param name="targetAccessor">The target bitmap accessor.</param>
+    /// <param name="colorAccessor">The color bitmap accessor.</param>
+    /// <param name="maskBitmap">The cursor mask bitmap.</param>
+    /// <param name="x">The destination x-coordinate.</param>
+    /// <param name="y">The destination y-coordinate.</param>
+    private static void ApplyMask<TTarget, TColor>(BitmapAccessor<TTarget> targetAccessor, BitmapAccessor<TColor> colorAccessor, Bitmap maskBitmap, int x, int y)
+        where TTarget : struct
+        where TColor : struct
+    {
+        if (Is32BitFormat(maskBitmap.PixelFormat))
+        {
             using BitmapAccessor<Bgra32> maskAccessor = new(maskBitmap, readOnly: true);
             ApplyMask(targetAccessor, colorAccessor, maskAccessor, x, y);
             return;
         }
 
-        using BitmapAccessor<Bgr24> colorAccessor2 = new(colorBitmap, readOnly: true);
         using BitmapAccessor<Bgr24> maskAccessor2 = new(maskBitmap, readOnly: true);
-        ApplyMask(targetAccessor, colorAccessor2, maskAccessor2, x, y);
+        ApplyMask(targetAccessor, colorAccessor, maskAccessor2, x, y);
     }
 
     /// <summary>Applies mask using AND/XOR operations.</summary>
     /// <typeparam name="TTarget">The target pixel type.</typeparam>
-    /// <typeparam name="TSource">The source pixel type.</typeparam>
+    /// <typeparam name="TColor">The color pixel type.</typeparam>
+    /// <typeparam name="TMask">The mask pixel type.</typeparam>
     /// <param name="targetAccessor">The target bitmap accessor.</param>
     /// <param name="colorAccessor">The color bitmap accessor.</param>
     /// <param name="maskAccessor">The mask bitmap accessor.</param>
     /// <param name="x">The destination x-coordinate.</param>
     /// <param name="y">The destination y-coordinate.</param>
-    private static void ApplyMask<TTarget, TSource>(BitmapAccessor<TTarget> targetAccessor, BitmapAccessor<TSource> colorAccessor, BitmapAccessor<TSource> maskAccessor, int x, int y)
+    private static void ApplyMask<TTarget, TColor, TMask>(BitmapAccessor<TTarget> targetAccessor, BitmapAccessor<TColor> colorAccessor, BitmapAccessor<TMask> maskAccessor, int x, int y)
         where TTarget : struct
-        where TSource : struct
+        where TColor : struct
+        where TMask : struct
     {
         checked
         {
@@ -1012,29 +1089,36 @@ public static class CursorHelper
                     }
 
                     var sourcePixel = GetMaskColor(colorRow, maskRow, cx);
-                    ApplyMaskToTarget(targetRow, tx, sourcePixel);
+                    ApplyMaskToTarget(targetRow, tx, sourcePixel, targetAccessor.PixelFormat);
                 }
             }
         }
     }
 
-    /// <summary>Applies a mask/color pixel to the target row.</summary>
+    /// <summary>Applies a mask/color pixel to the target row, and leaves the target as it is when the source pixel is transparent.</summary>
     /// <typeparam name="TTarget">The target pixel type.</typeparam>
     /// <param name="targetRow">The target row.</param>
     /// <param name="targetIndex">The target index.</param>
     /// <param name="sourcePixel">The source mask/color pixel.</param>
-    private static void ApplyMaskToTarget<TTarget>(Span<TTarget> targetRow, int targetIndex, MaskColor sourcePixel)
+    /// <param name="targetFormat">The pixel format of the target.</param>
+    private static void ApplyMaskToTarget<TTarget>(Span<TTarget> targetRow, int targetIndex, MaskColor sourcePixel, PixelFormat targetFormat)
         where TTarget : struct
     {
+        if (sourcePixel.IsTransparent)
+        {
+            return;
+        }
+
         checked
         {
             if (typeof(TTarget) == typeof(Bgra32))
             {
                 ref var target = ref Unsafe.As<TTarget, Bgra32>(ref targetRow[targetIndex]);
+                var straightTarget = GetStraightPixel(target, targetFormat);
                 target = new(
-                    (byte)((target.R & sourcePixel.Mask) ^ sourcePixel.Red),
-                    (byte)((target.G & sourcePixel.Mask) ^ sourcePixel.Green),
-                    (byte)((target.B & sourcePixel.Mask) ^ sourcePixel.Blue));
+                    (byte)((straightTarget.R & sourcePixel.Mask) ^ sourcePixel.Red),
+                    (byte)((straightTarget.G & sourcePixel.Mask) ^ sourcePixel.Green),
+                    (byte)((straightTarget.B & sourcePixel.Mask) ^ sourcePixel.Blue));
             }
             else
             {
@@ -1048,24 +1132,27 @@ public static class CursorHelper
     }
 
     /// <summary>Gets a mask/color pixel from source rows.</summary>
-    /// <typeparam name="TSource">The source pixel type.</typeparam>
+    /// <typeparam name="TColor">The color pixel type.</typeparam>
+    /// <typeparam name="TMask">The mask pixel type.</typeparam>
     /// <param name="colorRow">The color row.</param>
     /// <param name="maskRow">The mask row.</param>
     /// <param name="sourceIndex">The source index.</param>
     /// <returns>The mask/color pixel.</returns>
-    private static MaskColor GetMaskColor<TSource>(ReadOnlySpan<TSource> colorRow, ReadOnlySpan<TSource> maskRow, int sourceIndex)
-        where TSource : struct
+    private static MaskColor GetMaskColor<TColor, TMask>(ReadOnlySpan<TColor> colorRow, ReadOnlySpan<TMask> maskRow, int sourceIndex)
+        where TColor : struct
+        where TMask : struct
     {
-        if (typeof(TSource) == typeof(Bgra32))
+        var mask = typeof(TMask) == typeof(Bgra32)
+            ? Unsafe.As<TMask, Bgra32>(ref Unsafe.AsRef(in maskRow[sourceIndex])).B
+            : Unsafe.As<TMask, Bgr24>(ref Unsafe.AsRef(in maskRow[sourceIndex])).B;
+        if (typeof(TColor) == typeof(Bgra32))
         {
-            ref var reference = ref Unsafe.As<TSource, Bgra32>(ref Unsafe.AsRef(in maskRow[sourceIndex]));
-            ref var color = ref Unsafe.As<TSource, Bgra32>(ref Unsafe.AsRef(in colorRow[sourceIndex]));
-            return new(reference.B, color.R, color.G, color.B);
+            ref var color = ref Unsafe.As<TColor, Bgra32>(ref Unsafe.AsRef(in colorRow[sourceIndex]));
+            return new(mask, color.R, color.G, color.B);
         }
 
-        ref var reference2 = ref Unsafe.As<TSource, Bgr24>(ref Unsafe.AsRef(in maskRow[sourceIndex]));
-        ref var bgrColor = ref Unsafe.As<TSource, Bgr24>(ref Unsafe.AsRef(in colorRow[sourceIndex]));
-        return new(reference2.B, bgrColor.R, bgrColor.G, bgrColor.B);
+        ref var bgrColor = ref Unsafe.As<TColor, Bgr24>(ref Unsafe.AsRef(in colorRow[sourceIndex]));
+        return new(mask, bgrColor.R, bgrColor.G, bgrColor.B);
     }
 
     /// <summary>Stores a source mask/color pixel.</summary>
@@ -1073,29 +1160,9 @@ public static class CursorHelper
     /// <param name="Red">The red component.</param>
     /// <param name="Green">The green component.</param>
     /// <param name="Blue">The blue component.</param>
-    private readonly record struct MaskColor(byte Mask, byte Red, byte Green, byte Blue);
-
-    /// <summary>Stores the selected cursor handle and whether this helper owns it.</summary>
-    private readonly record struct CursorHandleSelection
+    private readonly record struct MaskColor(byte Mask, byte Red, byte Green, byte Blue)
     {
-        /// <summary>The selected cursor handle.</summary>
-        private readonly IntPtr _handle;
-
-        /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.CursorHelper.CursorHandleSelection" /> struct.</summary>
-        /// <param name="handle">The selected cursor handle.</param>
-        /// <param name="isFresh">A value indicating whether this helper owns the handle.</param>
-        public CursorHandleSelection(IntPtr handle, bool isFresh)
-        {
-            _handle = handle;
-            IsFresh = isFresh;
-        }
-
-        /// <summary>Gets a value indicating whether this helper owns the handle.</summary>
-        public bool IsFresh { get; }
-
-        /// <summary>Gets the native cursor handle.</summary>
-        /// <returns>The native cursor handle.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IntPtr ToIntPtr() => _handle;
+        /// <summary>Gets a value indicating whether the pixel keeps the target unchanged.</summary>
+        internal bool IsTransparent => Mask == byte.MaxValue && (Red | Green | Blue) == 0;
     }
 }

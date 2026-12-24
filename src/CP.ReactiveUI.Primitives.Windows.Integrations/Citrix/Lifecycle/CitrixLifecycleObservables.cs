@@ -27,6 +27,11 @@ public static class CitrixLifecycleObservables
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<CitrixLoginEvent> OnLogin() => DefaultSource.OnLogin();
 
+    /// <summary>Observes Citrix client logoff events from the default source.</summary>
+    /// <returns>The logoff event stream.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservable<CitrixLogoffEvent> OnLogoff() => DefaultSource.OnLogoff();
+
     /// <summary>Observes Citrix session state change events from the default source.</summary>
     /// <returns>The session state change event stream.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

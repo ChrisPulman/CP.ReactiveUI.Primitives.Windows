@@ -41,7 +41,7 @@ public sealed class CoverageReleaseInputDeviceTests
     private const int UpperVirtualDesktopCoordinate = 65_535;
 
     /// <summary>The virtual desktop coordinate representing the midpoint.</summary>
-    private const int MidpointVirtualDesktopCoordinate = 32_767;
+    private const int MidpointVirtualDesktopCoordinate = 32_768;
 
     /// <summary>The non-zero extent used to model an incomplete virtual desktop.</summary>
     private const int IncompleteDesktopExtent = Ten;
@@ -159,7 +159,7 @@ public sealed class CoverageReleaseInputDeviceTests
     [Test]
     public async Task DevBroadcastDeviceInterface_UsesInjectedRegistryValuesAndValuePathsAsync()
     {
-        const string deviceName = @"\?\USB#VID_1234&PID_ABCD#INSTANCE#{class}";
+        const string deviceName = @"\\?\USB#VID_1234&PID_ABCD#INSTANCE#{class}";
         const string classGuid = "a5dcbf10-6530-11d2-901f-00c04fb951ed";
         var device = DevBroadcastDeviceInterface.Test(deviceName, DeviceInterfaceClass.UsbDevice);
         var emptyNameDevice = DevBroadcastDeviceInterface.Test(string.Empty);
@@ -285,10 +285,10 @@ public sealed class CoverageReleaseInputDeviceTests
     public async Task KeyboardHookEventArgs_CoversEventTimeAndFalseValueBranchesAsync()
     {
         var noModifiers = KeyboardHookEventArgs.KeyUp(VirtualKeyCode.KeyA);
-        noModifiers.TimeStamp = unchecked((uint)Environment.TickCount);
+        noModifiers.TimeStamp = NativeEventTime.TickCount;
         var rightShift = KeyboardHookEventArgs.KeyDown(VirtualKeyCode.KeyB);
         rightShift.IsRightShift = true;
-        rightShift.Flags = ExtendedKeyFlags.LowerIntegretyInjected;
+        rightShift.Flags = ExtendedKeyFlags.LowerIntegrityInjected;
         var modifier = KeyboardHookEventArgs.KeyDown(VirtualKeyCode.LeftShift);
 
         await Assert.That(noModifiers.EventTime <= TimeProvider.System.GetLocalNow()).IsTrue();

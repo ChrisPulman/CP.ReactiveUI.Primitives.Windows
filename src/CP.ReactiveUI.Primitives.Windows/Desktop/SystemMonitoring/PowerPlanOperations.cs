@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+#nullable enable
 using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
@@ -13,6 +14,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 /// <summary>Instance-bound native operations for power setting controls.</summary>
 internal sealed class PowerPlanOperations
 {
+    /// <summary>Gets the native name read operation, which reports the required size in bytes when it has no buffer.</summary>
+    internal Func<Guid, byte[]?, (uint ErrorCode, uint Size)> ReadName { get; init; } = ReadNameNative;
+
     /// <summary>Gets the native setting read operation.</summary>
     internal Func<Guid, Guid, Guid, bool, PowerSettingRead> Read { get; init; } = ReadNative;
 
@@ -21,6 +25,17 @@ internal sealed class PowerPlanOperations
 
     /// <summary>Gets the native scheme activation operation.</summary>
     internal Func<Guid, uint> Activate { get; init; } = ActivateNative;
+
+    /// <summary>Reads the friendly name of a scheme through the native provider.</summary>
+    /// <param name="plan">The scheme identifier.</param>
+    /// <param name="buffer">The destination for the null-terminated UTF-16 name, or null to read its size.</param>
+    /// <returns>The native error and the name size in bytes.</returns>
+    private static (uint ErrorCode, uint Size) ReadNameNative(Guid plan, byte[]? buffer)
+    {
+        var size = checked((uint)(buffer?.Length ?? 0));
+        var error = PowerNativeMethods.NativeMethods.PowerReadFriendlyName(IntPtr.Zero, ref plan, IntPtr.Zero, IntPtr.Zero, buffer, ref size);
+        return (error, size);
+    }
 
     /// <summary>Reads the AC or DC setting through the native provider.</summary>
     /// <param name="plan">The scheme identifier.</param>

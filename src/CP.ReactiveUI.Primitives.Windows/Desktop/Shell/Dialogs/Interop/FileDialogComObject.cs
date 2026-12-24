@@ -22,6 +22,9 @@ internal class FileDialogComObject : ComObject
     /// <summary>The SetOptions vtable slot.</summary>
     private const int SetOptionsSlot = 9;
 
+    /// <summary>The GetOptions vtable slot.</summary>
+    private const int GetOptionsSlot = 10;
+
     /// <summary>The SetFolder vtable slot.</summary>
     private const int SetFolderSlot = 12;
 
@@ -83,6 +86,17 @@ internal class FileDialogComObject : ComObject
         var method =
             (delegate* unmanaged[Stdcall]<IntPtr, FileOpenOptions, int>)(void*)GetMethod(SetOptionsSlot);
         ThrowIfFailed(method(Handle, options));
+    }
+
+    /// <summary>Gets the current dialog options.</summary>
+    /// <returns>The options.</returns>
+    internal virtual unsafe FileOpenOptions GetOptions()
+    {
+        FileOpenOptions options = default;
+        var method =
+            (delegate* unmanaged[Stdcall]<IntPtr, out FileOpenOptions, int>)(void*)GetMethod(GetOptionsSlot);
+        ThrowIfFailed(method(Handle, out options));
+        return options;
     }
 
     /// <summary>Sets the initial folder.</summary>

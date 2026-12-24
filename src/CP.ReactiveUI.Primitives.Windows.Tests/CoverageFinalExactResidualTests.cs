@@ -4,7 +4,11 @@
 
 using System.Runtime.CompilerServices;
 using Microsoft.Win32;
+#if REACTIVE_TEST_SHIM
+using RegistryValueReader = CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.RegistryValueReader;
+#else
 using RegistryValueReader = CP.ReactiveUI.Primitives.Windows.Desktop.RegistryValueReader;
+#endif
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
@@ -67,6 +71,39 @@ public sealed partial class CoverageFinalExactResidualTests
             static () => Array.Empty<DisplayInfo>(),
             static (_, _) => new(1));
         await Assert.That(AppQueryExtensions.GetAppLauncher()).IsNotNull();
+
+        using var visibleLauncherOperations = AppQueryExtensions.OverridePublicOperationsForTesting(
+            () => appVisibility,
+            static () => Array.Empty<DisplayInfo>(),
+            static (_, _) => new(1));
+        await Assert.That(AppQueryExtensions.GetAppLauncher()).IsNotNull();
+
+        using var unavailableOperations = AppQueryExtensions.OverridePublicOperationsForTesting(
+            static () => null,
+            static () => Array.Empty<DisplayInfo>(),
+            static (_, _) => new(1));
+        await Assert.That(AppQueryExtensions.GetAppLauncher()).IsNull();
+    }
+
+    /// <summary>Verifies the class of a top-level app window follows the running Windows version.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AppWindowIdentifierClassFollowsWindowsVersionAsync()
+    {
+        using (WindowsVersion.OverrideVersionProviderForTesting(static () => new(6, 2)))
+        {
+            await Assert.That(AppQueryExtensions.AppWindowIdentifierClass).IsEqualTo(AppQueryExtensions.AppWindowClass);
+        }
+
+        using (WindowsVersion.OverrideVersionProviderForTesting(static () => new(6, 3)))
+        {
+            await Assert.That(AppQueryExtensions.AppWindowIdentifierClass).IsEqualTo(AppQueryExtensions.AppWindowClass);
+        }
+
+        using (WindowsVersion.OverrideVersionProviderForTesting(static () => new(10, 0)))
+        {
+            await Assert.That(AppQueryExtensions.AppWindowIdentifierClass).IsEqualTo(AppQueryExtensions.AppFrameWindowClass);
+        }
     }
 
     /// <summary>Exercises nullable parent and production registry lookup outcomes without mutation.</summary>
@@ -85,7 +122,9 @@ public sealed partial class CoverageFinalExactResidualTests
         var productionRegistry = InstallationInformation.SetRegistryForTesting(replacement);
         try
         {
-            using var missingKey = productionRegistry.OpenLocalMachineSubKey(
+            using var missingKey = productionRegistry.OpenSubKey(
+                RegistryHive.LocalMachine,
+                RegistryView.Default,
                 $"SOFTWARE\\CP.Reactive.{Guid.NewGuid():N}");
             await Assert.That(missingKey).IsNull();
         }
@@ -158,6 +197,6 @@ public sealed partial class CoverageFinalExactResidualTests
     {
         /// <inheritdoc />
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IInstalledSoftwareRegistryKey OpenLocalMachineSubKey(string subkeyName) => null;
+        public IInstalledSoftwareRegistryKey OpenSubKey(RegistryHive hive, RegistryView view, string subkeyName) => null;
     }
 }

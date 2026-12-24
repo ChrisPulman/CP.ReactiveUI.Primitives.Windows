@@ -275,7 +275,12 @@ public sealed class CoverageFinalMessagesTests
     public async Task WinProcHandlerUsesFactoryAndCleansHooksAsync()
     {
         var fakeWindow = new FakeMessageHandlerWindow();
-        using var factory = WinProcHandler.OverrideMessageWindowFactoryForTesting(() => fakeWindow);
+        var createdCount = 0;
+        using var factory = WinProcHandler.OverrideMessageWindowFactoryForTesting(() =>
+        {
+            createdCount++;
+            return fakeWindow;
+        });
         var handler = new WinProcHandler();
         var callbackCount = 0;
         var disposableCount = 0;
@@ -310,8 +315,56 @@ public sealed class CoverageFinalMessagesTests
         var secondSubscription = handler.Subscribe(hook);
         _ = fakeWindow.Dispatch(WindowsMessages.WM_NCDESTROY, 0, 0);
         secondSubscription.Dispose();
+        handler.UnsubscribeAllHooks();
 
-        await Assert.That(fakeWindow.RemoveHookCount).IsEqualTo(TwoCount);
+        await Assert.That(fakeWindow.RemoveHookCount).IsEqualTo(SingleCount);
+        await Assert.That(createdCount).IsEqualTo(SingleCount);
+        await Assert.That(disposableCount).IsEqualTo(TwoCount);
+    }
+
+    /// <summary>Verifies that hooks can be released when there is no message window, without creating one.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WinProcHandlerReleasesHooksWithoutCreatingAWindowAsync()
+    {
+        var createdCount = 0;
+        var disposableCount = 0;
+        var handler = new WinProcHandler();
+        var hook = new WinProcHandlerHook(static (IntPtr _, int _, IntPtr _, IntPtr _, ref bool _) => IntPtr.Zero)
+        { Disposable = new CallbackDisposable(() => disposableCount++) };
+        IDisposable subscription;
+        using (WinProcHandler.OverrideMessageWindowFactoryForTesting(static () => new FakeMessageHandlerWindow()))
+        {
+            subscription = handler.Subscribe(hook);
+        }
+
+        using (WinProcHandler.OverrideMessageWindowFactoryForTesting(() =>
+        {
+            createdCount++;
+            return new FakeMessageHandlerWindow();
+        }))
+        {
+            subscription.Dispose();
+        }
+
+        await Assert.That(createdCount).IsEqualTo(0);
+        await Assert.That(disposableCount).IsEqualTo(SingleCount);
+    }
+
+    /// <summary>Verifies that a missing hook is rejected without creating a message window.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WinProcHandlerRejectsMissingHookAsync()
+    {
+        var createdCount = 0;
+        using var factory = WinProcHandler.OverrideMessageWindowFactoryForTesting(() =>
+        {
+            createdCount++;
+            return new FakeMessageHandlerWindow();
+        });
+
+        await Assert.That(static () => new WinProcHandler().Subscribe(null)).Throws<ArgumentNullException>();
+        await Assert.That(createdCount).IsEqualTo(0);
     }
 
     /// <summary>Verifies WinProcHandler disposes subscriptions after the hook list has been cleared.</summary>

@@ -54,7 +54,7 @@ public sealed class IntegrationCoverage2Tests
 
         try
         {
-            await Assert.That(WinFrame.IsAvailabe).IsTrue();
+            await Assert.That(WinFrame.IsAvailable).IsTrue();
             await Assert.That(WinFrame.QuerySessionConnectState()).IsEqualTo(ConnectStates.Connected);
             await Assert.That(WinFrame.QuerySessionInformation(InfoClasses.ClientName)).IsEqualTo(ClientName);
             await Assert.That(WinFrame.GetClientName()).IsEqualTo(ClientName);
@@ -64,14 +64,14 @@ public sealed class IntegrationCoverage2Tests
 
             var unavailable = new WinFrameApiProbe { QuerySucceeds = false, WaitSucceeds = false };
             _ = WinFrame.ExchangeApi(unavailable);
-            await Assert.That(WinFrame.IsAvailabe).IsTrue();
+            await Assert.That(WinFrame.IsAvailable).IsFalse();
             await Assert.That(WinFrame.QuerySessionConnectState()).IsNull();
             await Assert.That(WinFrame.QuerySessionInformation(InfoClasses.ClientName)).IsNull();
-            await Assert.That(WinFrame.GetClientIpAddress()).IsEqualTo("0.0.0.0");
+            await Assert.That(WinFrame.GetClientIpAddress()).IsNull();
             await Assert.That(static () => WinFrame.WaitSystemEvent(EventMask.None)).Throws<Win32Exception>();
 
             _ = WinFrame.ExchangeApi(new WinFrameApiProbe { ThrowOnQuery = true });
-            await Assert.That(WinFrame.IsAvailabe).IsFalse();
+            await Assert.That(WinFrame.IsAvailable).IsFalse();
             await Assert.That(static () => WinFrame.ExchangeApi(null)).Throws<ArgumentNullException>();
         }
         finally

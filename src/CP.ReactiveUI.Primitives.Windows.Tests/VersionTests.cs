@@ -22,4 +22,13 @@ public class VersionTests
         await Assert.That(Kernel32Api.GetVersionEx(ref versionInfo)).IsTrue();
         await Assert.That(versionInfo.MajorVersion >= TestValue6).IsTrue();
     }
+
+    /// <summary>Verifies that the version of this computer is between the oldest supported version and a version that does not exist.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WindowsRuntimeVersion_IsAtLeast_ComparesTheWindowsVersionAsync()
+    {
+        await Assert.That(WindowsRuntimeVersion.IsAtLeast(TestValue6, 1, 0, 0)).IsTrue();
+        await Assert.That(WindowsRuntimeVersion.IsAtLeast(int.MaxValue, 0, 0, 0)).IsFalse();
+    }
 }

@@ -128,7 +128,7 @@ Create a KeyboardInput for a key down.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.KeyboardInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.KeyboardInput.ForKeyDown(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode virtualKeyCode, uint? timestamp)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:96`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:97`.
 
 - `virtualKeyCode` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode`): Value from VirtualKeyCodes.
 - `timestamp` (`uint?`): The optional timestamp.
@@ -202,7 +202,7 @@ Create a KeyboardInput for a key up.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.KeyboardInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.KeyboardInput.ForKeyUp(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode virtualKeyCode)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:106`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:104`.
 
 - `virtualKeyCode` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode`): Value from VirtualKeyCodes.
 
@@ -226,7 +226,7 @@ Create a KeyboardInput for a key up.
 public static CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.KeyboardInput CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.KeyboardInput.ForKeyUp(CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode virtualKeyCode, uint? timestamp)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:112`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Input/Structs/KeyboardInput.cs:111`.
 
 - `virtualKeyCode` (`CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode`): Value from VirtualKeyCodes.
 - `timestamp` (`uint?`): The optional timestamp.

@@ -171,7 +171,7 @@ public struct BitmapV5Header : IEquatable<BitmapV5Header>
                 Width = width,
                 Height = height,
                 BitCount = bpp,
-                SizeImage = (uint)(width * Math.Abs(height) * (bpp >> 3)),
+                SizeImage = BitmapMemoryLayout.GetImageSize(width, height, bpp),
                 XPelsPerMeter = 0,
                 YPelsPerMeter = 0,
                 ColorsUsed = 0U,

@@ -16,6 +16,18 @@ internal sealed class ManualObservable<T>(T initialValue = default, bool emitIni
     /// <summary>The current observers.</summary>
     private readonly List<IObserver<T>> _observers = new();
 
+    /// <summary>Gets a value indicating whether the stream is observed.</summary>
+    internal bool HasObservers
+    {
+        get
+        {
+            lock (_syncRoot)
+            {
+                return _observers.Count > 0;
+            }
+        }
+    }
+
     /// <inheritdoc />
     public IDisposable Subscribe(IObserver<T> observer)
     {
@@ -33,7 +45,11 @@ internal sealed class ManualObservable<T>(T initialValue = default, bool emitIni
     }
 
     /// <inheritdoc />
-    public void Dispose()
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => Complete();
+
+    /// <summary>Completes and removes the current observers. The stream can be observed again.</summary>
+    internal void Complete()
     {
         List<IObserver<T>> observers;
         lock (_syncRoot)

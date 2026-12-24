@@ -34,6 +34,9 @@ public sealed class RestartManager : IDisposable
     /// <summary>The Win32 error code returned when more data is available.</summary>
     private const int ErrorMoreData = 234;
 
+    /// <summary>The number of times the process list is requested while it keeps growing.</summary>
+    private const int MaximumListAttempts = 8;
+
     /// <summary>The Restart Manager session key.</summary>
     private readonly string _sessionKey;
 
@@ -71,15 +74,20 @@ public sealed class RestartManager : IDisposable
     public static RestartManager CreateSession() =>
         CreateSession(NativeRestartManagerSessionApi.Instance);
 
+    /// <summary>Joins a Restart Manager session that another process started, so that this process can register its resources.</summary>
+    /// <param name="sessionKey">The <see cref="SessionKey" /> of the session to join.</param>
+    /// <returns>A RestartManager instance for the joined session.</returns>
+    /// <exception cref="System.ArgumentException">Thrown when the session key is null or empty.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the session could not be joined.</exception>
+    /// <remarks>The process that started the session lists, shuts down, and restarts the affected applications.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static RestartManager JoinSession(string sessionKey) =>
+        JoinSession(NativeRestartManagerSessionApi.Instance, sessionKey);
+
     /// <summary>Ends the Restart Manager session and releases resources.</summary>
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0)
-        {
-            return;
-        }
-
-        if (_sessionHandle == RestartManagerApi.InvalidSession)
         {
             return;
         }
@@ -181,41 +189,8 @@ public sealed class RestartManager : IDisposable
     /// <returns>A list of RmProcessInfo structures describing the affected applications.</returns>
     /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
     /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the list could not be retrieved.</exception>
-    public IReadOnlyList<RmProcessInfo> GetProcessesUsingResources()
-    {
-        ThrowIfDisposed();
-        var processInfoCount = 0U;
-        var result = _sessionApi.GetList(
-            _sessionHandle,
-            out var processInfoNeeded,
-            ref processInfoCount,
-            null,
-            out var rebootReasons);
-        if (result is not 0 and not ErrorMoreData)
-        {
-            throw new Win32Exception(result, "Failed to get list size from Restart Manager");
-        }
-
-        if (processInfoNeeded == 0)
-        {
-            return [];
-        }
-
-        var processInfo = new RmProcessInfo[processInfoNeeded];
-        processInfoCount = processInfoNeeded;
-        result = _sessionApi.GetList(
-            _sessionHandle,
-            out processInfoNeeded,
-            ref processInfoCount,
-            processInfo,
-            out rebootReasons);
-        if (result != 0)
-        {
-            throw new Win32Exception(result, "Failed to get process list from Restart Manager");
-        }
-
-        return CreateProcessInfoList(processInfo, processInfoCount);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IReadOnlyList<RmProcessInfo> GetProcessesUsingResources() => GetProcessesUsingResources(out _);
 
     /// <summary>Gets a list of all applications and services using the registered resources, along with the reboot reason.</summary>
     /// <param name="rebootReason">Receives flags indicating why a reboot might be necessary.</param>
@@ -242,14 +217,22 @@ public sealed class RestartManager : IDisposable
             return [];
         }
 
-        var processInfo = new RmProcessInfo[processInfoNeeded];
-        processInfoCount = processInfoNeeded;
-        result = _sessionApi.GetList(
-            _sessionHandle,
-            out processInfoNeeded,
-            ref processInfoCount,
-            processInfo,
-            out rebootReason);
+        RmProcessInfo[] processInfo;
+        var attempts = 0;
+        do
+        {
+            processInfo = new RmProcessInfo[processInfoNeeded];
+            processInfoCount = processInfoNeeded;
+            result = _sessionApi.GetList(
+                _sessionHandle,
+                out processInfoNeeded,
+                ref processInfoCount,
+                processInfo,
+                out rebootReason);
+            attempts++;
+        }
+        while (result == ErrorMoreData && attempts < MaximumListAttempts);
+
         if (result != 0)
         {
             throw new Win32Exception(result, "Failed to get process list from Restart Manager");
@@ -287,13 +270,9 @@ public sealed class RestartManager : IDisposable
     public void Shutdown(RmShutdownType shutdownType, Action<uint> statusCallback)
     {
         ThrowIfDisposed();
-        RmStatusCallback callback = null;
-        if (statusCallback is not null)
-        {
-            callback = statusCallback.Invoke;
-        }
-
-        var result = _sessionApi.Shutdown(_sessionHandle, shutdownType, callback);
+        RestartManagerProgress progress = new(statusCallback);
+        var result = _sessionApi.Shutdown(_sessionHandle, shutdownType, progress.CreateCallback());
+        progress.ThrowIfFailed();
         if (result != 0)
         {
             throw new Win32Exception(result, "Failed to shutdown applications via Restart Manager");
@@ -309,6 +288,7 @@ public sealed class RestartManager : IDisposable
     /// <summary>Observes shutdown progress while shutting down applications and services using the registered resources.</summary>
     /// <param name="shutdownType">Flags controlling the shutdown behavior.</param>
     /// <returns>An observable sequence of native Restart Manager progress values from 0 to 100.</returns>
+    /// <remarks>The shutdown runs inside the subscribe call. Call <see cref="CancelCurrentTask" /> from another thread to stop it.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<uint> ObserveShutdownProgress(RmShutdownType shutdownType) =>
         Signal.Create<uint>(
@@ -340,21 +320,32 @@ public sealed class RestartManager : IDisposable
     public void Restart(Action<uint> statusCallback)
     {
         ThrowIfDisposed();
-        RmStatusCallback callback = null;
-        if (statusCallback is not null)
-        {
-            callback = statusCallback.Invoke;
-        }
-
-        var result = _sessionApi.Restart(_sessionHandle, 0, callback);
+        RestartManagerProgress progress = new(statusCallback);
+        var result = _sessionApi.Restart(_sessionHandle, 0, progress.CreateCallback());
+        progress.ThrowIfFailed();
         if (result != 0)
         {
             throw new Win32Exception(result, "Failed to restart applications via Restart Manager");
         }
     }
 
+    /// <summary>Cancels the shutdown or restart that another thread is running in this session.</summary>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the session has been disposed.</exception>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the task could not be cancelled.</exception>
+    /// <remarks>The cancelled Shutdown or Restart call throws a Win32Exception with ERROR_CANCELLED (1223).</remarks>
+    public void CancelCurrentTask()
+    {
+        ThrowIfDisposed();
+        var result = _sessionApi.CancelCurrentTask(_sessionHandle);
+        if (result != 0)
+        {
+            throw new Win32Exception(result, "Failed to cancel the current Restart Manager task");
+        }
+    }
+
     /// <summary>Observes restart progress while restarting applications and services that were shut down by Restart Manager.</summary>
     /// <returns>An observable sequence of native Restart Manager progress values from 0 to 100.</returns>
+    /// <remarks>The restart runs inside the subscribe call. Call <see cref="CancelCurrentTask" /> from another thread to stop it.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<uint> ObserveRestartProgress() =>
         Signal.Create<uint>(
@@ -408,6 +399,24 @@ public sealed class RestartManager : IDisposable
         }
 
         return new(sessionHandle, sessionKey.ToString(), sessionApi);
+    }
+
+    /// <summary>Joins an existing Restart Manager session.</summary>
+    /// <param name="sessionApi">Restart Manager API implementation.</param>
+    /// <param name="sessionKey">The key of the session to join.</param>
+    /// <returns>A RestartManager instance for the joined session.</returns>
+    /// <exception cref="System.ComponentModel.Win32Exception">Thrown when the session could not be joined.</exception>
+    internal static RestartManager JoinSession(IRestartManagerSessionApi sessionApi, string sessionKey)
+    {
+        Throw.IfNull(sessionApi);
+        Throw.IfNullOrEmpty(sessionKey);
+        var result = sessionApi.JoinSession(out var sessionHandle, sessionKey);
+        if (result != 0)
+        {
+            throw new Win32Exception(result, "Failed to join the Restart Manager session");
+        }
+
+        return new(sessionHandle, sessionKey, sessionApi);
     }
 
     /// <summary>Creates a process-info list from the returned native records.</summary>

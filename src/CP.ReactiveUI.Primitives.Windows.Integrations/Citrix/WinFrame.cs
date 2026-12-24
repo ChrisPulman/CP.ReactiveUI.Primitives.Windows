@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
@@ -9,11 +10,18 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
 /// <summary>Helper class for the WinFrame API, which is used by Citrix XenApp and XenDesktop.</summary>
 public static class WinFrame
 {
+    /// <summary>WF_EVENT_FLUSH, the mask that releases the waits in progress instead of waiting.</summary>
+    internal const EventMask FlushEvent = unchecked((EventMask)0x80000000);
+
     /// <summary>The current session identifier.</summary>
     private const int CurrentSession = -1;
 
+    /// <summary>The members that marshalling needs on a structure when the application is trimmed.</summary>
+    private const DynamicallyAccessedMemberTypes MarshalledMembers =
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors;
+
     /// <summary>The log source for Citrix API diagnostics.</summary>
-    private static readonly ILog Log = LogManager.GetLogger(typeof(WinFrame));
+    private static readonly HostLogger Log = new(typeof(WinFrame));
 
     /// <summary>The current server handle.</summary>
     private static readonly IntPtr CurrentServer = IntPtr.Zero;
@@ -21,34 +29,52 @@ public static class WinFrame
     /// <summary>The native API used to perform WinFrame calls.</summary>
     private static IWinFrameApi _api = new NativeWinFrameApi();
 
-    /// <summary>Gets a value indicating whether WinFrame, the API for Citrix, is available.</summary>
-    public static bool IsAvailabe
+    /// <summary>Gets a value indicating whether WinFrame, the API for Citrix, is available and answers queries about the current session.</summary>
+    public static bool IsAvailable
     {
         get
         {
             try
             {
-                _ = QuerySessionConnectState();
-                return true;
+                return QuerySessionConnectState().HasValue;
             }
             catch (Exception ex)
             {
-                Log.WarnFormat("Couldn't load WFAPI.DLL, this only means that the process is not running on Citrix and could be okay. Error: {0}", ex.Message);
+                Log.CitrixUnavailable(ex);
             }
 
             return false;
         }
     }
 
-    /// <summary>Retrieves the IP address of the client PC.</summary>
-    /// <returns>The IP address.</returns>
+    /// <summary>Gets the value of <see cref="IsAvailable" />, which has the correct spelling and is the property to use.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static bool IsAvailabe => IsAvailable;
+
+    /// <summary>Retrieves the IPv4 address of the client PC.</summary>
+    /// <returns>The IP address, or <see langword="null" /> when the query fails or the client does not use IPv4.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static string GetClientIpAddress() => QuerySessionStructure<ClientAddress>(InfoClasses.ClientAddress).IpAddress;
+    public static string GetClientIpAddress() => QuerySessionStructure<ClientAddress>(InfoClasses.ClientAddress)?.IpAddress;
 
     /// <summary>Retrieves the name of the client PC.</summary>
     /// <returns>The host name of the client.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string GetClientName() => QuerySessionInformation(InfoClasses.ClientName);
+
+    /// <summary>Retrieves the display size and color depth of the client.</summary>
+    /// <returns>The client display, or <see langword="null" /> when the query fails, which it does outside an ICA session.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ClientDisplay? QueryClientDisplay() => QuerySessionStructure<ClientDisplay>(InfoClasses.ClientDisplay);
+
+    /// <summary>Retrieves the latency between the session and the client.</summary>
+    /// <returns>The client latency, or <see langword="null" /> when the query fails.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ClientLatency? QueryClientLatency() => QuerySessionStructure<ClientLatency>(InfoClasses.ClientLatency);
+
+    /// <summary>Retrieves the operating system version of the server that runs the session.</summary>
+    /// <returns>The operating system version, or <see langword="null" /> when the query fails.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static OsVersionInfo? QueryOsVersion() => QuerySessionStructure<OsVersionInfo>(InfoClasses.Version);
 
     /// <summary>Retrieves the connection state from WFQuerySessionInformation.</summary>
     /// <returns>The optional connection state.</returns>
@@ -81,7 +107,7 @@ public static class WinFrame
 
         try
         {
-            return Marshal.PtrToStringAuto(address);
+            return Marshal.PtrToStringUni(address);
         }
         finally
         {
@@ -100,8 +126,13 @@ public static class WinFrame
             return result;
         }
 
-        throw new Win32Exception();
+        throw new Win32Exception(Marshal.GetLastWin32Error());
     }
+
+    /// <summary>Makes every <see cref="WaitSystemEvent" /> call that is in progress return, without waiting for an event.</summary>
+    /// <exception cref="Win32Exception">The native operation failed.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void FlushSystemEvents() => _ = WaitSystemEvent(FlushEvent);
 
     /// <summary>Replaces the native API and returns the replaced adapter.</summary>
     /// <param name="api">The replacement native API adapter.</param>
@@ -117,13 +148,13 @@ public static class WinFrame
     /// <summary>Retrieves the specified struct.</summary>
     /// <typeparam name="T">The type of the struct to return.</typeparam>
     /// <param name="infoClass">The information class to retrieve.</param>
-    /// <returns>The struct of type <typeparamref name="T"/>.</returns>
-    private static T QuerySessionStructure<T>(InfoClasses infoClass)
+    /// <returns>The struct of type <typeparamref name="T"/>, or <see langword="null" /> when the query fails.</returns>
+    private static T? QuerySessionStructure<[DynamicallyAccessedMembers(MarshalledMembers)] T>(InfoClasses infoClass)
         where T : struct
     {
         if (!_api.QuerySessionInformation(CurrentServer, CurrentSession, infoClass, out var address, out _))
         {
-            return default;
+            return null;
         }
 
         try

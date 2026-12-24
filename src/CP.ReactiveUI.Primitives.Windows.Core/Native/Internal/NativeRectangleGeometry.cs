@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Drawing;
-using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Media;
 using CP.ReactiveUI.Primitives.Windows.Native.Enums;
@@ -141,7 +140,7 @@ internal static class NativeRectangleGeometry<T>
     /// <summary>Builds the shared area of two normalized rectangles.</summary>
     /// <param name="rectangle">The first rectangle.</param>
     /// <param name="other">The second rectangle.</param>
-    /// <returns>The shared rectangle.</returns>
+    /// <returns>The shared rectangle, or the default rectangle when the inputs share no area.</returns>
     internal static NativeRectangleBounds<T> Intersect2(
         NativeRectangleBounds<T> rectangle,
         NativeRectangleBounds<T> other)
@@ -150,13 +149,15 @@ internal static class NativeRectangleGeometry<T>
         other = Normalize(other);
         var sharedLeft = NativeNumber<T>.Max(rectangle.Left, other.Left);
         var sharedRight = NativeNumber<T>.Min(rectangle.Right, other.Right);
-        var sharedBottom = NativeNumber<T>.Max(rectangle.Bottom, other.Bottom);
-        var sharedTop = NativeNumber<T>.Min(rectangle.Top, other.Top);
-        return new(
-            sharedLeft,
-            sharedTop,
-            NativeNumber<T>.Subtract(sharedRight, sharedLeft),
-            NativeNumber<T>.Subtract(sharedBottom, sharedTop));
+        var sharedTop = NativeNumber<T>.Max(rectangle.Top, other.Top);
+        var sharedBottom = NativeNumber<T>.Min(rectangle.Bottom, other.Bottom);
+        return NativeNumber<T>.LessThan(sharedLeft, sharedRight) && NativeNumber<T>.LessThan(sharedTop, sharedBottom)
+            ? new(
+                sharedLeft,
+                sharedTop,
+                NativeNumber<T>.Subtract(sharedRight, sharedLeft),
+                NativeNumber<T>.Subtract(sharedBottom, sharedTop))
+            : default(NativeRectangleBounds<T>);
     }
 
     /// <summary>Tests whether two rectangles intersect.</summary>
@@ -256,12 +257,17 @@ internal static class NativeRectangleGeometry<T>
         return new(x, y, width, height);
     }
 
-    /// <summary>Converts bounds to a drawing rectangle.</summary>
+    /// <summary>Converts bounds to a drawing rectangle, truncating floating-point coordinates.</summary>
     /// <param name="rectangle">The bounds.</param>
     /// <returns>The drawing rectangle.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Rectangle ToRectangle(NativeRectangleBounds<T> rectangle) =>
-        Rectangle.Truncate(ToRectangleF(rectangle));
+        typeof(T) != typeof(int)
+            ? Rectangle.Truncate(ToRectangleF(rectangle))
+            : new(
+                NativeNumber<T>.ToInt(rectangle.X),
+                NativeNumber<T>.ToInt(rectangle.Y),
+                NativeNumber<T>.ToInt(rectangle.Width),
+                NativeNumber<T>.ToInt(rectangle.Height));
 
     /// <summary>Converts bounds to a floating-point drawing rectangle.</summary>
     /// <param name="rectangle">The bounds.</param>
@@ -289,15 +295,12 @@ internal static class NativeRectangleGeometry<T>
     /// <summary>Converts bounds to a Windows rectangle.</summary>
     /// <param name="rectangle">The bounds.</param>
     /// <returns>The Windows rectangle.</returns>
-    internal static Rect ToRect(NativeRectangleBounds<T> rectangle)
-    {
-        var drawingRectangle = ToRectangleF(rectangle);
-        return new(
-            drawingRectangle.X,
-            drawingRectangle.Y,
-            drawingRectangle.Width,
-            drawingRectangle.Height);
-    }
+    internal static Rect ToRect(NativeRectangleBounds<T> rectangle) =>
+        new(
+            NativeNumber<T>.ToDouble(rectangle.X),
+            NativeNumber<T>.ToDouble(rectangle.Y),
+            NativeNumber<T>.ToDouble(rectangle.Width),
+            NativeNumber<T>.ToDouble(rectangle.Height));
 
     /// <summary>Transforms the two corners used by the native rectangle transform contract.</summary>
     /// <param name="rectangle">The rectangle.</param>

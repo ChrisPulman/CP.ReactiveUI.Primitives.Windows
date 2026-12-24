@@ -31,6 +31,15 @@ public static partial class KeyHelper
     /// <summary>The MapVirtualKeyEx mapping type that maps virtual keys to scan codes.</summary>
     private const uint MapVirtualKeyToScanCode = 4U;
 
+    /// <summary>The bits of a mapped scan code that identify the key.</summary>
+    private const uint ScanCodeMask = 0xFFU;
+
+    /// <summary>The bits of a mapped scan code that hold its prefix.</summary>
+    private const uint ScanCodePrefixMask = 0xFF00U;
+
+    /// <summary>The prefix of a mapped scan code for an extended key.</summary>
+    private const uint ExtendedScanCodePrefix = 0xE000U;
+
     /// <summary>The scan code for the numeric keypad multiply key.</summary>
     private const uint NumpadScanCode = 55U;
 
@@ -213,14 +222,26 @@ public static partial class KeyHelper
     /// <returns>The scan code value, or 0 when one cannot be resolved.</returns>
     private static uint GetDisplayTextScanCode(VirtualKeyCode virtualKey, IntPtr keyboardLayout, INativeKeyboardDisplayApi displayApi)
     {
-        var scanCode = virtualKey switch
+        if (virtualKey is VirtualKeyCode.Print or VirtualKeyCode.PrintScreen)
         {
-            VirtualKeyCode.Print => PrintScreenScanCode,
-            VirtualKeyCode.Pause => PauseScanCode,
-            _ => displayApi.MapVirtualKeyEx(checked((uint)virtualKey), MapVirtualKeyToScanCode, keyboardLayout),
-        };
-        return scanCode != 0 ? (scanCode << KeyNameShift) | GetExtendedKeyModifier(virtualKey) : 0U;
+            return PrintScreenScanCode << KeyNameShift;
+        }
+
+        if (virtualKey == VirtualKeyCode.Pause)
+        {
+            return PauseScanCode << KeyNameShift;
+        }
+
+        var scanCode = displayApi.MapVirtualKeyEx(checked((uint)virtualKey), MapVirtualKeyToScanCode, keyboardLayout);
+        return scanCode != 0
+            ? ((scanCode & ScanCodeMask) << KeyNameShift) | GetExtendedPrefixModifier(scanCode) | GetExtendedKeyModifier(virtualKey)
+            : 0U;
     }
+
+    /// <summary>Gets the GetKeyNameText extended-key modifier for a mapped scan code that has the extended prefix.</summary>
+    /// <param name="scanCode">The scan code from MapVirtualKeyEx.</param>
+    /// <returns>The extended-key modifier, or 0 when the scan code has no extended prefix.</returns>
+    private static uint GetExtendedPrefixModifier(uint scanCode) => (scanCode & ScanCodePrefixMask) == ExtendedScanCodePrefix ? Extended : 0U;
 
     /// <summary>Gets the GetKeyNameText extended-key modifier for keys whose mapped scan code omits it.</summary>
     /// <param name="virtualKey">The virtual key.</param>

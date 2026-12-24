@@ -227,7 +227,7 @@ public sealed class DpiDisplayCoverageTests
         await Assert.That(providerCalls).IsEqualTo(Two);
         await Assert.That(applied.Count).IsEqualTo(Three);
         await Assert.That(ReferenceEquals(applied[0], applied[1])).IsTrue();
-        await Assert.That(applied[0].Name).IsEqualTo("save:0:1");
+        await Assert.That(applied[0].Name).IsEqualTo("save:96:1");
         await Assert.That(applied[0].IsDisposed).IsTrue();
         await Assert.That(applied[2].Name).IsEqualTo("save:144:2");
         await Assert.That(applied[2].IsDisposed).IsTrue();

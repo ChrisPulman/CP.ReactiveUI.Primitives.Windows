@@ -18,14 +18,10 @@ public static class PowerMonitoring
 
     /// <summary>Captures current power status.</summary>
     /// <returns>The current status.</returns>
-    /// <exception cref="NativeWin32Exception">Thrown when <c>PowerNativeMethods.NativeMethods.GetSystemPowerStatus(out var status) == 0</c>.</exception>
+    /// <exception cref="NativeWin32Exception">Windows cannot report the power status or the active scheme.</exception>
     public static PowerSample Capture()
     {
-        if (PowerNativeMethods.NativeMethods.GetSystemPowerStatus(out var status) == 0)
-        {
-            throw new NativeWin32Exception(Marshal.GetLastWin32Error());
-        }
-
+        ThrowIfFailed(PowerNativeMethods.NativeMethods.GetSystemPowerStatus(out var status), Marshal.GetLastWin32Error());
         return Convert(status, PowerPlans.GetActive().Id);
     }
 
@@ -34,6 +30,18 @@ public static class PowerMonitoring
     /// <returns>The sampled status stream.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<PowerSample> Observe(TimeSpan interval) => SystemPolling.Observe(static () => new PowerSampler(), interval);
+
+    /// <summary>Throws the Windows error of a failed status read.</summary>
+    /// <param name="succeeded">The native result, which is zero for a failure.</param>
+    /// <param name="error">The last Windows error.</param>
+    /// <exception cref="NativeWin32Exception">The status read failed.</exception>
+    internal static void ThrowIfFailed(int succeeded, int error)
+    {
+        if (succeeded == 0)
+        {
+            throw new NativeWin32Exception(error);
+        }
+    }
 
     /// <summary>Provides Convert operations.</summary>
     /// <param name="status">The status value.</param>

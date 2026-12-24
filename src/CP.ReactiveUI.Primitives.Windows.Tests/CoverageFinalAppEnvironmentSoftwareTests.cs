@@ -135,6 +135,25 @@ public sealed partial class CoverageFinalAppEnvironmentSoftwareTests
         await Assert.That(observer.Values[Zero].SystemParametersInfoAction).IsEqualTo(SystemParametersInfoActions.SPI_SETWORKAREA);
     }
 
+    /// <summary>Verifies that the environment changes can be observed again after the message stream has ended.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task EnvironmentMonitor_EndedMessageStream_CanBeObservedAgainAsync()
+    {
+        using var messages = new ManualObservable<WindowMessage>();
+        var changes = EnvironmentMonitor.CreateEnvironmentChangeEvents(messages);
+        var firstObserver = new CoreInteropCoverageTests.RecordingObserver<EnvironmentChangedEventArgs>();
+        var secondObserver = new CoreInteropCoverageTests.RecordingObserver<EnvironmentChangedEventArgs>();
+
+        using var firstSubscription = changes.Subscribe(firstObserver);
+        messages.Complete();
+        using var secondSubscription = changes.Subscribe(secondObserver);
+        messages.OnNext(new(0, WindowsMessages.WM_WININICHANGE, (nint)SystemParametersInfoActions.SPI_SETWORKAREA, IntPtr.Zero));
+
+        await Assert.That(firstObserver.Values).IsEmpty();
+        await Assert.That(secondObserver.Values.Count).IsEqualTo(One);
+    }
+
     /// <summary>Exercises production registry-wrapper null paths through read-only keys.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -144,7 +163,7 @@ public sealed partial class CoverageFinalAppEnvironmentSoftwareTests
         var productionRegistry = InstallationInformation.SetRegistryForTesting(replacement);
         try
         {
-            using var softwareKey = productionRegistry.OpenLocalMachineSubKey("SOFTWARE");
+            using var softwareKey = productionRegistry.OpenSubKey(RegistryHive.LocalMachine, RegistryView.Default, "SOFTWARE");
             await Assert.That(softwareKey).IsNotNull();
 
             using var missingKey = softwareKey!.OpenSubKey($"CP.ReactiveUI.Primitives.Windows.{Guid.NewGuid():N}");
@@ -218,6 +237,6 @@ public sealed partial class CoverageFinalAppEnvironmentSoftwareTests
     {
         /// <inheritdoc />
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IInstalledSoftwareRegistryKey OpenLocalMachineSubKey(string subkeyName) => null;
+        public IInstalledSoftwareRegistryKey OpenSubKey(RegistryHive hive, RegistryView view, string subkeyName) => null;
     }
 }

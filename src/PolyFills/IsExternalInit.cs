@@ -5,12 +5,10 @@
 #if NETFRAMEWORK
 namespace System.Runtime.CompilerServices;
 
-/// <summary>Enables init-only members on target frameworks that do not provide this compiler type.</summary>
-internal sealed class IsExternalInit
+/// <summary>Enables init-only members on target frameworks that do not provide this compiler type. The compiler uses only its name.</summary>
+internal enum IsExternalInit
 {
-    /// <summary>Initializes a new instance of the <see cref="IsExternalInit"/> class.</summary>
-    internal IsExternalInit()
-    {
-    }
+    /// <summary>The only value.</summary>
+    None = 0,
 }
 #endif

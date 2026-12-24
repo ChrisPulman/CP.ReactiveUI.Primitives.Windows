@@ -11,7 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard.Internals;
 internal sealed class ClipboardAccessToken : IClipboardAccessToken
 {
     /// <summary>The action that releases the native clipboard lock.</summary>
-    private readonly Action _disposeAction;
+    private Action _disposeAction;
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard.Internals.ClipboardAccessToken" /> class.</summary>
     internal ClipboardAccessToken()
@@ -36,7 +36,7 @@ internal sealed class ClipboardAccessToken : IClipboardAccessToken
     public void Dispose()
     {
         CanAccess = false;
-        _disposeAction?.Invoke();
+        Interlocked.Exchange(ref _disposeAction, null)?.Invoke();
     }
 
     /// <inheritdoc />

@@ -11,28 +11,20 @@ internal static class NativeLibrary
     /// <summary>Loads a native library.</summary>
     /// <param name="libraryPath">The library path or name.</param>
     /// <returns>The loaded module handle.</returns>
-    /// <exception cref="NativeWin32Exception">The native library could not be loaded.</exception>
-    internal static IntPtr Load(string libraryPath)
-    {
-        var handle = NativeMethods.LoadLibrary(libraryPath);
-        if (handle == IntPtr.Zero)
-        {
-            throw new NativeWin32Exception(Marshal.GetLastWin32Error());
-        }
-
-        return handle;
-    }
+    /// <exception cref="DllNotFoundException">The native library could not be loaded.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IntPtr Load(string libraryPath) => LoadWithSearchPath(libraryPath, default);
 
     /// <summary>Loads a native library.</summary>
     /// <param name="libraryName">The library name.</param>
-    /// <param name="assembly">The assembly requesting the load.</param>
-    /// <param name="searchPath">The DLL search path.</param>
+    /// <param name="assembly">The assembly requesting the load, whose directory is not searched.</param>
+    /// <param name="searchPath">The directories to search, or null for the default search of Windows.</param>
     /// <returns>The loaded module handle.</returns>
+    /// <exception cref="DllNotFoundException">The native library could not be loaded.</exception>
     internal static IntPtr Load(string libraryName, ReflectionAssembly assembly, DllImportSearchPath? searchPath)
     {
         _ = assembly;
-        _ = searchPath;
-        return Load(libraryName);
+        return LoadWithSearchPath(libraryName, searchPath.GetValueOrDefault() & ~DllImportSearchPath.AssemblyDirectory);
     }
 
     /// <summary>Gets an exported symbol address.</summary>
@@ -51,15 +43,20 @@ internal static class NativeLibrary
         return export;
     }
 
-    /// <summary>Attempts to get an exported symbol address.</summary>
-    /// <param name="handle">The module handle.</param>
-    /// <param name="name">The export name.</param>
-    /// <param name="address">The export address.</param>
-    /// <returns><see langword="true"/> when the export exists.</returns>
-    internal static bool TryGetExport(IntPtr handle, string name, out IntPtr address)
+    /// <summary>Loads a native library from a set of directories.</summary>
+    /// <param name="libraryName">The library path or name.</param>
+    /// <param name="searchPath">The directories to search, whose values are the search flags of Windows.</param>
+    /// <returns>The loaded module handle.</returns>
+    /// <exception cref="DllNotFoundException">The native library could not be loaded.</exception>
+    private static IntPtr LoadWithSearchPath(string libraryName, DllImportSearchPath searchPath)
     {
-        address = GetProcAddress(handle, name);
-        return address != IntPtr.Zero;
+        var handle = NativeMethods.LoadLibraryEx(libraryName, IntPtr.Zero, searchPath);
+        if (handle == IntPtr.Zero)
+        {
+            throw new DllNotFoundException($"Unable to load DLL '{libraryName}': {new NativeWin32Exception(Marshal.GetLastWin32Error()).Message}");
+        }
+
+        return handle;
     }
 
     /// <summary>Gets a native export address.</summary>
@@ -84,10 +81,12 @@ internal static class NativeLibrary
     {
         /// <summary>Loads a native module.</summary>
         /// <param name="fileName">The module file name.</param>
+        /// <param name="reserved">Reserved, always zero.</param>
+        /// <param name="flags">The directories to search, or zero for the default search of Windows.</param>
         /// <returns>The loaded module handle.</returns>
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        [DllImport("kernel32.dll", EntryPoint = "LoadLibraryW", SetLastError = true, CharSet = CharSet.Unicode)]
-        internal static extern IntPtr LoadLibrary([MarshalAs(UnmanagedType.LPWStr)] string fileName);
+        [DllImport("kernel32.dll", EntryPoint = "LoadLibraryExW", SetLastError = true, CharSet = CharSet.Unicode)]
+        internal static extern IntPtr LoadLibraryEx([MarshalAs(UnmanagedType.LPWStr)] string fileName, IntPtr reserved, DllImportSearchPath flags);
 
         /// <summary>Gets a native export address.</summary>
         /// <param name="moduleHandle">The module handle.</param>

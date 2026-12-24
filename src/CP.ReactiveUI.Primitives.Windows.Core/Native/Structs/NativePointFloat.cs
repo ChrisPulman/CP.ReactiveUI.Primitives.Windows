@@ -87,8 +87,8 @@ public readonly struct NativePointFloat(float x, float y) : IEquatable<NativePoi
     }
 
     /// <inheritdoc />
-    public bool Equals(NativePointFloat other) =>
-        Math.Abs(X - other.X) < float.Epsilon && Math.Abs(Y - other.Y) < float.Epsilon;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool Equals(NativePointFloat other) => (X, Y).Equals((other.X, other.Y));
 
     /// <inheritdoc />
     public override int GetHashCode() => HashCode.Combine(X, Y);

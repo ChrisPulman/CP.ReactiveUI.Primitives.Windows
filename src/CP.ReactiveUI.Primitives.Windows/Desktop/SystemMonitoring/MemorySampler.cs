@@ -17,21 +17,11 @@ class MemorySampler : ISystemSampler<MemorySample>
 {
     /// <summary>Captures system memory information.</summary>
     /// <returns>The current memory snapshot.</returns>
-    /// <exception cref="NativeWin32Exception">Thrown when <c>NativeMethods.GetPerformanceInfo(out var information, size) == 0</c>.</exception>
-    /// <exception cref="InvalidOperationException">Thrown when <c>information.Size != size</c>.</exception>
     public MemorySample Capture()
     {
         var size = (uint)Marshal.SizeOf<PerformanceInformation>();
-        if (NativeMethods.GetPerformanceInfo(out var information, size) == 0)
-        {
-            throw new NativeWin32Exception(Marshal.GetLastWin32Error());
-        }
-
-        if (information.Size != size)
-        {
-            throw new InvalidOperationException("Windows returned an unexpected performance information size.");
-        }
-
+        var result = NativeMethods.GetPerformanceInfo(out var information, size);
+        Check(result, information.Size, size);
         var pageSize = information.PageSize;
         return new MemorySample
         {
@@ -55,6 +45,25 @@ class MemorySampler : ISystemSampler<MemorySample>
     /// <summary>Completes this stateless sampler's lifetime.</summary>
     public void Dispose()
     {
+    }
+
+    /// <summary>Rejects a failed native call and a structure that Windows filled with another layout.</summary>
+    /// <param name="result">The native success result.</param>
+    /// <param name="returnedSize">The structure size that Windows reports.</param>
+    /// <param name="size">The requested structure size.</param>
+    /// <exception cref="NativeWin32Exception">The native call failed.</exception>
+    /// <exception cref="InvalidOperationException">The sizes differ.</exception>
+    internal static void Check(int result, uint returnedSize, uint size)
+    {
+        if (result == 0)
+        {
+            throw new NativeWin32Exception(Marshal.GetLastWin32Error());
+        }
+
+        if (returnedSize != size)
+        {
+            throw new InvalidOperationException("Windows returned an unexpected performance information size.");
+        }
     }
 
     /// <summary>Converts page counts to bytes without allowing arithmetic overflow.</summary>

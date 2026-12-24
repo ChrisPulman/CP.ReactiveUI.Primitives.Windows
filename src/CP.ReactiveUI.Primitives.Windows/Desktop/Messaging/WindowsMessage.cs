@@ -23,9 +23,12 @@ public static partial class WindowsMessage
     /// <summary>The optional registration operation override used by deterministic tests.</summary>
     private static Func<string, uint> _registerWindowsMessageOverride;
 
-    /// <summary>Gets the name of a windows message that was registered with RegisterWindowMessage.</summary>
-    /// <param name="messageId">The message ID returned by RegisterWindowMessage.</param>
-    /// <returns>The message name, or <c>null</c> when the message cannot be resolved.</returns>
+    /// <summary>Gets the name of a system message, or of a message that was registered with RegisterWindowMessage.</summary>
+    /// <param name="messageId">The message ID. Registered messages start at 0xC000.</param>
+    /// <returns>
+    /// The message name. A message below 0xC000 without a name in <see cref="WindowsMessages" /> returns its number as text,
+    /// and a message from 0xC000 that is not registered returns <see langword="null" />.
+    /// </returns>
     public static string GetWindowsMessage(uint messageId)
     {
         if (messageId < FirstRegisteredMessage)

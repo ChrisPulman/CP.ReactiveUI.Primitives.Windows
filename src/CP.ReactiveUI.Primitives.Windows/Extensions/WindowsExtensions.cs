@@ -19,7 +19,14 @@ public static class WindowsExtensions
     extension(Window window)
     {
         /// <summary>Gets the native handle of a Window.</summary>
-        public IntPtr Handle => new WindowInteropHelper(window).Handle;
+        public IntPtr Handle
+        {
+            get
+            {
+                Throw.IfNull(window);
+                return new WindowInteropHelper(window).Handle;
+            }
+        }
 
         /// <summary>Blocks interactive movement of the window.</summary>
         /// <returns>An observable whose subscription controls the movement guard lifetime.</returns>

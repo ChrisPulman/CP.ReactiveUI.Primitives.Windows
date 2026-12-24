@@ -58,12 +58,12 @@ public sealed class CitrixMonitorTelemetryUriBuilder
     }
 
     /// <summary>Normalizes a supplied OData query string.</summary>
-    /// <param name="query">The query string.</param>
+    /// <param name="query">The query string, which has at least one character that is not white space.</param>
     /// <returns>The normalized query string.</returns>
     private static string NormalizeQuery(string query)
     {
         var trimmed = query.TrimStart();
-        return trimmed.Length > 0 && trimmed[0] == '?'
+        return trimmed[0] == '?'
             ? trimmed
             : $"?{trimmed}";
     }

@@ -83,6 +83,12 @@ public sealed class CoverageFinalReleaseCoreNativeTests
             await Assert.That(WindowsVersion.IsWindows8OrLater).IsTrue();
         }
 
+        using (WindowsVersion.OverrideVersionProviderForTesting(static () => new(10, 0, Windows11Build - 1)))
+        {
+            await Assert.That(WindowsVersion.IsWindows10).IsTrue();
+            await Assert.That(WindowsVersion.IsWindows11OrLater).IsFalse();
+        }
+
         using (WindowsVersion.OverrideVersionProviderForTesting(static () => new(10, 0, Windows11Build)))
         {
             await Assert.That(WindowsVersion.IsWindows10).IsTrue();

@@ -33,20 +33,20 @@ public static class IconHelper
     internal static int DefaultLogoScale => DefaultLogoScaleValue;
 
     /// <summary>Helper method to get the app logo from the applications AppxManifest.</summary>
-    /// <typeparam name="TBitmap">The bitmap return type, such as BitmapSource or Bitmap.</typeparam>
+    /// <typeparam name="TBitmap">The return type, which is BitmapSource, Bitmap, or Icon.</typeparam>
     /// <param name="interopWindow">The interop window.</param>
-    /// <param name="bitmapType">The bitmap type marker.</param>
-    /// <returns>The bitmap instance, or null when no logo is found.</returns>
+    /// <param name="bitmapType">The return type marker.</param>
+    /// <returns>The logo, or null when no logo is found or the return type is not supported.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TBitmap GetAppLogo<TBitmap>(IInteropWindow interopWindow, TBitmap bitmapType)
         where TBitmap : class => GetAppLogo(interopWindow, bitmapType, DefaultLogoScale);
 
     /// <summary>Helper method to get the app logo from the applications AppxManifest.</summary>
-    /// <typeparam name="TBitmap">The bitmap return type, such as BitmapSource or Bitmap.</typeparam>
+    /// <typeparam name="TBitmap">The return type, which is BitmapSource, Bitmap, or Icon.</typeparam>
     /// <param name="interopWindow">The interop window.</param>
-    /// <param name="bitmapType">The bitmap type marker.</param>
+    /// <param name="bitmapType">The return type marker.</param>
     /// <param name="scale">The requested logo scale, where 100 is the default.</param>
-    /// <returns>The bitmap instance, or null when no logo is found.</returns>
+    /// <returns>The logo, or null when no logo is found or the return type is not supported.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TBitmap GetAppLogo<TBitmap>(IInteropWindow interopWindow, TBitmap bitmapType, int scale)
         where TBitmap : class => GetAppLogoFromProcessPath(GetAppProcessPath(interopWindow), bitmapType, scale);
@@ -64,7 +64,7 @@ public static class IconHelper
     /// <returns>The icon, or null when no icon is available.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TIcon ExtractAssociatedIcon<TIcon>(string filePath, TIcon iconType)
-        where TIcon : class => ExtractAssociatedIcon(filePath, iconType, 0, useLargeIcon: true);
+        where TIcon : class => ExtractAssociatedIcon(filePath, iconType, DefaultAssociatedIconIndex, useLargeIcon: true);
 
     /// <summary>Extracts an associated icon from an executable or DLL file.</summary>
     /// <typeparam name="TIcon">The icon return type, such as Icon, Bitmap, or BitmapSource.</typeparam>
@@ -106,10 +106,10 @@ public static class IconHelper
 
     /// <summary>Gets the number of icons in the file.</summary>
     /// <param name="location">The executable or DLL location.</param>
-    /// <returns>The number of icons in the file.</returns>
+    /// <returns>The number of icons in the file, or zero when the file cannot be read.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="location" /> is <see langword="null" />.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int CountAssociatedIcons(string location) =>
-        Shell32Api.ExtractIconEx(location, -1, out _, out _, DefaultAssociatedIconIndex);
+    public static int CountAssociatedIcons(string location) => Shell32Api.GetIconCount(location);
 
     /// <summary>Creates a typed icon object from the specified icon handle.</summary>
     /// <typeparam name="TIcon">The icon return type, such as Icon, Bitmap, or BitmapSource.</typeparam>
@@ -285,15 +285,14 @@ public static class IconHelper
         where TIcon : class => LoadIconWithScaleDown(iconType, instanceHandle, new IconResourceName(iconName), width, height);
 
     /// <summary>Helper method to get the app logo from a known process path.</summary>
-    /// <typeparam name="TBitmap">The bitmap return type, such as BitmapSource or Bitmap.</typeparam>
+    /// <typeparam name="TBitmap">The return type, which is BitmapSource, Bitmap, or Icon.</typeparam>
     /// <param name="exePath">The executable path.</param>
-    /// <param name="bitmapType">The bitmap type marker.</param>
+    /// <param name="bitmapType">The return type marker.</param>
     /// <param name="scale">The requested logo scale, where 100 is the default.</param>
-    /// <returns>The bitmap instance, or null when no logo is found.</returns>
+    /// <returns>The logo, or null when no logo is found or the return type is not supported.</returns>
     internal static TBitmap GetAppLogoFromProcessPath<TBitmap>(string exePath, TBitmap bitmapType, int scale)
         where TBitmap : class
     {
-        _ = bitmapType;
         if (exePath is null)
         {
             return null;
@@ -334,13 +333,20 @@ public static class IconHelper
             return bitmapImage as TBitmap;
         }
 
+        if (typeof(TBitmap) == typeof(Icon))
+        {
+            using Bitmap logo = new(fileStream);
+            using SafeIconHandle iconHandle = new(logo);
+            return IconHandleTo(iconHandle, bitmapType);
+        }
+
         if (typeof(Bitmap) != typeof(TBitmap))
         {
             return null;
         }
 
-        using var bitmap = Image.FromStream(fileStream);
-        return bitmap.Clone() as TBitmap;
+        using var image = Image.FromStream(fileStream);
+        return IndependentBitmap.Copy(image) as TBitmap;
     }
 
     /// <summary>Replaces associated-icon extraction for deterministic tests.</summary>

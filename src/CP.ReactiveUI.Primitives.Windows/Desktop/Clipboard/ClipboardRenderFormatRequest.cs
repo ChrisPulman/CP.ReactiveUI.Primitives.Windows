@@ -21,8 +21,11 @@ public class ClipboardRenderFormatRequest
     public bool IsDestroyClipboard { get; internal set; }
 
     /// <summary>Gets a value indicating whether all formats should be rendered.</summary>
-    public bool RenderAllFormats => RequestedFormatId == 0;
+    public bool RenderAllFormats => !IsDestroyClipboard && RequestedFormatId == 0;
 
-    /// <summary>Gets the access token for clipboard access.</summary>
+    /// <summary>
+    /// Gets the access token for clipboard access, or <see langword="null" /> when the clipboard is destroyed.
+    /// Dispose it after all formats are rendered, because it then holds the clipboard open.
+    /// </summary>
     public IClipboardAccessToken AccessToken { get; internal set; }
 }

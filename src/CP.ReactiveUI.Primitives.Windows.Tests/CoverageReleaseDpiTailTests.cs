@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Windows.Interop;
 using CP.ReactiveUI.Primitives.Windows.Native.Enums;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
@@ -152,7 +153,7 @@ public sealed class CoverageReleaseDpiTailTests
         }
     }
 
-    /// <summary>Verifies Forms and WPF adapters use injectable message sources without creating native handles.</summary>
+    /// <summary>Verifies Forms and WPF adapters use injectable message sources and create the missing handles.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task DpiAdapters_AttachUsingDeterministicMessageSourcesAsync()
@@ -164,17 +165,23 @@ public sealed class CoverageReleaseDpiTailTests
         var previousWpfSource = WindowDpiExtensions.ExchangeWindowMessageSource(_ => messages);
         try
         {
-            System.Windows.Forms.ContextMenuStrip contextMenuStrip = null;
-            System.Windows.Forms.Form form = null;
+            using var contextMenuStrip = new System.Windows.Forms.ContextMenuStrip();
+            using var form = new System.Windows.Forms.Form();
             using var contextMenuHandler = contextMenuStrip.AttachDpiHandler();
             using var formHandler = form.AttachDpiHandler();
-            using var windowHandler = new System.Windows.Window().AttachDpiHandler();
+            var window = new System.Windows.Window();
+            using var windowHandler = window.AttachDpiHandler();
+            var windowHandle = new WindowInteropHelper(window).Handle;
 
             messages.OnNext(WindowMessageInfo.Create(WindowHandle.ToInt64(), (int)WindowsMessages.WM_NULL, 0, 0));
+            window.Close();
 
             await Assert.That(contextMenuHandler).IsNotNull();
             await Assert.That(formHandler).IsNotNull();
             await Assert.That(windowHandler).IsNotNull();
+            await Assert.That(contextMenuStrip.IsHandleCreated).IsTrue();
+            await Assert.That(form.IsHandleCreated).IsTrue();
+            await Assert.That(windowHandle).IsNotEqualTo(IntPtr.Zero);
         }
         finally
         {

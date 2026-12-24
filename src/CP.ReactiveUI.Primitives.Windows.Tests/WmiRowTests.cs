@@ -14,6 +14,19 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 /// <summary>Tests exact typed WMI values and null-preserving inventory projections.</summary>
 public class WmiRowTests
 {
+    /// <summary>Verifies values without a representation in the projected width are unavailable.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task ProjectionUnconvertibleValuesAreNull()
+    {
+        const string PropertyName = "Value";
+        await Assert.That(FakeWmiConnection.CreateRow((PropertyName, "text")).UInt32(PropertyName)).IsNull();
+        await Assert.That(FakeWmiConnection.CreateRow((PropertyName, -1)).UInt32(PropertyName)).IsNull();
+        await Assert.That(FakeWmiConnection.CreateRow((PropertyName, ulong.MaxValue)).UInt32(PropertyName)).IsNull();
+        await Assert.That(FakeWmiConnection.CreateRow((PropertyName, ulong.MaxValue)).UInt64(PropertyName)).IsEqualTo(ulong.MaxValue);
+        await Assert.That(FakeWmiConnection.CreateRow((PropertyName, new WmiRow([]))).UInt64(PropertyName)).IsNull();
+    }
+
     /// <summary>Verifies absent numeric values remain null rather than becoming zero.</summary>
     /// <returns>The assertion task.</returns>
     [Test]

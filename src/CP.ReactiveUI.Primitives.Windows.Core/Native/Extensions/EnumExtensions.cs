@@ -15,14 +15,13 @@ public static class EnumExtensions
     {
         /// <summary>Get an attribute of a certain type, placed upon an enum value.</summary>
         /// <param name="attributeType">The attribute type to retrieve.</param>
-        /// <returns>The matching attribute, or null when the enum value does not have it.</returns>
+        /// <returns>The matching attribute, or null when the value does not have it, is undefined, or combines several flags.</returns>
         public Attribute GetAttributeOfType(Type attributeType)
         {
-            var attributes = enumVal
-                .GetType()
-                .GetMember(enumVal.ToString())[0]
-                .GetCustomAttributes(attributeType, inherit: false);
-            return attributes.Length == 0 ? null : (Attribute)attributes[0];
+            Throw.IfNull(enumVal);
+            Throw.IfNull(attributeType);
+            var field = enumVal.GetType().GetField(enumVal.ToString());
+            return field is null ? null : Attribute.GetCustomAttribute(field, attributeType, inherit: false);
         }
 
         /// <summary>Get the description of an enum.</summary>

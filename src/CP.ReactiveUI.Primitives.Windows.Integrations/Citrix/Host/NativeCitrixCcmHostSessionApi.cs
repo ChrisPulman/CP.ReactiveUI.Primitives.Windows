@@ -2,44 +2,28 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
 
 /// <summary>Production Citrix CCM host-session adapter loaded from the installed Workspace SDK.</summary>
-[System.Diagnostics.DebuggerDisplay("Module closed: {_module.IsClosed}")]
+[System.Diagnostics.DebuggerDisplay("Module closed: {_library.IsClosed}")]
 public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, IDisposable
 {
-    /// <summary>Loads dependencies from the target DLL directory and the default safe locations.</summary>
-    private const uint LoadLibrarySearchFlags = 0x00000100U | 0x00001000U;
-
     /// <summary>The Citrix installation registry key.</summary>
     private const string CitrixInstallKey = @"Software\Citrix\Install\ICA Client";
 
     /// <summary>Serializes native operations and disposal.</summary>
     private readonly Lock _gate = new();
 
-    /// <summary>The CCM uninitialize export.</summary>
-    private readonly CcmUninitializeDelegate _uninitialize;
-
-    /// <summary>The CCM session-info export.</summary>
-    private readonly CcmGetSessionInfoDelegate _getSessionInfo;
-
-    /// <summary>The CCM disconnect export.</summary>
-    private readonly CcmSessionOperationDelegate _disconnectSession;
-
-    /// <summary>The CCM logoff export.</summary>
-    private readonly CcmSessionOperationDelegate _logoffSession;
-
-    /// <summary>The CCM session-memory release export.</summary>
-    private readonly CcmFreeIcaSessionDelegate _freeIcaSession;
-
-    /// <summary>The loaded CCM module.</summary>
-    private readonly SafeCitrixModuleHandle _module;
+    /// <summary>The initialized CCM library.</summary>
+    private readonly CcmLibrary _library;
 
     /// <summary>Initializes a new instance of the <see cref="NativeCitrixCcmHostSessionApi"/> class from the registered Citrix Workspace installation.</summary>
-    public NativeCitrixCcmHostSessionApi()
-        : this(ResolveDefaultSdkPath(), AppDomain.CurrentDomain.FriendlyName)
-    {
-    }
+    /// <exception cref="FileNotFoundException">The SDK module could not be found in the registered installation.</exception>
+    /// <exception cref="NativeWin32Exception">Windows could not load the SDK module.</exception>
+    /// <exception cref="InvalidOperationException">CCM initialization failed.</exception>
+    public NativeCitrixCcmHostSessionApi() => _library = CcmLibrary.Load(ResolveDefaultSdkPath(), AppDomain.CurrentDomain.FriendlyName);
 
     /// <summary>Initializes a new instance of the <see cref="NativeCitrixCcmHostSessionApi"/> class from a specific SDK module.</summary>
     /// <param name="sdkPath">The absolute path to CCMSDK.dll or CCMSDK64.dll.</param>
@@ -47,92 +31,93 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
     /// <exception cref="FileNotFoundException">The SDK module is missing.</exception>
     /// <exception cref="NativeWin32Exception">Windows could not load the SDK module.</exception>
     /// <exception cref="InvalidOperationException">CCM initialization failed.</exception>
-    public NativeCitrixCcmHostSessionApi(string sdkPath, string connectionName)
-    {
-        Throw.IfNull(sdkPath);
-        Throw.IfNull(connectionName);
-        var fullPath = Path.GetFullPath(sdkPath);
-        if (!File.Exists(fullPath))
-        {
-            throw new FileNotFoundException("The Citrix CCM SDK module was not found.", fullPath);
-        }
+    public NativeCitrixCcmHostSessionApi(string sdkPath, string connectionName) => _library = CcmLibrary.Load(sdkPath, connectionName);
 
-        _module = NativeMethods.LoadLibraryEx(fullPath, IntPtr.Zero, LoadLibrarySearchFlags);
-        if (_module.IsInvalid)
-        {
-            var error = Marshal.GetLastWin32Error();
-            _module.Dispose();
-            throw new NativeWin32Exception(error, "The Citrix CCM SDK module could not be loaded.");
-        }
-
-        try
-        {
-            var initialize = Resolve<CcmInitializeDelegate>("CCMInitialize");
-            _uninitialize = Resolve<CcmUninitializeDelegate>("CCMUninitialize");
-            _getSessionInfo = Resolve<CcmGetSessionInfoDelegate>("CCMGetSessionInfo");
-            _disconnectSession = Resolve<CcmSessionOperationDelegate>("CCMDisconnectSession");
-            _logoffSession = Resolve<CcmSessionOperationDelegate>("CCMLogoffSession");
-            _freeIcaSession = Resolve<CcmFreeIcaSessionDelegate>("CCMFreeICASession");
-
-            var result = initialize(connectionName);
-            if (result != CcmHostResultCodes.Success)
-            {
-                throw new InvalidOperationException($"CCMInitialize failed with result code {result}.");
-            }
-        }
-        catch
-        {
-            _module.Dispose();
-            throw;
-        }
-    }
-
-    /// <summary>CCMInitialize export.</summary>
-    /// <param name="connectionName">The application connection name.</param>
-    /// <returns>The CCM result code.</returns>
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Ansi)]
-    private delegate int CcmInitializeDelegate([MarshalAs(UnmanagedType.LPStr)] string connectionName);
-
-    /// <summary>CCMUninitialize export.</summary>
-    /// <returns>The CCM result code.</returns>
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate int CcmUninitializeDelegate();
-
-    /// <summary>CCMGetSessionInfo export.</summary>
-    /// <param name="sessionId">The CCM session identifier.</param>
-    /// <param name="session">The allocated session structure.</param>
-    /// <returns>The CCM result code.</returns>
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate int CcmGetSessionInfoDelegate(int sessionId, out IntPtr session);
-
-    /// <summary>CCM single-session operation export.</summary>
-    /// <param name="sessionId">The CCM session identifier.</param>
-    /// <returns>The CCM result code.</returns>
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate int CcmSessionOperationDelegate(int sessionId);
-
-    /// <summary>CCMFreeICASession export.</summary>
-    /// <param name="count">The number of structures.</param>
-    /// <param name="session">The native session pointer.</param>
-    /// <returns>The CCM result code.</returns>
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate int CcmFreeIcaSessionDelegate(uint count, IntPtr session);
+    /// <summary>Initializes a new instance of the <see cref="NativeCitrixCcmHostSessionApi"/> class from an initialized library.</summary>
+    /// <param name="library">The library, which this instance releases.</param>
+    internal NativeCitrixCcmHostSessionApi(CcmLibrary library) => _library = library;
 
     /// <summary>Resolves the installed architecture-matched Citrix CCM SDK path.</summary>
     /// <returns>The absolute SDK module path.</returns>
     /// <exception cref="FileNotFoundException">The SDK module could not be found in the registered installation.</exception>
-    public static string ResolveDefaultSdkPath()
-    {
-        var moduleName = Environment.Is64BitProcess ? "CCMSDK64.dll" : "CCMSDK.dll";
-        var views = Environment.Is64BitOperatingSystem
-            ? new[] { RegistryView.Registry64, RegistryView.Registry32 }
-            : new[] { RegistryView.Registry32 };
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string ResolveDefaultSdkPath() => FindSdkPath(GetSdkModuleName(Environment.Is64BitProcess), RegistryKey.OpenBaseKey);
 
+    /// <inheritdoc />
+    public CcmHostSessionInformationResult GetSessionInfo(int sessionId)
+    {
+        lock (_gate)
+        {
+            ThrowIfDisposed();
+            var result = _library.GetSessionInfo(sessionId, out var session);
+            if (session == IntPtr.Zero)
+            {
+                return new(sessionId, result, default, HasSessionInformation: false);
+            }
+
+            try
+            {
+                return result == CcmHostResultCodes.Success
+                    ? new(sessionId, result, Marshal.PtrToStructure<CcmIcaSession>(session).ToManaged(), HasSessionInformation: true)
+                    : new(sessionId, result, default, HasSessionInformation: false);
+            }
+            finally
+            {
+                _library.FreeSession(session);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public CcmHostOperationResult DisconnectSession(int sessionId)
+    {
+        lock (_gate)
+        {
+            ThrowIfDisposed();
+            return new(sessionId, _library.DisconnectSession(sessionId));
+        }
+    }
+
+    /// <inheritdoc />
+    public CcmHostOperationResult LogoffSession(int sessionId)
+    {
+        lock (_gate)
+        {
+            ThrowIfDisposed();
+            return new(sessionId, _library.LogoffSession(sessionId));
+        }
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (!_library.IsClosed)
+            {
+                _library.Dispose();
+            }
+        }
+    }
+
+    /// <summary>Gets the name of the CCM SDK module for a process architecture.</summary>
+    /// <param name="is64BitProcess">Whether the process has 64 bits.</param>
+    /// <returns>The module name.</returns>
+    internal static string GetSdkModuleName(bool is64BitProcess) => is64BitProcess ? "CCMSDK64.dll" : "CCMSDK.dll";
+
+    /// <summary>Finds the CCM SDK module in the installation folders of the user and the computer.</summary>
+    /// <param name="moduleName">The SDK module name.</param>
+    /// <param name="openBaseKey">Opens the root key of a registry hive in a view.</param>
+    /// <returns>The absolute SDK module path.</returns>
+    /// <exception cref="FileNotFoundException">No installation folder contains the module.</exception>
+    /// <remarks>A 32-bit operating system answers the 64-bit view with its only view.</remarks>
+    internal static string FindSdkPath(string moduleName, Func<RegistryHive, RegistryView, RegistryKey> openBaseKey)
+    {
         foreach (var hive in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })
         {
-            foreach (var view in views)
+            foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
             {
-                using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+                using var baseKey = openBaseKey(hive, view);
                 using var installKey = baseKey.OpenSubKey(CitrixInstallKey, writable: false);
                 if (installKey?.GetValue("InstallFolder") is not string installFolder || string.IsNullOrWhiteSpace(installFolder))
                 {
@@ -150,103 +135,14 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
         throw new FileNotFoundException($"The installed Citrix Workspace {moduleName} module could not be located.");
     }
 
-    /// <inheritdoc />
-    public CcmHostSessionInformationResult GetSessionInfo(int sessionId)
-    {
-        lock (_gate)
-        {
-            ThrowIfDisposed();
-            var sessionPointer = IntPtr.Zero;
-            try
-            {
-                var result = _getSessionInfo(sessionId, out sessionPointer);
-                if (sessionPointer == IntPtr.Zero || result != CcmHostResultCodes.Success)
-                {
-                    return new(sessionId, result, default, HasSessionInformation: false);
-                }
-
-                var native = Marshal.PtrToStructure<CcmIcaSession>(sessionPointer);
-                return new(sessionId, result, native.ToManaged(), HasSessionInformation: true);
-            }
-            finally
-            {
-                if (sessionPointer != IntPtr.Zero)
-                {
-                    _ = _freeIcaSession(1U, sessionPointer);
-                }
-
-                GC.KeepAlive(_module);
-            }
-        }
-    }
-
-    /// <inheritdoc />
-    public CcmHostOperationResult DisconnectSession(int sessionId)
-    {
-        lock (_gate)
-        {
-            ThrowIfDisposed();
-            var result = _disconnectSession(sessionId);
-            GC.KeepAlive(_module);
-            return new(sessionId, result);
-        }
-    }
-
-    /// <inheritdoc />
-    public CcmHostOperationResult LogoffSession(int sessionId)
-    {
-        lock (_gate)
-        {
-            ThrowIfDisposed();
-            var result = _logoffSession(sessionId);
-            GC.KeepAlive(_module);
-            return new(sessionId, result);
-        }
-    }
-
-    /// <inheritdoc />
-    public void Dispose()
-    {
-        lock (_gate)
-        {
-            if (_module.IsClosed)
-            {
-                return;
-            }
-
-            try
-            {
-                _ = _uninitialize();
-            }
-            finally
-            {
-                _module.Dispose();
-            }
-        }
-    }
-
-    /// <summary>Resolves a required CCM export.</summary>
-    /// <typeparam name="TDelegate">The unmanaged delegate type.</typeparam>
-    /// <param name="name">The export name.</param>
-    /// <returns>The resolved delegate.</returns>
-    /// <exception cref="EntryPointNotFoundException">The loaded module does not expose the requested procedure.</exception>
-    private TDelegate Resolve<TDelegate>(string name)
-        where TDelegate : Delegate
-    {
-        var address = NativeMethods.GetProcAddress(_module, name);
-        return address == IntPtr.Zero
-            ? throw new EntryPointNotFoundException($"The Citrix CCM SDK export '{name}' was not found.")
-            : Marshal.GetDelegateForFunctionPointer<TDelegate>(address);
-    }
-
     /// <summary>Throws when the adapter has been disposed.</summary>
     /// <exception cref="ObjectDisposedException">The adapter is closed.</exception>
     private void ThrowIfDisposed()
     {
 #if NET8_0_OR_GREATER
-        ObjectDisposedException.ThrowIf(_module.IsClosed, this);
+        ObjectDisposedException.ThrowIf(_library.IsClosed, this);
 #else
-        if (_module.IsClosed)
+        if (_library.IsClosed)
         {
             throw new ObjectDisposedException(nameof(NativeCitrixCcmHostSessionApi));
         }
@@ -388,8 +284,7 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
 
         /// <summary>Reads an optional native CCM string.</summary>
         /// <param name="value">The native string pointer.</param>
-        /// <returns>The managed string.</returns>
-        private static string ReadString(IntPtr value) =>
-            value == IntPtr.Zero ? string.Empty : Marshal.PtrToStringAnsi(value) ?? string.Empty;
+        /// <returns>The managed string, which is empty when the pointer is zero.</returns>
+        private static string ReadString(IntPtr value) => Marshal.PtrToStringAnsi(value) ?? string.Empty;
     }
 }

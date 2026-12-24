@@ -65,6 +65,7 @@ public class WinProcHandler
     /// <returns>IDisposable which unsubscribes the hWndSourceHook when Dispose is called.</returns>
     public IDisposable Subscribe(WinProcHandlerHook winProcHandlerHook)
     {
+        Throw.IfNull(winProcHandlerHook);
         var hooks = _hooks;
         if (hooks is not null && hooks.Contains(winProcHandlerHook))
         {
@@ -81,13 +82,11 @@ public class WinProcHandler
     /// <summary>Unsubscribe all current hooks.</summary>
     public void UnsubscribeAllHooks()
     {
-        foreach (var winProcHandlerHook in _hooks ?? new List<WinProcHandlerHook>())
+        foreach (var winProcHandlerHook in TakeHooks())
         {
-            GetMessageHandlerWindow(this).RemoveHook(winProcHandlerHook.Hook);
+            RemoveNativeHook(winProcHandlerHook);
             winProcHandlerHook.Disposable?.Dispose();
         }
-
-        _hooks = null;
     }
 
     /// <summary>Creates the internal message-window adapter for deterministic contract tests.</summary>
@@ -134,24 +133,47 @@ public class WinProcHandler
                 return IntPtr.Zero;
             }
 
-            handler._hooks = null;
+            foreach (var winProcHandlerHook in handler.TakeHooks())
+            {
+                winProcHandlerHook.Disposable?.Dispose();
+            }
+
             return IntPtr.Zero;
         });
         return _messageSource;
     }
 
-    /// <summary>Unsubscribe a hook.</summary>
+    /// <summary>Removes a hook from the message window. A window that no longer exists is not created again.</summary>
+    /// <param name="winProcHandlerHook">The hook to remove.</param>
+    private static void RemoveNativeHook(WinProcHandlerHook winProcHandlerHook)
+    {
+        var messageSource = _messageSource;
+        if (messageSource is not null && !messageSource.IsDisposed)
+        {
+            messageSource.RemoveHook(winProcHandlerHook.Hook);
+        }
+    }
+
+    /// <summary>Clears the current hooks.</summary>
+    /// <returns>The hooks that were active.</returns>
+    private List<WinProcHandlerHook> TakeHooks()
+    {
+        var hooks = _hooks;
+        _hooks = null;
+        return hooks ?? new List<WinProcHandlerHook>();
+    }
+
+    /// <summary>Unsubscribe a hook, unless all hooks were already released.</summary>
     /// <param name="winProcHandlerHook">WinProcHandlerHook.</param>
     private void Unsubscribe(WinProcHandlerHook winProcHandlerHook)
     {
-        GetMessageHandlerWindow(this).RemoveHook(winProcHandlerHook.Hook);
-        if (_hooks is null)
+        RemoveNativeHook(winProcHandlerHook);
+        List<WinProcHandlerHook> newHooks = new(_hooks ?? new List<WinProcHandlerHook>());
+        if (!newHooks.Remove(winProcHandlerHook))
         {
             return;
         }
 
-        List<WinProcHandlerHook> newHooks = new(_hooks);
-        _ = newHooks.Remove(winProcHandlerHook);
         _hooks = newHooks;
         winProcHandlerHook.Disposable?.Dispose();
     }

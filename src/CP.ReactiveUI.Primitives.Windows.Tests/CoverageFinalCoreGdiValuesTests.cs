@@ -180,7 +180,7 @@ public sealed class CoverageFinalCoreGdiValuesTests
         await Assert.That(rect.Contains(new(AfterRectangleCoordinate, InsideCoordinate))).IsFalse();
         await Assert.That(rect.Contains(new(InsideCoordinate, BeforeRectangleCoordinate))).IsFalse();
         await Assert.That(rect.Contains(new(InsideCoordinate, AfterRectangleCoordinate))).IsFalse();
-        await Assert.That(rect.Contains(new NativePointFloat(InsideCoordinate, InsideCoordinate))).IsTrue();
+        await Assert.That(rect.Contains(new(InsideCoordinate, InsideCoordinate))).IsTrue();
         await Assert.That(rect.Offset(new NativePointFloat(1F, FloatTwo))).IsEqualTo(new(OffsetExpectedX, OffsetExpectedY, RectangleExtent, RectangleExtent));
         await Assert.That(rect.MoveTo(new NativePointFloat(1F, FloatTwo))).IsEqualTo(new(1F, FloatTwo, RectangleExtent, RectangleExtent));
 

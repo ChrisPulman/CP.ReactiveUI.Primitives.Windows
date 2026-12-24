@@ -156,6 +156,12 @@ public enum DwmWindowAttributes
     /// This value is supported starting with Windows 11 Build 22000.
     /// </summary>
     VisibleFrameBorderThickness = 37,
+    /// <summary>
+    /// Use with DwmGetWindowAttribute or DwmSetWindowAttribute. Specifies the system-drawn backdrop material of the window, such as Mica or Acrylic.
+    /// The pvAttribute parameter points to a value of type DWM_SYSTEMBACKDROP_TYPE.
+    /// This value is supported starting with Windows 11 Build 22621.
+    /// </summary>
+    SystemBackdropType = 38,
     /// <summary>The maximum recognized DWMWINDOWATTRIBUTE value, used for validation purposes.</summary>
-    Last = 38,
+    Last = 39,
 }

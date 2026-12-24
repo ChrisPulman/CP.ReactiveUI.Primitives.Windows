@@ -15,6 +15,15 @@ public static class ClipboardNative
     /// <summary>The global clipboard lock provider.</summary>
     private static readonly ClipboardSemaphore ClipboardLockProvider = new();
 
+    /// <summary>Writes the diagnostics of this type.</summary>
+    private static readonly HostLogger Log = new(typeof(ClipboardNative));
+
+    /// <summary>The shared clipboard update stream.</summary>
+    private static RestartableShare<ClipboardUpdateInformation> _updateStream = CreateUpdateStream();
+
+    /// <summary>The shared render-format request stream.</summary>
+    private static RestartableShare<ClipboardRenderFormatRequest> _renderRequestStream = CreateRenderRequestStream();
+
     /// <summary>Native clipboard operations used by this type.</summary>
     private static ClipboardNativeOperations _operations = new(
         NativeMethods.GetClipboardOwner,
@@ -24,63 +33,18 @@ public static class ClipboardNative
     /// <summary>The last observed clipboard sequence number.</summary>
     private static uint _previousSequence;
 
-    /// <summary>The shared clipboard update observable.</summary>
-    private static IObservable<ClipboardUpdateInformation> _clipboardUpdateEvents;
-
-    /// <summary>The shared render-format request observable.</summary>
-    private static IObservable<ClipboardRenderFormatRequest> _clipboardRenderFormatRequests;
-
     /// <summary>
-    /// Gets an observable that publishes the current clipboard contents after every paste action.
+    /// Gets an observable that publishes the current clipboard contents, and publishes them again after every change.
+    /// An update is skipped while another application keeps the clipboard open.
     /// Best to use SubscribeOn with the UI SynchronizationContext.
     /// </summary>
-    public static IObservable<ClipboardUpdateInformation> ClipboardUpdateEvents =>
-        _clipboardUpdateEvents ??= ReactiveSignal.Create<ClipboardUpdateInformation>(observer =>
-            SharedMessageWindow.ObserveWindowMessages(
-                hwnd =>
-                {
-                    var windowHandle = (nint)hwnd;
-                    if (!NativeMethods.AddClipboardFormatListener(windowHandle))
-                    {
-                        observer.OnError(new Win32Exception());
-                        return;
-                    }
-
-                    observer.OnNext(ClipboardUpdateInformation.Create(windowHandle));
-                },
-                static hwnd => _ = NativeMethods.RemoveClipboardFormatListener((nint)hwnd))
-            .Where(static message => message.Msg == WindowsMessages.WM_CLIPBOARDUPDATE)
-            .Subscribe(
-                message =>
-                {
-                    var information =
-                        ClipboardUpdateInformation.Create((nint)message.Hwnd);
-                    if (information.Id <= _previousSequence)
-                    {
-                        return;
-                    }
-
-                    _previousSequence = information.Id;
-                    observer.OnNext(information);
-                },
-                observer.OnError,
-                observer.OnCompleted)).Publish().RefCount();
+    public static IObservable<ClipboardUpdateInformation> ClipboardUpdateEvents => _updateStream;
 
     /// <summary>
     /// Gets an observable that can be subscribed to be informed if a certain clipboard format is requested.
     /// Best to use SubscribeOn with the UI SynchronizationContext.
     /// </summary>
-    public static IObservable<ClipboardRenderFormatRequest> ClipboardRenderFormatRequests =>
-        _clipboardRenderFormatRequests ??= ReactiveSignal.Create<ClipboardRenderFormatRequest>(observer =>
-            SharedMessageWindow.ObserveWindowMessages()
-            .Where(static message =>
-                message.Msg is WindowsMessages.WM_RENDERALLFORMATS
-                    or WindowsMessages.WM_RENDERFORMAT
-                    or WindowsMessages.WM_DESTROYCLIPBOARD)
-            .Subscribe(
-                message => observer.OnNext(CreateRenderFormatRequest(message)),
-                observer.OnError,
-                observer.OnCompleted)).Publish().RefCount();
+    public static IObservable<ClipboardRenderFormatRequest> ClipboardRenderFormatRequests => _renderRequestStream;
 
     /// <summary>Gets whether the clipboard currently has an owner window.</summary>
     public static bool HasOwner => _operations.GetOwner() != IntPtr.Zero;
@@ -133,18 +97,21 @@ public static class ClipboardNative
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    /// <remarks>The call blocks while it waits, because the thread that opens the clipboard must also close it.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync() => ClipboardLockProvider.LockAsync();
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
-    /// <param name="cancellationToken">CancellationToken.</param>
+    /// <param name="cancellationToken">Ends the wait for the clipboard.</param>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    /// <remarks>The call blocks while it waits, because the thread that opens the clipboard must also close it.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync(CancellationToken cancellationToken) => ClipboardLockProvider.LockAsync(cancellationToken);
 
     /// <summary>Get access, a global lock, to the clipboard.</summary>
     /// <param name="windowHandle">IntPtr with the windows handle.</param>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    /// <remarks>The call blocks while it waits, because the thread that opens the clipboard must also close it.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync(IntPtr windowHandle) => ClipboardLockProvider.LockAsync(windowHandle);
 
@@ -152,6 +119,7 @@ public static class ClipboardNative
     /// <param name="windowHandle">IntPtr with the windows handle.</param>
     /// <param name="retries">int with the amount of lock attempts are made.</param>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    /// <remarks>The call blocks while it waits, because the thread that opens the clipboard must also close it.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync(IntPtr windowHandle, int retries) => ClipboardLockProvider.LockAsync(windowHandle, retries);
 
@@ -160,6 +128,7 @@ public static class ClipboardNative
     /// <param name="retries">int with the amount of lock attempts are made.</param>
     /// <param name="retryInterval">Timespan between retries.</param>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    /// <remarks>The call blocks while it waits, because the thread that opens the clipboard must also close it.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync(IntPtr windowHandle, int retries, TimeSpan retryInterval) => ClipboardLockProvider.LockAsync(windowHandle, retries, retryInterval);
 
@@ -169,6 +138,7 @@ public static class ClipboardNative
     /// <param name="retryInterval">Timespan between retries.</param>
     /// <param name="timeout">Timespan to wait for a lock.</param>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    /// <remarks>The call blocks while it waits, because the thread that opens the clipboard must also close it.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync(
         IntPtr windowHandle,
@@ -182,8 +152,9 @@ public static class ClipboardNative
     /// <param name="retries">int with the amount of lock attempts are made.</param>
     /// <param name="retryInterval">Timespan between retries.</param>
     /// <param name="timeout">Timespan to wait for a lock.</param>
-    /// <param name="cancellationToken">CancellationToken.</param>
+    /// <param name="cancellationToken">Ends the wait for the clipboard.</param>
     /// <returns>IClipboard in a Task, which will unlock when Dispose is called.</returns>
+    /// <remarks>The call blocks while it waits, because the thread that opens the clipboard must also close it.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ValueTask<IClipboardAccessToken> AccessAsync(
         IntPtr windowHandle,
@@ -220,11 +191,11 @@ public static class ClipboardNative
         return Scope.Create(operations, static previous => _operations = previous);
     }
 
-    /// <summary>Resets cached clipboard observables for deterministic tests.</summary>
+    /// <summary>Replaces the shared clipboard observables for deterministic tests.</summary>
     internal static void ResetObservablesForTesting()
     {
-        _clipboardUpdateEvents = null;
-        _clipboardRenderFormatRequests = null;
+        _updateStream = CreateUpdateStream();
+        _renderRequestStream = CreateRenderRequestStream();
         _previousSequence = 0U;
     }
 
@@ -234,6 +205,82 @@ public static class ClipboardNative
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static ClipboardRenderFormatRequest CreateRenderFormatRequestForTesting(WindowMessage message) =>
         CreateRenderFormatRequest(message);
+
+    /// <summary>Creates the stream of the clipboard changes that the shared message window reports.</summary>
+    /// <returns>The shared stream.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static RestartableShare<ClipboardUpdateInformation> CreateUpdateStream() => new(ReactiveSignal.Create<ClipboardUpdateInformation>(static observer =>
+        SharedMessageWindow.ObserveWindowMessages(
+            hwnd => StartListening(observer, (nint)hwnd),
+            static hwnd => _ = NativeMethods.RemoveClipboardFormatListener((nint)hwnd))
+        .Where(static message => message.Msg == WindowsMessages.WM_CLIPBOARDUPDATE)
+        .Subscribe(message => PublishChange(observer, (nint)message.Hwnd), observer.OnError, observer.OnCompleted)));
+
+    /// <summary>Creates the stream of the clipboard render messages that the shared message window receives.</summary>
+    /// <returns>The shared stream.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static RestartableShare<ClipboardRenderFormatRequest> CreateRenderRequestStream() => new(ReactiveSignal.Defer(static () =>
+        SharedMessageWindow.ObserveWindowMessages()
+        .Where(static message =>
+            message.Msg is WindowsMessages.WM_RENDERALLFORMATS
+                or WindowsMessages.WM_RENDERFORMAT
+                or WindowsMessages.WM_DESTROYCLIPBOARD)
+        .Select(CreateRenderFormatRequest)));
+
+    /// <summary>Registers a window for clipboard changes and publishes the current contents.</summary>
+    /// <param name="observer">The observer that receives the clipboard contents.</param>
+    /// <param name="windowHandle">The window that receives the clipboard messages.</param>
+    private static void StartListening(IObserver<ClipboardUpdateInformation> observer, IntPtr windowHandle)
+    {
+        if (!NativeMethods.AddClipboardFormatListener(windowHandle))
+        {
+            observer.OnError(new Win32Exception(Marshal.GetLastWin32Error()));
+            return;
+        }
+
+        var information = ReadContents(observer, windowHandle);
+        if (information is not null)
+        {
+            observer.OnNext(information);
+        }
+    }
+
+    /// <summary>Publishes the clipboard contents when they changed since the last published change.</summary>
+    /// <param name="observer">The observer that receives the clipboard contents.</param>
+    /// <param name="windowHandle">The window that received the clipboard message.</param>
+    private static void PublishChange(IObserver<ClipboardUpdateInformation> observer, IntPtr windowHandle)
+    {
+        var information = ReadContents(observer, windowHandle);
+        if (information is null || information.Id <= _previousSequence)
+        {
+            return;
+        }
+
+        _previousSequence = information.Id;
+        observer.OnNext(information);
+    }
+
+    /// <summary>Reads the clipboard contents without throwing into the window procedure.</summary>
+    /// <param name="observer">The observer that receives a failure.</param>
+    /// <param name="windowHandle">The window that opens the clipboard.</param>
+    /// <returns>The clipboard contents, or <see langword="null" /> when the clipboard is in use or cannot be read.</returns>
+    private static ClipboardUpdateInformation ReadContents(IObserver<ClipboardUpdateInformation> observer, IntPtr windowHandle)
+    {
+        try
+        {
+            return ClipboardUpdateInformation.Create(windowHandle);
+        }
+        catch (ClipboardAccessDeniedException exception)
+        {
+            Log.ClipboardUpdateSkipped(exception);
+        }
+        catch (Exception exception)
+        {
+            observer.OnError(exception);
+        }
+
+        return null;
+    }
 
     /// <summary>Creates a render-format request from a clipboard window message.</summary>
     /// <param name="message">The source window message.</param>
@@ -245,7 +292,7 @@ public static class ClipboardNative
             WindowsMessages.WM_RENDERALLFORMATS => new ClipboardRenderFormatRequest { AccessToken = Access() },
             WindowsMessages.WM_RENDERFORMAT => new ClipboardRenderFormatRequest
             {
-                RequestedFormatId = checked((uint)message.WParam),
+                RequestedFormatId = unchecked((uint)message.WParam),
                 AccessToken = new ClipboardAccessToken { CanAccess = true, IsLockTimeout = true },
             },
             WindowsMessages.WM_DESTROYCLIPBOARD => new ClipboardRenderFormatRequest { IsDestroyClipboard = true },

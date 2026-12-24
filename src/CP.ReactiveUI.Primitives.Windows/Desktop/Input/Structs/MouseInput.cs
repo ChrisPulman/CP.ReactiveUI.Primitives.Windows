@@ -23,6 +23,9 @@ public readonly record struct MouseInput
     /// <summary>The mouse data value for the second extended button.</summary>
     private const uint XButton2Data = 2U;
 
+    /// <summary>The number of absolute mouse coordinates that Windows spreads over the virtual desktop.</summary>
+    private const long AbsoluteCoordinateCount = 65_536L;
+
     /// <summary>The maximum absolute mouse coordinate.</summary>
     private const int AbsoluteCoordinateMaximum = 65_535;
 
@@ -111,13 +114,31 @@ public readonly record struct MouseInput
     /// <param name="location">Location of the event.</param>
     /// <param name="timestamp">The time stamp for the event.</param>
     /// <returns>MouseInput.</returns>
-    public static MouseInput MoveMouseWheel(int wheelDelta, NativePoint? location, uint? timestamp)
-    {
-        location = RemapLocation(location);
-        var mouseEventFlags = (location.HasValue ? (MouseEventFlags.Move | MouseEventFlags.Virtualdesk | MouseEventFlags.Absolute) : MouseEventFlags.None);
-        var messageTime = timestamp ?? unchecked((uint)Environment.TickCount);
-        return new(location?.X ?? 0, location?.Y ?? 0, unchecked((uint)wheelDelta), mouseEventFlags | MouseEventFlags.Wheel, messageTime);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static MouseInput MoveMouseWheel(int wheelDelta, NativePoint? location, uint? timestamp) =>
+        MoveWheel(MouseEventFlags.Wheel, wheelDelta, location, timestamp);
+
+    /// <summary>Create a MouseInput struct for a horizontal wheel move.</summary>
+    /// <param name="wheelDelta">How much does the wheel move. A positive value moves to the right.</param>
+    /// <returns>MouseInput.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static MouseInput MoveMouseHorizontalWheel(int wheelDelta) => MoveMouseHorizontalWheel(wheelDelta, null, null);
+
+    /// <summary>Create a MouseInput struct for a horizontal wheel move at a specific location.</summary>
+    /// <param name="wheelDelta">How much does the wheel move. A positive value moves to the right.</param>
+    /// <param name="location">Location of the event.</param>
+    /// <returns>MouseInput.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static MouseInput MoveMouseHorizontalWheel(int wheelDelta, NativePoint? location) => MoveMouseHorizontalWheel(wheelDelta, location, null);
+
+    /// <summary>Create a MouseInput struct for a horizontal wheel move.</summary>
+    /// <param name="wheelDelta">How much does the wheel move. A positive value moves to the right.</param>
+    /// <param name="location">Location of the event.</param>
+    /// <param name="timestamp">The time stamp for the event.</param>
+    /// <returns>MouseInput.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static MouseInput MoveMouseHorizontalWheel(int wheelDelta, NativePoint? location, uint? timestamp) =>
+        MoveWheel(MouseEventFlags.HorizontalWheel, wheelDelta, location, timestamp);
 
     /// <summary>Create a MouseInput struct for a mouse move.</summary>
     /// <param name="location">Where is the click located.</param>
@@ -132,8 +153,7 @@ public readonly record struct MouseInput
     public static MouseInput MouseMove(NativePoint location, uint? timestamp)
     {
         location = RemapLocation(location);
-        var messageTime = timestamp ?? unchecked((uint)Environment.TickCount);
-        return new(location.X, location.Y, 0U, MouseEventFlags.Move | MouseEventFlags.Virtualdesk | MouseEventFlags.Absolute, messageTime);
+        return new(location.X, location.Y, 0U, MouseEventFlags.Move | MouseEventFlags.Virtualdesk | MouseEventFlags.Absolute, timestamp ?? NativeEventTime.TickCount);
     }
 
     /// <summary>Create a MouseInput struct for a mouse button down.</summary>
@@ -159,8 +179,7 @@ public readonly record struct MouseInput
         location = RemapLocation(location);
         var mouseEventFlags = (location.HasValue ? (MouseEventFlags.Move | MouseEventFlags.Virtualdesk | MouseEventFlags.Absolute) : MouseEventFlags.None);
         var buttonData = GetButtonDownData(mouseButtons);
-        var messageTime = timestamp ?? unchecked((uint)Environment.TickCount);
-        return new(location?.X ?? 0, location?.Y ?? 0, buttonData.MouseData, mouseEventFlags | buttonData.Flags, messageTime);
+        return new(location?.X ?? 0, location?.Y ?? 0, buttonData.MouseData, mouseEventFlags | buttonData.Flags, timestamp ?? NativeEventTime.TickCount);
     }
 
     /// <summary>Create a MouseInput struct for a mouse button up.</summary>
@@ -186,8 +205,7 @@ public readonly record struct MouseInput
         location = RemapLocation(location);
         var mouseEventFlags = (location.HasValue ? (MouseEventFlags.Move | MouseEventFlags.Virtualdesk | MouseEventFlags.Absolute) : MouseEventFlags.None);
         var buttonData = GetButtonUpData(mouseButtons);
-        var messageTime = timestamp ?? unchecked((uint)Environment.TickCount);
-        return new(location?.X ?? 0, location?.Y ?? 0, buttonData.MouseData, mouseEventFlags | buttonData.Flags, messageTime);
+        return new(location?.X ?? 0, location?.Y ?? 0, buttonData.MouseData, mouseEventFlags | buttonData.Flags, timestamp ?? NativeEventTime.TickCount);
     }
 
     /// <summary>Overrides virtual-desktop bounds for deterministic tests.</summary>
@@ -199,6 +217,19 @@ public readonly record struct MouseInput
         var previousGetScreenBounds = _getScreenBounds;
         _getScreenBounds = getScreenBounds;
         return new ActionDisposable(() => _getScreenBounds = previousGetScreenBounds);
+    }
+
+    /// <summary>Creates a MouseInput struct for a move of one of the wheels.</summary>
+    /// <param name="wheel">The flag that selects the wheel.</param>
+    /// <param name="wheelDelta">How much does the wheel move.</param>
+    /// <param name="location">Location of the event.</param>
+    /// <param name="timestamp">The time stamp for the event.</param>
+    /// <returns>MouseInput.</returns>
+    private static MouseInput MoveWheel(MouseEventFlags wheel, int wheelDelta, NativePoint? location, uint? timestamp)
+    {
+        location = RemapLocation(location);
+        var mouseEventFlags = (location.HasValue ? (MouseEventFlags.Move | MouseEventFlags.Virtualdesk | MouseEventFlags.Absolute) : MouseEventFlags.None);
+        return new(location?.X ?? 0, location?.Y ?? 0, unchecked((uint)wheelDelta), mouseEventFlags | wheel, timestamp ?? NativeEventTime.TickCount);
     }
 
     /// <summary>The coordinates need to be mapped from 0-65535 where 0 is left and 65535 is right.</summary>
@@ -223,9 +254,10 @@ public readonly record struct MouseInput
     /// <param name="coordinate">The coordinate measured from the virtual desktop origin.</param>
     /// <param name="dimension">The virtual desktop dimension.</param>
     /// <returns>The clamped absolute SendInput coordinate.</returns>
+    /// <remarks>The result is rounded up, because Windows rounds down when it converts the value back to a pixel.</remarks>
     private static int NormalizeCoordinate(long coordinate, int dimension)
     {
-        var normalizedCoordinate = (coordinate * AbsoluteCoordinateMaximum) / dimension;
+        var normalizedCoordinate = ((coordinate * AbsoluteCoordinateCount) + dimension - 1) / dimension;
         if (normalizedCoordinate <= 0L)
         {
             return 0;

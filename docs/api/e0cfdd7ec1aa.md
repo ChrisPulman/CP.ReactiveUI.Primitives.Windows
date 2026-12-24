@@ -155,7 +155,7 @@ Performs application-defined tasks associated with freeing, releasing, or resett
 public void CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer.Dispose()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:243`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:250`.
 
 ```csharp
 internal static class ApiExample
@@ -171,13 +171,13 @@ internal static class ApiExample
 
 ## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer.ObserveSignals(System.TimeSpan)`
 
-Observes each waitable timer signal until the subscription is disposed or a wait times out.
+Observes each waitable timer signal until the subscription is disposed or a wait times out. An exception that the observer throws ends the subscription. It is logged and passed to the error handler.
 
 ```csharp
 public System.IObservable<System.DateTimeOffset> CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer.ObserveSignals(System.TimeSpan timeout)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:204`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:208`.
 
 - `timeout` (`System.TimeSpan`): Maximum time to wait between timer signals.
 
@@ -201,7 +201,7 @@ Observes each waitable timer signal until the subscription is disposed.
 public System.IObservable<System.DateTimeOffset> CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer.ObserveSignals()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:198`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:199`.
 
 ```csharp
 internal static class ApiExample
@@ -372,7 +372,7 @@ Waits for the timer to be signaled.
 public bool CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer.Wait(System.TimeSpan timeout)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:158`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:159`.
 
 - `timeout` (`System.TimeSpan`): Maximum time to wait. Use F:System.Threading.Timeout.InfiniteTimeSpan to wait indefinitely.
 
@@ -396,7 +396,7 @@ Waits indefinitely for the timer to be signaled.
 public void CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer.Wait()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:166`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:167`.
 
 ```csharp
 internal static class ApiExample
@@ -418,7 +418,7 @@ Asynchronously waits indefinitely for the timer to be signaled.
 public System.Threading.Tasks.ValueTask<bool> CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer.WaitAsync(System.Threading.CancellationToken cancellationToken)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:177`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:178`.
 
 - `cancellationToken` (`System.Threading.CancellationToken`): The cancellation token.
 
@@ -442,7 +442,7 @@ Asynchronously waits for the timer to be signaled.
 public System.Threading.Tasks.ValueTask<bool> CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer.WaitAsync(System.TimeSpan timeout)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:183`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:184`.
 
 - `timeout` (`System.TimeSpan`): Maximum time to wait. Use F:System.Threading.Timeout.InfiniteTimeSpan to wait indefinitely.
 
@@ -466,7 +466,7 @@ Asynchronously waits for the timer to be signaled.
 public System.Threading.Tasks.ValueTask<bool> CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer.WaitAsync(System.TimeSpan timeout, System.Threading.CancellationToken cancellationToken)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:189`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:190`.
 
 - `timeout` (`System.TimeSpan`): Maximum time to wait. Use F:System.Threading.Timeout.InfiniteTimeSpan to wait indefinitely.
 - `cancellationToken` (`System.Threading.CancellationToken`): The cancellation token.
@@ -491,7 +491,7 @@ Asynchronously waits indefinitely for the timer to be signaled.
 public System.Threading.Tasks.ValueTask<bool> CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer.WaitAsync()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:171`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Power/WaitableTimer.cs:172`.
 
 ```csharp
 internal static class ApiExample
@@ -507,7 +507,7 @@ internal static class ApiExample
 
 ## `P:CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer.IsValid`
 
-Gets a value indicating whether the timer has been created successfully.
+Gets a value indicating whether the timer has been created successfully and is not disposed.
 
 ```csharp
 public bool CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer.IsValid { get; }

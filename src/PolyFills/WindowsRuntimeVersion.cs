@@ -16,8 +16,7 @@ internal static class WindowsRuntimeVersion
     internal static bool IsAtLeast(int major, int minor, int build, int revision)
     {
 #if NETFRAMEWORK
-        return Environment.OSVersion.Platform == PlatformID.Win32NT
-            && Environment.OSVersion.Version.CompareTo(new(major, minor, build, revision)) >= 0;
+        return WindowsVersion.SystemVersion.CompareTo(new(major, minor, build, revision)) >= 0;
 #else
         return OperatingSystem.IsWindowsVersionAtLeast(major, minor, build, revision);
 #endif

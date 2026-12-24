@@ -314,7 +314,7 @@ public sealed class CoverageFinalReleaseCoreSystemTests
     /// <returns>The number of written characters.</returns>
     private static unsafe int WriteDosDevicePath(string deviceName, char* path, int size) =>
         deviceName == "B:"
-            ? WriteProcessImagePath(0, path, size, DosDevicePath)
+            ? WriteProcessImagePath(0, path, size, $"{DosDevicePath}\0\0")
             : 0;
 
     /// <summary>Returns a deterministic failed Restart Manager session start.</summary>

@@ -254,15 +254,15 @@ public sealed class CoverageFinalKeyboardSoftwareTests
         private string GetDisplayName(uint scanCode) => Names.TryGetValue(scanCode, out var displayName) ? displayName : string.Empty;
     }
 
-    /// <summary>Fake installed-software registry reader.</summary>
+    /// <summary>Fake installed-software registry reader with entries in one machine view.</summary>
     private sealed class FakeInstalledSoftwareRegistry : IInstalledSoftwareRegistry
     {
         /// <summary>Gets or sets the root registry key.</summary>
         internal FakeInstalledSoftwareRegistryKey Root { get; set; }
 
         /// <inheritdoc />
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IInstalledSoftwareRegistryKey OpenLocalMachineSubKey(string subkeyName) => Root;
+        public IInstalledSoftwareRegistryKey OpenSubKey(RegistryHive hive, RegistryView view, string subkeyName) =>
+            hive == RegistryHive.LocalMachine && view != RegistryView.Registry32 ? Root : null;
     }
 
     /// <summary>Fake installed-software registry key.</summary>

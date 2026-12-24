@@ -89,6 +89,65 @@ public sealed class StorageMonitoringTests
         await Assert.That(StorageSampler.MapCounters([sample])[0].ReadBytesPerSecond).IsNull();
     }
 
+    /// <summary>Verifies a drive that disappears or denies access stays listed with its error.</summary>
+    /// <param name="isDenied">Whether Windows denies access.</param>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task CaptureDrive_UnreadableDrive_ReportsError(bool isDenied)
+    {
+        const string message = "fixture";
+        var drive = new DriveInfo("C");
+        var snapshot = StorageSampler.CaptureDrive(drive, _ => throw (isDenied ? new UnauthorizedAccessException(message) : new IOException(message)));
+
+        await Assert.That(snapshot.Name).IsEqualTo(drive.Name);
+        await Assert.That(snapshot.Error).IsEqualTo(message);
+        await Assert.That(snapshot.IsReady).IsFalse();
+        await Assert.That(snapshot.TotalBytes).IsNull();
+    }
+
+    /// <summary>Verifies a drive without a volume has no capacity.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task ReadDrive_UnusedLetter_HasNoCapacity()
+    {
+        var used = Array.ConvertAll(DriveInfo.GetDrives(), static drive => char.ToUpperInvariant(drive.Name[0]));
+        var letter = 'Z';
+        while (Array.IndexOf(used, letter) >= 0)
+        {
+            letter--;
+        }
+
+        var unused = new DriveInfo(letter.ToString());
+        var snapshot = StorageSampler.ReadDrive(unused);
+
+        await Assert.That(snapshot.Name).IsEqualTo(unused.Name);
+        await Assert.That(snapshot.DriveType).IsEqualTo(DriveType.NoRootDirectory);
+        await Assert.That(snapshot.IsReady).IsFalse();
+        await Assert.That(snapshot.VolumeLabel).IsEqualTo(string.Empty);
+        await Assert.That(snapshot.DriveFormat).IsEqualTo(string.Empty);
+        await Assert.That(snapshot.TotalBytes).IsNull();
+        await Assert.That(snapshot.AvailableFreeBytes).IsNull();
+        await Assert.That(snapshot.TotalFreeBytes).IsNull();
+        await Assert.That(snapshot.Error).IsEqualTo(string.Empty);
+    }
+
+    /// <summary>Verifies the stream starts with the drives, among them the ready system drive.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task Observe_Windows_ListsSystemDrive()
+    {
+        var name = Path.GetPathRoot(Environment.SystemDirectory);
+        var snapshot = await FirstSample.ReadAsync(StorageMonitoring.Observe(TimeSpan.FromMinutes(1)));
+        StorageDriveSnapshot[] drives = [.. snapshot.Drives];
+        var system = Array.Find(drives, drive => string.Equals(drive.Name, name, StringComparison.OrdinalIgnoreCase));
+
+        await Assert.That(system.IsReady).IsTrue();
+        await Assert.That(system.TotalBytes > 0).IsTrue();
+        await Assert.That(system.DriveFormat.Length).IsGreaterThan(0);
+    }
+
     /// <summary>Verifies native capacity readings are coherent without changing drives.</summary>
     /// <returns>The assertion task.</returns>
     [Test]

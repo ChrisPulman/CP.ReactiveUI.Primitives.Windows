@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Buffers;
 using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Enums;
 
@@ -25,14 +26,19 @@ public static class Win32
     /// <summary>The stack buffer length for formatted messages.</summary>
     private const int MessageBufferCapacity = 256;
 
-    /// <summary>The byte offset between UTF-16 characters in the stack buffer.</summary>
-    private const nint Utf16CharacterByteOffset = (nint)2;
+    /// <summary>The largest number of characters which FormatMessage writes to a buffer.</summary>
+    private const int MaximumMessageBufferCapacity = 32_767;
 
     /// <summary>Get the error code from the Win32Error.</summary>
     /// <param name="errorCode">The Win32 error code.</param>
-    /// <returns>The HRESULT representation of the Win32 error.</returns>
+    /// <returns>The HRESULT representation of the Win32 error, which is zero for <see cref="Win32Error.Success" />.</returns>
     public static long GetHResult(Win32Error errorCode)
     {
+        if (errorCode == Win32Error.Success)
+        {
+            return 0L;
+        }
+
         var error = unchecked((uint)errorCode);
         return (error & HResultSeverityFailure) != HResultSeverityFailure
             ? HResultFacilityWin32 | (error & HResultCodeMask)
@@ -57,46 +63,86 @@ public static class Win32
     ///     <a href="https://msdn.microsoft.com/en-us/library/dd318693.aspx">here</a>
     /// </param>
     /// <returns>string with the message.</returns>
-    public static unsafe string GetMessage(Win32Error errorCode, uint languageId)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string GetMessage(Win32Error errorCode, uint languageId) =>
+        GetMessage(errorCode, languageId, FormatSystemMessage);
+
+    /// <summary>Gets the message for a Win32 error from an operation, and calls it again with the largest buffer when the first buffer is too small.</summary>
+    /// <param name="errorCode">The Win32 error code.</param>
+    /// <param name="languageId">The requested language identifier.</param>
+    /// <param name="formatMessage">
+    /// Writes the message with an identifier and a language to a buffer with a capacity, and returns the number of written characters or zero.
+    /// </param>
+    /// <returns>The message, or a text with the error code when there is no message.</returns>
+    internal static string GetMessage(
+        Win32Error errorCode,
+        uint languageId,
+        Func<uint, uint, IntPtr, int, int> formatMessage)
     {
-        char* buffer = stackalloc char[MessageBufferCapacity];
-        var characterCount = NativeMethods.FormatMessage(
-            FormatMessageFlags,
-            IntPtr.Zero,
-            unchecked((uint)errorCode),
-            languageId,
-            buffer,
-            MessageBufferCapacity,
-            IntPtr.Zero);
-        if (characterCount == 0)
+        var messageId = unchecked((uint)errorCode);
+        var message = ReadMessage(messageId, languageId, stackalloc char[MessageBufferCapacity], formatMessage);
+        if (message.Length == 0)
         {
-            return $"Unknown error (0x{(int)errorCode:x})";
+            var largeBuffer = ArrayPool<char>.Shared.Rent(MaximumMessageBufferCapacity);
+            message = ReadMessage(
+                messageId,
+                languageId,
+                largeBuffer.AsSpan(0, MaximumMessageBufferCapacity),
+                formatMessage);
+            ArrayPool<char>.Shared.Return(largeBuffer);
         }
 
-        StringBuilder result = new();
-        for (int i = 0; i < characterCount; i = checked(i + 1))
-        {
-            var currentCharacter = *(char*)(
-                (byte*)buffer + checked(unchecked((nint)i) * Utf16CharacterByteOffset));
-            if (!ShouldKeepMessageCharacter(currentCharacter))
-            {
-                break;
-            }
-
-            _ = result.Append(currentCharacter);
-        }
-
-        return result.ToString().Replace("\r\n", string.Empty);
+        return message.Length == 0
+            ? $"Unknown error (0x{(int)errorCode:x})"
+            : message.Replace("\r\n", string.Empty);
     }
 
-    /// <summary>Determines whether a formatted message character should be copied.</summary>
+    /// <summary>Reads a message without the control and white-space characters at its end.</summary>
+    /// <param name="messageId">The message identifier.</param>
+    /// <param name="languageId">The requested language identifier.</param>
+    /// <param name="buffer">The buffer for the message.</param>
+    /// <param name="formatMessage">Writes the message to the buffer and returns the number of written characters or zero.</param>
+    /// <returns>The message, or an empty string when nothing was written.</returns>
+    private static unsafe string ReadMessage(
+        uint messageId,
+        uint languageId,
+        Span<char> buffer,
+        Func<uint, uint, IntPtr, int, int> formatMessage)
+    {
+        fixed (char* bufferPointer = &MemoryMarshal.GetReference(buffer))
+        {
+            var length = formatMessage(messageId, languageId, (IntPtr)bufferPointer, buffer.Length);
+            while (length > 0 && IsTrailingCharacter(buffer[checked(length - 1)]))
+            {
+                length = checked(length - 1);
+            }
+
+            return length == 0 ? string.Empty : new(bufferPointer, 0, length);
+        }
+    }
+
+    /// <summary>Determines whether a character is removed from the end of a message.</summary>
     /// <param name="character">The character to inspect.</param>
-    /// <returns>true when the character belongs to the printable message.</returns>
-    private static bool ShouldKeepMessageCharacter(char character) =>
-        char.IsLetterOrDigit(character)
-        || char.IsPunctuation(character)
-        || char.IsSymbol(character)
-        || char.IsWhiteSpace(character);
+    /// <returns>true for control and white-space characters.</returns>
+    private static bool IsTrailingCharacter(char character) =>
+        char.IsControl(character) || char.IsWhiteSpace(character);
+
+    /// <summary>Writes a system message to a buffer.</summary>
+    /// <param name="messageId">The message identifier.</param>
+    /// <param name="languageId">The requested language identifier.</param>
+    /// <param name="buffer">The UTF-16 buffer.</param>
+    /// <param name="capacity">The buffer capacity in characters.</param>
+    /// <returns>The number of written characters, or zero when there is no message or the buffer is too small.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe int FormatSystemMessage(uint messageId, uint languageId, IntPtr buffer, int capacity) =>
+        NativeMethods.FormatMessage(
+            FormatMessageFlags,
+            IntPtr.Zero,
+            messageId,
+            languageId,
+            (char*)buffer,
+            capacity,
+            IntPtr.Zero);
 
     /// <summary>Contains native Windows API bindings.</summary>
     private static class NativeMethods

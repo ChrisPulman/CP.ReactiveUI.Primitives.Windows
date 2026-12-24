@@ -50,34 +50,55 @@ public sealed class CoverageReleaseWindowsSystemTests
         await Assert.That(ClipboardFormatExtensions.GetNativeFormatNameForTesting((uint)StandardClipboardFormats.UnicodeText)).IsNull();
     }
 
-    /// <summary>Covers deferred clipboard message-window lifetime composition without creating a Windows message window.</summary>
+    /// <summary>Verifies that the clipboard keeps the message window alive with one subscription, and subscribes again after the window closed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task ClipboardMessageWindowLifetimeUsesTheDeterministicFactoryAsync()
-    {
-        var createCount = 0;
-        using var lifetimeScope = ClipboardSemaphore.OverrideMessageWindowLifetimeFactoryForTesting(
-            () =>
-            {
-                createCount++;
-                return new NoopDisposable();
-            });
-        using var lifetime = ClipboardSemaphore.GetMessageWindowLifetimeForTesting();
-
-        await Assert.That(createCount).IsEqualTo(1);
-    }
-
-    /// <summary>Covers the production clipboard lifetime factory against an injected message stream.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task ClipboardDefaultMessageWindowLifetimeSubscribesWithoutCreatingANativeWindowAsync()
+    public async Task ClipboardMessageWindowLifetimeStartsAgainAfterTheWindowClosedAsync()
     {
         using var messages = new ManualObservable<WindowMessage>();
         using var handles = new ManualObservable<nint>();
         using var streams = SharedMessageWindow.OverrideStreamsForTesting(messages, handles, 0);
-        using var lifetime = ClipboardSemaphore.GetMessageWindowLifetimeForTesting();
+        using var isolation = ClipboardSemaphore.IsolateMessageWindowLifetimeForTesting();
 
-        await Assert.That(lifetime).IsNotNull();
+        var lifetime = ClipboardSemaphore.GetMessageWindowLifetimeForTesting();
+        messages.OnNext(new(IntPtr.Zero, WindowsMessages.WM_NULL, IntPtr.Zero, IntPtr.Zero));
+        var shared = ClipboardSemaphore.GetMessageWindowLifetimeForTesting();
+        await Assert.That(shared).IsSameReferenceAs(lifetime);
+        await Assert.That(messages.HasObservers).IsTrue();
+
+        messages.Complete();
+        var restarted = ClipboardSemaphore.GetMessageWindowLifetimeForTesting();
+        await Assert.That(restarted).IsNotSameReferenceAs(lifetime);
+        await Assert.That(messages.HasObservers).IsTrue();
+
+        restarted.Dispose();
+        await Assert.That(messages.HasObservers).IsFalse();
+        await Assert.That(ClipboardSemaphore.GetMessageWindowLifetimeForTesting()).IsNotSameReferenceAs(restarted);
+        await Assert.That(messages.HasObservers).IsTrue();
+    }
+
+    /// <summary>Verifies that the clipboard is available again after its message window could not be created.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ClipboardRecreatesTheMessageWindowAfterAFailureAsync()
+    {
+        using var window = new FakeMessageWindow { CanCreate = false };
+        using var isolation = ClipboardSemaphore.IsolateMessageWindowLifetimeForTesting();
+        using var log = new RecordedLog();
+
+        var failed = ClipboardSemaphore.TryAcquireSharedMessageWindowForTesting(0, TimeSpan.Zero);
+        window.RunMessageLoop();
+        window.CanCreate = true;
+        _ = ClipboardSemaphore.TryAcquireSharedMessageWindowForTesting(0, TimeSpan.Zero);
+        IntPtr? acquired = null;
+        window.Enqueue(() => acquired = ClipboardSemaphore.TryAcquireSharedMessageWindowForTesting(0, TimeSpan.Zero));
+        window.RunMessageLoop();
+
+        await Assert.That(failed).IsNull();
+        await Assert.That(log.ObserverFailures.Count).IsEqualTo(One);
+        await Assert.That(log.ObserverFailures[Zero]).IsTypeOf<Win32Exception>();
+        await Assert.That(acquired).IsEqualTo((IntPtr)FakeMessageWindow.WindowHandle);
+        await Assert.That(window.CreatedCount).IsEqualTo(One);
     }
 
     /// <summary>Covers power-broadcast projection from a deterministic message stream.</summary>
@@ -99,6 +120,59 @@ public sealed class CoverageReleaseWindowsSystemTests
         await Assert.That(observer.Error).IsNull();
         await Assert.That(observer.Values.Count).IsEqualTo(1);
         await Assert.That(observer.Values[0]).IsEqualTo(PowerBroadcastEvent.PBT_APMSUSPEND);
+    }
+
+    /// <summary>Verifies that an observer of the power events that throws does not end the events of the others.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task PowerBroadcastObserverFailureEndsOnlyThatSubscriptionAsync()
+    {
+        using var messages = new ManualObservable<WindowMessage>();
+
+        await SharedStreamAssertions.ThrowingObserversEndAloneAsync(
+            PowerBroadcastListener.CreatePowerBroadcastEventsForTesting(messages),
+            () => messages.OnNext(new(IntPtr.Zero, WindowsMessages.WM_POWERBROADCAST, (nint)(uint)PowerBroadcastEvent.PBT_APMSUSPEND, IntPtr.Zero)));
+
+        await Assert.That(messages.HasObservers).IsFalse();
+    }
+
+    /// <summary>Verifies that the power events start again for a new observer after the message window closed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task PowerBroadcastEventsStartAgainAfterTheWindowClosedAsync()
+    {
+        using var messages = new ManualObservable<WindowMessage>();
+        var events = PowerBroadcastListener.CreatePowerBroadcastEventsForTesting(messages);
+        var first = new CoreInteropCoverageTests.RecordingObserver<PowerBroadcastEvent>();
+        var second = new CoreInteropCoverageTests.RecordingObserver<PowerBroadcastEvent>();
+        using var firstSubscription = events.Subscribe(first);
+        messages.Complete();
+
+        using var secondSubscription = events.Subscribe(second);
+        messages.OnNext(new(IntPtr.Zero, WindowsMessages.WM_POWERBROADCAST, (nint)(uint)PowerBroadcastEvent.PBT_APMRESUMEAUTOMATIC, IntPtr.Zero));
+
+        await Assert.That(first.Completed).IsTrue();
+        await Assert.That(first.Values).IsEmpty();
+        await Assert.That(second.Completed).IsFalse();
+        await Assert.That(second.Values).IsEquivalentTo([PowerBroadcastEvent.PBT_APMRESUMEAUTOMATIC]);
+    }
+
+    /// <summary>Verifies that a message with an unknown event value, which every process can send, does not end the power events.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task PowerBroadcastEventsContinueAfterAnUnknownEventAsync()
+    {
+        using var messages = new ManualObservable<WindowMessage>();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<PowerBroadcastEvent>();
+        using var subscription = PowerBroadcastListener.CreatePowerBroadcastEventsForTesting(messages).Subscribe(observer);
+
+        messages.OnNext(new(IntPtr.Zero, WindowsMessages.WM_POWERBROADCAST, -1, IntPtr.Zero));
+        messages.OnNext(new(IntPtr.Zero, WindowsMessages.WM_POWERBROADCAST, (nint)(uint)PowerBroadcastEvent.PBT_APMSUSPEND, IntPtr.Zero));
+
+        await Assert.That(observer.Error).IsNull();
+        await Assert.That(observer.Values.Count).IsEqualTo(Two);
+        await Assert.That((int)observer.Values[Zero]).IsEqualTo(-1);
+        await Assert.That(observer.Values[One]).IsEqualTo(PowerBroadcastEvent.PBT_APMSUSPEND);
     }
 
     /// <summary>Covers clipboard update listener error, update de-duplication, and render-request filtering.</summary>
@@ -272,15 +346,6 @@ public sealed class CoverageReleaseWindowsSystemTests
         unsafe
         {
             return ClipboardFormatExtensions.OverrideNativeClipboardFormatNameForTesting(CopyNativeClipboardFormatNameToPointer);
-        }
-    }
-
-    /// <summary>Represents a deterministic disposable message-window lifetime.</summary>
-    private sealed class NoopDisposable : IDisposable
-    {
-        /// <inheritdoc />
-        public void Dispose()
-        {
         }
     }
 }
