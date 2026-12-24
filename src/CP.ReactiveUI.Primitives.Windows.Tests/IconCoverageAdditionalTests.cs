@@ -136,8 +136,8 @@ public class IconCoverageAdditionalTests
         var gotInfo = NativeIconMethods.GetIconInfo(iconHandle, out var iconInfo);
         await Assert.That(gotInfo).IsTrue();
         await Assert.That(iconInfo.IsIcon).IsTrue();
-        iconInfo.BitmaskBitmapHandle.Dispose();
-        iconInfo.ColorBitmapHandle.Dispose();
+        iconInfo.CreateBitmaskBitmapHandle().Dispose();
+        iconInfo.CreateColorBitmapHandle().Dispose();
 
         const int idiApplication = 32_512;
         try

@@ -23,10 +23,10 @@ public readonly struct IconInfo : IEquatable<IconInfo>
     private readonly int _hotspotY;
 
     /// <summary>Stores the bitmask bitmap handle.</summary>
-    private readonly IntPtr _maskBitmapHandle;
+    private readonly IconBitmapHandle _maskBitmapHandle;
 
     /// <summary>Stores the color bitmap handle.</summary>
-    private readonly IntPtr _colorBitmapHandle;
+    private readonly IconBitmapHandle _colorBitmapHandle;
 
     /// <summary>Gets or sets a value indicating whether this structure defines an icon or a cursor.</summary>
     public bool IsIcon
@@ -46,11 +46,25 @@ public readonly struct IconInfo : IEquatable<IconInfo>
         }
     }
 
-    /// <summary>Gets a new owning icon bitmask bitmap handle that the caller must dispose.</summary>
-    public SafeHBitmapHandle BitmaskBitmapHandle => CreateBitmaskBitmapHandle();
+    /// <summary>
+    /// Gets or sets the icon bitmask bitmap handle. The returned handle is a view that does not own the bitmap.
+    /// The assigned handle keeps its owner, who must keep it open while this structure is used; <see langword="null" /> clears the bitmap.
+    /// </summary>
+    public SafeHBitmapHandle BitmaskBitmapHandle
+    {
+        get => _maskBitmapHandle.CreateView();
+        set => _maskBitmapHandle.Set(value);
+    }
 
-    /// <summary>Gets a new owning icon color bitmap handle that the caller must dispose.</summary>
-    public SafeHBitmapHandle ColorBitmapHandle => CreateColorBitmapHandle();
+    /// <summary>
+    /// Gets or sets the icon color bitmap handle. The returned handle is a view that does not own the bitmap.
+    /// The assigned handle keeps its owner, who must keep it open while this structure is used; <see langword="null" /> clears the bitmap.
+    /// </summary>
+    public SafeHBitmapHandle ColorBitmapHandle
+    {
+        get => _colorBitmapHandle.CreateView();
+        set => _colorBitmapHandle.Set(value);
+    }
 
     /// <summary>Determines whether two icon information values are equal.</summary>
     /// <param name="left">The left value.</param>
@@ -65,13 +79,15 @@ public readonly struct IconInfo : IEquatable<IconInfo>
     /// <returns>A value indicating whether the values are not equal.</returns>
     public static bool operator !=(IconInfo left, IconInfo right) => !left.Equals(right);
 
-    /// <summary>Creates an owning bitmask bitmap handle that the caller must dispose.</summary>
+    /// <summary>Creates an owning bitmask bitmap handle that the caller must dispose. Call it at most once for the bitmap that the system returned.</summary>
     /// <returns>A new owning handle for the native bitmap.</returns>
-    public SafeHBitmapHandle CreateBitmaskBitmapHandle() => new(_maskBitmapHandle);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public SafeHBitmapHandle CreateBitmaskBitmapHandle() => _maskBitmapHandle.CreateOwner();
 
-    /// <summary>Creates an owning color bitmap handle that the caller must dispose.</summary>
+    /// <summary>Creates an owning color bitmap handle that the caller must dispose. Call it at most once for the bitmap that the system returned.</summary>
     /// <returns>A new owning handle for the native bitmap.</returns>
-    public SafeHBitmapHandle CreateColorBitmapHandle() => new(_colorBitmapHandle);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public SafeHBitmapHandle CreateColorBitmapHandle() => _colorBitmapHandle.CreateOwner();
 
     /// <inheritdoc />
     public bool Equals(IconInfo other) =>
