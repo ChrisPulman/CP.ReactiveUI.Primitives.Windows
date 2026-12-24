@@ -29,28 +29,52 @@ public sealed class DpiHandler : IDisposable
     /// <summary>The DPI change signal.</summary>
     private readonly Signal<DpiChangeInfo> _onDpiChanged = new();
 
-    /// <summary>The scoped thread DPI-awareness context.</summary>
-    private readonly IDisposable _scopedThreadDpiAwarenessContext;
+    /// <summary>Restores the thread DPI-awareness context, or null when there is nothing left to restore.</summary>
+    private IDisposable _threadDpiAwarenessScope;
 
     /// <summary>Stores whether the handler is running via a listener workaround.</summary>
     private bool _needsListenerWorkaround;
 
-    /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler" /> class.</summary>
+    /// <summary>
+    /// Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler" /> class.
+    /// The calling thread uses a per-monitor DPI-awareness context until the first message arrives or the handler is disposed.
+    /// </summary>
     public DpiHandler()
         : this(needsListenerWorkaround: false)
     {
     }
 
-    /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler" /> class.</summary>
+    /// <summary>
+    /// Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler" /> class.
+    /// The calling thread uses a per-monitor DPI-awareness context until the first message arrives or the handler is disposed.
+    /// </summary>
     /// <param name="needsListenerWorkaround">A value indicating whether the listener workaround should be used.</param>
     public DpiHandler(bool needsListenerWorkaround)
+        : this(needsListenerWorkaround, changesThreadContext: true)
     {
-        _needsListenerWorkaround = needsListenerWorkaround;
-        _scopedThreadDpiAwarenessContext = NativeDpiMethods.DefaultScopedThreadDpiAwarenessContext();
     }
 
-    /// <summary>Gets the current DPI for the UI element related to this handler.</summary>
+    /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler" /> class.</summary>
+    /// <param name="needsListenerWorkaround">A value indicating whether the listener workaround should be used.</param>
+    /// <param name="changesThreadContext">
+    /// A value indicating whether the calling thread uses a per-monitor DPI-awareness context until the first message arrives.
+    /// </param>
+    internal DpiHandler(bool needsListenerWorkaround, bool changesThreadContext)
+    {
+        _needsListenerWorkaround = needsListenerWorkaround;
+        if (!changesThreadContext)
+        {
+            return;
+        }
+
+        _threadDpiAwarenessScope = NativeDpiMethods.DefaultScopedThreadDpiAwarenessContext();
+    }
+
+    /// <summary>Gets the current DPI for the UI element related to this handler, or zero while no message has reported it.</summary>
     public int CurrentDpi { get; private set; }
+
+    /// <summary>Gets the DPI to scale with, which is the default screen DPI while the current DPI is not known.</summary>
+    internal int EffectiveDpi => CurrentDpi > 0 ? CurrentDpi : DpiCalculator.DefaultScreenDpi;
 
     /// <summary>Gets or sets the message handler that must be disposed with this instance.</summary>
     internal IDisposable MessageHandler { get; set; }
@@ -91,7 +115,7 @@ public sealed class DpiHandler : IDisposable
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The scaled number.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public double ScaleWithCurrentDpi(double someNumber, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(someNumber, CurrentDpi, scaleModifier);
+    public double ScaleWithCurrentDpi(double someNumber, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(someNumber, EffectiveDpi, scaleModifier);
 
     /// <summary>Scales the supplied number to the current DPI.</summary>
     /// <param name="someNumber">The number to scale.</param>
@@ -104,7 +128,7 @@ public sealed class DpiHandler : IDisposable
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The scaled number.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public int ScaleWithCurrentDpi(int someNumber, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(someNumber, CurrentDpi, scaleModifier);
+    public int ScaleWithCurrentDpi(int someNumber, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(someNumber, EffectiveDpi, scaleModifier);
 
     /// <summary>Scales the supplied size to the current DPI.</summary>
     /// <param name="size">The size to scale.</param>
@@ -117,7 +141,7 @@ public sealed class DpiHandler : IDisposable
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The scaled size.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public NativeSize ScaleWithCurrentDpi(NativeSize size, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(size, CurrentDpi, scaleModifier);
+    public NativeSize ScaleWithCurrentDpi(NativeSize size, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(size, EffectiveDpi, scaleModifier);
 
     /// <summary>Scales the supplied floating-point size to the current DPI.</summary>
     /// <param name="size">The size to scale.</param>
@@ -130,7 +154,7 @@ public sealed class DpiHandler : IDisposable
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The scaled size.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public NativeSizeFloat ScaleWithCurrentDpi(NativeSizeFloat size, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(size, CurrentDpi, scaleModifier);
+    public NativeSizeFloat ScaleWithCurrentDpi(NativeSizeFloat size, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(size, EffectiveDpi, scaleModifier);
 
     /// <summary>Scales the supplied point to the current DPI.</summary>
     /// <param name="point">The point to scale.</param>
@@ -143,7 +167,7 @@ public sealed class DpiHandler : IDisposable
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The scaled point.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public NativePoint ScaleWithCurrentDpi(NativePoint point, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(point, CurrentDpi, scaleModifier);
+    public NativePoint ScaleWithCurrentDpi(NativePoint point, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(point, EffectiveDpi, scaleModifier);
 
     /// <summary>Scales the supplied floating-point coordinates to the current DPI.</summary>
     /// <param name="point">The point to scale.</param>
@@ -156,7 +180,7 @@ public sealed class DpiHandler : IDisposable
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The scaled point.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public NativePointFloat ScaleWithCurrentDpi(NativePointFloat point, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(point, CurrentDpi, scaleModifier);
+    public NativePointFloat ScaleWithCurrentDpi(NativePointFloat point, Func<float, float> scaleModifier) => DpiCalculator.ScaleWithDpi(point, EffectiveDpi, scaleModifier);
 
     /// <summary>Unscales the supplied number from the current DPI.</summary>
     /// <param name="someNumber">The number to unscale.</param>
@@ -169,7 +193,7 @@ public sealed class DpiHandler : IDisposable
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The unscaled number.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public double UnscaleWithCurrentDpi(double someNumber, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(someNumber, CurrentDpi, scaleModifier);
+    public double UnscaleWithCurrentDpi(double someNumber, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(someNumber, EffectiveDpi, scaleModifier);
 
     /// <summary>Unscales the supplied number from the current DPI.</summary>
     /// <param name="someNumber">The number to unscale.</param>
@@ -182,7 +206,7 @@ public sealed class DpiHandler : IDisposable
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The unscaled number.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public int UnscaleWithCurrentDpi(int someNumber, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(someNumber, CurrentDpi, scaleModifier);
+    public int UnscaleWithCurrentDpi(int someNumber, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(someNumber, EffectiveDpi, scaleModifier);
 
     /// <summary>Unscales the supplied size from the current DPI.</summary>
     /// <param name="size">The size to unscale.</param>
@@ -195,7 +219,7 @@ public sealed class DpiHandler : IDisposable
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The unscaled size.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public NativeSize UnscaleWithCurrentDpi(NativeSize size, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(size, CurrentDpi, scaleModifier);
+    public NativeSize UnscaleWithCurrentDpi(NativeSize size, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(size, EffectiveDpi, scaleModifier);
 
     /// <summary>Unscales the supplied floating-point size from the current DPI.</summary>
     /// <param name="size">The size to unscale.</param>
@@ -208,7 +232,7 @@ public sealed class DpiHandler : IDisposable
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The unscaled size.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public NativeSizeFloat UnscaleWithCurrentDpi(NativeSizeFloat size, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(size, CurrentDpi, scaleModifier);
+    public NativeSizeFloat UnscaleWithCurrentDpi(NativeSizeFloat size, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(size, EffectiveDpi, scaleModifier);
 
     /// <summary>Unscales the supplied point from the current DPI.</summary>
     /// <param name="point">The point to unscale.</param>
@@ -221,7 +245,7 @@ public sealed class DpiHandler : IDisposable
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The unscaled point.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public NativePoint UnscaleWithCurrentDpi(NativePoint point, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(point, CurrentDpi, scaleModifier);
+    public NativePoint UnscaleWithCurrentDpi(NativePoint point, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(point, EffectiveDpi, scaleModifier);
 
     /// <summary>Unscales the supplied floating-point coordinates from the current DPI.</summary>
     /// <param name="point">The point to unscale.</param>
@@ -234,14 +258,14 @@ public sealed class DpiHandler : IDisposable
     /// <param name="scaleModifier">A function that can modify the scale factor.</param>
     /// <returns>The unscaled point.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public NativePointFloat UnscaleWithCurrentDpi(NativePointFloat point, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(point, CurrentDpi, scaleModifier);
+    public NativePointFloat UnscaleWithCurrentDpi(NativePointFloat point, Func<float, float> scaleModifier) => DpiCalculator.UnscaleWithDpi(point, EffectiveDpi, scaleModifier);
 
     /// <inheritdoc />
     public void Dispose()
     {
         MessageHandler?.Dispose();
         MessageHandler = null;
-        _scopedThreadDpiAwarenessContext.Dispose();
+        RestoreThreadDpiAwareness();
         _onDpiChanged.Dispose();
     }
 
@@ -268,6 +292,13 @@ public sealed class DpiHandler : IDisposable
         return previousSetWindowPosition;
     }
 
+    /// <summary>Completes the DPI changes and disposes the handler.</summary>
+    internal void Complete()
+    {
+        _onDpiChanged.OnCompleted();
+        Dispose();
+    }
+
     /// <summary>Handles WPF and WinForms window DPI messages.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="msg">The Windows message.</param>
@@ -290,6 +321,7 @@ public sealed class DpiHandler : IDisposable
     /// <returns><see langword="true" /> when the message was handled.</returns>
     internal bool HandleWindowMessages(WindowMessageInfo windowMessageInfo)
     {
+        RestoreThreadDpiAwareness();
         var result = ProcessWindowMessage(windowMessageInfo);
         return ApplyDpiChange(result.DpiChanged, result.CurrentDpi, result.Handled);
     }
@@ -299,6 +331,7 @@ public sealed class DpiHandler : IDisposable
     /// <returns>Zero.</returns>
     internal IntPtr HandleContextMenuMessages(WindowMessageInfo windowMessageInfo)
     {
+        RestoreThreadDpiAwareness();
         var result = ProcessContextMenuMessage(windowMessageInfo);
         _ = ApplyDpiChange(result.DpiChanged, result.CurrentDpi, handled: false);
         return IntPtr.Zero;
@@ -348,10 +381,10 @@ public sealed class DpiHandler : IDisposable
         return default;
     }
 
-    /// <summary>Processes a context-menu show message.</summary>
+    /// <summary>Reads the DPI of the window that received a create or show message.</summary>
     /// <param name="windowMessageInfo">The window message information.</param>
     /// <returns>The DPI change result.</returns>
-    private static DpiMessageResult ProcessContextMenuShow(WindowMessageInfo windowMessageInfo)
+    private static DpiMessageResult ReadWindowDpi(WindowMessageInfo windowMessageInfo)
     {
         var windowHandle = (nint)windowMessageInfo.Handle;
         Log.DpiMessageHandled(windowMessageInfo.Message, windowHandle);
@@ -364,7 +397,7 @@ public sealed class DpiHandler : IDisposable
     private DpiMessageResult ProcessWindowMessage(WindowMessageInfo windowMessageInfo) => windowMessageInfo.Message switch
     {
         WindowsMessages.WM_NCCREATE => ProcessNonClientCreate(windowMessageInfo),
-        WindowsMessages.WM_CREATE => ProcessWindowCreate(windowMessageInfo),
+        WindowsMessages.WM_CREATE => ReadWindowDpi(windowMessageInfo),
         WindowsMessages.WM_DPICHANGED => ProcessWindowDpiChanged(windowMessageInfo),
         WindowsMessages.WM_PAINT => ProcessWindowPaint(windowMessageInfo),
         WindowsMessages.WM_SETICON => ProcessWindowSetIcon(windowMessageInfo),
@@ -379,21 +412,10 @@ public sealed class DpiHandler : IDisposable
     /// <returns>The DPI change result.</returns>
     private DpiMessageResult ProcessContextMenuMessage(WindowMessageInfo windowMessageInfo) => windowMessageInfo.Message switch
     {
-        WindowsMessages.WM_SHOWWINDOW => ProcessContextMenuShow(windowMessageInfo),
+        WindowsMessages.WM_SHOWWINDOW => ReadWindowDpi(windowMessageInfo),
         WindowsMessages.WM_DESTROY => ProcessContextMenuDestroy(),
         _ => default(DpiMessageResult),
     };
-
-    /// <summary>Processes a window create message.</summary>
-    /// <param name="windowMessageInfo">The window message information.</param>
-    /// <returns>The DPI change result.</returns>
-    private DpiMessageResult ProcessWindowCreate(WindowMessageInfo windowMessageInfo)
-    {
-        var windowHandle = (nint)windowMessageInfo.Handle;
-        Log.DpiMessageHandled(windowMessageInfo.Message, windowHandle);
-        _scopedThreadDpiAwarenessContext.Dispose();
-        return new(DpiChanged: true, NativeDpiMethods.GetDpi(windowHandle), Handled: false);
-    }
 
     /// <summary>Processes a paint message.</summary>
     /// <param name="windowMessageInfo">The window message information.</param>
@@ -423,8 +445,7 @@ public sealed class DpiHandler : IDisposable
     private DpiMessageResult ProcessWindowDestroy(WindowMessageInfo windowMessageInfo)
     {
         Log.DpiCompleted((nint)windowMessageInfo.Handle);
-        _onDpiChanged.OnCompleted();
-        Dispose();
+        Complete();
         return default;
     }
 
@@ -432,8 +453,16 @@ public sealed class DpiHandler : IDisposable
     /// <returns>The DPI change result.</returns>
     private DpiMessageResult ProcessContextMenuDestroy()
     {
-        _onDpiChanged.OnCompleted();
+        Complete();
         return default;
+    }
+
+    /// <summary>Restores the DPI-awareness context that the thread had before this handler changed it.</summary>
+    private void RestoreThreadDpiAwareness()
+    {
+        var threadDpiAwarenessScope = _threadDpiAwarenessScope;
+        _threadDpiAwarenessScope = null;
+        threadDpiAwarenessScope?.Dispose();
     }
 
     /// <summary>Applies a DPI change to the current handler state.</summary>

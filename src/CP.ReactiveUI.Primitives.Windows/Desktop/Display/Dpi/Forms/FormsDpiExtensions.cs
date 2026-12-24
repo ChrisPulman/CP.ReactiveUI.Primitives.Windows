@@ -24,8 +24,11 @@ public static class FormsDpiExtensions
         /// <returns>DpiHandler.</returns>
         public DpiHandler AttachDpiHandler()
         {
-            DpiHandler dpiHandler = new(needsListenerWorkaround: true);
-            dpiHandler.MessageHandler = _windowMessageSource(contextMenuStrip).Subscribe(message =>
+            Throw.IfNull(contextMenuStrip);
+
+            var windowMessages = _windowMessageSource(contextMenuStrip);
+            DpiHandler dpiHandler = new(needsListenerWorkaround: true, changesThreadContext: !contextMenuStrip.IsHandleCreated);
+            dpiHandler.MessageHandler = windowMessages.Subscribe(message =>
             {
                 _ = dpiHandler.HandleContextMenuMessages(message);
             });
@@ -42,15 +45,16 @@ public static class FormsDpiExtensions
         ///     Using this DOES NOT enable dpi scaling in the non client area, for this you will need to call:
         ///     DpiHandler.TryEnableNonClientDpiScaling(this.Handle) from the WndProc in the WM_NCCREATE message.
         ///     Prefer AttachDpiAwareBehavior when the form handle should be created in a DPI-aware context.
+        ///     The handler follows the form when its handle is recreated and ends when the form is disposed.
         /// </summary>
         /// <returns>DpiHandler.</returns>
         public DpiHandler AttachDpiHandler()
         {
-            DpiHandler dpiHandler = new(needsListenerWorkaround: true);
-            dpiHandler.MessageHandler = _windowMessageSource(form).Subscribe(message =>
-            {
-                _ = dpiHandler.HandleWindowMessages(message);
-            });
+            Throw.IfNull(form);
+            Throw.IfDisposed(form.IsDisposed, form);
+
+            DpiHandler dpiHandler = new(needsListenerWorkaround: true, changesThreadContext: !form.IsHandleCreated);
+            dpiHandler.MessageHandler = new FormDpiConnection(form, dpiHandler, _windowMessageSource, scalesNonClientArea: false);
             return dpiHandler;
         }
 

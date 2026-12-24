@@ -13,9 +13,6 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Forms;
 [System.Diagnostics.DebuggerDisplay("Disposed = {_disposed}")]
 public sealed class DpiAwareFormBehavior : IDisposable
 {
-    /// <summary>The form receiving DPI-aware behavior.</summary>
-    private readonly Form _form;
-
     /// <summary>Creates the form handle inside the requested DPI awareness context.</summary>
     private readonly FormDpiAwarenessHandleScope _handleScope;
 
@@ -26,19 +23,13 @@ public sealed class DpiAwareFormBehavior : IDisposable
     /// <param name="form">The form to attach DPI-aware behavior to.</param>
     public DpiAwareFormBehavior(Form form)
     {
-        Throw.IfNull(form);
-        _form = form;
         _handleScope = new(form, DpiAwarenessContext.PerMonitorAwareV2, DpiAwarenessContext.PerMonitorAware);
-        DpiHandler = new(needsListenerWorkaround: true);
-        _form.HandleCreated += OnHandleCreated;
-        DpiHandler.MessageHandler = form.ObserveWindowMessages().Subscribe(message =>
-        {
-            _ = DpiHandler.HandleWindowMessages(message);
-        });
+        DpiHandler = new(needsListenerWorkaround: true, changesThreadContext: false);
+        DpiHandler.MessageHandler = new FormDpiConnection(form, DpiHandler, static control => control.ObserveWindowMessages(), scalesNonClientArea: true);
         EnsureHandleCreated();
     }
 
-    /// <summary>Gets the DpiHandler used for this form.</summary>
+    /// <summary>Gets the DpiHandler used for this form. It ends when the form or this behavior is disposed.</summary>
     public DpiHandler DpiHandler { get; }
 
     /// <inheritdoc />
@@ -49,7 +40,6 @@ public sealed class DpiAwareFormBehavior : IDisposable
             return;
         }
 
-        _form.HandleCreated -= OnHandleCreated;
         DpiHandler.Dispose();
         _handleScope.Dispose();
     }
@@ -59,27 +49,7 @@ public sealed class DpiAwareFormBehavior : IDisposable
     {
         ThrowIfDisposed();
         _handleScope.EnsureHandleCreated();
-        InitializeDpiForCurrentHandle();
     }
-
-    /// <summary>Initializes the DPI handler for the current form handle.</summary>
-    private void InitializeDpiForCurrentHandle()
-    {
-        if (!_form.IsHandleCreated)
-        {
-            return;
-        }
-
-        var windowHandle = _form.Handle.ToInt64();
-        _ = DpiHandler.HandleWindowMessages(WindowMessageInfo.Create(windowHandle, (int)WindowsMessages.WM_NCCREATE, 0L, 0L));
-        _ = DpiHandler.HandleWindowMessages(WindowMessageInfo.Create(windowHandle, (int)WindowsMessages.WM_CREATE, 0L, 0L));
-    }
-
-    /// <summary>Initializes the DPI handler when the form creates a new handle.</summary>
-    /// <param name="sender">The event source.</param>
-    /// <param name="e">The event data.</param>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private void OnHandleCreated(object sender, EventArgs e) => InitializeDpiForCurrentHandle();
 
     /// <summary>Throws when this behavior has been disposed.</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]

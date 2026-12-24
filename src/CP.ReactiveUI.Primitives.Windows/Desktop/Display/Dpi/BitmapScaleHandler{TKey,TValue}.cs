@@ -12,7 +12,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi;
 /// <summary>Provides disposable bitmap values scaled for the current DPI.</summary>
 /// <typeparam name="TKey">The bitmap key type.</typeparam>
 /// <typeparam name="TValue">The disposable bitmap value type.</typeparam>
-[System.Diagnostics.DebuggerDisplay("DPI = {_dpi}, Disposing = {_isDisposing}")]
+[System.Diagnostics.DebuggerDisplay("DPI = {_dpi}, Disposed = {_disposed}")]
 public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
     where TValue : IDisposable
 {
@@ -28,11 +28,14 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
     /// <summary>Registered image apply actions by target.</summary>
     private readonly Dictionary<object, Action> _applyActions = new();
 
-    /// <summary>Indicates that disposal is in progress.</summary>
-    private bool _isDisposing;
+    /// <summary>Is one when disposal has started.</summary>
+    private int _disposed;
 
-    /// <summary>The current DPI value.</summary>
-    private int _dpi;
+    /// <summary>The DPI that bitmaps are requested for.</summary>
+    private int _dpi = DpiCalculator.DefaultScreenDpi;
+
+    /// <summary>Indicates that a message has reported the DPI.</summary>
+    private bool _isDpiKnown;
 
     /// <summary>The DPI change subscription.</summary>
     private IDisposable _dpiChangeSubscription;
@@ -48,36 +51,25 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
     {
     }
 
-    /// <summary>Add an action which applies a bitmap.</summary>
+    /// <summary>
+    /// Add an action which applies a bitmap. The action runs each time the DPI changes, and at once when the DPI is already known.
+    /// </summary>
     /// <param name="apply">Action which assigns a bitmap.</param>
     /// <param name="imageKey">Key of the image.</param>
     /// <returns>The current bitmap scale handler.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public BitmapScaleHandler<TKey, TValue> AddApplyAction(Action<TValue> apply, TKey imageKey) => AddApplyAction(apply, imageKey, execute: false);
 
-    /// <summary>Add an action which applies a bitmap.</summary>
+    /// <summary>
+    /// Add an action which applies a bitmap. The action runs each time the DPI changes, and at once when the DPI is already known.
+    /// </summary>
     /// <param name="apply">Action which assigns a bitmap.</param>
     /// <param name="imageKey">Key of the image.</param>
-    /// <param name="execute">A value indicating whether the assignment is executed immediately.</param>
+    /// <param name="execute">A value indicating whether the action also runs at once while the DPI is not known, with a bitmap for the default screen DPI.</param>
     /// <returns>The current bitmap scale handler.</returns>
     public BitmapScaleHandler<TKey, TValue> AddApplyAction(Action<TValue> apply, TKey imageKey, bool execute)
     {
-        try
-        {
-            _actionsLock.EnterWriteLock();
-            _applyActions[apply] = ApplyAction;
-        }
-        finally
-        {
-            _actionsLock.ExitWriteLock();
-        }
-
-        if (execute)
-        {
-            ApplyAction();
-        }
-
-        return this;
+        return AddTarget(apply, ApplyAction, execute);
         void ApplyAction() => apply(GetBitmap(imageKey));
     }
 
@@ -93,7 +85,7 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
     /// <param name="button">The target button.</param>
     /// <param name="imageKey">Key of the image.</param>
     /// <param name="valueConverter">Function that converts the value to a bitmap.</param>
-    /// <param name="execute">A value indicating whether the assignment is executed immediately.</param>
+    /// <param name="execute">A value indicating whether the bitmap is also assigned at once while the DPI is not known.</param>
     /// <returns>The current bitmap scale handler.</returns>
     public BitmapScaleHandler<TKey, TValue> AddTarget(Button button, TKey imageKey, Func<TValue, Bitmap> valueConverter, bool execute)
     {
@@ -117,7 +109,7 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
     /// <param name="toolStripItem">The target tool strip item.</param>
     /// <param name="imageKey">Key of the image.</param>
     /// <param name="valueConverter">Function that converts the value to a bitmap.</param>
-    /// <param name="execute">A value indicating whether the assignment is executed immediately.</param>
+    /// <param name="execute">A value indicating whether the bitmap is also assigned at once while the DPI is not known.</param>
     /// <returns>The current bitmap scale handler.</returns>
     public BitmapScaleHandler<TKey, TValue> AddTarget(ToolStripItem toolStripItem, TKey imageKey, Func<TValue, Bitmap> valueConverter, bool execute)
     {
@@ -125,9 +117,14 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
         void ApplyAction() => toolStripItem.Image = valueConverter(GetBitmap(imageKey));
     }
 
-    /// <summary>Dispose implementation.</summary>
+    /// <summary>Stops following the DPI and disposes the cached bitmaps.</summary>
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
         _dpiChangeSubscription?.Dispose();
         ReleaseResources();
     }
@@ -137,9 +134,9 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
     /// <returns>The current bitmap scale handler.</returns>
     public BitmapScaleHandler<TKey, TValue> RemoveTarget(object target)
     {
+        _actionsLock.EnterWriteLock();
         try
         {
-            _actionsLock.EnterWriteLock();
             _ = _applyActions.Remove(target);
         }
         finally
@@ -158,19 +155,21 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
     {
         _bitmapProvider = bitmapProvider;
         _bitmapScaler = bitmapScaler;
+        _dpi = dpiHandler.EffectiveDpi;
+        _isDpiKnown = dpiHandler.CurrentDpi > 0;
         _dpiChangeSubscription = dpiHandler.ObserveDpiChanges().Subscribe(ProcessDpiChange);
     }
 
     /// <summary>Adds a target apply action.</summary>
     /// <param name="target">The target object.</param>
     /// <param name="applyAction">The action to run.</param>
-    /// <param name="execute">A value indicating whether the assignment is executed immediately.</param>
+    /// <param name="execute">A value indicating whether the action also runs at once while the DPI is not known.</param>
     /// <returns>The current bitmap scale handler.</returns>
     private BitmapScaleHandler<TKey, TValue> AddTarget(object target, Action applyAction, bool execute)
     {
+        _actionsLock.EnterWriteLock();
         try
         {
-            _actionsLock.EnterWriteLock();
             _applyActions[target] = applyAction;
         }
         finally
@@ -178,7 +177,7 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
             _actionsLock.ExitWriteLock();
         }
 
-        if (execute)
+        if (execute || _isDpiKnown)
         {
             applyAction();
         }
@@ -191,14 +190,14 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
     /// <returns>The bitmap value.</returns>
     private TValue GetBitmap(TKey imageKey)
     {
-        if (_isDisposing || _bitmapProvider is null)
+        if (Volatile.Read(ref _disposed) != 0 || _bitmapProvider is null)
         {
             return default;
         }
 
+        _imagesLock.EnterUpgradeableReadLock();
         try
         {
-            _imagesLock.EnterUpgradeableReadLock();
             if (_images.TryGetValue(imageKey, out var result))
             {
                 return result;
@@ -216,9 +215,9 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
                 return default;
             }
 
+            _imagesLock.EnterWriteLock();
             try
             {
-                _imagesLock.EnterWriteLock();
                 _images.Add(imageKey, result);
             }
             finally
@@ -238,49 +237,59 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
     /// <param name="dpiChangeInfo">DPI change information.</param>
     private void ProcessDpiChange(DpiChangeInfo dpiChangeInfo)
     {
-        List<TValue> imagesToDispose = new();
+        TValue[] replacedImages;
+        _imagesLock.EnterWriteLock();
         try
         {
-            _imagesLock.EnterWriteLock();
-            foreach (var image in _images.Values)
-            {
-                imagesToDispose.Add(image);
-            }
-
+            replacedImages = [.. _images.Values];
             _images.Clear();
+            _dpi = dpiChangeInfo.NewDpi;
+            _isDpiKnown = true;
         }
         finally
         {
             _imagesLock.ExitWriteLock();
         }
 
-        _dpi = dpiChangeInfo.NewDpi;
         try
         {
-            _actionsLock.EnterReadLock();
-            foreach (var value in _applyActions.Values)
+            RunApplyActions();
+        }
+        finally
+        {
+            foreach (var image in replacedImages)
             {
-                value();
+                image.Dispose();
             }
+        }
+    }
+
+    /// <summary>Runs the registered actions without holding a lock, so that an action can add or remove targets.</summary>
+    private void RunApplyActions()
+    {
+        Action[] applyActions;
+        _actionsLock.EnterReadLock();
+        try
+        {
+            applyActions = [.. _applyActions.Values];
         }
         finally
         {
             _actionsLock.ExitReadLock();
         }
 
-        foreach (var item in imagesToDispose)
+        foreach (var applyAction in applyActions)
         {
-            item.Dispose();
+            applyAction();
         }
     }
 
-    /// <summary>Cleanup the images, they are no longer needed.</summary>
+    /// <summary>Forgets the targets and disposes the cached images.</summary>
     private void ReleaseResources()
     {
-        _isDisposing = true;
+        _actionsLock.EnterWriteLock();
         try
         {
-            _actionsLock.EnterWriteLock();
             _applyActions.Clear();
         }
         finally
@@ -288,9 +297,9 @@ public sealed class BitmapScaleHandler<TKey, TValue> : IDisposable
             _actionsLock.ExitWriteLock();
         }
 
+        _imagesLock.EnterWriteLock();
         try
         {
-            _imagesLock.EnterWriteLock();
             foreach (var value in _images.Values)
             {
                 value.Dispose();

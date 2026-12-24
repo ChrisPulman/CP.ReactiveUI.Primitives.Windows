@@ -55,11 +55,14 @@ public static class WindowDpiExtensions
         /// <returns>DpiHandler.</returns>
         public DpiHandler AttachDpiHandler()
         {
-            DpiHandler dpiHandler = new();
+            Throw.IfNull(window);
+
+            var windowMessages = _windowMessageSource(window);
+            DpiHandler dpiHandler = new(needsListenerWorkaround: false, changesThreadContext: window.Handle == IntPtr.Zero);
             AttachDpiHandlerCore(
                 window,
                 dpiHandler,
-                _windowMessageSource(window),
+                windowMessages,
                 static (targetWindow, scaleFactor) => targetWindow.UpdateLayoutTransform(scaleFactor));
             return dpiHandler;
         }

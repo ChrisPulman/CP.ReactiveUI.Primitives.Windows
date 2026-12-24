@@ -204,19 +204,32 @@ public static class DpiApi
         return TryGetSystemParametersInfoInternal(action, dpi, out value);
     }
 
+    /// <summary>Determines whether the structure of a system parameter starts with its own size.</summary>
+    /// <param name="action">The system parameter to query.</param>
+    /// <returns><see langword="true" /> when Windows checks the size field of the structure.</returns>
+    private static bool StartsWithStructureSize(SystemParametersInfoActions action) =>
+        action is SystemParametersInfoActions.SPI_GETNONCLIENTMETRICS or SystemParametersInfoActions.SPI_GETICONMETRICS;
+
     /// <summary>Retrieves system parameters information.</summary>
     /// <typeparam name="T">The type of the parameter structure.</typeparam>
     /// <param name="action">The system parameter to query.</param>
     /// <param name="dpi">The DPI to use for scaling.</param>
     /// <param name="value">The requested system parameter when the function succeeds.</param>
     /// <returns><see langword="true" /> when the function succeeds.</returns>
-    private static bool TryGetSystemParametersInfoInternal<[DynamicallyAccessedMembers(MarshalledMembers)] T>(SystemParametersInfoActions action, uint dpi, out T value)
+    private static unsafe bool TryGetSystemParametersInfoInternal<[DynamicallyAccessedMembers(MarshalledMembers)] T>(SystemParametersInfoActions action, uint dpi, out T value)
         where T : struct
     {
         var size = Marshal.SizeOf<T>();
-        var ptr = Marshal.AllocHGlobal(size);
+        var bufferSize = Math.Max(size, sizeof(int));
+        var ptr = Marshal.AllocHGlobal(bufferSize);
         try
         {
+            new Span<byte>((void*)ptr, bufferSize).Clear();
+            if (StartsWithStructureSize(action))
+            {
+                Marshal.WriteInt32(ptr, size);
+            }
+
             if (NativeDpiMethods.SystemParametersInfoForDpi(action, checked((uint)size), ptr, SystemParametersInfoBehaviors.None, dpi))
             {
                 value = Marshal.PtrToStructure<T>(ptr);

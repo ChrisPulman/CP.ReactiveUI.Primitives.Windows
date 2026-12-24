@@ -164,8 +164,8 @@ public sealed class CoverageReleaseDpiTailTests
         var previousWpfSource = WindowDpiExtensions.ExchangeWindowMessageSource(_ => messages);
         try
         {
-            System.Windows.Forms.ContextMenuStrip contextMenuStrip = null;
-            System.Windows.Forms.Form form = null;
+            using var contextMenuStrip = new System.Windows.Forms.ContextMenuStrip();
+            using var form = new System.Windows.Forms.Form();
             using var contextMenuHandler = contextMenuStrip.AttachDpiHandler();
             using var formHandler = form.AttachDpiHandler();
             using var windowHandler = new System.Windows.Window().AttachDpiHandler();
