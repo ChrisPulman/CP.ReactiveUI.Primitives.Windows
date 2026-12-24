@@ -41,7 +41,7 @@ public sealed class CoverageReleaseInputDeviceTests
     private const int UpperVirtualDesktopCoordinate = 65_535;
 
     /// <summary>The virtual desktop coordinate representing the midpoint.</summary>
-    private const int MidpointVirtualDesktopCoordinate = 32_767;
+    private const int MidpointVirtualDesktopCoordinate = 32_768;
 
     /// <summary>The non-zero extent used to model an incomplete virtual desktop.</summary>
     private const int IncompleteDesktopExtent = Ten;

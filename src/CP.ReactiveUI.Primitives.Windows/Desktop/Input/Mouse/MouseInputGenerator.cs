@@ -123,4 +123,28 @@ public static class MouseInputGenerator
         var mouseInput = MouseInput.MoveMouseWheel(wheelDelta, location, timestamp);
         return NativeInput.SendInput(DesktopInput.CreateMouseInputs(mouseInput));
     }
+
+    /// <summary>Generate horizontal mouse wheel moves.</summary>
+    /// <param name="wheelDelta">The mouse wheel delta. A positive value moves to the right.</param>
+    /// <returns>number of input events generated.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static uint MoveMouseHorizontalWheel(int wheelDelta) => MoveMouseHorizontalWheel(wheelDelta, null, null);
+
+    /// <summary>Generate horizontal mouse wheel moves at a specific location.</summary>
+    /// <param name="wheelDelta">The mouse wheel delta. A positive value moves to the right.</param>
+    /// <param name="location">NativePoint to specify where the mouse wheel takes place.</param>
+    /// <returns>number of input events generated.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static uint MoveMouseHorizontalWheel(int wheelDelta, NativePoint? location) => MoveMouseHorizontalWheel(wheelDelta, location, null);
+
+    /// <summary>Generate horizontal mouse wheel moves at a specific location and timestamp.</summary>
+    /// <param name="wheelDelta">The mouse wheel delta. A positive value moves to the right.</param>
+    /// <param name="location">NativePoint to specify where the mouse wheel takes place.</param>
+    /// <param name="timestamp">The time stamp for the event.</param>
+    /// <returns>number of input events generated.</returns>
+    public static uint MoveMouseHorizontalWheel(int wheelDelta, NativePoint? location, uint? timestamp)
+    {
+        var mouseInput = MouseInput.MoveMouseHorizontalWheel(wheelDelta, location, timestamp);
+        return NativeInput.SendInput(DesktopInput.CreateMouseInputs(mouseInput));
+    }
 }

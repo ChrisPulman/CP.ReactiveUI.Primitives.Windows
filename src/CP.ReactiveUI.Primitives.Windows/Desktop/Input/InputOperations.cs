@@ -116,6 +116,28 @@ public static class InputOperations
     public static WindowsOperation<uint> MoveMouseWheel(int wheelDelta, NativePoint? location, uint? timestamp) =>
         WindowsOperation.From(() => MouseInputGenerator.MoveMouseWheel(wheelDelta, location, timestamp));
 
+    /// <summary>Creates a deferred horizontal mouse-wheel command at the current position.</summary>
+    /// <param name="wheelDelta">The wheel delta. A positive value moves to the right.</param>
+    /// <returns>The deferred command.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static WindowsOperation<uint> MoveMouseHorizontalWheel(int wheelDelta) => MoveMouseHorizontalWheel(wheelDelta, null, null);
+
+    /// <summary>Creates a deferred horizontal mouse-wheel command at a position.</summary>
+    /// <param name="wheelDelta">The wheel delta. A positive value moves to the right.</param>
+    /// <param name="location">The position.</param>
+    /// <returns>The deferred command.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static WindowsOperation<uint> MoveMouseHorizontalWheel(int wheelDelta, NativePoint? location) => MoveMouseHorizontalWheel(wheelDelta, location, null);
+
+    /// <summary>Creates a deferred horizontal mouse-wheel command.</summary>
+    /// <param name="wheelDelta">The wheel delta. A positive value moves to the right.</param>
+    /// <param name="location">The optional position.</param>
+    /// <param name="timestamp">The optional timestamp.</param>
+    /// <returns>The command reporting the number of input records sent.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static WindowsOperation<uint> MoveMouseHorizontalWheel(int wheelDelta, NativePoint? location, uint? timestamp) =>
+        WindowsOperation.From(() => MouseInputGenerator.MoveMouseHorizontalWheel(wheelDelta, location, timestamp));
+
     /// <summary>Creates a deferred key-down command.</summary>
     /// <param name="keys">The keys to press.</param>
     /// <returns>The command reporting the number of input records sent.</returns>
