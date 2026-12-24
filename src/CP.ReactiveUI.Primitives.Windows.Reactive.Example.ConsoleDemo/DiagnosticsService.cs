@@ -113,7 +113,7 @@ internal static class DiagnosticsService
     internal static string GetCitrixDescription() =>
         !WinFrame.IsAvailable
             ? "Citrix WFAPI is not available (normal outside a Citrix session)."
-            : $"Citrix state: {WinFrame.QuerySessionConnectState()}; client: {WinFrame.GetClientName() ?? "unknown"}; address: {WinFrame.GetClientIpAddress() ?? "unknown"}";
+            : $"Citrix state: {WinFrame.QuerySessionConnectState()}; client: {WinFrame.GetClientName() ?? "unknown"}; address: {WinFrame.QueryClientAddress()?.ToIPAddress()?.ToString() ?? "unknown"}";
 
     /// <summary>Formats a byte count for dashboard output.</summary>
     /// <param name="bytes">The byte count.</param>

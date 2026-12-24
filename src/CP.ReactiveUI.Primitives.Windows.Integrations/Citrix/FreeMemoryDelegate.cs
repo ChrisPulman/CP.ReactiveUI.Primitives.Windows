@@ -6,4 +6,5 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
 
 /// <summary>Represents the native WFFreeMemory export.</summary>
 /// <param name="memory">The memory pointer to free.</param>
+[UnmanagedFunctionPointer(CallingConvention.StdCall)]
 internal delegate void FreeMemoryDelegate(IntPtr memory);

@@ -2,141 +2,238 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
+using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
+using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums;
+using CP.ReactiveUI.Primitives.Windows.Native.Kernel;
+using WfApiNativeMethods = CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.NativeMethods;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
-/// <summary>Covers Citrix native method composition without requiring Citrix WFAPI.</summary>
+/// <summary>Verifies how the WFAPI library is found, loaded and called.</summary>
 public sealed class CoverageFinalIntegrationNativeTests
 {
-    /// <summary>A Windows module that is present on supported test hosts.</summary>
-    private const string Kernel32LibraryName = "kernel32";
+    /// <summary>The ERROR_INVALID_HANDLE code.</summary>
+    private const int InvalidHandleError = 6;
 
-    /// <summary>A stable Kernel32 export used to cover the NativeLibrary adapter.</summary>
-    private const string CurrentProcessExportName = "GetCurrentProcess";
+    /// <summary>A library that every process has loaded.</summary>
+    private const string WindowsLibrary = "kernel32.dll";
 
-    /// <summary>The WFAPI module name requested by the production adapter.</summary>
-    private const string WfApiLibraryName = "WFAPI";
-
-    /// <summary>The WFAPI memory-free export requested by the production adapter.</summary>
-    private const string FreeMemoryExportName = "WFFreeMemory";
-
-    /// <summary>Represents the fake WFAPI WFFreeMemory export.</summary>
-    /// <param name="memory">The memory pointer to release.</param>
-    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
-    private delegate void WfFreeMemoryDelegate(IntPtr memory);
-
-    /// <summary>Verifies WFFreeMemory loads its export through the injected adapter and caches it.</summary>
+    /// <summary>Verifies that the library name depends on the process architecture.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task WFFreeMemory_UsesInjectedNativeLibraryAndCachesExportAsync()
+    public async Task LibraryNameMatchesTheProcessArchitectureAsync()
     {
-        var nativeLibrary = new NativeLibraryProbe();
-        var originalNativeLibrary = CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.NativeMethods.ExchangeNativeLibrary(nativeLibrary);
+        await Assert.That(WfApiNativeMethods.GetLibraryName(true)).IsEqualTo("WFAPI64.dll");
+        await Assert.That(WfApiNativeMethods.GetLibraryName(false)).IsEqualTo("WFAPI.dll");
+    }
 
+#if !NETFRAMEWORK
+    /// <summary>Verifies that every function comes from one module and passes its arguments and results unchanged.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FunctionsShareOneModuleAndPassTheirArgumentsAsync()
+    {
+        const uint FlushAndConnect = 0x80000008U;
+        using var library = new FakeWfApiLibrary();
+        foreach (var function in NativeWfApi.GetFunctions())
+        {
+            library.Functions.Add(function.Key, function.Value);
+        }
+
+        NativeWfApi.Calls.Clear();
+
+        var queried = WfApiNativeMethods.WFQuerySessionInformation(new(One), -1, InfoClasses.SessionTime, out var buffer, out var length);
+        var waited = WfApiNativeMethods.WFWaitSystemEvent(new(Two), unchecked((EventMask)FlushAndConnect), out var events);
+        WfApiNativeMethods.WFFreeMemory(buffer);
+        WfApiNativeMethods.WFFreeMemory(new(FortyThree));
+
+        await Assert.That(queried).IsTrue();
+        await Assert.That(buffer).IsEqualTo(new(FortyTwo));
+        await Assert.That(length).IsEqualTo(Forty);
+        await Assert.That(waited).IsTrue();
+        await Assert.That(events).IsEqualTo(EventMask.Connect | EventMask.StateChange);
+        await Assert.That(string.Join('|', NativeWfApi.Calls)).IsEqualTo("query 1 -1 27|wait 2 80000008|free 42|free 43");
+        await Assert.That(string.Join('|', library.Requests)).IsEqualTo(
+            $"load {WfApiNativeMethods.GetLibraryName(Environment.Is64BitProcess)}|WFQuerySessionInformationW|WFWaitSystemEvent|WFFreeMemory");
+    }
+
+#endif
+    /// <summary>Verifies that a failed function keeps the error code of Windows.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FailedFunctionsKeepTheNativeErrorAsync()
+    {
+        using var library = new FakeWfApiLibrary();
+
+        var queried = WfApiNativeMethods.WFQuerySessionInformation(IntPtr.Zero, 0, InfoClasses.Version, out _, out _);
+        var queryError = Marshal.GetLastWin32Error();
+        var error = await Assert.That(static () => WinFrame.WaitSystemEvent(EventMask.All)).Throws<Win32Exception>();
+
+        await Assert.That(queried).IsFalse();
+        await Assert.That(queryError).IsEqualTo(InvalidHandleError);
+        await Assert.That(error.NativeErrorCode).IsEqualTo(InvalidHandleError);
+    }
+
+    /// <summary>Verifies that a replaced library is loaded once and its functions requested again, and that a library is required.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ReplacedLibraryIsLoadedAgainAsync()
+    {
+        using var first = new FakeWfApiLibrary();
+        WfApiNativeMethods.WFFreeMemory(IntPtr.Zero);
+        using var second = new FakeWfApiLibrary();
+        WfApiNativeMethods.WFFreeMemory(IntPtr.Zero);
+        WfApiNativeMethods.WFFreeMemory(IntPtr.Zero);
+
+        await Assert.That(first.Requests.Count).IsEqualTo(Two);
+        await Assert.That(second.Requests.Count).IsEqualTo(Two);
+        await Assert.That(static () => WfApiNativeMethods.ExchangeNativeLibrary(null)).Throws<ArgumentNullException>();
+    }
+
+    /// <summary>Verifies that the production adapter loads a library of the system directory, and reports one that does not exist.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AdapterLoadsFromTheSystemDirectoryAsync()
+    {
+        var name = $"cp-{Guid.NewGuid():N}.dll";
+        var adapter = WfApiNativeMethods.NativeLibraryAdapter.Instance;
+
+        var module = adapter.Load(WindowsLibrary);
+        var error = await Assert.That(() => adapter.Load(name)).Throws<DllNotFoundException>();
+
+        await Assert.That(module).IsEqualTo(Kernel32Api.GetModuleHandle(WindowsLibrary));
+        await Assert.That(adapter.GetExport(module, "GetCurrentProcess")).IsNotEqualTo(IntPtr.Zero);
+        await Assert.That(error.Message).Contains(name);
+    }
+
+    /// <summary>Verifies which folders are searched, and in which order.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task LibraryIsFoundInTheFirstFolderWithADriveAsync()
+    {
+        var name = $"cp-{Guid.NewGuid():N}.dll";
+        var root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"cp-wfapi-{Guid.NewGuid():N}")).FullName;
+        var systemFolder = Directory.CreateDirectory(Path.Combine(root, "system")).FullName;
+        var citrixFolder = Directory.CreateDirectory(Path.Combine(root, "Citrix folder")).FullName;
+        var lastFolder = Directory.CreateDirectory(Path.Combine(root, "last")).FullName;
         try
         {
-            CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.NativeMethods.WFFreeMemory(new(FortyTwo));
-            CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.NativeMethods.WFFreeMemory(new(FortyThree));
+            CreateEmptyFile(Path.Combine(citrixFolder, name));
+            CreateEmptyFile(Path.Combine(lastFolder, name));
+            CreateEmptyFile(name);
+            var expected = Path.Combine(citrixFolder, name);
 
-            await Assert.That(nativeLibrary.LoadCalls).IsEqualTo(One);
-            await Assert.That(nativeLibrary.ExportCalls).IsEqualTo(One);
-            await Assert.That(nativeLibrary.LoadedLibraryName).IsEqualTo(WfApiLibraryName);
-            await Assert.That(nativeLibrary.RequestedExportName).IsEqualTo(FreeMemoryExportName);
+            await Assert.That(WfApiNativeMethods.FindLibrary(name, systemFolder, null)).IsNull();
+            await Assert.That(WfApiNativeMethods.FindLibrary(name, systemFolder, @";.;\;C:")).IsNull();
+            await Assert.That(WfApiNativeMethods.FindLibrary(name, systemFolder, $".; \"{citrixFolder}\\\" ;{lastFolder}")).IsEqualTo(expected);
+            await Assert.That(WfApiNativeMethods.FindLibrary(name, lastFolder, citrixFolder)).IsEqualTo(Path.Combine(lastFolder, name));
         }
         finally
         {
-            _ = CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.NativeMethods.ExchangeNativeLibrary(originalNativeLibrary);
+            File.Delete(name);
+            Directory.Delete(root, recursive: true);
         }
     }
 
-    /// <summary>Verifies replacing the native adapter clears cached module and export handles.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task ExchangeNativeLibrary_RejectsNullAndResetsCachedExportAsync()
+    /// <summary>Creates an empty file.</summary>
+    /// <param name="path">The path of the file.</param>
+    private static void CreateEmptyFile(string path)
     {
-        var firstNativeLibrary = new NativeLibraryProbe();
-        var secondNativeLibrary = new NativeLibraryProbe();
-        var originalNativeLibrary = CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.NativeMethods.ExchangeNativeLibrary(firstNativeLibrary);
-
-        try
-        {
-            CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.NativeMethods.WFFreeMemory(new(FortyTwo));
-            _ = CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.NativeMethods.ExchangeNativeLibrary(secondNativeLibrary);
-            CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.NativeMethods.WFFreeMemory(new(FortyThree));
-
-            await Assert.That(firstNativeLibrary.LoadCalls).IsEqualTo(One);
-            await Assert.That(firstNativeLibrary.ExportCalls).IsEqualTo(One);
-            await Assert.That(secondNativeLibrary.LoadCalls).IsEqualTo(One);
-            await Assert.That(secondNativeLibrary.ExportCalls).IsEqualTo(One);
-            await Assert.That(static () => CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.NativeMethods.ExchangeNativeLibrary(null)).Throws<ArgumentNullException>();
-        }
-        finally
-        {
-            _ = CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.NativeMethods.ExchangeNativeLibrary(originalNativeLibrary);
-        }
+        using var file = File.Create(path);
+        file.SetLength(0);
     }
 
-    /// <summary>Verifies the production NativeLibrary adapter can load a known Windows export.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task NativeLibraryAdapter_LoadsKnownWindowsExportAsync()
+#if !NETFRAMEWORK
+    /// <summary>Implements the WFAPI functions with the types of their C declarations.</summary>
+    private static unsafe class NativeWfApi
     {
-        var nativeLibrary = CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.NativeMethods.NativeLibraryAdapter.Instance;
-        var module = nativeLibrary.Load(Kernel32LibraryName);
-        var export = nativeLibrary.GetExport(module, CurrentProcessExportName);
+        /// <summary>The events WF_EVENT_CONNECT and WF_EVENT_STATECHANGE.</summary>
+        private const uint ConnectedEvents = 0x88U;
 
-        await Assert.That(module).IsNotEqualTo(IntPtr.Zero);
-        await Assert.That(export).IsNotEqualTo(IntPtr.Zero);
-    }
+        /// <summary>Gets the calls with their arguments.</summary>
+        internal static List<string> Calls { get; } = [];
 
-    /// <summary>Captures native-library load and export requests.</summary>
-    private sealed class NativeLibraryProbe : CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.NativeMethods.INativeLibrary
-    {
-        /// <summary>Keeps the callback delegate alive while its unmanaged thunk is in use.</summary>
-        private readonly WfFreeMemoryDelegate _freeMemoryCallback;
-
-        /// <summary>The fake WFFreeMemory export pointer.</summary>
-        private readonly IntPtr _freeMemoryExport;
-
-        /// <summary>Initializes a new instance of the <see cref="NativeLibraryProbe"/> class.</summary>
-        public NativeLibraryProbe()
+        /// <summary>Gets the functions by the name of their export.</summary>
+        /// <returns>The addresses of the functions.</returns>
+        internal static Dictionary<string, IntPtr> GetFunctions() => new(StringComparer.Ordinal)
         {
-            _freeMemoryCallback = CaptureFreeMemory;
-            _freeMemoryExport = Marshal.GetFunctionPointerForDelegate(_freeMemoryCallback);
+            ["WFQuerySessionInformationW"] = (IntPtr)(delegate* unmanaged[Stdcall]<IntPtr, uint, int, IntPtr*, uint*, int>)&Query,
+            ["WFWaitSystemEvent"] = (IntPtr)(delegate* unmanaged[Stdcall]<IntPtr, uint, uint*, int>)&Wait,
+            ["WFFreeMemory"] = (IntPtr)(delegate* unmanaged[Stdcall]<IntPtr, void>)&Free,
+        };
+
+        /// <summary>Answers a query.</summary>
+        /// <param name="server">The server handle.</param>
+        /// <param name="sessionId">The session identifier.</param>
+        /// <param name="infoClass">The information class.</param>
+        /// <param name="buffer">Receives a fixed address.</param>
+        /// <param name="length">Receives a fixed number of bytes.</param>
+        /// <returns>A value other than zero for success.</returns>
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+        private static int Query(IntPtr server, uint sessionId, int infoClass, IntPtr* buffer, uint* length)
+        {
+            Calls.Add($"query {server} {unchecked((int)sessionId)} {infoClass}");
+            *buffer = new(FortyTwo);
+            *length = Forty;
+            return FortyTwo;
         }
 
-        /// <summary>Gets the number of native library load calls.</summary>
-        public int LoadCalls { get; private set; }
+        /// <summary>Answers a wait.</summary>
+        /// <param name="server">The server handle.</param>
+        /// <param name="mask">The requested events.</param>
+        /// <param name="events">Receives the events.</param>
+        /// <returns>A value other than zero for success.</returns>
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+        private static int Wait(IntPtr server, uint mask, uint* events)
+        {
+            Calls.Add($"wait {server} {mask:X8}");
+            *events = ConnectedEvents;
+            return 1;
+        }
 
-        /// <summary>Gets the number of native export lookup calls.</summary>
-        public int ExportCalls { get; private set; }
+        /// <summary>Records released memory.</summary>
+        /// <param name="memory">The memory.</param>
+        [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]
+        private static void Free(IntPtr memory) => Calls.Add($"free {memory}");
+    }
+#endif
+    /// <summary>Plays the WFAPI library with functions of Windows or with other native functions.</summary>
+    private sealed class FakeWfApiLibrary : WfApiNativeMethods.INativeLibrary, IDisposable
+    {
+        /// <summary>The replaced library.</summary>
+        private readonly WfApiNativeMethods.INativeLibrary _previous;
 
-        /// <summary>Gets the last requested native library name.</summary>
-        public string LoadedLibraryName { get; private set; } = string.Empty;
+        /// <summary>Initializes a new instance of the <see cref="FakeWfApiLibrary"/> class and uses it.</summary>
+        internal FakeWfApiLibrary() => _previous = WfApiNativeMethods.ExchangeNativeLibrary(this);
 
-        /// <summary>Gets the last requested native export name.</summary>
-        public string RequestedExportName { get; private set; } = string.Empty;
+        /// <summary>Gets the requested library and exports.</summary>
+        internal List<string> Requests { get; } = [];
+
+        /// <summary>Gets the native functions that are used instead of the functions of Windows.</summary>
+        internal Dictionary<string, IntPtr> Functions { get; } = [with(StringComparer.Ordinal)];
+
+        /// <inheritdoc />
+        public void Dispose() => _ = WfApiNativeMethods.ExchangeNativeLibrary(_previous);
 
         /// <inheritdoc />
         public IntPtr Load(string libraryName)
         {
-            LoadCalls++;
-            LoadedLibraryName = libraryName;
-            return new(TwentyOne);
+            Requests.Add($"load {libraryName}");
+            return NativeLibrary.Load(WindowsLibrary);
         }
 
         /// <inheritdoc />
+        /// <remarks>The functions of Windows have the same number of arguments with the same sizes. They refuse the handle zero, and LocalFree ignores it.</remarks>
         public IntPtr GetExport(IntPtr module, string exportName)
         {
-            ExportCalls++;
-            RequestedExportName = exportName;
-            return module == new IntPtr(TwentyOne) ? _freeMemoryExport : IntPtr.Zero;
+            Requests.Add(exportName);
+            return Functions.TryGetValue(exportName, out var function) ? function : NativeLibrary.GetExport(module, exportName switch
+            {
+                "WFQuerySessionInformationW" => "LockFile",
+                "WFWaitSystemEvent" => "SetHandleInformation",
+                "WFFreeMemory" => "LocalFree",
+                _ => exportName,
+            });
         }
-
-        /// <summary>Captures fake WFFreeMemory calls.</summary>
-        /// <param name="memory">The pointer passed to WFFreeMemory.</param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static void CaptureFreeMemory(IntPtr memory) => GC.KeepAlive(memory);
     }
 }

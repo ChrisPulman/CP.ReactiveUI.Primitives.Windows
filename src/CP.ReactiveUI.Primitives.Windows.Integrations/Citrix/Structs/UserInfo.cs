@@ -34,18 +34,18 @@ public readonly struct UserInfo : IEquatable<UserInfo>
         _connectionName = connectionName;
     }
 
-    /// <summary>Gets the user name.</summary>
-    public string Username => _userName;
+    /// <summary>Gets the user name, or an empty string when WFAPI gives none.</summary>
+    public string Username => _userName ?? string.Empty;
 
-    /// <summary>Gets the domain name.</summary>
-    public string Domain => _domainName;
+    /// <summary>Gets the domain name, or an empty string when WFAPI gives none.</summary>
+    public string Domain => _domainName ?? string.Empty;
 
     /// <summary>Gets the value of <see cref="Domain" />, which is the property to use.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public string Domainname => Domain;
 
-    /// <summary>Gets the connection name.</summary>
-    public string ConnectionName => _connectionName;
+    /// <summary>Gets the connection name, or an empty string when WFAPI gives none.</summary>
+    public string ConnectionName => _connectionName ?? string.Empty;
 
     /// <summary>Determines whether two values are equal.</summary>
     /// <param name="left">The first value to compare.</param>
@@ -65,15 +65,15 @@ public readonly struct UserInfo : IEquatable<UserInfo>
 
     /// <inheritdoc/>
     public bool Equals(UserInfo other) =>
-        string.Equals(_userName, other._userName, StringComparison.Ordinal)
-        && string.Equals(_domainName, other._domainName, StringComparison.Ordinal)
-        && string.Equals(_connectionName, other._connectionName, StringComparison.Ordinal);
+        string.Equals(Username, other.Username, StringComparison.Ordinal)
+        && string.Equals(Domain, other.Domain, StringComparison.Ordinal)
+        && string.Equals(ConnectionName, other.ConnectionName, StringComparison.Ordinal);
 
     /// <inheritdoc/>
     public override int GetHashCode() => HashCode.Combine(
-        StringComparer.Ordinal.GetHashCode(_userName ?? string.Empty),
-        StringComparer.Ordinal.GetHashCode(_domainName ?? string.Empty),
-        StringComparer.Ordinal.GetHashCode(_connectionName ?? string.Empty));
+        StringComparer.Ordinal.GetHashCode(Username),
+        StringComparer.Ordinal.GetHashCode(Domain),
+        StringComparer.Ordinal.GetHashCode(ConnectionName));
 
     /// <inheritdoc/>
     public override string ToString() => $"{Username}|{Domain}|{ConnectionName}";

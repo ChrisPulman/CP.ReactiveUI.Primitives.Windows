@@ -65,7 +65,7 @@ public static class WindowDpiExtensions
             Throw.IfNull(window);
 
             var windowMessages = _windowMessageSource(window);
-            DpiHandler dpiHandler = new(needsListenerWorkaround: false, changesThreadContext: false);
+            DpiHandler dpiHandler = new(needsListenerWorkaround: false);
             AttachDpiHandlerCore(
                 window,
                 dpiHandler,

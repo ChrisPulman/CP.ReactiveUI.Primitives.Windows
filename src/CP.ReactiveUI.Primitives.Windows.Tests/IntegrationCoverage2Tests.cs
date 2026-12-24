@@ -187,7 +187,12 @@ public sealed class IntegrationCoverage2Tests
                 InfoClasses.ClientAddress => CreateClientAddress(),
                 _ => Marshal.StringToHGlobalUni(ClientName),
             };
-            bytesReturned = 1;
+            bytesReturned = infoType switch
+            {
+                InfoClasses.ConnectState => sizeof(int),
+                InfoClasses.ClientAddress => ClientAddressSize,
+                _ => (ClientName.Length + 1) * sizeof(char),
+            };
             return true;
         }
 

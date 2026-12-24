@@ -370,9 +370,9 @@ public sealed class CoreInteropCoverageTests
         await Assert.That(() => RegisterForRestart(tooLongCommandLine)).Throws<ArgumentException>();
 
         var endSessionMessage = new EndSessionMessage(WindowsMessages.WM_QUERYENDSESSION, EndSessionReasons.ENDSESSION_LOGOFF) { Handled = true, Result = 1 };
-        var sameEndSessionMessage = endSessionMessage with { };
 
-        await Assert.That(endSessionMessage).IsEqualTo(sameEndSessionMessage);
+        await Assert.That(endSessionMessage.Msg).IsEqualTo(WindowsMessages.WM_QUERYENDSESSION);
+        await Assert.That(endSessionMessage.EndSessionReason).IsEqualTo(EndSessionReasons.ENDSESSION_LOGOFF);
         await Assert.That(endSessionMessage.Handled).IsTrue();
         await Assert.That(endSessionMessage.Result).IsEqualTo(1);
     }

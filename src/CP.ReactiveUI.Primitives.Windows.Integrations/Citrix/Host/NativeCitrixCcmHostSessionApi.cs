@@ -105,7 +105,7 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
     /// <returns>The module name.</returns>
     internal static string GetSdkModuleName(bool is64BitProcess) => is64BitProcess ? "CCMSDK64.dll" : "CCMSDK.dll";
 
-    /// <summary>Finds the CCM SDK module in the installation folders of the user and the computer.</summary>
+    /// <summary>Finds the CCM SDK module in the installation folders of the computer and then of the user.</summary>
     /// <param name="moduleName">The SDK module name.</param>
     /// <param name="openBaseKey">Opens the root key of a registry hive in a view.</param>
     /// <returns>The absolute SDK module path.</returns>
@@ -113,7 +113,7 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
     /// <remarks>A 32-bit operating system answers the 64-bit view with its only view.</remarks>
     internal static string FindSdkPath(string moduleName, Func<RegistryHive, RegistryView, RegistryKey> openBaseKey)
     {
-        foreach (var hive in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })
+        foreach (var hive in new[] { RegistryHive.LocalMachine, RegistryHive.CurrentUser })
         {
             foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
             {
@@ -252,15 +252,15 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
             new(
                 _sessionId,
                 _connectionId,
-                ReadString(_friendlyName),
-                ReadString(_nonSeamlessAppTitle),
+                CcmLibrary.ReadString(_friendlyName),
+                CcmLibrary.ReadString(_nonSeamlessAppTitle),
                 _isFullScreen != 0U,
                 _ssl != 0U,
-                ReadString(_encryptionLevel),
-                ReadString(_engineVersion),
-                ReadString(_serverName),
-                ReadString(_userName),
-                ReadString(_domainName),
+                CcmLibrary.ReadString(_encryptionLevel),
+                CcmLibrary.ReadString(_engineVersion),
+                CcmLibrary.ReadString(_serverName),
+                CcmLibrary.ReadString(_userName),
+                CcmLibrary.ReadString(_domainName),
                 _rxFrameCount,
                 _transmittedFrameCount,
                 _rxByteCount,
@@ -281,10 +281,5 @@ public sealed class NativeCitrixCcmHostSessionApi : ICitrixCcmHostSessionApi, ID
                 _pdaEnabled != 0U,
                 _twnEnabled != 0U,
                 _pnpEnabled != 0U);
-
-        /// <summary>Reads an optional native CCM string.</summary>
-        /// <param name="value">The native string pointer.</param>
-        /// <returns>The managed string, which is empty when the pointer is zero.</returns>
-        private static string ReadString(IntPtr value) => Marshal.PtrToStringAnsi(value) ?? string.Empty;
     }
 }

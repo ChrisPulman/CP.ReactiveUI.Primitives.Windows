@@ -73,7 +73,7 @@ public enum InfoClasses
     /// <summary>WFApplicationName NULL-terminated string.</summary>
     ApplicationName = 21,
 
-    /// <summary>WFVersionEx value.</summary>
+    /// <summary>WFVersionEx to get WF_VERSIONEX_INFO, for which this library has no structure.</summary>
     VersionEx = 22,
 
     /// <summary>WFClientInfo to get WF_CLIENT_INFO.</summary>

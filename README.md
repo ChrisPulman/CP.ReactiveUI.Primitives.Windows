@@ -667,7 +667,7 @@ Namespaces:
 | `NativeDpiMethods.ScopedThreadDpiAwarenessContext(...)` | Change the DPI awareness of the current thread until you dispose the scope. |
 | `DpiApi` | System metrics, system parameters, and window sizes for a DPI. `AdjustWindowRect(...)` returns null when Windows reports an error. |
 | `DpiCalculator` | Pure scale/unscale helpers. |
-| `DpiHandler` | The DPI of one window: `CurrentDpi`, `ObserveDpiChanges()`, `ScaleWithCurrentDpi(...)`, `UnscaleWithCurrentDpi(...)`. Get it from an `AttachDpiHandler()` method. |
+| `DpiHandler` | The DPI of one window: `CurrentDpi`, `ObserveDpiChanges()`, `ScaleWithCurrentDpi(...)`, `UnscaleWithCurrentDpi(...)`. Get it from an `AttachDpiHandler()` method, or pass the messages of your own window procedure to `HandleWindowMessages(...)`. |
 | `BitmapScaleHandler` | Load bitmaps for the current DPI and assign them again when the DPI changes. |
 | `FormsDpiExtensions` | `AttachDpiHandler()` for a `Form` or a `ContextMenuStrip`, `AttachDpiAwareBehavior()`, and `AttachDpiUnawareBehavior()`. |
 | `WindowDpiExtensions` | `AttachDpiHandler()` for a WPF `Window`. WPF scales itself, so use it only to observe the DPI. The content gets a layout transform only when WPF does not follow the DPI, for example before Windows 10 version 1607. |
@@ -698,9 +698,9 @@ IDisposable displayChanges = DisplayTopology.ObserveChanges().Subscribe(displays
 });
 ```
 
-Attach a `DpiHandler` to a Windows Forms form on the UI thread. `CurrentDpi` is 0 until Windows reports the DPI of the form. Until then the scale methods use 96. The handler follows the form when its handle is recreated, and its stream completes when the form is disposed. A handler that you create with `new` is not connected to a window and reports nothing.
+Attach a `DpiHandler` to a Windows Forms form on the UI thread. `CurrentDpi` is 0 until Windows reports the DPI of the form. Until then the scale methods use 96. The handler follows the form when its handle is recreated, and its stream completes when the form is disposed. A handler that you create with `new` reports nothing until you [pass messages to it](#dpi-in-your-own-window-procedure).
 
-`AttachDpiHandler()` creates the handle at once when the form, menu, or WPF window has none. WPF raises `SourceInitialized` during the call, so set `AllowsTransparency` and subscribe to `SourceInitialized` before it. A closed WPF window throws an `InvalidOperationException`. `ObserveDpiChanges()` starts with the last change when the DPI is already known.
+`AttachDpiHandler()` creates the handle at once when the form, menu, or WPF window has none. WPF raises `SourceInitialized` during the call, so set `AllowsTransparency` and subscribe to `SourceInitialized` before it. A closed WPF window throws an `InvalidOperationException`. `ObserveDpiChanges()` starts with the last change when the DPI is already known. When the handler has ended, it completes at once without a change.
 
 ```csharp
 using System.Drawing;
@@ -755,6 +755,54 @@ using (NativeDpiMethods.ScopedThreadDpiAwarenessContext(
     Console.WriteLine($"{window.GetInfo().Bounds}, DPI {dpi}, icon size {iconSize}");
 }
 ```
+
+#### DPI in your own window procedure
+
+Create a `DpiHandler` with `new` when you have a window procedure of your own, and pass every message of the window to `HandleWindowMessages`:
+
+```csharp
+using System.Windows.Forms;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
+
+internal sealed class OverlayWindow : NativeWindow
+{
+    private readonly DpiHandler _dpi;
+
+    private OverlayWindow(DpiHandler dpi)
+    {
+        _dpi = dpi;
+        CreateHandle(new CreateParams { Caption = "Overlay", Width = 300, Height = 200 });
+    }
+
+    // The window gets WM_DPICHANGED because it is constructed in a per-monitor DPI awareness context.
+    public static OverlayWindow Create(DpiHandler dpi)
+    {
+        OverlayWindow overlay = null;
+        dpi.CreatePerMonitorWindow(() => overlay = new OverlayWindow(dpi));
+        return overlay;
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        WindowMessageInfo message = WindowMessageInfo.Create(m.HWnd.ToInt64(), m.Msg, m.WParam.ToInt64(), m.LParam.ToInt64());
+        if (_dpi.HandleWindowMessages(message))
+        {
+            m.Result = IntPtr.Zero;
+            return;
+        }
+
+        base.WndProc(ref m);
+    }
+}
+```
+
+- `HandleWindowMessages` returns `true` only for `WM_DPICHANGED`. The window then has its new position and size, and your window procedure returns zero. Pass every other message to the default window procedure. Windows does not create the window when `WM_NCCREATE` returns zero.
+- `CreatePerMonitorWindow` changes the DPI awareness of the thread only during the call. The constructors do not change it.
+- Construct the `NativeWindow` or control inside `CreatePerMonitorWindow`, not only its handle. Windows Forms on .NET creates the handle in the DPI awareness context that the thread had when the object was constructed.
+- `WM_DESTROY` completes `ObserveDpiChanges()` and disposes the handler. After that the handler ignores all messages, and a new subscription completes at once. Create a new handler for a new window.
+- Another overload is an `HwndSourceHook`. Set it as `HwndSourceParameters.HwndSourceHook`, or call `source.AddHook(dpi.HandleWindowMessages)`. WPF then does not scale the content of the `HwndSource` itself, so scale it when `ObserveDpiChanges()` reports a change.
+- For the window procedure of a context menu, use `HandleContextMenuMessages`, and pass every message to the default window procedure.
 
 ### Messaging And Session State
 
@@ -1509,6 +1557,7 @@ Let Windows restart your application after a crash or an update, and save your d
 | `WasRestartRequested()` | Check whether the command line contains `/restart`, `-restart`, or `--restart`. |
 | `GetRestartCommandLineArgs()` | Get the command-line arguments without the executable. |
 | `ObserveEndSessionMessages(...)` | Answer or observe `WM_QUERYENDSESSION` and `WM_ENDSESSION`. |
+| `ShutdownBlockReason.Create(...)`, `Query(...)` | Set or read the reason that Windows shows to the user while your application refuses the end of the session. |
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
@@ -1551,6 +1600,61 @@ IDisposable endSession = ApplicationRestartManager.ObserveEndSessionMessages(
 - `onQuerySession` returns `true` to let the session end, or `false` to refuse. One refusal is enough when there are several handlers.
 - `onEndSession` is called when the session really ends, not when the end was canceled. Its return value has no effect.
 - A message that a handler answered is not emitted. Without handlers, `ObserveEndSessionMessages()` emits an `EndSessionMessage` for each message, with its `Msg` and `EndSessionReason`.
+
+Without handlers, answer through the `EndSessionMessage`. Refuse the end of the session while there are unsaved changes, or delay it until your data is saved:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations;
+using ReactiveUI.Primitives;
+
+bool hasUnsavedChanges = true;
+IDisposable endSession = ApplicationRestartManager.ObserveEndSessionMessages().Subscribe(
+    message =>
+    {
+        if (message.Msg == WindowsMessages.WM_ENDSESSION)
+        {
+            // The session really ends. Windows waits until this call returns, but only for a few seconds.
+            SaveDocuments();
+        }
+        else if (hasUnsavedChanges)
+        {
+            // Refuse WM_QUERYENDSESSION.
+            message.Handled = true;
+            message.Result = 0;
+        }
+    },
+    error => Console.Error.WriteLine(error.Message));
+```
+
+- Set `Handled` to `true` to answer. `Result` starts with the default answer of Windows: 1 for `WM_QUERYENDSESSION`, which lets the session end, and 0 for `WM_ENDSESSION`.
+- One refusal is final. No observer, handler, or stream can take it back, also not the one that refused. Set `Result` to 0 only after you decided.
+- Answer before your observer returns. An operator that changes the thread, such as `ObserveOn`, delivers the message too late for an answer.
+- Return quickly from `WM_QUERYENDSESSION`. After five seconds Windows shows the user which applications block the end of the session, and the user can end it anyway. Windows does not accept a refusal from an application without a visible window.
+
+Tell the user why your application refuses. Set the reason for your main window when the first change is made, and remove it after saving:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
+
+IDisposable blockReason = null;
+
+// Call both methods on the thread that created the window.
+void OnDocumentChanged() => blockReason ??= ShutdownBlockReason.Create(myForm.Handle, "A document is not saved.");
+
+void OnDocumentsSaved()
+{
+    blockReason?.Dispose();
+    blockReason = null;
+}
+```
+
+- Call `Create` and `Query`, and dispose the result, on the thread that created the window. Microsoft documents that Windows refuses other threads. `Create` then throws a `Win32Exception`, `Query` returns `null`, and the reason stays when you dispose the result. Some versions of Windows accept other threads, but do not rely on it.
+- Do not set the reason in the observer of `ObserveEndSessionMessages()`. It runs on the thread of the shared message window, not on the thread of your main window.
+- Windows shows the reason only when your application refuses the end of the session and has a visible window. So also answer the `EndSessionMessage` as above.
+- A window has one reason, and a new one replaces it. Disposing the result of the earlier call then does nothing.
+- The reason belongs to the handle of the window. Windows Forms creates a new handle when you change some properties, such as `ShowInTaskbar`. Set the reason again after that.
+- Keep the text short, because the user reads it in a hurry. Windows cuts off a long text.
 
 ### Software Inventory
 
@@ -1640,19 +1744,24 @@ Citrix sessions and the legacy `WebBrowser` control. Package: `CP.ReactiveUI.Pri
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Integrations.Citrix`
 
-`WinFrame` wraps Citrix WFAPI session information. It uses the `WFAPI.dll` of the Citrix installation. Check `IsAvailable` first: the other members throw `DllNotFoundException` when the DLL is missing.
+`WinFrame` wraps Citrix WFAPI session information. It uses `WFAPI64.dll` in a 64-bit process and `WFAPI.dll` in a 32-bit process. Citrix installs both with the Virtual Delivery Agent. The library is loaded from the Windows system directory or from a folder of the `PATH` variable of the computer. Folders that only the `PATH` of the user or of the process contains are not used. Check `IsAvailable` first: the other members throw `DllNotFoundException` when the DLL is missing.
 
 | API | Purpose |
 | --- | --- |
-| `WinFrame.IsAvailable` | Returns whether WFAPI answers queries about the current session. It does not throw. |
+| `WinFrame.IsAvailable` | Returns whether WFAPI answers queries about the current session. It does not throw. The value can also be true in a session that is not an ICA session. |
 | `GetClientIpAddress()` | Citrix client IPv4 address, or null when the query fails or the client has no IPv4 address. |
+| `QueryClientAddress()` | Citrix client address, or null. Its `ToIPAddress()` method returns an `IPAddress` for IPv4 and for IPv6, and null for another address family. |
 | `GetClientName()` | Citrix client name, or null when the query fails. |
 | `QueryClientDisplay()` | Citrix client display size and color depth, or null. |
 | `QueryClientLatency()` | Citrix client latency, or null. |
-| `QueryOsVersion()` | Operating system version of the server, or null. |
+| `QueryAppInfo()` | Initial program, working directory, and published application name of the session, or null. |
+| `QueryClientInfo()` | Name, directory, build number, product ID, hardware ID, and address of the client, or null. The address is the same type that `QueryClientAddress()` returns. |
+| `QueryUserInfo()` | User name, domain, and connection name of the session, or null. |
+| `QuerySessionTime()` | Connect, disconnect, last input, logon, and current time of the session in UTC, or null. A single time is null when WFAPI gives no valid time. |
+| `QueryOsVersion()` | Version that WFAPI reports for the server, or null. Citrix describes it in one place as the version of the operating system and in another as the version of the Virtual Delivery Agent. |
 | `QuerySessionConnectState()` | Current Citrix connection state, or null. |
 | `QuerySessionInformation(InfoClasses)` | Raw string query by Citrix info class, or null. Use it for classes that hold text, such as `InfoClasses.UserName`. |
-| `WaitSystemEvent(EventMask)` | Block the calling thread until a Citrix system event occurs, and return the events. Throws `Win32Exception` when the wait fails. |
+| `WaitSystemEvent(EventMask)` | Block the calling thread until a Citrix system event occurs, and return the events. Throws `Win32Exception` when the wait fails. Citrix documents inconsistent results for a WS VDA. |
 | `FlushSystemEvents()` | Release the `WaitSystemEvent` calls that are in progress. Throws `Win32Exception` when the request fails. |
 
 ```csharp
@@ -1662,7 +1771,7 @@ using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums;
 if (WinFrame.IsAvailable)
 {
     Console.WriteLine(WinFrame.GetClientName());
-    Console.WriteLine(WinFrame.GetClientIpAddress());
+    Console.WriteLine(WinFrame.QueryClientAddress()?.ToIPAddress()); // IPv4 or IPv6
     Console.WriteLine(WinFrame.QuerySessionConnectState());
     Console.WriteLine(WinFrame.QuerySessionInformation(InfoClasses.UserName));
 }
@@ -1681,7 +1790,7 @@ All of them work with an interface or a delegate that you can replace in tests.
 
 #### Citrix session events
 
-Each subscription waits for WFAPI events on its own background thread and calls your code on that thread. The stream ends with an error when WFAPI fails or is not installed. WFAPI does not say which session an event belongs to. The events contain the time and the connection state of the current session, whose `SessionId` is always -1. The user name, domain name, client name, and client address of the event are null. Read them with `WinFrame`.
+Each subscription waits for WFAPI events on its own background thread and calls your code on that thread. The stream ends with an error when WFAPI fails or is not installed. WFAPI does not say which session an event belongs to. The events contain the time and the connection state of the current session, whose `SessionId` is always -1. The user name, domain name, client name, and client address of the event are null. Read them with `WinFrame`. Citrix documents that the wait gives inconsistent results for a WS VDA.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
@@ -1700,7 +1809,7 @@ WFAPI does not report windows or ICA files. For `OnWindowCreated()`, `OnWindowDe
 
 #### Citrix sessions of the client
 
-`CCMGetSessionInformation(...)`, `CCMDisconnectSession(...)`, and `CCMLogoffSession(...)` run when you subscribe, on the subscribing thread. They report one result and complete. A CCM error is a result with `Succeeded` set to false. The overloads without an adapter load the CCM SDK for the process architecture from the registered Citrix Workspace installation. The stream ends with a `FileNotFoundException` when the SDK is missing. For several calls, create one `NativeCitrixCcmHostSessionApi`, pass it to each call, and dispose it.
+`CCMGetSessionInformation(...)`, `CCMDisconnectSession(...)`, and `CCMLogoffSession(...)` run when you subscribe, on the subscribing thread. They report one result and complete. A CCM error is a result with `Succeeded` set to false. The overloads without an adapter load the CCM SDK for the process architecture from the registered Citrix Workspace installation. An installation for all users is used before one of the current user. The stream ends with a `FileNotFoundException` when the SDK is missing. For several calls, create one `NativeCitrixCcmHostSessionApi`, pass it to each call, and dispose it.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
@@ -1718,16 +1827,17 @@ IDisposable notifications = CitrixHostSessionManagement
 
 #### Citrix Monitor telemetry
 
-You supply the transport that sends the request and returns the JSON text. Each subscription sends its first request at once and then one per `CitrixMonitorTelemetryOptions.PollingInterval`, which is one minute by default. A failed request ends the stream with that error. Disposing the subscription cancels the request in progress.
+You supply the transport that sends the request and returns the JSON text. Each subscription sends its first request at once and then one per `CitrixMonitorTelemetryOptions.PollingInterval`, which is one minute by default. A failed request ends the stream with that error. Disposing the subscription cancels the request in progress. A snapshot is one page. Citrix returns at most 1000 records and an `@odata.nextLink` for the next ones. Limit the result with the query options, such as `SessionsQuery`, or follow the link in your transport.
 
 ```csharp
 using System.Net.Http;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry;
 using ReactiveUI.Primitives;
 
-// Your HttpClient adds the authentication that your Citrix Monitor service needs.
+// Your HttpClient adds the authentication that your Citrix Monitor service needs: Windows authentication on your own servers,
+// or the headers "Authorization: CWSAuth bearer=<token>" and "Citrix-CustomerId" for Citrix Cloud.
 HttpClient http = new();
-CitrixMonitorTelemetryUriBuilder monitor = new(new Uri("https://director.example.com/Citrix/Monitor/OData/v4/Data/"));
+CitrixMonitorTelemetryUriBuilder monitor = new(new Uri("https://monitor.example.com/Citrix/Monitor/OData/v4/Data/"));
 CitrixMonitorTelemetry telemetry = new(new DelegateCitrixMonitorTelemetryTransport(
     (request, cancellationToken) => http.GetStringAsync(monitor.CreateRequestUri(request), cancellationToken)));
 
@@ -1738,7 +1848,7 @@ IDisposable sessions = telemetry.Sessions.Subscribe(
 
 #### Citrix virtual channels
 
-You supply an `ICitrixVirtualDriverAdapter` over the Citrix Virtual Channel SDK. `DriverOpen(...)` reports one `CitrixVirtualChannelSession` on a thread-pool thread. Check `IsOpen`: a refused channel is reported as a session that is not open. The session belongs to you. Dispose it to close the channel. Disposing the subscription does not close a session that you have received.
+You supply an `ICitrixVirtualDriverAdapter` over the Citrix Virtual Channel SDK. `DriverWrite` and `VdRegisterFeature` are names of this library. Your adapter maps them to the functions of the SDK. A channel name has at most seven ASCII characters. `DriverOpen(...)` reports one `CitrixVirtualChannelSession` on a thread-pool thread. Check `IsOpen`: a refused channel is reported as a session that is not open. The session belongs to you. Dispose it to close the channel. Disposing the subscription does not close a session that you have received.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
@@ -2192,7 +2302,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix
 
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2da8c03a27a6.md) — 11 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2da8c03a27a6.md) — 16 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums
 
@@ -2256,7 +2366,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs
 
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.AppInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d2b98b70e34b.md) — 10 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4aba73c1c1ba.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4aba73c1c1ba.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientDisplay](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0d17a984984a.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/159c19086c1e.md) — 13 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientLatency](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e28b9dd5467c.md) — 12 callable members.
@@ -2351,7 +2461,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/70ff418d0b62.md) — 18 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiCalculator](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d63207ee80c9.md) — 30 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiChangeInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ad091ecd0cbc.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4b1705fdc824.md) — 31 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4b1705fdc824.md) — 37 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.NativeDpiMethods](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5d5a2933d188.md) — 47 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums
@@ -2453,7 +2563,8 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ApplicationRestartManager](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a8fb4920b90f.md) — 11 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b817bf0deee5.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b817bf0deee5.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ShutdownBlockReason](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fcb3af055464.md) — 4 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums
 
@@ -2728,7 +2839,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b7e59d391117.md) — 18 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d2bbce2afcdc.md) — 30 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiChangeInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/23f8279a92aa.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a4810db616a4.md) — 31 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a4810db616a4.md) — 37 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.NativeDpiMethods](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c2f2854905f7.md) — 47 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums
@@ -2830,7 +2941,8 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ApplicationRestartManager](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0cbab8d99ebf.md) — 11 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5651fdab1d63.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5651fdab1d63.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ShutdownBlockReason](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1b3ad32da9ae.md) — 4 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums
 

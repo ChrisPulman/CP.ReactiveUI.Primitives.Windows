@@ -30,7 +30,7 @@ public static class FormsDpiExtensions
             Throw.IfNull(contextMenuStrip);
 
             var windowMessages = _windowMessageSource(contextMenuStrip);
-            DpiHandler dpiHandler = new(needsListenerWorkaround: true, changesThreadContext: false);
+            DpiHandler dpiHandler = new(needsListenerWorkaround: true);
             dpiHandler.MessageHandler = windowMessages.Subscribe(message =>
             {
                 if (message.Message == WindowsMessages.WM_DESTROY && contextMenuStrip.RecreatingHandle)
@@ -67,7 +67,7 @@ public static class FormsDpiExtensions
             Throw.IfNull(form);
             Throw.IfDisposed(form.IsDisposed, form);
 
-            DpiHandler dpiHandler = new(needsListenerWorkaround: true, changesThreadContext: false);
+            DpiHandler dpiHandler = new(needsListenerWorkaround: true);
             dpiHandler.MessageHandler = new FormDpiConnection(form, dpiHandler, _windowMessageSource, scalesNonClientArea: false);
             EnsureHandleCreated(dpiHandler, form);
             return dpiHandler;

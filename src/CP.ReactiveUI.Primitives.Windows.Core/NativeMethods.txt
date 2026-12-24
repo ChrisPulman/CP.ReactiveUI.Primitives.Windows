@@ -23,6 +23,9 @@ SafeArrayAccessData
 SafeArrayGetLBound
 SafeArrayGetUBound
 SafeArrayUnaccessData
+ShutdownBlockReasonCreate
+ShutdownBlockReasonDestroy
+ShutdownBlockReasonQuery
 SysAllocStringLen
 SysFreeString
 SysStringLen

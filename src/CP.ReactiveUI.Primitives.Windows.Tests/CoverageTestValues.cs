@@ -340,23 +340,8 @@ internal static class CoverageTestValues
     /// <summary>Defines the OneAndHalfDouble test value.</summary>
     internal const double OneAndHalfDouble = 1.5D;
 
-    /// <summary>Defines the TwoAndHalfDouble test value.</summary>
-    internal const double TwoAndHalfDouble = 2.5D;
-
-    /// <summary>Defines the ThreeAndHalfDouble test value.</summary>
-    internal const double ThreeAndHalfDouble = 3.5D;
-
-    /// <summary>Defines the FourAndHalfDouble test value.</summary>
-    internal const double FourAndHalfDouble = 4.5D;
-
-    /// <summary>Defines the FiveAndHalfDouble test value.</summary>
-    internal const double FiveAndHalfDouble = 5.5D;
-
     /// <summary>Defines the SixAndQuarterDouble test value.</summary>
     internal const double SixAndQuarterDouble = 6.25D;
-
-    /// <summary>Defines the SixAndHalfDouble test value.</summary>
-    internal const double SixAndHalfDouble = 6.5D;
 
     /// <summary>Defines the SevenAndThreeQuartersDouble test value.</summary>
     internal const double SevenAndThreeQuartersDouble = 7.75D;
@@ -375,6 +360,9 @@ internal static class CoverageTestValues
 
     /// <summary>Defines the UIntTen test value.</summary>
     internal const uint UIntTen = 10U;
+
+    /// <summary>Defines the UIntFifteen test value.</summary>
+    internal const uint UIntFifteen = 15U;
 
     /// <summary>Defines the UIntSixteen test value.</summary>
     internal const uint UIntSixteen = 16U;

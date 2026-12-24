@@ -14,6 +14,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 /// client name and client address are <see langword="null" />; read them with <see cref="WinFrame" />.
 /// A connect, disconnect, logon, logoff or state change is published as one event of its type.
 /// Other WFAPI events, such as a created, deleted or renamed session, are not published.
+/// Citrix documents that the WFAPI function that waits for the events gives inconsistent results for a WS VDA.
 /// </remarks>
 [System.Diagnostics.DebuggerDisplay("Event source: {_waitSystemEvent.Method.Name,nq}")]
 public sealed class CitrixWinFrameLifecycleEventSource : ICitrixLifecycleEventSource

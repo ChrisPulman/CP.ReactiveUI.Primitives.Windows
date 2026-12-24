@@ -9,14 +9,14 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
 public sealed class CitrixVirtualChannelOpenRequest
 {
     /// <summary>Initializes a new instance of the <see cref="CitrixVirtualChannelOpenRequest"/> class.</summary>
-    /// <param name="channelName">The virtual-channel name.</param>
+    /// <param name="channelName">The virtual-channel name. ICA accepts at most seven ASCII characters.</param>
     public CitrixVirtualChannelOpenRequest(string channelName)
         : this(channelName, null)
     {
     }
 
     /// <summary>Initializes a new instance of the <see cref="CitrixVirtualChannelOpenRequest"/> class.</summary>
-    /// <param name="channelName">The virtual-channel name.</param>
+    /// <param name="channelName">The virtual-channel name. ICA accepts at most seven ASCII characters.</param>
     /// <param name="context">Optional host-specific context passed to the adapter.</param>
     public CitrixVirtualChannelOpenRequest(string channelName, object context)
     {

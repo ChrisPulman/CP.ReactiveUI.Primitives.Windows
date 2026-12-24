@@ -39,7 +39,7 @@ public sealed class NativeCitrixCcmHostSessionApiTests
         await Assert.That(result.SessionId).IsEqualTo(SessionId);
         await Assert.That(result.SessionInformation).IsEqualTo(sdk.CreateExpectedInformation(SessionId));
         await Assert.That(sdk.OpenSessions).IsEqualTo(0);
-        await Assert.That(string.Join("|", sdk.Calls)).IsEqualTo("initialize test-connection|query 42|free 1");
+        await Assert.That(string.Join("|", sdk.Calls)).IsEqualTo($"initialize {FakeCcmSdk.ConnectionName}|query 42|free 1");
     }
 
     /// <summary>Verifies that a query that fails or finds no session has no information, and that nothing leaks.</summary>
@@ -73,7 +73,7 @@ public sealed class NativeCitrixCcmHostSessionApiTests
 
         await Assert.That(api.DisconnectSession(SessionId)).IsEqualTo(new(SessionId, FailureCode));
         await Assert.That(api.LogoffSession(SessionId).Succeeded).IsTrue();
-        await Assert.That(string.Join("|", sdk.Calls)).IsEqualTo("initialize test-connection|disconnect 42|logoff 42");
+        await Assert.That(string.Join("|", sdk.Calls)).IsEqualTo($"initialize {FakeCcmSdk.ConnectionName}|disconnect 42|logoff 42");
     }
 
     /// <summary>Verifies that disposal ends the use of the SDK once, releases the module and prevents further calls.</summary>
@@ -93,7 +93,7 @@ public sealed class NativeCitrixCcmHostSessionApiTests
         await Assert.That(() => api.GetSessionInfo(SessionId)).Throws<ObjectDisposedException>();
         await Assert.That(() => api.DisconnectSession(SessionId)).Throws<ObjectDisposedException>();
         await Assert.That(() => api.LogoffSession(SessionId)).Throws<ObjectDisposedException>();
-        await Assert.That(string.Join("|", sdk.Calls)).IsEqualTo("initialize test-connection|uninitialize");
+        await Assert.That(string.Join("|", sdk.Calls)).IsEqualTo($"initialize {FakeCcmSdk.ConnectionName}|uninitialize");
     }
 
     /// <summary>Verifies that the module is released when the SDK refuses the connection.</summary>
@@ -172,15 +172,15 @@ public sealed class NativeCitrixCcmHostSessionApiTests
         using var folder = new TemporaryFolder();
         using var registry = new InstallationRegistry();
         var expected = folder.CreateExclusiveFile(ModuleName);
-        registry.SetInstallFolder(RegistryHive.CurrentUser, RegistryView.Registry32, One);
-        registry.SetInstallFolder(RegistryHive.LocalMachine, RegistryView.Registry64, " ");
-        registry.SetInstallFolder(RegistryHive.LocalMachine, RegistryView.Registry32, folder.Location);
+        registry.SetInstallFolder(RegistryHive.LocalMachine, RegistryView.Registry32, One);
+        registry.SetInstallFolder(RegistryHive.CurrentUser, RegistryView.Registry64, " ");
+        registry.SetInstallFolder(RegistryHive.CurrentUser, RegistryView.Registry32, folder.Location);
 
         var path = NativeCitrixCcmHostSessionApi.FindSdkPath(ModuleName, registry.Open);
 
         await Assert.That(path).IsEqualTo(expected);
         await Assert.That(string.Join("|", registry.Opened)).IsEqualTo(
-            "CurrentUser-Registry64|CurrentUser-Registry32|LocalMachine-Registry64|LocalMachine-Registry32");
+            "LocalMachine-Registry64|LocalMachine-Registry32|CurrentUser-Registry64|CurrentUser-Registry32");
     }
 
     /// <summary>Verifies that a folder without the module is skipped, and that the search ends at the first match.</summary>
@@ -192,8 +192,8 @@ public sealed class NativeCitrixCcmHostSessionApiTests
         using var folder = new TemporaryFolder();
         using var registry = new InstallationRegistry();
         var expected = folder.CreateExclusiveFile(ModuleName);
-        registry.SetInstallFolder(RegistryHive.CurrentUser, RegistryView.Registry64, emptyFolder.Location);
-        registry.SetInstallFolder(RegistryHive.CurrentUser, RegistryView.Registry32, folder.Location);
+        registry.SetInstallFolder(RegistryHive.LocalMachine, RegistryView.Registry64, emptyFolder.Location);
+        registry.SetInstallFolder(RegistryHive.LocalMachine, RegistryView.Registry32, folder.Location);
 
         var path = NativeCitrixCcmHostSessionApi.FindSdkPath(ModuleName, registry.Open);
 

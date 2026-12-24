@@ -10,6 +10,6 @@ internal static partial class IntegrationsLog
     /// <summary>Logs that the Citrix API is unavailable, which is expected outside a Citrix session.</summary>
     /// <param name="logger">The logger to write to.</param>
     /// <param name="exception">The load failure.</param>
-    [LoggerMessage(EventId = 3000, Level = LogLevel.Warning, Message = "WFAPI.DLL couldn't be loaded, which is expected when the process does not run on Citrix")]
+    [LoggerMessage(EventId = 3000, Level = LogLevel.Warning, Message = "WFAPI couldn't be used, which is expected when the process does not run on Citrix")]
     internal static partial void CitrixUnavailable(this ILogger logger, Exception exception);
 }

@@ -38,7 +38,7 @@ Start with [Steps for every application](#steps-for-every-application). Then rea
 2. **Update `ReactiveUI.Primitives` to 11.2.0 or later** when your project references it directly. For the `.Reactive` package, this applies to `ReactiveUI.Primitives.Reactive`. Version 2.0.0 used 10.4.1; a direct reference to an older version than the packages need makes the restore fail with a package downgrade error.
 3. **Add your own references to log4net and System.Management** if your code uses them. The packages do not install them any more. See [Logging](#logging) and [System monitoring and WMI](#system-monitoring-and-wmi).
 4. **Rebuild every assembly that was compiled against 2.0.0**, including your own libraries and plug-ins. The compiler copies enumeration values into the calling assembly, and the values in the table below are different.
-5. **Fix the compile errors.** Only two public signatures changed, both on [`IOleCommandTarget`](#com-contracts). Trimmed and Native AOT applications can also get [new warnings](#trimming-and-native-aot).
+5. **Fix the compile errors.** Two public signatures changed on [`IOleCommandTarget`](#com-contracts), [`EndSessionMessage`](#restart-and-end-of-session) is a class now, and the properties of the Citrix [`SessionTime`](#citrix-and-internet-explorer) have another type. Trimmed and Native AOT applications can also get [new warnings](#trimming-and-native-aot).
 
 ### Changed Constants
 
@@ -508,8 +508,10 @@ IDisposable input = RawInputMonitor
 | `DpiHandler` of a context menu | Is disposed when the menu handle is destroyed. | Create a new handler for a new menu. |
 | `AttachDpiHandler` | Creates the handle at once when the form, menu, or WPF window has none. WPF raises `SourceInitialized` during the call. | Set `AllowsTransparency` and subscribe to `SourceInitialized` before the call. |
 | `AttachDpiHandler` | Leaves the DPI awareness of the thread as it was. 2.0.0 changed it until the handler was disposed. | Set the DPI awareness of the thread yourself if later windows need it. |
+| `DpiHandler` constructors | Leave the DPI awareness of the thread as it was. 2.0.0 changed it until the handler was disposed. | Construct your window inside `DpiHandler.CreatePerMonitorWindow`, or inside a `NativeDpiMethods.ScopedThreadDpiAwarenessContext` scope. |
 | `AttachDpiHandler` for a WPF window | Scales the content once. 2.0.0 applied the DPI on top of the scale of WPF after a DPI change. | Remove your own transform that corrected the size. |
 | `DpiHandler.ObserveDpiChanges` | Starts with the last change when the DPI is already known. | Accept an earlier first report. |
+| `DpiHandler.ObserveDpiChanges` of a handler that ended | A new subscription completes at once without a change. 2.0.0 threw an `ObjectDisposedException` when the handler was disposed. | Remove code that catches the exception. |
 | `BitmapScaleHandler` | Requests bitmaps for 96 DPI while the DPI is unknown. Runs a new action at once when the DPI is known. | Accept an earlier first call of the action. |
 | `BitmapScaleHandler` with a scaler | Disposes the bitmap of the provider when the scaler returns a different bitmap. | Return a new bitmap from each call of the provider. |
 | `BitmapScaleHandler.SimpleBitmapScaler` | Returns a 32-bit ARGB bitmap for indexed formats and other formats that cannot be drawn on. | Check code that expects the source format. |
@@ -559,6 +561,32 @@ IDisposable input = RawInputMonitor
 
 ## Restart And End Of Session
 
+**Compile errors**
+
+`EndSessionMessage` is a sealed class in place of a record struct, so an observer can answer the system through it. All observers of a stream get the same object.
+
+| Member | What changed | What to do |
+| --- | --- | --- |
+| `Handled` and `Result` of `EndSessionMessage` | Can be set at any time, not only in an object initializer. | Set them on the message that your observer gets. |
+| `with` expression, deconstruction, `==`, and `!=` | `with` and deconstruction do not compile. `==`, `!=`, and `Equals` compare the reference, not the values. | Set the properties, and compare `Msg` and `EndSessionReason`. |
+| Constructor of `EndSessionMessage` | The parameters are named `msg` and `endSessionReason`. | Change named arguments. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations;
+using ReactiveUI.Primitives;
+
+bool hasUnsavedChanges = true;
+IDisposable endSession = ApplicationRestartManager.ObserveEndSessionMessages().Subscribe(message =>
+{
+    if (message.Msg == WindowsMessages.WM_QUERYENDSESSION && hasUnsavedChanges)
+    {
+        message.Handled = true;
+        message.Result = 0; // Refuses the end of the session.
+    }
+});
+```
+
 **Different results**
 
 In 2.0.0, `ApplicationRestartManager.ObserveEndSessionMessages` never delivered an event and never called a handler. Both work, so check code that did not run before.
@@ -567,6 +595,7 @@ In 2.0.0, `ApplicationRestartManager.ObserveEndSessionMessages` never delivered 
 | --- | --- | --- |
 | `onQuerySession` | `true` lets the session end and `false` refuses. The code of 2.0.0 had the opposite meaning. When several handlers answer, one refusal is final. | Check the value that you return, as shown below. |
 | `onEndSession` | Is not called when the end of the session was cancelled. Windows ignores the returned value. | Do not use the return value to refuse. |
+| `Handled` and `Result` of `EndSessionMessage` | Answer the system. Nothing read them in 2.0.0. `Result` starts at 1 for `WM_QUERYENDSESSION`, and 0 refuses. One refusal is final. | Set them before your observer returns, not after an operator such as `ObserveOn`. |
 | `ObserveEndSessionMessages` with a handler | Returns an independent stream for each call. The handlers run only while the stream has a subscriber. A message that a handler answers is not emitted. | Subscribe to the returned stream and keep the subscription. |
 
 ```diff
@@ -706,9 +735,15 @@ List<SoftwareDetails> programs = InstallationInformation.InstalledSoftware()
 | Member | What changed | What to do |
 | --- | --- | --- |
 | `WinFrame.IsAvailabe` | Is `false` when WFAPI cannot answer a query about the current session. | Use the correctly spelled `WinFrame.IsAvailable`. The old name returns the same value. |
-| `WinFrame.GetClientIpAddress` | Returns `null` when the query fails or the address is not IPv4. | Test the result for `null`. |
+| `WinFrame` | Works in 64-bit processes: it loads `WFAPI64.dll` there and `WFAPI.dll` in 32-bit processes. The DLL is found in the Windows system directory or in a folder of the `PATH` variable of the computer. | If your application added the Citrix folder to its own `PATH`, add it to the `PATH` of the computer. |
+| `WinFrame.GetClientIpAddress` | Returns `null` when the query fails or the address is not IPv4. | Test the result for `null`. For an IPv6 client, use `WinFrame.QueryClientAddress` and `ClientAddress.ToIPAddress`. |
+| `ClientAddress.ToString`, `ClientInfo.ToString` | Contain the IPv6 address of an IPv6 client. 2.0.0 showed four of its bytes as an IPv4 address. For another address family, the text has no address. | Nothing. |
 | `ClientLatency.Avarage`, `ClientLatency.Derivation`, `UserInfo.Domainname` | Return the values of the correctly named `Average`, `Deviation`, and `Domain`. | Use the new names. The old names still work. |
+| `ClientDisplay.ColorDepth` | Returns 15 for the native code 16. 2.0.0 returned 32. Citrix does not document this code. Microsoft documents it as 15 bits per pixel for the same structure of Remote Desktop Services. | Accept 15 if you compare the value. |
+| `SessionTime.ConnectTime`, `DisconnectTime`, `LastInputTime`, `LogonTime`, `CurrentTime` | Are `DateTimeOffset?` in UTC. 2.0.0 had `double` properties that did not hold a time. The value is `null` when WFAPI gives no valid time. | Use the time directly. Test it for `null`. |
 | `CitrixWinFrameLifecycleEventSource.ObserveLifecycleEvents` | Also emits a `CitrixLogoffEvent` when a user logs off. | Accept the new event type if you handle all events. |
+| `AppInfo`, `ClientInfo`, `UserInfo` | A missing text is an empty string instead of `null`. | Test it with `string.IsNullOrEmpty`. |
+| `NativeCitrixCcmHostSessionApi` | Uses the calling convention of the CCM SDK in 32-bit processes, and UTF-8 for all texts. An installation for all users is used before one of the current user. | Nothing. To choose the module, pass its path to the constructor. |
 | Citrix virtual channels | A channel that opens after you disposed the subscription is closed. | Nothing. |
 | `InternetExplorerVersion.GetEmbVersion` | Returns 8000 for Internet Explorer 8 and 9000 for Internet Explorer 9. 2.0.0 returned 8888 and 9999. | Pass `ignoreDoctype: true` to keep the earlier numbers. |
 | `InternetExplorerVersion.ChangeEmbeddedVersion` without an application name | Uses the name of the running process. 2.0.0 used the name of the entry assembly. | Nothing. Windows looks up the setting by the process name. |
@@ -737,11 +772,12 @@ You do not have to change code for these.
 | Mouse | `MouseHookEventArgs.WheelDelta`, `XButton`, `Flags`, `TimeStamp`, `EventTime`, `GetEventTime`, `IsInjectedByProcess`, `IsInjectedByLowerIntegrityLevelProcess`; `MoveMouseHorizontalWheel` on `MouseInput`, `MouseInputGenerator`, and `InputOperations`; `MouseButtonStates.HorizontalWheel`, `MouseStates.NoCoalesce` |
 | Raw input | `RawInputEventArgs.HidData`, `RawHID.ReportSize`, `RawHID.ReportCount` |
 | Window events | `WinEventHook.ObserveWinEvents` with `WinEventHookFlags` |
-| DPI and composition | `NativeDpiMethods.GetWindowDpiAwarenessContext`, `AreDpiAwarenessContextsEqual`, `SetDialogDpiChangeBehavior`, `GetDialogDpiChangeBehavior`; `DpiAwarenessContext.UnawareGdiScaled`, `DwmWindowAttributes.SystemBackdropType` |
+| DPI and composition | `DpiHandler.HandleWindowMessages`, `HandleContextMenuMessages`, `CreatePerMonitorWindow` for your own window procedure; `NativeDpiMethods.GetWindowDpiAwarenessContext`, `AreDpiAwarenessContextsEqual`, `SetDialogDpiChangeBehavior`, `GetDialogDpiChangeBehavior`; `DpiAwarenessContext.UnawareGdiScaled`, `DwmWindowAttributes.SystemBackdropType` |
 | Devices | `DeviceNotificationEvent.TryGetDevBroadcastPort`, `TryGetDevBroadcastHandle`; `DevBroadcastHandle.Handle`, `DeviceNotificationHandle`, `EventGuid`, `NameOffset`, `GetData` |
 | Sound | `WinMm.Play(string, SoundSettings)`, `WinMm.TryPlay`, `WinMm.TryPlaySystemSound` |
 | Power | `PowerManagementApi.EnableShutdownPrivilege` |
+| End of session | Setters for `EndSessionMessage.Handled` and `EndSessionMessage.Result`; `ShutdownBlockReason.Create` and `ShutdownBlockReason.Query` for the reason that Windows shows to the user |
 | WMI | `WindowsManagementException` |
-| Citrix | `WinFrame.IsAvailable`, `WinFrame.QueryClientDisplay`, `WinFrame.QueryClientLatency`, `WinFrame.QueryOsVersion`, `WinFrame.FlushSystemEvents`, `OnLogoff` for Citrix lifecycle events, `ClientLatency.Average`, `ClientLatency.Deviation`, `UserInfo.Domain` |
+| Citrix | `WinFrame.IsAvailable`, `WinFrame.QueryClientAddress`, `ClientAddress.ToIPAddress`, `WinFrame.QueryClientDisplay`, `WinFrame.QueryClientLatency`, `WinFrame.QueryAppInfo`, `WinFrame.QueryClientInfo`, `WinFrame.QueryUserInfo`, `WinFrame.QuerySessionTime`, `WinFrame.QueryOsVersion`, `WinFrame.FlushSystemEvents`, `OnLogoff` for Citrix lifecycle events, `ClientLatency.Average`, `ClientLatency.Deviation`, `UserInfo.Domain` |
 
 The [API reference](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api-reference-generated.md) has the signatures.

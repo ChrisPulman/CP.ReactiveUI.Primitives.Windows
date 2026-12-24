@@ -7,20 +7,14 @@ using System.Runtime.CompilerServices;
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
 
 /// <summary>Citrix WFAPI native methods.</summary>
-#if NETFRAMEWORK
+/// <remarks>
+/// The functions are not declared as imports, because the name of the library depends on the process architecture and
+/// its folder is only known from the PATH variable of the computer.
+/// </remarks>
 internal static class NativeMethods
-#else
-internal static partial class NativeMethods
-#endif
 {
-    /// <summary>The WFAPI library name.</summary>
-    private const string WfApiLibraryName = "WFAPI";
-
-    /// <summary>The WFFreeMemory export pointer.</summary>
-    private const string FreeMemoryExportName = nameof(WFFreeMemory);
-
-    /// <summary>Coordinates WFAPI module and export initialization.</summary>
-    private static readonly object NativeLibraryGate = new();
+    /// <summary>Coordinates the loading of the WFAPI module.</summary>
+    private static readonly Lock NativeLibraryGate = new();
 
     /// <summary>Loads native modules and exports.</summary>
     private static INativeLibrary _nativeLibrary = NativeLibraryAdapter.Instance;
@@ -28,14 +22,20 @@ internal static partial class NativeMethods
     /// <summary>The cached WFAPI module handle.</summary>
     private static IntPtr _citrixApiModule;
 
-    /// <summary>The cached WFFreeMemory export pointer.</summary>
-    private static IntPtr _freeMemoryExport;
+    /// <summary>The cached WFQuerySessionInformationW function.</summary>
+    private static QuerySessionInformationDelegate _querySessionInformation;
+
+    /// <summary>The cached WFWaitSystemEvent function.</summary>
+    private static WaitSystemEventDelegate _waitSystemEvent;
+
+    /// <summary>The cached WFFreeMemory function.</summary>
+    private static FreeMemoryDelegate _freeMemory;
 
     /// <summary>Loads native modules and retrieves their exports.</summary>
     internal interface INativeLibrary
     {
         /// <summary>Loads a native module.</summary>
-        /// <param name="libraryName">The native library name.</param>
+        /// <param name="libraryName">The file name of the native library.</param>
         /// <returns>The native module handle.</returns>
         IntPtr Load(string libraryName);
 
@@ -53,52 +53,60 @@ internal static partial class NativeMethods
     /// <param name="buffer">The returned buffer pointer.</param>
     /// <param name="bytesReturned">The number of bytes returned.</param>
     /// <returns><see langword="true"/> when the query succeeds.</returns>
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-#if NETFRAMEWORK
-    [DllImport("WFAPI", CharSet = CharSet.Unicode, EntryPoint = "WFQuerySessionInformationW", ExactSpelling = true, SetLastError = true)]
-#else
-    [LibraryImport("WFAPI", EntryPoint = "WFQuerySessionInformationW", SetLastError = true)]
-#endif
-    [return: MarshalAs(UnmanagedType.Bool)]
-    internal static
-#if NETFRAMEWORK
-        extern
-#else
-        partial
-#endif
-        bool WFQuerySessionInformation(
+    internal static bool WFQuerySessionInformation(
         IntPtr serverHandle,
         int sessionId,
         InfoClasses infoType,
         out IntPtr buffer,
-        out int bytesReturned);
+        out int bytesReturned)
+    {
+        _querySessionInformation ??= Marshal.GetDelegateForFunctionPointer<QuerySessionInformationDelegate>(GetExport("WFQuerySessionInformationW"));
+        return _querySessionInformation(serverHandle, sessionId, infoType, out buffer, out bytesReturned);
+    }
 
     /// <summary>Waits for a Citrix session event.</summary>
     /// <param name="serverHandle">The server handle, or zero for the current server.</param>
     /// <param name="eventMask">The event mask.</param>
     /// <param name="eventFlags">The event flags that occurred.</param>
     /// <returns><see langword="true"/> when an event is returned.</returns>
-    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-#if NETFRAMEWORK
-    [DllImport("WFAPI", ExactSpelling = true, SetLastError = true)]
-#else
-    [LibraryImport("WFAPI", SetLastError = true)]
-#endif
-    [return: MarshalAs(UnmanagedType.Bool)]
-    internal static
-#if NETFRAMEWORK
-        extern
-#else
-        partial
-#endif
-        bool WFWaitSystemEvent(IntPtr serverHandle, EventMask eventMask, out EventMask eventFlags);
+    internal static bool WFWaitSystemEvent(IntPtr serverHandle, EventMask eventMask, out EventMask eventFlags)
+    {
+        _waitSystemEvent ??= Marshal.GetDelegateForFunctionPointer<WaitSystemEventDelegate>(GetExport(nameof(WFWaitSystemEvent)));
+        return _waitSystemEvent(serverHandle, eventMask, out eventFlags);
+    }
 
     /// <summary>Frees memory allocated by WFQuerySessionInformation.</summary>
     /// <param name="memory">The memory pointer to free.</param>
-    internal static unsafe void WFFreeMemory(IntPtr memory)
+    internal static void WFFreeMemory(IntPtr memory)
     {
-        var freeMemory = (delegate* unmanaged[Stdcall]<IntPtr, void>)GetFreeMemoryExport();
-        freeMemory(memory);
+        _freeMemory ??= Marshal.GetDelegateForFunctionPointer<FreeMemoryDelegate>(GetExport(nameof(WFFreeMemory)));
+        _freeMemory(memory);
+    }
+
+    /// <summary>Gets the file name of the WFAPI library for a process architecture.</summary>
+    /// <param name="is64BitProcess">Whether the process has 64 bits.</param>
+    /// <returns>The file name.</returns>
+    internal static string GetLibraryName(bool is64BitProcess) => is64BitProcess ? "WFAPI64.dll" : "WFAPI.dll";
+
+    /// <summary>Finds a library in the system directory and in the folders of a PATH variable.</summary>
+    /// <param name="libraryName">The file name of the library.</param>
+    /// <param name="systemDirectory">The system directory, which is searched first.</param>
+    /// <param name="searchPath">The folders of the variable, separated by semicolons, or <see langword="null" /> when it does not exist.</param>
+    /// <returns>The full path of the library, or <see langword="null" /> when no folder has it.</returns>
+    internal static string FindLibrary(string libraryName, string systemDirectory, string searchPath)
+    {
+        foreach (var entry in $"{systemDirectory};{searchPath}".Split(';'))
+        {
+            var folder = entry.Trim(' ', '"');
+
+            // Only a folder with a drive is safe: any other one depends on the current directory or on another computer.
+            if (folder.IndexOf(@":\", StringComparison.Ordinal) == 1 && File.Exists($@"{folder}\{libraryName}"))
+            {
+                return Path.GetFullPath($@"{folder}\{libraryName}");
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Replaces the native-library adapter and clears cached WFAPI handles.</summary>
@@ -112,28 +120,30 @@ internal static partial class NativeMethods
             var previousNativeLibrary = _nativeLibrary;
             _nativeLibrary = nativeLibrary;
             _citrixApiModule = IntPtr.Zero;
-            _freeMemoryExport = IntPtr.Zero;
+            _querySessionInformation = null;
+            _waitSystemEvent = null;
+            _freeMemory = null;
             return previousNativeLibrary;
         }
     }
 
-    /// <summary>Gets the cached WFFreeMemory export pointer.</summary>
-    /// <returns>The WFFreeMemory export pointer.</returns>
-    private static IntPtr GetFreeMemoryExport()
+    /// <summary>Gets a WFAPI function and loads WFAPI when it is not loaded.</summary>
+    /// <param name="exportName">The export name.</param>
+    /// <returns>The export pointer.</returns>
+    private static IntPtr GetExport(string exportName)
     {
         lock (NativeLibraryGate)
         {
-            if (_freeMemoryExport == IntPtr.Zero)
+            if (_citrixApiModule == IntPtr.Zero)
             {
-                _citrixApiModule = _nativeLibrary.Load(WfApiLibraryName);
-                _freeMemoryExport = _nativeLibrary.GetExport(_citrixApiModule, FreeMemoryExportName);
+                _citrixApiModule = _nativeLibrary.Load(GetLibraryName(Environment.Is64BitProcess));
             }
 
-            return _freeMemoryExport;
+            return _nativeLibrary.GetExport(_citrixApiModule, exportName);
         }
     }
 
-    /// <summary>NativeLibrary-backed adapter for loading modules and exports.</summary>
+    /// <summary>Loads modules from the folders that only an administrator can change.</summary>
     internal sealed class NativeLibraryAdapter : INativeLibrary
     {
         /// <summary>The shared native-library adapter instance.</summary>
@@ -145,8 +155,17 @@ internal static partial class NativeMethods
         }
 
         /// <inheritdoc />
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IntPtr Load(string libraryName) => NativeLibrary.Load(libraryName);
+        /// <exception cref="DllNotFoundException">The library does not exist or cannot be loaded.</exception>
+        /// <remarks>
+        /// Citrix installs WFAPI in its own folder and adds the folder to the PATH variable of the computer.
+        /// The variable of the process is not used, because every user can change it.
+        /// </remarks>
+        public IntPtr Load(string libraryName)
+        {
+            var path = FindLibrary(libraryName, Environment.SystemDirectory, Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine))
+                ?? throw new DllNotFoundException($"'{libraryName}' is not in the system directory and not in a folder of the PATH variable of the computer.");
+            return NativeLibrary.Load(path, typeof(NativeMethods).Assembly, DllImportSearchPath.UseDllDirectoryForDependencies | DllImportSearchPath.System32);
+        }
 
         /// <inheritdoc />
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
