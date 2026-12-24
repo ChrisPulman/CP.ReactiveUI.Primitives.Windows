@@ -241,12 +241,12 @@ internal static unsafe partial class NativeMethods
     /// <summary>Empties the clipboard and frees handles to data in the clipboard.</summary>
     /// <returns><see langword="true" /> if the clipboard was emptied.</returns>
 #if NETFRAMEWORK
-    [DllImport("user32.dll", SetLastError = true)]
+    [DllImport("user32.dll", EntryPoint = "EmptyClipboard", SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool EmptyClipboardNative();
 #else
-    [LibraryImport("user32.dll", SetLastError = true)]
+    [LibraryImport("user32.dll", EntryPoint = "EmptyClipboard", SetLastError = true)]
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool EmptyClipboardNative();
