@@ -11,6 +11,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
 /// <summary>Reactive composition helpers for Citrix host session management.</summary>
 public static class CitrixHostSessionManagement
 {
+    /// <summary>Opens the installed Citrix CCM SDK for one operation.</summary>
+    private static Func<NativeCitrixCcmHostSessionApi> _openNativeApi = static () => new();
+
     /// <summary>Retrieves session information through the installed Citrix CCM SDK.</summary>
     /// <param name="sessionId">The CCM session identifier.</param>
     /// <returns>An observable that emits one session-information result and completes.</returns>
@@ -130,6 +133,17 @@ public static class CitrixHostSessionManagement
                 state.Subscribe(observer));
     }
 
+    /// <summary>Replaces the function that opens the installed Citrix CCM SDK.</summary>
+    /// <param name="openNativeApi">The replacement, which returns an adapter that is disposed after one operation.</param>
+    /// <returns>The replaced function.</returns>
+    internal static Func<NativeCitrixCcmHostSessionApi> ExchangeNativeApi(Func<NativeCitrixCcmHostSessionApi> openNativeApi)
+    {
+        Throw.IfNull(openNativeApi);
+        var previous = _openNativeApi;
+        _openNativeApi = openNativeApi;
+        return previous;
+    }
+
     /// <summary>Runs one native CCM session-information operation.</summary>
     /// <param name="sessionId">The CCM session identifier.</param>
     /// <param name="observer">The result observer.</param>
@@ -140,7 +154,7 @@ public static class CitrixHostSessionManagement
     {
         try
         {
-            using var ccmApi = new NativeCitrixCcmHostSessionApi();
+            using var ccmApi = _openNativeApi();
             observer.OnNext(ccmApi.GetSessionInfo(sessionId));
             observer.OnCompleted();
         }
@@ -164,7 +178,7 @@ public static class CitrixHostSessionManagement
     {
         try
         {
-            using var ccmApi = new NativeCitrixCcmHostSessionApi();
+            using var ccmApi = _openNativeApi();
             observer.OnNext(logoff ? ccmApi.LogoffSession(sessionId) : ccmApi.DisconnectSession(sessionId));
             observer.OnCompleted();
         }
