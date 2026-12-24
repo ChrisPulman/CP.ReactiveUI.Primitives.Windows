@@ -9,6 +9,34 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 /// <summary>Verifies the checks of arguments that work on every target framework.</summary>
 public sealed class ThrowTests
 {
+    /// <summary>Verifies a missing text and an empty text have different exceptions on every target framework.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task IfNullOrEmpty_EachText_AcceptsTextAsync()
+    {
+        await Assert.That(static () => Throw.IfNullOrEmpty(" ", "name")).ThrowsNothing();
+        var missing = await Assert.That(static () => Throw.IfNullOrEmpty(null, "name")).ThrowsExactly<ArgumentNullException>();
+        var empty = await Assert.That(static () => Throw.IfNullOrEmpty(string.Empty, "name")).ThrowsExactly<ArgumentException>();
+
+        await Assert.That(missing!.ParamName).IsEqualTo("name");
+        await Assert.That(empty!.ParamName).IsEqualTo("name");
+    }
+
+    /// <summary>Verifies a missing text and a text without visible characters have different exceptions on every target framework.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task IfNullOrWhiteSpace_EachText_AcceptsVisibleTextAsync()
+    {
+        await Assert.That(static () => Throw.IfNullOrWhiteSpace("a", "name")).ThrowsNothing();
+        var missing = await Assert.That(static () => Throw.IfNullOrWhiteSpace(null, "name")).ThrowsExactly<ArgumentNullException>();
+        var empty = await Assert.That(static () => Throw.IfNullOrWhiteSpace(string.Empty, "name")).ThrowsExactly<ArgumentException>();
+        var blank = await Assert.That(static () => Throw.IfNullOrWhiteSpace(" \t", "name")).ThrowsExactly<ArgumentException>();
+
+        await Assert.That(missing!.ParamName).IsEqualTo("name");
+        await Assert.That(empty!.ParamName).IsEqualTo("name");
+        await Assert.That(blank!.ParamName).IsEqualTo("name");
+    }
+
     /// <summary>Verifies only a positive number is accepted.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

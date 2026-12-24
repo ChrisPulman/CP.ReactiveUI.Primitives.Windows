@@ -26,7 +26,8 @@ internal static class Throw
     /// <summary>Throws when a string is null or empty.</summary>
     /// <param name="value">The string to test.</param>
     /// <param name="parameterName">The parameter name.</param>
-    /// <exception cref="ArgumentException">The value is invalid.</exception>
+    /// <exception cref="ArgumentNullException">The value is null.</exception>
+    /// <exception cref="ArgumentException">The value is empty.</exception>
 #if NETFRAMEWORK
     internal static void IfNullOrEmpty(string value, string parameterName = null)
 #else
@@ -34,9 +35,10 @@ internal static class Throw
 #endif
     {
 #if NETFRAMEWORK
-        if (string.IsNullOrEmpty(value))
+        IfNull(value, parameterName);
+        if (value.Length == 0)
         {
-            throw new ArgumentException("The value cannot be null or empty.", parameterName);
+            throw new ArgumentException("The value cannot be empty.", parameterName);
         }
 #else
         ArgumentException.ThrowIfNullOrEmpty(value, parameterName);
@@ -46,7 +48,8 @@ internal static class Throw
     /// <summary>Throws when a string is null, empty, or consists only of white-space characters.</summary>
     /// <param name="value">The string to test.</param>
     /// <param name="parameterName">The parameter name.</param>
-    /// <exception cref="ArgumentException">The value is invalid.</exception>
+    /// <exception cref="ArgumentNullException">The value is null.</exception>
+    /// <exception cref="ArgumentException">The value is empty or has only white-space characters.</exception>
 #if NETFRAMEWORK
     internal static void IfNullOrWhiteSpace(string value, string parameterName = null)
 #else
@@ -54,9 +57,10 @@ internal static class Throw
 #endif
     {
 #if NETFRAMEWORK
+        IfNull(value, parameterName);
         if (string.IsNullOrWhiteSpace(value))
         {
-            throw new ArgumentException("The value cannot be null, empty, or white space.", parameterName);
+            throw new ArgumentException("The value cannot be empty or white space.", parameterName);
         }
 #else
         ArgumentException.ThrowIfNullOrWhiteSpace(value, parameterName);
