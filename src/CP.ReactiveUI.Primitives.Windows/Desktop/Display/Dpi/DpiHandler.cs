@@ -33,7 +33,7 @@ public sealed class DpiHandler : IDisposable
     /// <summary>The DPI change signal.</summary>
     private readonly Signal<DpiChangeInfo> _onDpiChanged = new();
 
-    /// <summary>The last DPI change, or null while no message has reported the DPI.</summary>
+    /// <summary>The last DPI change, or null while no message has reported the DPI and after disposal.</summary>
     private DpiChangeInfo _lastDpiChange;
 
     /// <summary>Restores the thread DPI-awareness context, or null when there is nothing left to restore.</summary>
@@ -284,6 +284,7 @@ public sealed class DpiHandler : IDisposable
         MessageHandler?.Dispose();
         MessageHandler = null;
         RestoreThreadDpiAwareness();
+        _lastDpiChange = null;
         _onDpiChanged.Dispose();
     }
 

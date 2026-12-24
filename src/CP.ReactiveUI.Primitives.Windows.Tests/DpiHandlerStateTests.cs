@@ -67,6 +67,24 @@ public sealed class DpiHandlerStateTests
             CollectionOrdering.Matching);
     }
 
+    /// <summary>Verifies an observer of a disposed handler is refused and does not get the last change.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserverOfDisposedHandler_GetsNoChangeAsync()
+    {
+        var api = new RecordingDpiApi();
+        using var installed = api.Install();
+        var handler = new DpiHandler();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<DpiChangeInfo>();
+        api.Report(handler, OneHundredTwenty);
+
+        handler.Dispose();
+
+        await Assert.That(() => _ = handler.ObserveDpiChanges().Subscribe(observer)).Throws<ObjectDisposedException>();
+        await Assert.That(observer.Values.Count).IsEqualTo(Zero);
+        await Assert.That(handler.CurrentDpi).IsEqualTo(OneHundredTwenty);
+    }
+
     /// <summary>Verifies the destruction of a context menu ends its message subscription.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
