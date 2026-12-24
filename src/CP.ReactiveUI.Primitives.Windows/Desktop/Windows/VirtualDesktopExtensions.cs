@@ -124,6 +124,7 @@ public static class VirtualDesktopExtensions
         }
         catch
         {
+            value = default;
             return false;
         }
     }
