@@ -17,6 +17,9 @@ public sealed class SnapshotSubscriptionTests
     /// <summary>The longest time to wait for the thread pool.</summary>
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
+    /// <summary>The time in which a wrong second read would start.</summary>
+    private static readonly TimeSpan OverlapTime = TimeSpan.FromSeconds(0.2);
+
     /// <summary>Verifies the thread pool delivers a changed value and keeps an equal one.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -73,6 +76,30 @@ public sealed class SnapshotSubscriptionTests
 
         await Assert.That(overlaps).IsEqualTo(0);
         await Assert.That(last).IsEqualTo(SignalCount);
+    }
+
+    /// <summary>Verifies a signal during a delivery causes no read before the observer returned, and one read afterwards.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Signal_DuringDelivery_ReadsAfterwardsAsync()
+    {
+        var probe = new Probe { Value = One };
+        using var subscription = probe.Create();
+        var hasOverlapped = false;
+        probe.OnCall = value =>
+        {
+            if (value == One)
+            {
+                probe.Value = Two;
+                subscription.Signal();
+                hasOverlapped = probe.WaitForReads(Two, OverlapTime);
+            }
+        };
+        subscription.Signal();
+        await Assert.That(probe.WaitForCalls(Two)).IsTrue();
+
+        await Assert.That(hasOverlapped).IsFalse();
+        await Assert.That(probe.Calls).IsEquivalentTo(["1", "2"], CollectionOrdering.Matching);
     }
 
     /// <summary>Verifies the stream completes and releases the registration when the watched object is gone.</summary>
@@ -251,7 +278,14 @@ public sealed class SnapshotSubscriptionTests
         /// <param name="expected">The number of reads.</param>
         /// <returns>Whether the number is right in time.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal bool WaitForReads(int expected) => SpinWait.SpinUntil(() => Volatile.Read(ref _reads) == expected, Timeout);
+        internal bool WaitForReads(int expected) => WaitForReads(expected, Timeout);
+
+        /// <summary>Waits until the thread pool read the value as often as expected.</summary>
+        /// <param name="expected">The number of reads.</param>
+        /// <param name="limit">The longest time to wait.</param>
+        /// <returns>Whether the number is right in time.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool WaitForReads(int expected, TimeSpan limit) => SpinWait.SpinUntil(() => Volatile.Read(ref _reads) == expected, limit);
 
         /// <summary>Waits until the observer got as many calls as expected.</summary>
         /// <param name="expected">The number of calls.</param>

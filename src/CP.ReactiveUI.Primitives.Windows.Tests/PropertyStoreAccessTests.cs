@@ -48,7 +48,7 @@ public sealed partial class PropertyStoreAccessTests
     [Test]
     public async Task SetText_NativeStore_RoundTripsAsync()
     {
-        var texts = Use(static store =>
+        var (texts, removed) = Use<(string?[] Texts, (VARENUM Type, bool Value) Removed)>(static store =>
         {
             var missing = Read(store);
             Write(store, "Größe 5");
@@ -56,13 +56,34 @@ public sealed partial class PropertyStoreAccessTests
             Write(store, string.Empty);
             var empty = Read(store);
             Write(store, null);
-            return new[] { missing, written, empty, Read(store) };
+            return ([missing, written, empty, Read(store)], ReadFlag(store));
         });
 
         await Assert.That(texts[0]).IsNull();
         await Assert.That(texts[1]).IsEqualTo("Größe 5");
         await Assert.That(texts[2]).IsEqualTo(string.Empty);
         await Assert.That(texts[3]).IsNull();
+        await Assert.That(removed.Type).IsEqualTo(VARENUM.VT_EMPTY);
+    }
+
+    /// <summary>Verifies a value of another type is not a text, and what the store returned is released.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetText_ObjectValue_ReleasesItAsync()
+    {
+        const int DataOffset = 8;
+        using var item = new ComObjectStub(IPropertyStore.IID_Guid, SlotCount);
+        ValueCall readObject = (_, _, value) =>
+        {
+            _ = Marshal.AddRef(item.Pointer);
+            Marshal.WriteInt16(value, (short)VARENUM.VT_UNKNOWN);
+            Marshal.WriteIntPtr(value, DataOffset, item.Pointer);
+            return 0;
+        };
+        using var store = new ComObjectStub(IPropertyStore.IID_Guid, SlotCount, (GetValueSlot, readObject));
+
+        await Assert.That(Read(store.Pointer)).IsNull();
+        await Assert.That(item.References).IsEqualTo(1);
     }
 
     /// <summary>Verifies a store of Windows keeps a flag, which is not a text, until it is removed.</summary>

@@ -12,31 +12,36 @@ public sealed class TaskbarCreatedMessageTests
     /// <summary>The first message number that Windows assigns to registered messages.</summary>
     private const uint FirstRegisteredMessage = 0xC000;
 
-    /// <summary>Verifies the number belongs to the registered messages and does not change.</summary>
+    /// <summary>Verifies the number belongs to the registered messages, and is the one of the documented name.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task GetIdentifier_Twice_ReturnsSameRegisteredMessageAsync()
+    public async Task GetIdentifier_EachCall_ReturnsRegisteredMessageAsync()
     {
         var identifier = TaskbarCreatedMessage.GetIdentifier();
 
         await Assert.That(identifier).IsGreaterThanOrEqualTo(FirstRegisteredMessage);
-        await Assert.That(TaskbarCreatedMessage.GetIdentifier()).IsEqualTo(identifier);
+        await Assert.That(WindowsMessage.RegisterWindowsMessage("TaskbarCreated")).IsEqualTo(identifier);
     }
 
-    /// <summary>Verifies Windows changes the filter of a window, and refuses a window that does not exist.</summary>
+    /// <summary>Verifies Windows changes the filter of a window.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Allow_Window_ChangesFilterAsync()
     {
         using var form = new Form();
-        var handle = form.Handle;
-        var isAllowed = TaskbarCreatedMessage.Allow(handle, TaskbarCreatedMessage.GetIdentifier());
-        var isMissingAllowed = TaskbarCreatedMessage.Allow(IntPtr.Zero, TaskbarCreatedMessage.GetIdentifier());
-        Action<long> setup = TaskbarCreatedMessage.Allow;
-        setup((long)handle);
-        setup(0);
+        var isAllowed = TaskbarCreatedMessage.Allow(form.Handle, TaskbarCreatedMessage.GetIdentifier());
 
         await Assert.That(isAllowed).IsTrue();
-        await Assert.That(isMissingAllowed).IsFalse();
+    }
+
+    /// <summary>Verifies Windows refuses a window that does not exist, and the setup of the shared window ignores that.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Allow_MissingWindow_IsRefusedAsync()
+    {
+        Action<long> setup = TaskbarCreatedMessage.Allow;
+
+        await Assert.That(() => setup(0)).ThrowsNothing();
+        await Assert.That(TaskbarCreatedMessage.Allow(IntPtr.Zero, TaskbarCreatedMessage.GetIdentifier())).IsFalse();
     }
 }

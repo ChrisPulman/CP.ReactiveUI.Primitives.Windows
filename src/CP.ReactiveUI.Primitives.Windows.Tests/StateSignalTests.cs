@@ -97,7 +97,7 @@ public sealed class StateSignalTests
         await Assert.That(calls).IsEquivalentTo(["start 1", "end 1", "start 2", "end 2"], CollectionOrdering.Matching);
     }
 
-    /// <summary>Verifies a failed read ends the stream with the error and releases the notifications.</summary>
+    /// <summary>Verifies a failed read releases the notifications and then ends the stream with the error, so the observer can subscribe again.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Read_Fails_ReportsErrorAndUnsubscribesAsync()
@@ -105,14 +105,22 @@ public sealed class StateSignalTests
         using var changes = new ManualObservable<int>();
         var failure = new InvalidOperationException();
         var isBroken = false;
-        var observer = new CoreInteropCoverageTests.RecordingObserver<int>();
-        using var subscription = StateSignal.Create(changes, () => isBroken ? throw failure : One, EqualityComparer<int>.Default).Subscribe(observer);
+        List<int> values = [];
+        Exception? reported = null;
+        var isObserved = true;
+        using var subscription = StateSignal
+            .Create(changes, () => isBroken ? throw failure : One, EqualityComparer<int>.Default)
+            .Subscribe(values.Add, error =>
+            {
+                reported = error;
+                isObserved = changes.HasObservers;
+            });
         isBroken = true;
         changes.OnNext(0);
 
-        await Assert.That(observer.Error).IsSameReferenceAs(failure);
-        await Assert.That(observer.Values).IsEquivalentTo([One], CollectionOrdering.Matching);
-        await Assert.That(changes.HasObservers).IsFalse();
+        await Assert.That(reported).IsSameReferenceAs(failure);
+        await Assert.That(isObserved).IsFalse();
+        await Assert.That(values).IsEquivalentTo([One], CollectionOrdering.Matching);
     }
 
     /// <summary>Verifies the end of the notifications ends the stream after the last value.</summary>
