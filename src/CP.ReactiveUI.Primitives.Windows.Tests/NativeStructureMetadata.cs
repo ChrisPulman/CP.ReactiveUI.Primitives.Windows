@@ -54,6 +54,25 @@ internal sealed class NativeStructureMetadata : IDisposable
         return $"{string.Join(' ', offsets)} = {size}";
     }
 
+    /// <summary>Gets the calling conventions of the function pointers that a type keeps.</summary>
+    /// <param name="typeName">The name of the type without its namespace.</param>
+    /// <returns>The calling conventions by field name.</returns>
+    internal Dictionary<string, SignatureCallingConvention> GetFunctionPointers(string typeName)
+    {
+        Dictionary<string, SignatureCallingConvention> conventions = [with(StringComparer.Ordinal)];
+        foreach (var field in GetFields(Find(typeName)))
+        {
+            var signature = _metadata.GetBlobReader(field.Signature);
+            _ = signature.ReadSignatureHeader();
+            if (signature.ReadSignatureTypeCode() == SignatureTypeCode.FunctionPointer)
+            {
+                conventions.Add(_metadata.GetString(field.Name), signature.ReadSignatureHeader().CallingConvention);
+            }
+        }
+
+        return conventions;
+    }
+
     /// <summary>Moves a position to the next multiple of an alignment.</summary>
     /// <param name="position">The position.</param>
     /// <param name="alignment">The alignment.</param>

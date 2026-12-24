@@ -11,7 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 internal sealed class FakeCcmSdk : IDisposable
 {
     /// <summary>The application connection name of every adapter.</summary>
-    internal const string ConnectionName = "test-connection";
+    internal const string ConnectionName = "test-\u00E9\u4E2D";
 
     /// <summary>The connection identifier of every session.</summary>
     internal const int ConnectionId = 9;
@@ -52,35 +52,34 @@ internal sealed class FakeCcmSdk : IDisposable
     }
 
     /// <summary>Starts the use of the SDK.</summary>
-    /// <param name="connectionName">The ANSI connection name.</param>
+    /// <param name="connectionName">The UTF-8 connection name.</param>
     /// <returns>The result code.</returns>
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate int InitializeOperation(IntPtr connectionName);
 
     /// <summary>Ends the use of the SDK.</summary>
     /// <returns>The result code.</returns>
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate int UninitializeOperation();
 
     /// <summary>Allocates the information of a session.</summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <param name="session">Receives the session structure.</param>
     /// <returns>The result code.</returns>
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate int GetSessionOperation(int sessionId, out IntPtr session);
 
     /// <summary>Changes a session.</summary>
     /// <param name="sessionId">The session identifier.</param>
     /// <returns>The result code.</returns>
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate int SessionOperation(int sessionId);
 
     /// <summary>Releases session structures.</summary>
     /// <param name="count">The number of structures.</param>
     /// <param name="session">The first structure.</param>
-    /// <returns>The result code.</returns>
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-    private delegate int FreeSessionOperation(uint count, IntPtr session);
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    private delegate void FreeSessionOperation(uint count, IntPtr session);
 
     /// <summary>Gets the loaded Windows library that takes the place of the SDK module.</summary>
     internal SafeCitrixModuleHandle Module { get; } = CitrixHostNativeMethods.LoadLibraryEx("kernel32.dll", IntPtr.Zero, SearchSystem32);
@@ -134,7 +133,7 @@ internal sealed class FakeCcmSdk : IDisposable
             Ssl: !OddFlags,
             EncryptionLevel: "Basic",
             EngineVersion: "24.2",
-            ServerName: "server",
+            ServerName: "server-\u00E9\u4E2D",
             UserName: "user",
             DomainName: "domain",
             RxFrameCount: One,
@@ -170,6 +169,36 @@ internal sealed class FakeCcmSdk : IDisposable
         }
     }
 
+    /// <summary>Allocates a UTF-8 string.</summary>
+    /// <param name="value">The string, or <see langword="null" /> for no string.</param>
+    /// <returns>The native string, or zero.</returns>
+    private static IntPtr AllocateText(string value)
+    {
+        if (value is null)
+        {
+            return IntPtr.Zero;
+        }
+
+        var bytes = Encoding.UTF8.GetBytes($"{value}\0");
+        var text = Marshal.AllocHGlobal(bytes.Length);
+        Marshal.Copy(bytes, 0, text, bytes.Length);
+        return text;
+    }
+
+    /// <summary>Reads a UTF-8 string.</summary>
+    /// <param name="text">The native string.</param>
+    /// <returns>The string.</returns>
+    private static string ReadText(IntPtr text)
+    {
+        List<byte> bytes = [];
+        for (var value = Marshal.ReadByte(text); value != 0; value = Marshal.ReadByte(text, bytes.Count))
+        {
+            bytes.Add(value);
+        }
+
+        return Encoding.UTF8.GetString([.. bytes]);
+    }
+
     /// <summary>Gets the address of a callback.</summary>
     /// <param name="module">The module that is asked.</param>
     /// <param name="name">The export name.</param>
@@ -178,11 +207,11 @@ internal sealed class FakeCcmSdk : IDisposable
         ReferenceEquals(module, Module) && name != MissingExport ? Marshal.GetFunctionPointerForDelegate(_exports[name]) : IntPtr.Zero;
 
     /// <summary>Records the initialization.</summary>
-    /// <param name="connectionName">The ANSI connection name.</param>
+    /// <param name="connectionName">The UTF-8 connection name.</param>
     /// <returns>The result code.</returns>
     private int Initialize(IntPtr connectionName)
     {
-        Calls.Add($"initialize {Marshal.PtrToStringAnsi(connectionName)}");
+        Calls.Add($"initialize {ReadText(connectionName)}");
         return InitializeResult;
     }
 
@@ -226,8 +255,7 @@ internal sealed class FakeCcmSdk : IDisposable
     /// <summary>Releases one session structure.</summary>
     /// <param name="count">The number of structures.</param>
     /// <param name="session">The structure.</param>
-    /// <returns>The success code.</returns>
-    private int FreeSession(uint count, IntPtr session)
+    private void FreeSession(uint count, IntPtr session)
     {
         Calls.Add($"free {count}");
         Marshal.FreeHGlobal(session);
@@ -238,7 +266,6 @@ internal sealed class FakeCcmSdk : IDisposable
 
         _texts.Clear();
         OpenSessions--;
-        return 0;
     }
 
     /// <summary>Allocates the CCM_ICASession structure of a session.</summary>
@@ -270,7 +297,7 @@ internal sealed class FakeCcmSdk : IDisposable
     {
         foreach (var value in values)
         {
-            var text = Marshal.StringToHGlobalAnsi(value);
+            var text = AllocateText(value);
             _texts.Add(text);
             Marshal.WriteIntPtr(position, text);
             position += IntPtr.Size;

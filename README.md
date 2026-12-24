@@ -1783,7 +1783,7 @@ WFAPI does not report windows or ICA files. For `OnWindowCreated()`, `OnWindowDe
 
 #### Citrix sessions of the client
 
-`CCMGetSessionInformation(...)`, `CCMDisconnectSession(...)`, and `CCMLogoffSession(...)` run when you subscribe, on the subscribing thread. They report one result and complete. A CCM error is a result with `Succeeded` set to false. The overloads without an adapter load the CCM SDK for the process architecture from the registered Citrix Workspace installation. The stream ends with a `FileNotFoundException` when the SDK is missing. For several calls, create one `NativeCitrixCcmHostSessionApi`, pass it to each call, and dispose it.
+`CCMGetSessionInformation(...)`, `CCMDisconnectSession(...)`, and `CCMLogoffSession(...)` run when you subscribe, on the subscribing thread. They report one result and complete. A CCM error is a result with `Succeeded` set to false. The overloads without an adapter load the CCM SDK for the process architecture from the registered Citrix Workspace installation. An installation for all users is used before one of the current user. The stream ends with a `FileNotFoundException` when the SDK is missing. For several calls, create one `NativeCitrixCcmHostSessionApi`, pass it to each call, and dispose it.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #if !NETFRAMEWORK
+using System.Reflection.Metadata;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
@@ -59,6 +60,22 @@ public sealed class CitrixLayoutTests
             "0 4 8 12 16 20 24 28 32 36 40 44 48 52 56 60 64 68 72 76 80 84 88 92 96 100 104 108 112 116 120 = 124");
         await Assert.That(metadata.Describe(StructureName, Pointer64)).IsEqualTo(
             "0 4 8 16 24 28 32 40 48 56 64 72 76 80 84 88 92 96 100 104 108 112 116 120 124 128 132 136 140 144 148 = 152");
+    }
+
+    /// <summary>Verifies that the CCM functions use the calling convention of CCMSDK.h, which only a 32-bit process can observe.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CcmFunctionsUseTheStandardCallingConventionAsync()
+    {
+        using var metadata = new NativeStructureMetadata(typeof(AppInfo).Assembly);
+
+        var functions = metadata.GetFunctionPointers("CcmLibrary");
+
+        await Assert.That(functions.Count).IsEqualTo(Five);
+        foreach (var function in functions)
+        {
+            await Assert.That(function.Value).IsEqualTo(SignatureCallingConvention.StdCall);
+        }
     }
 }
 #endif

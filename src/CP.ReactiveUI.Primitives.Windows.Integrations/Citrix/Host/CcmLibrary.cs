@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
+
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host;
 
 /// <summary>Owns a loaded and initialized Citrix CCM SDK module and calls its exports.</summary>
@@ -15,19 +17,19 @@ internal sealed unsafe class CcmLibrary : IDisposable
     private readonly SafeCitrixModuleHandle _module;
 
     /// <summary>The CCMUninitialize export.</summary>
-    private readonly delegate* unmanaged[Cdecl]<int> _uninitialize;
+    private readonly delegate* unmanaged[Stdcall]<int> _uninitialize;
 
     /// <summary>The CCMGetSessionInfo export, which returns an allocated session structure.</summary>
-    private readonly delegate* unmanaged[Cdecl]<int, IntPtr*, int> _getSessionInfo;
+    private readonly delegate* unmanaged[Stdcall]<int, IntPtr*, int> _getSessionInfo;
 
     /// <summary>The CCMDisconnectSession export.</summary>
-    private readonly delegate* unmanaged[Cdecl]<int, int> _disconnectSession;
+    private readonly delegate* unmanaged[Stdcall]<int, int> _disconnectSession;
 
     /// <summary>The CCMLogoffSession export.</summary>
-    private readonly delegate* unmanaged[Cdecl]<int, int> _logoffSession;
+    private readonly delegate* unmanaged[Stdcall]<int, int> _logoffSession;
 
     /// <summary>The CCMFreeICASession export, which releases a number of session structures.</summary>
-    private readonly delegate* unmanaged[Cdecl]<uint, IntPtr, int> _freeIcaSession;
+    private readonly delegate* unmanaged[Stdcall]<uint, IntPtr, void> _freeIcaSession;
 
     /// <summary>Initializes a new instance of the <see cref="CcmLibrary"/> class.</summary>
     /// <param name="module">The loaded CCM module.</param>
@@ -37,12 +39,12 @@ internal sealed unsafe class CcmLibrary : IDisposable
     private CcmLibrary(SafeCitrixModuleHandle module, string connectionName, Func<SafeCitrixModuleHandle, string, IntPtr> getExport)
     {
         _module = module;
-        var initialize = (delegate* unmanaged[Cdecl]<IntPtr, int>)Resolve("CCMInitialize", getExport);
-        _uninitialize = (delegate* unmanaged[Cdecl]<int>)Resolve("CCMUninitialize", getExport);
-        _getSessionInfo = (delegate* unmanaged[Cdecl]<int, IntPtr*, int>)Resolve("CCMGetSessionInfo", getExport);
-        _disconnectSession = (delegate* unmanaged[Cdecl]<int, int>)Resolve("CCMDisconnectSession", getExport);
-        _logoffSession = (delegate* unmanaged[Cdecl]<int, int>)Resolve("CCMLogoffSession", getExport);
-        _freeIcaSession = (delegate* unmanaged[Cdecl]<uint, IntPtr, int>)Resolve("CCMFreeICASession", getExport);
+        var initialize = (delegate* unmanaged[Stdcall]<IntPtr, int>)Resolve("CCMInitialize", getExport);
+        _uninitialize = (delegate* unmanaged[Stdcall]<int>)Resolve("CCMUninitialize", getExport);
+        _getSessionInfo = (delegate* unmanaged[Stdcall]<int, IntPtr*, int>)Resolve("CCMGetSessionInfo", getExport);
+        _disconnectSession = (delegate* unmanaged[Stdcall]<int, int>)Resolve("CCMDisconnectSession", getExport);
+        _logoffSession = (delegate* unmanaged[Stdcall]<int, int>)Resolve("CCMLogoffSession", getExport);
+        _freeIcaSession = (delegate* unmanaged[Stdcall]<uint, IntPtr, void>)Resolve("CCMFreeICASession", getExport);
 
         var result = Initialize(initialize, connectionName);
         if (result != CcmHostResultCodes.Success)
@@ -115,6 +117,26 @@ internal sealed unsafe class CcmLibrary : IDisposable
         }
     }
 
+    /// <summary>Reads an optional CCM string, which is in UTF-8.</summary>
+    /// <param name="value">The native string pointer.</param>
+    /// <returns>The managed string, which is empty when the pointer is zero.</returns>
+    internal static string ReadString(IntPtr value)
+    {
+        if (value == IntPtr.Zero)
+        {
+            return string.Empty;
+        }
+
+        var text = (byte*)value;
+        var length = 0;
+        while (text[length] != 0)
+        {
+            length++;
+        }
+
+        return Encoding.UTF8.GetString(text, length);
+    }
+
     /// <summary>Calls CCMGetSessionInfo.</summary>
     /// <param name="sessionId">The CCM session identifier.</param>
     /// <param name="session">Receives the allocated session structure, which <see cref="FreeSession" /> releases.</param>
@@ -132,7 +154,7 @@ internal sealed unsafe class CcmLibrary : IDisposable
     /// <param name="session">The session structure.</param>
     internal void FreeSession(IntPtr session)
     {
-        _ = _freeIcaSession(1U, session);
+        _freeIcaSession(1U, session);
         GC.KeepAlive(_module);
     }
 
@@ -156,20 +178,16 @@ internal sealed unsafe class CcmLibrary : IDisposable
         return result;
     }
 
-    /// <summary>Calls CCMInitialize with a connection name in the ANSI code page.</summary>
+    /// <summary>Calls CCMInitialize with a connection name in UTF-8.</summary>
     /// <param name="initialize">The CCMInitialize export.</param>
     /// <param name="connectionName">The application connection name.</param>
     /// <returns>The CCM result code.</returns>
-    private static int Initialize(delegate* unmanaged[Cdecl]<IntPtr, int> initialize, string connectionName)
+    private static int Initialize(delegate* unmanaged[Stdcall]<IntPtr, int> initialize, string connectionName)
     {
-        var name = Marshal.StringToHGlobalAnsi(connectionName);
-        try
+        var bytes = Encoding.UTF8.GetBytes($"{connectionName}\0");
+        fixed (byte* name = &bytes[0])
         {
-            return initialize(name);
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(name);
+            return initialize((IntPtr)name);
         }
     }
 

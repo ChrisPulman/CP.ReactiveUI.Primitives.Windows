@@ -56,8 +56,8 @@ public sealed class CitrixHostSessionManagementTests
         await Assert.That(GetOnlyValue(logoff)).IsEqualTo(new(SessionId, 0));
         await Assert.That(logoff.Completed).IsTrue();
         await Assert.That(querySdk.Calls[querySdk.Calls.Count - 1]).IsEqualTo("uninitialize");
-        await Assert.That(string.Join("|", disconnectSdk.Calls)).IsEqualTo("initialize test-connection|disconnect 42|uninitialize");
-        await Assert.That(string.Join("|", logoffSdk.Calls)).IsEqualTo("initialize test-connection|logoff 42|uninitialize");
+        await Assert.That(string.Join("|", disconnectSdk.Calls)).IsEqualTo($"initialize {FakeCcmSdk.ConnectionName}|disconnect 42|uninitialize");
+        await Assert.That(string.Join("|", logoffSdk.Calls)).IsEqualTo($"initialize {FakeCcmSdk.ConnectionName}|logoff 42|uninitialize");
         await Assert.That(querySdk.Module.IsClosed && disconnectSdk.Module.IsClosed && logoffSdk.Module.IsClosed).IsTrue();
         await Assert.That(static () => CitrixHostSessionManagement.ExchangeNativeApi(null)).Throws<ArgumentNullException>();
     }
