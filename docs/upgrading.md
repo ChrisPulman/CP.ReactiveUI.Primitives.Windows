@@ -508,7 +508,7 @@ IDisposable input = RawInputMonitor
 | `DpiHandler` of a context menu | Is disposed when the menu handle is destroyed. | Create a new handler for a new menu. |
 | `AttachDpiHandler` | Creates the handle at once when the form, menu, or WPF window has none. WPF raises `SourceInitialized` during the call. | Set `AllowsTransparency` and subscribe to `SourceInitialized` before the call. |
 | `AttachDpiHandler` | Leaves the DPI awareness of the thread as it was. 2.0.0 changed it until the handler was disposed. | Set the DPI awareness of the thread yourself if later windows need it. |
-| `DpiHandler` constructors | Leave the DPI awareness of the thread as it was. 2.0.0 changed it until the handler was disposed. | Create your window with `DpiHandler.CreatePerMonitorWindow`, or use `NativeDpiMethods.ScopedThreadDpiAwarenessContext`. |
+| `DpiHandler` constructors | Leave the DPI awareness of the thread as it was. 2.0.0 changed it until the handler was disposed. | Construct your window inside `DpiHandler.CreatePerMonitorWindow`, or inside a `NativeDpiMethods.ScopedThreadDpiAwarenessContext` scope. |
 | `AttachDpiHandler` for a WPF window | Scales the content once. 2.0.0 applied the DPI on top of the scale of WPF after a DPI change. | Remove your own transform that corrected the size. |
 | `DpiHandler.ObserveDpiChanges` | Starts with the last change when the DPI is already known. | Accept an earlier first report. |
 | `BitmapScaleHandler` | Requests bitmaps for 96 DPI while the DPI is unknown. Runs a new action at once when the DPI is known. | Accept an earlier first call of the action. |

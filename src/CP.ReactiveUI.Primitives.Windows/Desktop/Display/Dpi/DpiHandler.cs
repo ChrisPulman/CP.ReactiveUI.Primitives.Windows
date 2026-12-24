@@ -122,6 +122,10 @@ public sealed class DpiHandler : IDisposable
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="createWindow" /> is <see langword="null" />.</exception>
     /// <exception cref="ObjectDisposedException">The handler was disposed, or its window was destroyed.</exception>
+    /// <remarks>
+    /// Windows Forms on .NET creates a handle in the context that the thread had when the object was constructed. So also construct your
+    /// <see cref="System.Windows.Forms.NativeWindow" />, form, or control in <paramref name="createWindow" />, not only its handle.
+    /// </remarks>
     public void CreatePerMonitorWindow(Action createWindow)
     {
         Throw.IfNull(createWindow);

@@ -22,18 +22,21 @@ public sealed class DpiHandlerWindowProcedureTests
     /// <summary>The bounds that a DPI-changed message suggests.</summary>
     private static readonly NativeRect SuggestedBounds = new(Ten, Twenty, ThreeHundred, TwoHundred);
 
-    /// <summary>Verifies a handler follows a window from its creation to its end through the window procedure of the application.</summary>
+    /// <summary>
+    /// Verifies a handler follows a window from its creation to its end through the window procedure of the application. The window is
+    /// per-monitor aware on a thread that is not.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task OwnWindowProcedure_FollowsItsWindowAsync()
     {
-        var threadContext = NativeDpiMethods.GetThreadDpiAwarenessContext();
+        using var systemAwareThread = NativeDpiMethods.ScopedThreadDpiAwarenessContext(DpiAwarenessContext.SystemAware);
         using var handler = new DpiHandler();
         var observer = new CoreInteropCoverageTests.RecordingObserver<DpiChangeInfo>();
         using var subscription = handler.ObserveDpiChanges().Subscribe(observer);
-        var window = new HandledWindow(handler);
+        HandledWindow window = null;
 
-        handler.CreatePerMonitorWindow(window.Create);
+        handler.CreatePerMonitorWindow(() => window = new(handler));
         var windowHandle = window.Handle;
         var windowContext = NativeDpiMethods.GetWindowDpiAwarenessContext(windowHandle);
         var createdDpi = handler.CurrentDpi;
@@ -42,7 +45,7 @@ public sealed class DpiHandlerWindowProcedureTests
         var bounds = ReadBounds(windowHandle);
         window.DestroyHandle();
 
-        await Assert.That(NativeDpiMethods.GetThreadDpiAwarenessContext()).IsEqualTo(threadContext);
+        await Assert.That(NativeDpiMethods.GetThreadDpiAwarenessContext()).IsEqualTo(DpiAwarenessContext.SystemAware);
         await Assert.That(windowHandle).IsNotEqualTo(IntPtr.Zero);
         await Assert.That(windowContext is DpiAwarenessContext.PerMonitorAwareV2 or DpiAwarenessContext.PerMonitorAware).IsTrue();
         await Assert.That(createdDpi).IsEqualTo(windowDpi);
@@ -359,17 +362,23 @@ public sealed class DpiHandlerWindowProcedureTests
     }
 
     /// <summary>A window whose own procedure passes the messages to a DPI handler.</summary>
-    /// <param name="handler">The DPI handler.</param>
-    private sealed class HandledWindow(DpiHandler handler) : NativeWindow
+    private sealed class HandledWindow : NativeWindow
     {
-        /// <summary>Creates the window.</summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void Create() => CreateHandle(new() { Caption = "DPI", Height = Hundred, Style = PopupWindowStyle, Width = Hundred });
+        /// <summary>The DPI handler.</summary>
+        private readonly DpiHandler _handler;
+
+        /// <summary>Initializes a new instance of the <see cref="HandledWindow" /> class and creates its handle.</summary>
+        /// <param name="handler">The DPI handler.</param>
+        internal HandledWindow(DpiHandler handler)
+        {
+            _handler = handler;
+            CreateHandle(new() { Caption = "DPI", Height = Hundred, Style = PopupWindowStyle, Width = Hundred });
+        }
 
         /// <inheritdoc />
         protected override void WndProc(ref Message m)
         {
-            if (handler.HandleWindowMessages(WindowMessageInfo.Create(m.HWnd.ToInt64(), m.Msg, m.WParam.ToInt64(), m.LParam.ToInt64())))
+            if (_handler.HandleWindowMessages(WindowMessageInfo.Create(m.HWnd.ToInt64(), m.Msg, m.WParam.ToInt64(), m.LParam.ToInt64())))
             {
                 m.Result = IntPtr.Zero;
                 return;
