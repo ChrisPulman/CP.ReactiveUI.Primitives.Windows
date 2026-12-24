@@ -60,14 +60,17 @@ jobs:
       - name: 'Run: Compile'
         run: ./build.cmd Compile
 
-      - name: Build Reactive shared-source TUnit host
+      - name: Build Reactive shared-source TUnit hosts
         id: test-hosts
         shell: pwsh
         run: |
-          dotnet build .\src\CP.ReactiveUI.Primitives.Windows.Tests\CP.ReactiveUI.Primitives.Windows.Tests.csproj `
-            --configuration Release `
-            --framework net10.0-windows `
-            -p:ReactiveTestShim=true
+          foreach ($framework in 'net10.0-windows', 'net481') {
+            dotnet build .\src\CP.ReactiveUI.Primitives.Windows.Tests\CP.ReactiveUI.Primitives.Windows.Tests.csproj `
+              --configuration Release `
+              --framework $framework `
+              -p:ReactiveTestShim=true
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
       - name: Tests + Coverage (.NET 10, MTP)
         shell: pwsh
@@ -111,6 +114,18 @@ jobs:
             --results-directory "$env:GITHUB_WORKSPACE\src\TestResults\net481" `
             --coverage `
             --coverage-output CP.ReactiveUI.Primitives.Windows.NetFramework.Tests.cobertura.xml `
+            --coverage-output-format cobertura
+
+      - name: Reactive shared-source Tests + Coverage (.NET Framework 4.8.1, MTP)
+        if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          .\src\CP.ReactiveUI.Primitives.Windows.Tests\bin\Release\net481\reactive-shim\net481\CP.ReactiveUI.Primitives.Windows.Tests.exe `
+            --minimum-expected-tests 1 `
+            --config-file "$env:GITHUB_WORKSPACE\testconfig.json" `
+            --results-directory "$env:GITHUB_WORKSPACE\src\TestResults\reactive-net481" `
+            --coverage `
+            --coverage-output CP.ReactiveUI.Primitives.Windows.Reactive.NetFramework.Tests.cobertura.xml `
             --coverage-output-format cobertura
 
       - name: Check coverage
