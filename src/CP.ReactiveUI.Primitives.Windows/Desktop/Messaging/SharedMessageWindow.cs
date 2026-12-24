@@ -36,7 +36,16 @@ public static class SharedMessageWindow
     private static readonly BehaviorSignal<nint> HandleSubject = new((IntPtr)0);
 
     /// <summary>Rejects handle publications from retired message-loop generations.</summary>
-    private static readonly MessageWindowHandleState HandleState = new(HandleSubject.OnNext);
+    private static readonly MessageWindowHandleState HandleState = new(PublishHandle);
+
+    /// <summary>The operations that host the message loop of the native window.</summary>
+    private static readonly MessageLoopHost NativeHost = new(StartMessageLoopThread, static () => Kernel32Api.GetModuleHandle(null), NativeMethods.PostMessage);
+
+    /// <summary>The shared message stream, which creates a new window after the previous one ended.</summary>
+    private static readonly RestartableShare<WindowMessage> SharedStream = new(CreateBaseStream());
+
+    /// <summary>The operations that host the current message loop.</summary>
+    private static MessageLoopHost _host = NativeHost;
 
     /// <summary>The optional message stream override used by deterministic tests.</summary>
     private static IObservable<WindowMessage> _messageStreamOverride;
@@ -53,30 +62,22 @@ public static class SharedMessageWindow
     /// <summary>The optional quit-message operation override used by deterministic tests.</summary>
     private static Action<int> _postQuitMessageOverride;
 
-    /// <summary>The shared message stream.</summary>
-    private static IObservable<WindowMessage> _sharedStream;
-
     /// <summary>Gets the current handle value of the message window, or zero if no window is currently active.</summary>
     public static long Handle => _handleOverride ?? HandleSubject.Value;
 
     /// <summary>Gets an observable sequence of all window messages received by the application.</summary>
     /// <remarks>The returned observable is shared among all subscribers. Subscribing to this property allows
     /// monitoring of window messages as they occur. Unsubscribing from all observers will automatically release
-    /// resources associated with the stream.</remarks>
+    /// resources associated with the stream. When the window cannot be created, observers receive a
+    /// <see cref="Win32Exception"/>; the next subscription tries to create it again. An observer that throws receives
+    /// the exception through its error handler and is removed, and the other observers continue.</remarks>
     public static IObservable<WindowMessage> WindowMessageEvents
     {
         get
         {
             lock (SyncRoot)
             {
-                if (_messageStreamOverride is not null)
-                {
-                    return _messageStreamOverride;
-                }
-
-                _sharedStream ??= CreateBaseStream().ShareLatest();
-
-                return _sharedStream;
+                return _messageStreamOverride ?? SharedStream;
             }
         }
     }
@@ -99,7 +100,7 @@ public static class SharedMessageWindow
     /// <param name="onTeardown">
     /// Invoked with the window handle value when the window is destroyed or when the subscription is disposed.
     /// </param>
-    /// <returns>An observable sequence of Windows messages.</returns>
+    /// <returns>An observable sequence of Windows messages. It ends with the exception when a callback throws.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static IObservable<WindowMessage> ObserveWindowMessages(Action<long> onSetup, Action<long> onTeardown) =>
         ListenCore(windowHandle => onSetup(windowHandle), windowHandle => onTeardown(windowHandle));
@@ -156,6 +157,24 @@ public static class SharedMessageWindow
         });
     }
 
+    /// <summary>Overrides the operations that host the message loop for deterministic tests.</summary>
+    /// <param name="start">Starts the supplied message loop.</param>
+    /// <param name="getModuleHandle">Gets the module that owns the window class.</param>
+    /// <param name="postMessage">Posts a message to a window.</param>
+    /// <returns>A scope that restores the previous operations.</returns>
+    internal static IDisposable OverrideMessageLoopHostForTesting(
+        Action<Action> start,
+        Func<nint> getModuleHandle,
+        Func<nint, uint, nint, nint, bool> postMessage)
+    {
+        Throw.IfNull(start);
+        Throw.IfNull(getModuleHandle);
+        Throw.IfNull(postMessage);
+        var previousHost = _host;
+        _host = new(start, getModuleHandle, postMessage);
+        return Scope.Create(previousHost, static previous => _host = previous);
+    }
+
     /// <summary>Processes a message through the production window-message handler for deterministic tests.</summary>
     /// <param name="observer">The observer that receives messages.</param>
     /// <param name="windowHandle">The native window handle.</param>
@@ -170,7 +189,21 @@ public static class SharedMessageWindow
         WindowsMessages message,
         nint wordParam,
         nint longParam) =>
-        ProcessWindowMessage(observer, windowHandle, message, wordParam, longParam);
+        ProcessWindowMessage(observer, windowHandle, message, wordParam, longParam, canClose: true);
+
+    /// <summary>Publishes the window handle. An exception of an observer is logged, because the caller can be the message loop.</summary>
+    /// <param name="windowHandle">The window handle, or zero when there is no window.</param>
+    private static void PublishHandle(nint windowHandle)
+    {
+        try
+        {
+            HandleSubject.OnNext(windowHandle);
+        }
+        catch (Exception exception)
+        {
+            GuardedDelivery.Report(exception);
+        }
+    }
 
     /// <summary>Gets native handle changes, using an override when one is active.</summary>
     /// <returns>The handle changes.</returns>
@@ -183,7 +216,7 @@ public static class SharedMessageWindow
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IObservable<WindowMessage> ListenCore(Action<nint> onSetup, Action<nint> onTeardown) => ReactiveSignal.Create<WindowMessage>(observer =>
         {
-            ListenState state = new(onSetup, onTeardown);
+            ListenState state = new(observer, onSetup, onTeardown);
             var handleSubscription = ObserveNativeHandleChanges().Subscribe(windowHandle =>
             {
                 state.UpdateWindowHandle(windowHandle);
@@ -208,28 +241,82 @@ public static class SharedMessageWindow
     {
         MessageSubscriptionState state = new(observer, $"MsgLoop_{Guid.NewGuid():N}");
         HandleState.Activate(state);
-        Thread thread = new(static threadState =>
-        {
-            RunMessageLoop((MessageSubscriptionState)threadState);
-        });
-        thread.IsBackground = true;
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start(state);
+        _host.Start(() => RunMessageLoop(state));
         return Scope.Create(state, static subscriptionState =>
         {
             subscriptionState.DisposeCore();
         });
     }
 
-    /// <summary>Runs the message loop on the owning thread.</summary>
+    /// <summary>Starts a message loop on a background thread with a single-threaded apartment.</summary>
+    /// <param name="messageLoop">The message loop to run.</param>
+    private static void StartMessageLoopThread(Action messageLoop)
+    {
+        Thread thread = new(new ThreadStart(messageLoop)) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+    }
+
+    /// <summary>
+    /// Runs the message loop on the owning thread. A failure ends the stream with an error, and a window that was
+    /// closed without a request from this class completes it.
+    /// </summary>
     /// <param name="state">The message subscription state.</param>
     private static void RunMessageLoop(MessageSubscriptionState state)
     {
-        var observer = state.Observer;
-        var className = state.ClassName;
-        WndProc windowProcedure = (windowHandle2, message2, wordParam, longParam) => ProcessWindowMessage(observer, windowHandle2, message2, wordParam, longParam);
-        var instanceHandle = Kernel32Api.GetModuleHandle(null);
-        _ = NativeMethods.RegisterClassEx(windowProcedure, instanceHandle, className);
+        try
+        {
+            ProcessWindowMessages(state);
+        }
+        catch (Exception exception)
+        {
+            GuardedDelivery.Error(state.Observer, exception);
+            return;
+        }
+
+        if (!state.IsDisposeRequested)
+        {
+            GuardedDelivery.Completed(state.Observer);
+        }
+    }
+
+    /// <summary>Creates the message window and processes its messages until it has been destroyed.</summary>
+    /// <param name="state">The message subscription state.</param>
+    /// <exception cref="Win32Exception">The window class could not be registered or the window could not be created.</exception>
+    private static void ProcessWindowMessages(MessageSubscriptionState state)
+    {
+        WndProc windowProcedure = (windowHandle, message, wordParam, longParam) =>
+            ProcessWindowMessage(state.Observer, windowHandle, message, wordParam, longParam, state.IsDisposeRequested);
+        var instanceHandle = _host.GetModuleHandle();
+        if (NativeMethods.RegisterClassEx(windowProcedure, instanceHandle, state.ClassName) == 0)
+        {
+            throw new Win32Exception(NativeMethods.GetLastError());
+        }
+
+        try
+        {
+            state.SetWindowHandle(CreateMessageWindow(state.ClassName, instanceHandle));
+            while (MessageLoop.TryGetMessage(out var message))
+            {
+                MessageLoop.Dispatch(ref message);
+            }
+        }
+        finally
+        {
+            state.SetWindowHandle(0);
+            HandleState.Release(state);
+            _ = NativeMethods.UnregisterClass(state.ClassName, instanceHandle);
+            GC.KeepAlive(windowProcedure);
+        }
+    }
+
+    /// <summary>Creates the hidden message window.</summary>
+    /// <param name="className">The registered window class name.</param>
+    /// <param name="instanceHandle">The module that owns the window class.</param>
+    /// <returns>The window handle.</returns>
+    /// <exception cref="Win32Exception">The window could not be created.</exception>
+    private static nint CreateMessageWindow(string className, nint instanceHandle)
+    {
         var windowHandle = NativeMethods.CreateWindowEx(new()
         {
             ExtendedStyle = MessageOnlyWindowExtendedStyle,
@@ -245,34 +332,24 @@ public static class SharedMessageWindow
             InstanceHandle = (long)instanceHandle,
             Parameter = 0,
         });
-        if (windowHandle != 0)
-        {
-            state.SetWindowHandle(windowHandle);
-        }
-        while (MessageLoop.TryGetMessage(out var message))
-        {
-            MessageLoop.Dispatch(ref message);
-        }
-
-        if (windowHandle != 0)
-        {
-            state.SetWindowHandle(0);
-        }
-
-        HandleState.Release(state);
-
-        _ = NativeMethods.UnregisterClass(className, instanceHandle);
-        GC.KeepAlive(windowProcedure);
+        return windowHandle != 0 ? windowHandle : throw new Win32Exception(NativeMethods.GetLastError());
     }
 
-    /// <summary>Processes a native window message.</summary>
+    /// <summary>Processes a native window message. Exceptions of the observer never reach the native caller.</summary>
     /// <param name="observer">The observer that receives messages.</param>
     /// <param name="windowHandle">The native window handle.</param>
     /// <param name="message">The Windows message.</param>
     /// <param name="wordParam">The word parameter.</param>
     /// <param name="longParam">The long parameter.</param>
+    /// <param name="canClose">A value indicating whether WM_CLOSE destroys the window. Otherwise it is only published.</param>
     /// <returns>The message result.</returns>
-    private static nuint ProcessWindowMessage(IObserver<WindowMessage> observer, nint windowHandle, WindowsMessages message, nint wordParam, nint longParam)
+    private static nuint ProcessWindowMessage(
+        IObserver<WindowMessage> observer,
+        nint windowHandle,
+        WindowsMessages message,
+        nint wordParam,
+        nint longParam,
+        bool canClose)
     {
         if (message == WindowsMessages.WM_DESTROY)
         {
@@ -289,10 +366,15 @@ public static class SharedMessageWindow
         }
 
         WindowMessage windowMessage = new(windowHandle, message, wordParam, longParam);
-        observer.OnNext(windowMessage);
+        _ = GuardedDelivery.TryNext(observer, windowMessage);
         if (windowMessage.Handled)
         {
-            return checked((nuint)windowMessage.Result);
+            return unchecked((nuint)windowMessage.Result);
+        }
+
+        if (message == WindowsMessages.WM_CLOSE && !canClose)
+        {
+            return 0U;
         }
 
         return _defaultWindowProcedureOverride is null
@@ -520,6 +602,17 @@ public static class SharedMessageWindow
         internal static unsafe bool PostMessage(nint windowHandle, uint message, nint wordParam, nint longParam) =>
             ((delegate* unmanaged[Stdcall]<nint, uint, nint, nint, int>)checked((nuint)PostMessageExport.Value))(windowHandle, message, wordParam, longParam) != 0;
 
+        /// <summary>Gets the error of the previous native call. The runtime does not store it for calls through function pointers.</summary>
+        /// <returns>The system error code.</returns>
+#if NETFRAMEWORK
+        [DllImport("kernel32.dll")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static extern int GetLastError();
+#else
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal static int GetLastError() => Marshal.GetLastSystemError();
+#endif
+
         /// <summary>Invokes the native class-registration operation.</summary>
         /// <param name="windowClassPointer">The native class structure pointer.</param>
         /// <returns>The registered class atom.</returns>
@@ -635,9 +728,10 @@ public static class SharedMessageWindow
     }
 
     /// <summary>Stores per-listener state without closure captures.</summary>
+    /// <param name="observer">The observer that receives the exceptions of the callbacks.</param>
     /// <param name="onSetup">The setup callback.</param>
     /// <param name="onTeardown">The teardown callback.</param>
-    private sealed class ListenState(Action<nint> onSetup, Action<nint> onTeardown)
+    private sealed class ListenState(IObserver<WindowMessage> observer, Action<nint> onSetup, Action<nint> onTeardown)
     {
         /// <summary>Synchronizes active window handle changes.</summary>
 #if NET9_0_OR_GREATER
@@ -655,20 +749,25 @@ public static class SharedMessageWindow
         /// <summary>Stores the active window handle.</summary>
         private nint _activeWindowHandle;
 
+        /// <summary>Rejects handle changes that arrive after disposal.</summary>
+        private bool _isDisposed;
+
         /// <summary>Disposes the subscriptions and invokes teardown if a handle is active.</summary>
         public void DisposeCore()
         {
-            lock (_handleLock)
+            try
             {
-                if (_activeWindowHandle != 0)
+                lock (_handleLock)
                 {
-                    onTeardown(_activeWindowHandle);
-                    _activeWindowHandle = 0;
+                    _isDisposed = true;
+                    Teardown();
                 }
             }
-
-            _handleSubscription.Dispose();
-            _messageSubscription.Dispose();
+            finally
+            {
+                _handleSubscription.Dispose();
+                _messageSubscription.Dispose();
+            }
         }
 
         /// <summary>Sets the subscriptions that this state owns.</summary>
@@ -680,23 +779,69 @@ public static class SharedMessageWindow
             _messageSubscription = messageSubscription;
         }
 
-        /// <summary>Updates the active window handle and invokes setup or teardown callbacks.</summary>
+        /// <summary>
+        /// Updates the active window handle and invokes setup or teardown callbacks.
+        /// An exception of a callback ends the stream of this listener.
+        /// </summary>
         /// <param name="windowHandle">The new window handle.</param>
         public void UpdateWindowHandle(nint windowHandle)
         {
-            lock (_handleLock)
+            try
             {
-                if (windowHandle != 0)
+                lock (_handleLock)
                 {
-                    _activeWindowHandle = windowHandle;
-                    onSetup(_activeWindowHandle);
+                    if (_isDisposed)
+                    {
+                        return;
+                    }
+
+                    if (windowHandle == 0)
+                    {
+                        Teardown();
+                    }
+                    else
+                    {
+                        Setup(windowHandle);
+                    }
                 }
-                else if (_activeWindowHandle != 0)
+            }
+            catch (Exception exception)
+            {
+                GuardedDelivery.Error(observer, exception);
+            }
+        }
+
+        /// <summary>Invokes the setup callback. A handle whose setup failed is not torn down later.</summary>
+        /// <param name="windowHandle">The new window handle.</param>
+        private void Setup(nint windowHandle)
+        {
+            _activeWindowHandle = windowHandle;
+            var isComplete = false;
+            try
+            {
+                onSetup(windowHandle);
+                isComplete = true;
+            }
+            finally
+            {
+                if (!isComplete)
                 {
-                    onTeardown(_activeWindowHandle);
                     _activeWindowHandle = 0;
                 }
             }
+        }
+
+        /// <summary>Invokes the teardown callback once for the active handle.</summary>
+        private void Teardown()
+        {
+            var windowHandle = _activeWindowHandle;
+            if (windowHandle == 0)
+            {
+                return;
+            }
+
+            _activeWindowHandle = 0;
+            onTeardown(windowHandle);
         }
     }
 
@@ -727,17 +872,24 @@ public static class SharedMessageWindow
         /// <summary>Gets the window class name.</summary>
         public string ClassName { get; } = className;
 
+        /// <summary>Gets a value indicating whether the subscription asked for the window to be closed.</summary>
+        public bool IsDisposeRequested
+        {
+            get
+            {
+                lock (_windowHandleLock)
+                {
+                    return _disposeRequested;
+                }
+            }
+        }
+
         /// <summary>Requests closure of the owned window on its message-loop thread.</summary>
         public void DisposeCore()
         {
             nint windowHandle;
             lock (_windowHandleLock)
             {
-                if (_disposeRequested)
-                {
-                    return;
-                }
-
                 _disposeRequested = true;
                 windowHandle = _windowHandle;
             }
@@ -746,7 +898,7 @@ public static class SharedMessageWindow
 
             if (windowHandle != 0)
             {
-                _ = NativeMethods.PostMessage(windowHandle, CloseMessage, 0, 0);
+                _ = _host.PostMessage(windowHandle, CloseMessage, 0, 0);
             }
         }
 
@@ -763,7 +915,7 @@ public static class SharedMessageWindow
 
             if (shouldDestroy)
             {
-                _ = NativeMethods.PostMessage(windowHandle, CloseMessage, 0, 0);
+                _ = _host.PostMessage(windowHandle, CloseMessage, 0, 0);
             }
             else if (windowHandle != 0)
             {
@@ -771,4 +923,10 @@ public static class SharedMessageWindow
             }
         }
     }
+
+    /// <summary>Composes the operations that host a message loop.</summary>
+    /// <param name="Start">Starts a message loop.</param>
+    /// <param name="GetModuleHandle">Gets the module that owns the window class.</param>
+    /// <param name="PostMessage">Posts a message to a window.</param>
+    private sealed record MessageLoopHost(Action<Action> Start, Func<nint> GetModuleHandle, Func<nint, uint, nint, nint, bool> PostMessage);
 }
