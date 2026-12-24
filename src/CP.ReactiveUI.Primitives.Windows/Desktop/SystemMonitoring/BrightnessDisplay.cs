@@ -12,7 +12,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 
 /// <summary>A DDC/CI physical monitor session owning its native handle.</summary>
 [System.Diagnostics.DebuggerDisplay("BrightnessDisplay: {Description}")]
-public sealed class BrightnessDisplay : IDisposable
+public sealed class BrightnessDisplay : ISystemSampler<BrightnessSample>
 {
     /// <summary>The native WCHAR description buffer size.</summary>
     private const int NativeDescriptionBytes = 256;

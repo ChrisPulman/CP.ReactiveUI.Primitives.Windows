@@ -14,9 +14,6 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 [System.Diagnostics.DebuggerDisplay("SystemMonitorBuilder: {Sections}")]
 public sealed class SystemMonitorBuilder
 {
-    /// <summary>The provider configuration.</summary>
-    private readonly SystemMonitorOptions _options;
-
     /// <summary>Initializes a new instance of the <see cref="SystemMonitorBuilder"/> class.</summary>
     internal SystemMonitorBuilder()
         : this(new SystemMonitorOptions())
@@ -25,13 +22,16 @@ public sealed class SystemMonitorBuilder
 
     /// <summary>Initializes a new instance of the <see cref="SystemMonitorBuilder"/> class.</summary>
     /// <param name="options">The provider configuration.</param>
-    private SystemMonitorBuilder(SystemMonitorOptions options) => _options = options;
+    private SystemMonitorBuilder(SystemMonitorOptions options) => Options = options;
 
     /// <summary>Gets the selected providers.</summary>
-    public MonitoringSections Sections => _options.Sections;
+    public MonitoringSections Sections => Options.Sections;
 
     /// <summary>Gets the delay between completed sampling cycles.</summary>
-    public TimeSpan Interval => _options.Interval;
+    public TimeSpan Interval => Options.Interval;
+
+    /// <summary>Gets the provider configuration.</summary>
+    internal SystemMonitorOptions Options { get; }
 
     /// <summary>Selects processor counters.</summary>
     /// <returns>A new configuration.</returns>
@@ -43,12 +43,12 @@ public sealed class SystemMonitorBuilder
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithMemory() => WithSections(MonitoringSections.Memory);
 
-    /// <summary>Selects process counters without expensive identity queries.</summary>
+    /// <summary>Selects counters for every process and removes an earlier single-process selection. Extended identity stays selected.</summary>
     /// <returns>A new configuration.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public SystemMonitorBuilder WithProcesses() => WithSections(MonitoringSections.Processes);
+    public SystemMonitorBuilder WithProcesses() =>
+        new(Options with { Sections = Options.Sections | MonitoringSections.Processes, ProcessId = null });
 
-    /// <summary>Selects counters for a single process.</summary>
+    /// <summary>Selects counters for a single process and replaces an earlier selection.</summary>
     /// <param name="processId">The positive process identifier.</param>
     /// <returns>A new configuration.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>processId &lt;= 0</c>.</exception>
@@ -63,13 +63,13 @@ public sealed class SystemMonitorBuilder
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(processId);
 #endif
 
-        return new(_options with { Sections = _options.Sections | MonitoringSections.Processes, ProcessId = processId });
+        return new(Options with { Sections = Options.Sections | MonitoringSections.Processes, ProcessId = processId });
     }
 
     /// <summary>Selects process counters with WMI parent and command-line enrichment on every cycle.</summary>
     /// <returns>A new configuration.</returns>
     public SystemMonitorBuilder WithExtendedProcessIdentity() =>
-        new(_options with { Sections = _options.Sections | MonitoringSections.Processes, IncludeExtendedProcessIdentity = true });
+        new(Options with { Sections = Options.Sections | MonitoringSections.Processes, IncludeExtendedProcessIdentity = true });
 
     /// <summary>Selects network interface rates.</summary>
     /// <returns>A new configuration.</returns>
@@ -96,7 +96,7 @@ public sealed class SystemMonitorBuilder
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithHardware() => WithSections(MonitoringSections.Hardware);
 
-    /// <summary>Selects optional thermal zones refreshed at most every thirty seconds.</summary>
+    /// <summary>Selects optional thermal zones refreshed at most every thirty seconds. Vendor sensors selected earlier stay selected.</summary>
     /// <returns>A new configuration.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public SystemMonitorBuilder WithThermals() => WithSections(MonitoringSections.Thermals);
@@ -107,7 +107,7 @@ public sealed class SystemMonitorBuilder
     public SystemMonitorBuilder WithThermals(Func<IThermalSensorProvider> createProvider)
     {
         Throw.IfNull(createProvider);
-        return new(_options with { Sections = _options.Sections | MonitoringSections.Thermals, SensorProviderFactory = createProvider });
+        return new(Options with { Sections = Options.Sections | MonitoringSections.Thermals, SensorProviderFactory = createProvider });
     }
 
     /// <summary>Selects Windows service inventory refreshed at most every thirty seconds.</summary>
@@ -126,7 +126,7 @@ public sealed class SystemMonitorBuilder
             throw new ArgumentOutOfRangeException(nameof(sections));
         }
 
-        return new(_options with { Sections = _options.Sections & ~sections });
+        return new(Options with { Sections = Options.Sections & ~sections });
     }
 
     /// <summary>Selects every built-in provider, with slow inventory and thermal refreshes.</summary>
@@ -145,7 +145,7 @@ public sealed class SystemMonitorBuilder
             throw new ArgumentOutOfRangeException(nameof(sections));
         }
 
-        return new(_options with { Sections = _options.Sections | sections });
+        return new(Options with { Sections = Options.Sections | sections });
     }
 
     /// <summary>Sets the delay after a completed sampling cycle; slow reads never overlap.</summary>
@@ -154,7 +154,7 @@ public sealed class SystemMonitorBuilder
     public SystemMonitorBuilder Every(TimeSpan interval)
     {
         SystemPolling.ValidateInterval(interval);
-        return new(_options with { Interval = interval });
+        return new(Options with { Interval = interval });
     }
 
     /// <summary>Sets how frequently hardware inventory may be refreshed.</summary>
@@ -163,7 +163,7 @@ public sealed class SystemMonitorBuilder
     public SystemMonitorBuilder RefreshHardwareEvery(TimeSpan interval)
     {
         SystemPolling.ValidateInterval(interval);
-        return new(_options with { HardwareRefreshInterval = interval });
+        return new(Options with { HardwareRefreshInterval = interval });
     }
 
     /// <summary>Sets how frequently thermal zones may be refreshed.</summary>
@@ -172,20 +172,20 @@ public sealed class SystemMonitorBuilder
     public SystemMonitorBuilder RefreshThermalsEvery(TimeSpan interval)
     {
         SystemPolling.ValidateInterval(interval);
-        return new(_options with { ThermalRefreshInterval = interval });
+        return new(Options with { ThermalRefreshInterval = interval });
     }
 
     /// <summary>Creates a cold stream with separate resources, caches, and rate history for each subscription.</summary>
     /// <returns>Snapshots on the thread pool; use ObserveOn to marshal them to a UI.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<SystemSnapshot> Observe() =>
-        SystemPolling.Observe(() => new SystemSnapshotSampler(_options), _options.Interval);
+        SystemPolling.Observe(() => new SystemSnapshotSampler(Options), Options.Interval);
 
     /// <summary>Captures one snapshot. Rate counters may be unavailable until a later sample.</summary>
     /// <returns>A snapshot with independent provider outcomes.</returns>
     public SystemSnapshot Capture()
     {
-        using var sampler = new SystemSnapshotSampler(_options);
+        using var sampler = new SystemSnapshotSampler(Options);
         return sampler.Capture();
     }
 }

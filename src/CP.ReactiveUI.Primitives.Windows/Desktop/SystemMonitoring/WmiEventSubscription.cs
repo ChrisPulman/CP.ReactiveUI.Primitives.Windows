@@ -26,6 +26,9 @@ internal sealed class WmiEventSubscription : IDisposable
     /// <summary>The destination observer.</summary>
     private readonly IObserver<WmiRow> _observer;
 
+    /// <summary>Completes when the registration is released.</summary>
+    private readonly TaskCompletionSource<bool> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     /// <summary>Whether no more events may be delivered.</summary>
     private bool _disposed;
 
@@ -41,7 +44,7 @@ internal sealed class WmiEventSubscription : IDisposable
     }
 
     /// <summary>Gets the delivery operation, which completes after the registration is released.</summary>
-    internal Task Completion { get; private set; } = Task.CompletedTask;
+    internal Task Completion => _completion.Task;
 
     /// <summary>Stops event delivery. The delivery thread releases the registration, so this never waits for a provider.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -51,44 +54,21 @@ internal sealed class WmiEventSubscription : IDisposable
     internal void Start()
     {
         using var registered = new ManualResetEventSlim();
-        Completion = Task.Factory.StartNew(
-            static state =>
-            {
-                var (subscription, registration) = ((WmiEventSubscription Subscription, ManualResetEventSlim Registration))state!;
-                return WmiApartment.Run(() => subscription.Deliver(registration));
-            },
-            (this, registered),
-            CancellationToken.None,
-            TaskCreationOptions.LongRunning | TaskCreationOptions.DenyChildAttach,
-            TaskScheduler.Default);
+        var thread = new Thread(static state =>
+        {
+            var (subscription, registration) = ((WmiEventSubscription, ManualResetEventSlim))state!;
+            subscription.Run(registration);
+        }) { IsBackground = true, Name = "WMI events" };
+        thread.Start((this, registered));
         registered.Wait();
     }
 
-    /// <summary>Waits briefly for an event.</summary>
-    /// <param name="reader">The event reader.</param>
-    /// <param name="failure">Receives the provider failure that ended the event stream, or null.</param>
-    /// <returns>The event, or null when none arrived.</returns>
-    private static WmiRow? Read(IWmiReader reader, out Exception? failure)
-    {
-        try
-        {
-            var read = reader.Read(TimeSpan.FromMilliseconds(PollMilliseconds));
-            failure = read.Status == WmiReadStatus.Completed
-                ? new WindowsManagementException("WMI stopped delivering events.", (int)WBEMSTATUS.WBEM_E_CALL_CANCELLED)
-                : null;
-            return read.Row;
-        }
-        catch (Exception exception) when (WmiError.IsProviderFailure(exception))
-        {
-            failure = exception;
-            return null;
-        }
-    }
-
-    /// <summary>Registers the query, delivers its events, releases it, and then reports any provider failure.</summary>
+    /// <summary>
+    /// Registers the query, delivers its events, releases it, and then reports any provider failure.
+    /// An exception from the observer ends delivery and reaches the caller.
+    /// </summary>
     /// <param name="registered">Set when the query is registered or has failed.</param>
-    /// <returns><see langword="true"/> when disposal ended delivery; <see langword="false"/> after a failure.</returns>
-    private bool Deliver(ManualResetEventSlim registered)
+    internal void Deliver(ManualResetEventSlim registered)
     {
         IWmiConnection? connection = null;
         IWmiReader? reader = null;
@@ -121,17 +101,49 @@ internal sealed class WmiEventSubscription : IDisposable
             connection?.Dispose();
         }
 
-        if (failure is null)
-        {
-            return true;
-        }
-
-        if (!Volatile.Read(ref _disposed))
+        if (failure is not null && !Volatile.Read(ref _disposed))
         {
             _observer.OnError(failure);
         }
+    }
 
-        return false;
+    /// <summary>Waits briefly for an event.</summary>
+    /// <param name="reader">The event reader.</param>
+    /// <param name="failure">Receives the provider failure that ended the event stream, or null.</param>
+    /// <returns>The event, or null when none arrived.</returns>
+    private static WmiRow? Read(IWmiReader reader, out Exception? failure)
+    {
+        try
+        {
+            var read = reader.Read(TimeSpan.FromMilliseconds(PollMilliseconds));
+            failure = read.Status == WmiReadStatus.Completed
+                ? new WindowsManagementException("WMI stopped delivering events.", (int)WBEMSTATUS.WBEM_E_CALL_CANCELLED)
+                : null;
+            return read.Row;
+        }
+        catch (Exception exception) when (WmiError.IsProviderFailure(exception))
+        {
+            failure = exception;
+            return null;
+        }
+    }
+
+    /// <summary>Delivers events in the multithreaded apartment and signals the end.</summary>
+    /// <param name="registered">Set when the query is registered or has failed.</param>
+    private void Run(ManualResetEventSlim registered)
+    {
+        try
+        {
+            _ = WmiApartment.Run(() =>
+            {
+                Deliver(registered);
+                return true;
+            });
+        }
+        finally
+        {
+            _ = _completion.TrySetResult(true);
+        }
     }
 
     /// <summary>Delivers events until disposal or a provider failure.</summary>

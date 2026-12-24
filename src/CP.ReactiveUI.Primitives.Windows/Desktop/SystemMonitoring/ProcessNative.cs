@@ -75,6 +75,20 @@ class ProcessNative
         internal UIntPtr PeakPagefileUsage { get; set; }
     }
 
+    /// <summary>Describes the native PROCESS_MACHINE_INFORMATION layout.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal record struct MachineInformation
+    {
+        /// <summary>Gets or sets the machine type the process was built for.</summary>
+        internal ushort ProcessMachine { get; set; }
+
+        /// <summary>Gets or sets the reserved native field.</summary>
+        internal ushort Reserved { get; set; }
+
+        /// <summary>Gets or sets the native machine attributes.</summary>
+        internal uint MachineAttributes { get; set; }
+    }
+
     /// <summary>Contains native process entry points.</summary>
     internal static
 #if !NETFRAMEWORK
@@ -124,6 +138,22 @@ class ProcessNative
         [LibraryImport("kernel32.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static partial int IsWow64Process2(SafeProcessHandle process, out ushort processMachine, out ushort nativeMachine);
+#endif
+
+        /// <summary>Calls the documented GetProcessInformation entry point.</summary>
+        /// <param name="process">The native process value.</param>
+        /// <param name="informationClass">The requested information class.</param>
+        /// <param name="information">The native machine information.</param>
+        /// <param name="size">The native size value.</param>
+        /// <returns>The native result.</returns>
+#if NETFRAMEWORK
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static extern int GetProcessInformation(SafeProcessHandle process, int informationClass, out MachineInformation information, uint size);
+#else
+        [LibraryImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static partial int GetProcessInformation(SafeProcessHandle process, int informationClass, out MachineInformation information, uint size);
 #endif
 
         /// <summary>Calls the documented GetActiveProcessorCount entry point.</summary>

@@ -2,6 +2,8 @@
 
 The `Desktop.SystemMonitoring` namespace adds cold observable monitoring to the existing desktop capabilities. Each subscription owns its sampler and any native resources. Sampling starts on a background thread when subscribed; disposing the subscription stops sampling and releases those resources. Intervals must be at least one millisecond and within the Windows timer range. UI callers should dispatch notifications to their UI scheduler before updating controls.
 
+`Dispose` returns without waiting for a sample that is still being read, so it is safe on the UI thread and inside `OnNext`. That sample is discarded, and its resources are released as soon as the read ends. An exception that your `OnNext` throws is not caught: it surfaces on the sampling thread and ends the process like any other unhandled exception, so handle failures inside your observer.
+
 The equivalent APIs are available under `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring` in the Reactive package.
 
 ```csharp
@@ -71,14 +73,17 @@ var processStarts = WindowsManagement.ObserveChanges(
 var addresses = NetworkMonitoring.ObserveAddressChanges();
 ```
 
-Service results retain native method return codes, and their `Target` can be used for another explicit operation. Process control targets bind to creation time and retain a query handle throughout each command to prevent PID reuse during execution. This follows Windows' [process-object lifetime semantics](https://devblogs.microsoft.com/oldnewthing/20110107-00/?p=11803%2F). Telemetry requests query-only access rather than all-access rights, and native calls receive SafeHandle arguments so their lifetime is protected during marshalling. Process parent/command-line enrichment is optional because it adds WMI work to each sample; use `WithExtendedProcessIdentity()` deliberately. `WithProcesses(processId)` limits sampling to one process.
+Service results retain native method return codes, and their `Target` can be used for another explicit operation. Process control targets bind to creation time and retain a query handle throughout each command to prevent PID reuse during execution. This follows Windows' [process-object lifetime semantics](https://devblogs.microsoft.com/oldnewthing/20110107-00/?p=11803%2F). Telemetry requests query-only access rather than all-access rights, and native calls receive SafeHandle arguments so their lifetime is protected during marshalling. Process parent/command-line enrichment is optional because it adds WMI work to each sample; use `WithExtendedProcessIdentity()` deliberately. `WithProcesses(processId)` limits sampling to one process, and a later `WithProcesses()` selects every process again.
+
+`NetworkMonitoring.ObserveAddressChanges()` and `ObserveAvailabilityChanges()` share one Windows notification between their subscribers. While an adapter is being added or removed, Windows can fail to read the interfaces. That change is skipped, and the stream continues with the next one.
 
 ### WMI access
 
 WMI runs through generated COM bindings, so these APIs work in trimmed and Native AOT applications and need no extra package.
 
+- A namespace is `root` or a namespace below it, on this computer.
 - `WindowsManagement.Query` reports provider failures in `WmiQueryResult.Status` and `Error`. Rows that arrived before a failure or timeout stay in `Rows`.
-- `WindowsManagement.ObserveChanges` delivers events in order on its own thread. A rejected query or a lost provider reaches `OnError` as a `WindowsManagementException`, or as an `UnauthorizedAccessException` when access is denied. After disposal the registration is released within about a quarter of a second.
+- `WindowsManagement.ObserveChanges` delivers events in order on its own thread. A rejected query or a lost provider reaches `OnError` as a `WindowsManagementException`, or as an `UnauthorizedAccessException` when access is denied. After disposal the registration is released within about a quarter of a second. An exception thrown by your observer is not caught.
 - `BrightnessPanel.SetBrightness` throws an `InvalidOperationException` when the panel has no WMI brightness control, an `UnauthorizedAccessException` when access is denied, a `WindowsManagementException` when the driver rejects the request, and a `Win32Exception` when the driver returns an error code.
 - `ServiceTarget` operations wait up to 40 seconds for the provider. A failed request has no `NativeCode`, and `Error` holds the reason.
 - `WindowsManagementException.HResult` holds the native status, and `Status` describes the availability in the same terms as a query result.

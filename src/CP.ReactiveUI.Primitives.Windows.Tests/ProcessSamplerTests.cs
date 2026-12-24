@@ -5,6 +5,8 @@
 #nullable enable
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Security.Principal;
+using Microsoft.Win32.SafeHandles;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 #else
@@ -122,6 +124,83 @@ public class ProcessSamplerTests
         var value = ProcessSampler.ReadField<int?>(static () => throw new InvalidOperationException("Process exited."), "Threads", errors);
         await Assert.That(value).IsNull();
         await Assert.That(errors.Count).IsEqualTo(1);
+    }
+
+    /// <summary>Checks an account without a name leaves a field error instead of ending the capture.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task ReadField_UnmappedIdentity_ReturnsUnavailableAndError()
+    {
+        var errors = new List<string>();
+        var value = ProcessSampler.ReadField<string>(static () => throw new IdentityNotMappedException("unmapped"), nameof(ProcessInfo.UserName), errors);
+        await Assert.That(value).IsNull();
+        await Assert.That(errors.Count).IsEqualTo(1);
+        await Assert.That(errors[0]).Contains("unmapped");
+    }
+
+    /// <summary>Checks a deleted account is identified by its security identifier.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task ReadAccountName_UnmappedIdentity_ReturnsSecurityIdentifier()
+    {
+        const string identifier = "S-1-5-21-1-2-3-1001";
+        var named = ProcessSampler.ReadAccountName(null, "account", static name => name);
+        var unmapped = ProcessSampler.ReadAccountName(identifier, 0, static _ => throw new IdentityNotMappedException());
+        var anonymous = ProcessSampler.ReadAccountName(null, 0, static _ => throw new IdentityNotMappedException());
+
+        await Assert.That(named).IsEqualTo("account");
+        await Assert.That(unmapped).IsEqualTo(identifier);
+        await Assert.That(anonymous).IsNull();
+    }
+
+    /// <summary>Checks the reported architecture, which needs a direct query only for a process outside WOW64 on Arm64.</summary>
+    /// <param name="processMachine">The WOW64 machine type.</param>
+    /// <param name="nativeMachine">The machine type of Windows.</param>
+    /// <param name="queriedMachine">The directly queried machine type, or zero when the query fails.</param>
+    /// <param name="expected">The expected architecture.</param>
+    /// <param name="expectedQueries">The expected number of direct queries.</param>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    [Arguments(0, 0xAA64, 0x8664, "x64", 1)]
+    [Arguments(0, 0xAA64, 0xAA64, "arm64", 1)]
+    [Arguments(0, 0xAA64, 0, "arm64", 1)]
+    [Arguments(0x014C, 0xAA64, 0, "x86", 0)]
+    [Arguments(0x01C4, 0xAA64, 0, "arm", 0)]
+    [Arguments(0x014C, 0x8664, 0, "x86", 0)]
+    [Arguments(0, 0x8664, 0, "x64", 0)]
+    [Arguments(0, 0x0001, 0, "unknown", 0)]
+    [Arguments(0, 0x0200, 0, "unknown", 0)]
+    public async Task ReadArchitecture_MachineTypes_ReturnsRunningArchitecture(
+        int processMachine,
+        int nativeMachine,
+        int queriedMachine,
+        string expected,
+        int expectedQueries)
+    {
+        using var process = new SafeProcessHandle(IntPtr.Zero, ownsHandle: false);
+        var queries = 0;
+        var architecture = ProcessSampler.ReadArchitecture(process, (ushort)processMachine, (ushort)nativeMachine, handle =>
+        {
+            queries += ReferenceEquals(handle, process) ? 1 : 0;
+            return queriedMachine == 0 ? null : (ushort)queriedMachine;
+        });
+
+        await Assert.That(architecture).IsEqualTo(expected);
+        await Assert.That(queries).IsEqualTo(expectedQueries);
+    }
+
+    /// <summary>Checks the direct query reports the machine of a running process and fails without a process.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task QueryMachine_CurrentProcess_MatchesRunningArchitecture()
+    {
+        using var current = Process.GetCurrentProcess();
+        using var missing = new SafeProcessHandle(IntPtr.Zero, ownsHandle: false);
+        var machine = ProcessSampler.QueryMachine(current.SafeHandle);
+
+        // Windows before build 22000 does not support the query.
+        await Assert.That(machine is null || machine != 0).IsTrue();
+        await Assert.That(ProcessSampler.QueryMachine(missing)).IsNull();
     }
 
     /// <summary>Checks unavailable creation times do not connect unrelated process counters.</summary>

@@ -136,6 +136,24 @@ public sealed class WmiEventSubscriptionTests
         await Assert.That(connection.DisposeCount).IsEqualTo(1);
     }
 
+    /// <summary>Verifies another thread can dispose the subscription while the observer waits for that thread.</summary>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    public async Task Dispose_OnOtherThreadDuringOnNext_DoesNotWaitAsync()
+    {
+        WmiEventSubscription? subscription = null;
+        var observer = new BlockingObserver(() => subscription!.Dispose());
+        var connection = new FakeWmiConnection(FakeWmiConnection.Row(1), FakeWmiConnection.Row(EventCount));
+        subscription = new(() => connection, Wql, observer);
+        using var registered = new ManualResetEventSlim();
+        subscription.Deliver(registered);
+
+        await Assert.That(observer.Finished).IsTrue();
+        await Assert.That(observer.NextCount).IsEqualTo(1);
+        await Assert.That(connection.ReaderDisposeCount).IsEqualTo(1);
+        await Assert.That(connection.DisposeCount).IsEqualTo(1);
+    }
+
     /// <summary>Verifies an observer exception releases the registration and is not reported as a provider failure.</summary>
     /// <returns>The assertion task.</returns>
     [Test]
@@ -144,9 +162,10 @@ public sealed class WmiEventSubscriptionTests
         var observer = new ThrowingObserver();
         var connection = new FakeWmiConnection(FakeWmiConnection.Row(1));
         var subscription = new WmiEventSubscription(() => connection, Wql, observer);
-        subscription.Start();
+        using var registered = new ManualResetEventSlim();
 
-        await Assert.That(() => WaitAsync(subscription)).Throws<UnauthorizedAccessException>();
+        await Assert.That(() => subscription.Deliver(registered)).Throws<UnauthorizedAccessException>();
+        await Assert.That(registered.IsSet).IsTrue();
         await Assert.That(observer.ErrorCount).IsEqualTo(0);
         await Assert.That(connection.ReaderDisposeCount).IsEqualTo(1);
         await Assert.That(connection.DisposeCount).IsEqualTo(1);
@@ -180,6 +199,36 @@ public sealed class WmiEventSubscriptionTests
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Task WaitAsync(WmiEventSubscription subscription) =>
         TaskTimeout.WithinAsync(subscription.Completion, TimeSpan.FromSeconds(CompletionSeconds));
+
+    /// <summary>Runs an action on another thread for each event and waits for it, as a synchronous dispatcher call does.</summary>
+    /// <param name="action">The action.</param>
+    private sealed class BlockingObserver(Action action) : IObserver<WmiRow>
+    {
+        /// <summary>Gets the number of events.</summary>
+        internal int NextCount { get; private set; }
+
+        /// <summary>Gets a value indicating whether the last action finished in time.</summary>
+        internal bool Finished { get; private set; }
+
+        /// <inheritdoc />
+        public void OnCompleted()
+        {
+        }
+
+        /// <inheritdoc />
+        public void OnError(Exception error)
+        {
+        }
+
+        /// <inheritdoc />
+        public void OnNext(WmiRow value)
+        {
+            NextCount++;
+            var thread = new Thread(() => action()) { IsBackground = true };
+            thread.Start();
+            Finished = thread.Join(TimeSpan.FromSeconds(CompletionSeconds));
+        }
+    }
 
     /// <summary>Fails while handling an event with an exception that a provider could also raise.</summary>
     private sealed class ThrowingObserver : IObserver<WmiRow>

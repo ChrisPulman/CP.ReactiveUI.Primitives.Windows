@@ -15,30 +15,15 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 public static class NetworkMonitoring
 {
     /// <summary>The shared BCL address-change stream.</summary>
-    private static readonly IObservable<NetworkSnapshot> AddressChanges = ReactiveSignal.CreateSafe<NetworkSnapshot>(observer =>
-    {
-        NetworkAddressChangedEventHandler handler = (_, _) =>
-        {
-            try
-            {
-                observer.OnNext(Capture());
-            }
-            catch (NetworkInformationException exception)
-            {
-                observer.OnError(exception);
-            }
-        };
-        NetworkChange.NetworkAddressChanged += handler;
-        return Scope.Create(handler, static registered => NetworkChange.NetworkAddressChanged -= registered);
-    }).Share();
+    private static readonly IObservable<NetworkSnapshot> AddressChanges = CreateAddressChanges(
+        static handler => NetworkChange.NetworkAddressChanged += handler,
+        static handler => NetworkChange.NetworkAddressChanged -= handler,
+        Capture);
 
     /// <summary>The shared BCL availability-change stream.</summary>
-    private static readonly IObservable<bool> AvailabilityChanges = ReactiveSignal.CreateSafe<bool>(observer =>
-    {
-        NetworkAvailabilityChangedEventHandler handler = (_, change) => observer.OnNext(change.IsAvailable);
-        NetworkChange.NetworkAvailabilityChanged += handler;
-        return Scope.Create(handler, static registered => NetworkChange.NetworkAvailabilityChanged -= registered);
-    }).Share();
+    private static readonly IObservable<bool> AvailabilityChanges = CreateAvailabilityChanges(
+        static handler => NetworkChange.NetworkAvailabilityChanged += handler,
+        static handler => NetworkChange.NetworkAvailabilityChanged -= handler);
 
     /// <summary>Captures interface counters; rates require observation over time and are null.</summary>
     /// <returns>The current interface snapshot.</returns>
@@ -55,7 +40,7 @@ public static class NetworkMonitoring
     public static IObservable<NetworkSnapshot> Observe(TimeSpan interval) => SystemPolling.Observe(static () => new NetworkSampler(), interval);
 
     /// <summary>Observes address changes through a shared BCL event subscription.</summary>
-    /// <returns>Fresh interface snapshots after address changes, with no initial emission or rate baseline.</returns>
+    /// <returns>Fresh interface snapshots after address changes, with no initial emission or rate baseline. A change whose capture fails emits nothing.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<NetworkSnapshot> ObserveAddressChanges() => AddressChanges;
 
@@ -99,6 +84,52 @@ public static class NetworkMonitoring
             Ipv6 = CaptureStatistics(properties.GetTcpIPv6Statistics(), properties.GetUdpIPv6Statistics()),
         };
     }
+
+    /// <summary>Creates an address-change stream that hooks the event once for all of its subscribers.</summary>
+    /// <param name="hook">Adds an event handler.</param>
+    /// <param name="unhook">Removes an event handler.</param>
+    /// <param name="capture">Captures the interfaces after a change.</param>
+    /// <returns>The shared stream.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservable<NetworkSnapshot> CreateAddressChanges(
+        Action<NetworkAddressChangedEventHandler> hook,
+        Action<NetworkAddressChangedEventHandler> unhook,
+        Func<NetworkSnapshot> capture) =>
+        ReactiveSignal.CreateSafe<NetworkSnapshot>(observer =>
+        {
+            NetworkAddressChangedEventHandler handler = (_, _) =>
+            {
+                NetworkSnapshot snapshot;
+                try
+                {
+                    snapshot = capture();
+                }
+                catch (NetworkInformationException)
+                {
+                    // An error would end the stream for every current and later subscriber. The next change captures again.
+                    return;
+                }
+
+                observer.OnNext(snapshot);
+            };
+            hook(handler);
+            return Scope.Create((unhook, handler), static hooked => hooked.unhook(hooked.handler));
+        }).Publish().RefCount();
+
+    /// <summary>Creates an availability-change stream that hooks the event once for all of its subscribers.</summary>
+    /// <param name="hook">Adds an event handler.</param>
+    /// <param name="unhook">Removes an event handler.</param>
+    /// <returns>The shared stream.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservable<bool> CreateAvailabilityChanges(
+        Action<NetworkAvailabilityChangedEventHandler> hook,
+        Action<NetworkAvailabilityChangedEventHandler> unhook) =>
+        ReactiveSignal.CreateSafe<bool>(observer =>
+        {
+            NetworkAvailabilityChangedEventHandler handler = (_, change) => observer.OnNext(change.IsAvailable);
+            hook(handler);
+            return Scope.Create((unhook, handler), static hooked => hooked.unhook(hooked.handler));
+        }).Publish().RefCount();
 
     /// <summary>Copies cumulative protocol counters.</summary>
     /// <param name="tcp">The TCP statistics.</param>

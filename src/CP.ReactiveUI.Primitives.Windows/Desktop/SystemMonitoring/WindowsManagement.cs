@@ -90,10 +90,11 @@ public static class WindowsManagement
 
     /// <summary>Rejects remote namespaces so the convenience surface cannot connect to another machine.</summary>
     /// <param name="namespacePath">The requested namespace.</param>
-    /// <exception cref="ArgumentException">Thrown when <c>!namespacePath.Replace('/', '\\').StartsWith("root\\", StringComparison.OrdinalIgnoreCase)</c>.</exception>
+    /// <exception cref="ArgumentException">Thrown when <paramref name="namespacePath"/> is neither <c>root</c> nor a namespace below it.</exception>
     private static void ValidateNamespace(string namespacePath)
     {
-        if (!namespacePath.Replace('/', '\\').StartsWith("root\\", StringComparison.OrdinalIgnoreCase))
+        if (!namespacePath.Equals("root", StringComparison.OrdinalIgnoreCase)
+            && !namespacePath.Replace('/', '\\').StartsWith("root\\", StringComparison.OrdinalIgnoreCase))
         {
             throw new ArgumentException("A local root namespace is required.", nameof(namespacePath));
         }

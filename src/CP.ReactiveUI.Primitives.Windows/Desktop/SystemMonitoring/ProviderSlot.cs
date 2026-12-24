@@ -19,14 +19,14 @@ internal sealed class ProviderSlot<T>(bool enabled, Func<ISystemSampler<T>> crea
     /// <summary>Serializes provider capture and resource release.</summary>
     private readonly Lock _gate = new();
 
+    /// <summary>Decides when the cached result is out of date.</summary>
+    private readonly RefreshWindow _window = new(refreshInterval);
+
     /// <summary>The lazily opened sampler.</summary>
     private ISystemSampler<T>? _sampler;
 
     /// <summary>The last capture result.</summary>
     private MonitoringResult<T> _result = MonitoringResult<T>.NotRequested();
-
-    /// <summary>The earliest time for another capture.</summary>
-    private DateTimeOffset _refreshAfter;
 
     /// <summary>Whether this slot has been disposed.</summary>
     private int _disposed;
@@ -52,13 +52,13 @@ internal sealed class ProviderSlot<T>(bool enabled, Func<ISystemSampler<T>> crea
         lock (_gate)
         {
             Throw.IfDisposed(Volatile.Read(ref _disposed) != 0, this);
-            if (!enabled || now < _refreshAfter)
+            if (!enabled || !_window.IsDue(now))
             {
                 return _result;
             }
 
             _result = MonitoringResult<T>.Capture(Read);
-            _refreshAfter = now.Add(refreshInterval);
+            _window.Restart(now);
             return _result;
         }
     }

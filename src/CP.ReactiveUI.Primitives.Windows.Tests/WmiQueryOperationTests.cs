@@ -122,12 +122,35 @@ public sealed class WmiQueryOperationTests
     public async Task Query_ProgrammingError_PropagatesAsync() =>
         await Assert.That(static () => WindowsManagement.Query(Namespace, Wql, Budget, static _ => throw new InvalidOperationException())).Throws<InvalidOperationException>();
 
+    /// <summary>Verifies the root namespace and the namespaces below it are accepted in any letter case.</summary>
+    /// <param name="path">The local namespace.</param>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    [Arguments("root")]
+    [Arguments("ROOT")]
+    [Arguments(@"root\cimv2")]
+    [Arguments("Root/cimv2")]
+    public async Task Query_LocalNamespace_ConnectsAsync(string path)
+    {
+        var opened = string.Empty;
+        var result = WindowsManagement.Query(path, Wql, Budget, name =>
+        {
+            opened = name;
+            return new FakeWmiConnection();
+        });
+
+        await Assert.That(opened).IsEqualTo(path);
+        await Assert.That(result.Status).IsEqualTo(WmiQueryStatus.Available);
+    }
+
     /// <summary>Verifies a namespace on another machine is rejected before a connection.</summary>
     /// <returns>The assertion task.</returns>
     [Test]
     public async Task Query_RemoteNamespace_ThrowsAsync()
     {
         await Assert.That(static () => WindowsManagement.Query(@"\\server\root\cimv2", Wql)).Throws<ArgumentException>();
+        await Assert.That(static () => WindowsManagement.Query(@"\\server\root", Wql)).Throws<ArgumentException>();
+        await Assert.That(static () => WindowsManagement.Query("rootx", Wql)).Throws<ArgumentException>();
         await Assert.That(static () => WindowsManagement.ObserveChanges(@"\\server\root\cimv2", Wql)).Throws<ArgumentException>();
     }
 

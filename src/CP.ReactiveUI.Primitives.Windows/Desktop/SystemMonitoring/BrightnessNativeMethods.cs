@@ -15,14 +15,16 @@ internal static class BrightnessNativeMethods
 internal static partial class BrightnessNativeMethods
 #endif
 {
-    /// <summary>Provides MonitorCallback operations.</summary>
-    /// <param name="monitor">The monitor value.</param>
-    /// <param name="deviceContext">The deviceContext value.</param>
-    /// <param name="rectangle">The rectangle value.</param>
-    /// <param name="data">The data value.</param>
-    /// <returns>Whether enumeration should continue.</returns>
+#if NETFRAMEWORK
+    /// <summary>Receives one logical monitor from Windows.</summary>
+    /// <param name="monitor">The logical monitor handle.</param>
+    /// <param name="deviceContext">The unused device context.</param>
+    /// <param name="rectangle">The unused monitor rectangle.</param>
+    /// <param name="data">The unused caller data.</param>
+    /// <returns>A nonzero value to continue the enumeration.</returns>
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate int MonitorCallback(IntPtr monitor, IntPtr deviceContext, IntPtr rectangle, IntPtr data);
+#endif
 
     /// <summary>Provides Check operations.</summary>
     /// <param name="result">The result value.</param>
@@ -35,47 +37,104 @@ internal static partial class BrightnessNativeMethods
         }
     }
 
-    /// <summary>Provides Enumerate operations.</summary>
-    /// <param name="samples">The samples value.</param>
-    /// <param name="errors">The errors value.</param>
+    /// <summary>Captures the DDC/CI brightness of every physical monitor.</summary>
+    /// <param name="samples">The sample destination.</param>
+    /// <param name="errors">The failure destination.</param>
     internal static void Enumerate(List<BrightnessSample> samples, List<string> errors)
     {
-        MonitorCallback callback = (monitor, _, _, _) =>
-        {
-            try
-            {
-                var displays = BrightnessDisplay.OpenForMonitor(monitor);
-                try
-                {
-                    for (var index = 0; index < displays.Length; index++)
-                    {
-                        var sample = displays[index].Capture();
-                        sample.Id = $"{monitor.ToInt64().ToString(System.Globalization.CultureInfo.InvariantCulture)}:{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
-                        samples.Add(sample);
-                    }
-                }
-                finally
-                {
-                    foreach (var display in displays)
-                    {
-                        display.Dispose();
-                    }
-                }
-            }
-            catch (NativeWin32Exception exception)
-            {
-                errors.Add(exception.Message);
-            }
-
-            return 1;
-        };
-        if (NativeMethods.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, Marshal.GetFunctionPointerForDelegate(callback), IntPtr.Zero) == 0)
+        var monitors = new List<IntPtr>();
+        if (AddMonitors(monitors) == 0)
         {
             errors.Add(new NativeWin32Exception(Marshal.GetLastWin32Error()).Message);
         }
 
-        GC.KeepAlive(callback);
+        Capture(monitors, BrightnessDisplay.OpenForMonitor, samples, errors);
     }
+
+    /// <summary>Captures physical monitors and records the failure of a logical monitor without skipping the others.</summary>
+    /// <param name="monitors">The logical monitor handles.</param>
+    /// <param name="open">Opens the physical monitors of a logical monitor.</param>
+    /// <param name="samples">The sample destination.</param>
+    /// <param name="errors">The failure destination.</param>
+    internal static void Capture(
+        List<IntPtr> monitors,
+        Func<IntPtr, IReadOnlyList<ISystemSampler<BrightnessSample>>> open,
+        List<BrightnessSample> samples,
+        List<string> errors)
+    {
+        foreach (var monitor in monitors)
+        {
+            try
+            {
+                CaptureMonitor(monitor, open(monitor), samples);
+            }
+            catch (Exception exception) when (exception is NativeWin32Exception or DllNotFoundException or EntryPointNotFoundException)
+            {
+                errors.Add(exception.Message);
+            }
+        }
+    }
+
+    /// <summary>Captures and closes the physical monitors of one logical monitor.</summary>
+    /// <param name="monitor">The logical monitor handle.</param>
+    /// <param name="displays">The physical monitors, which this method closes.</param>
+    /// <param name="samples">The sample destination.</param>
+    private static void CaptureMonitor(IntPtr monitor, IReadOnlyList<ISystemSampler<BrightnessSample>> displays, List<BrightnessSample> samples)
+    {
+        try
+        {
+            for (var index = 0; index < displays.Count; index++)
+            {
+                var sample = displays[index].Capture();
+                sample.Id = $"{monitor.ToInt64().ToString(System.Globalization.CultureInfo.InvariantCulture)}:{index.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+                samples.Add(sample);
+            }
+        }
+        finally
+        {
+            foreach (var display in displays)
+            {
+                display.Dispose();
+            }
+        }
+    }
+
+    /// <summary>Lists the logical monitors. The callback only stores handles, so no managed exception can cross the native caller.</summary>
+    /// <param name="monitors">The destination list.</param>
+    /// <returns>The native success result.</returns>
+#if NETFRAMEWORK
+    private static int AddMonitors(List<IntPtr> monitors)
+    {
+        MonitorCallback callback = (monitor, _, _, _) =>
+        {
+            monitors.Add(monitor);
+            return 1;
+        };
+        var result = NativeMethods.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, Marshal.GetFunctionPointerForDelegate(callback), IntPtr.Zero);
+        GC.KeepAlive(callback);
+        return result;
+    }
+#else
+    private static unsafe int AddMonitors(List<IntPtr> monitors)
+    {
+        using var destination = new GCHandle<List<IntPtr>>(monitors);
+        delegate* unmanaged<IntPtr, IntPtr, IntPtr, IntPtr, int> callback = &AddMonitor;
+        return NativeMethods.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr)callback, GCHandle<List<IntPtr>>.ToIntPtr(destination));
+    }
+
+    /// <summary>Stores one logical monitor.</summary>
+    /// <param name="monitor">The logical monitor handle.</param>
+    /// <param name="deviceContext">The unused device context.</param>
+    /// <param name="rectangle">The unused monitor rectangle.</param>
+    /// <param name="data">The handle of the destination list.</param>
+    /// <returns>A nonzero value to continue the enumeration.</returns>
+    [UnmanagedCallersOnly]
+    private static int AddMonitor(IntPtr monitor, IntPtr deviceContext, IntPtr rectangle, IntPtr data)
+    {
+        GCHandle<List<IntPtr>>.FromIntPtr(data).Target.Add(monitor);
+        return 1;
+    }
+#endif
 
     /// <summary>Native Windows API declarations.</summary>
 #if NETFRAMEWORK

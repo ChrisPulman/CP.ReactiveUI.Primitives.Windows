@@ -40,6 +40,20 @@ public sealed class SystemMonitorBuilderTests
         await Assert.That(() => empty.RefreshHardwareEvery(TimeSpan.FromMilliseconds(-1))).Throws<ArgumentOutOfRangeException>();
     }
 
+    /// <summary>Verifies selecting every process removes a single-process filter and keeps the other choices.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WithProcesses_AfterSingleProcess_SelectsEveryProcessAsync()
+    {
+        var single = WindowsSystem.Monitor().WithCpu().WithExtendedProcessIdentity().WithProcesses(SecondSample);
+        var every = single.WithProcesses();
+
+        await Assert.That(single.Options.ProcessId).IsEqualTo(SecondSample);
+        await Assert.That(every.Options.ProcessId).IsNull();
+        await Assert.That(every.Options.IncludeExtendedProcessIdentity).IsTrue();
+        await Assert.That(every.Sections).IsEqualTo(MonitoringSections.Cpu | MonitoringSections.Processes);
+    }
+
     /// <summary>Verifies slow providers retain a measured result and stop when disposed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

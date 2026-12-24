@@ -20,6 +20,12 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
     /// <summary>The percentage scale.</summary>
     private const int PercentScale = 100;
 
+    /// <summary>The Arm64 image machine type.</summary>
+    private const ushort Arm64Machine = 0xAA64;
+
+    /// <summary>The information class that returns the machine type of a process.</summary>
+    private const int ProcessMachineTypeInfo = 9;
+
     /// <summary>The bounded identity query timeout.</summary>
     private static readonly TimeSpan IdentityTimeout = TimeSpan.FromSeconds(2);
 
@@ -129,12 +135,71 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
             return read();
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or NotSupportedException or EntryPointNotFoundException
-            or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException)
+            or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException or IdentityNotMappedException)
         {
             errors.Add($"{field}: {exception.Message}");
             return default;
         }
     }
+
+    /// <summary>Reads an account name, which Windows cannot resolve for a deleted account or an unreachable domain.</summary>
+    /// <typeparam name="T">The identity type.</typeparam>
+    /// <param name="user">The account security identifier, or null for an anonymous account.</param>
+    /// <param name="identity">The identity to read.</param>
+    /// <param name="readName">Reads the account name.</param>
+    /// <returns>The account name, or the security identifier when it has no name.</returns>
+    internal static string? ReadAccountName<T>(object? user, T identity, Func<T, string> readName)
+    {
+        try
+        {
+            return readName(identity);
+        }
+        catch (IdentityNotMappedException)
+        {
+            return user?.ToString();
+        }
+    }
+
+    /// <summary>Names the architecture a process runs as.</summary>
+    /// <param name="process">The process query handle.</param>
+    /// <param name="processMachine">The WOW64 machine type, or zero for a process outside WOW64.</param>
+    /// <param name="nativeMachine">The machine type of Windows.</param>
+    /// <param name="queryMachine">Reads the machine type of a process, or null when Windows does not support the query.</param>
+    /// <returns>The architecture name.</returns>
+    internal static string ReadArchitecture(
+        SafeProcessHandle process,
+        ushort processMachine,
+        ushort nativeMachine,
+        Func<SafeProcessHandle, ushort?> queryMachine)
+    {
+        var machine = processMachine;
+        if (machine == 0)
+        {
+            // An emulated x64 process on Arm64 runs outside WOW64, so only the direct query tells it apart.
+            machine = (nativeMachine == Arm64Machine ? queryMachine(process) : null) ?? nativeMachine;
+        }
+
+        return machine switch
+        {
+            0x014C => "x86",
+            0x8664 => "x64",
+            Arm64Machine => "arm64",
+            0x01C4 => "arm",
+            _ => "unknown",
+        };
+    }
+
+    /// <summary>Reads the machine type of a process on Windows 11 or later.</summary>
+    /// <param name="process">The process query handle.</param>
+    /// <returns>The machine type, or null when the query fails.</returns>
+    internal static ushort? QueryMachine(SafeProcessHandle process) =>
+        ProcessNative.NativeMethods.GetProcessInformation(
+            process,
+            ProcessMachineTypeInfo,
+            out var information,
+            checked((uint)Marshal.SizeOf<ProcessNative.MachineInformation>())) != 0
+            ? information.ProcessMachine
+            : null;
 
     /// <summary>Adds optional WMI parent and command-line identity without crossing process lifetimes.</summary>
     /// <param name="identity">The provider result.</param>
@@ -247,14 +312,7 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
 
         if (ProcessNative.NativeMethods.IsWow64Process2(handle, out var machine, out var native) != 0)
         {
-            sample.Architecture = (machine == 0 ? native : machine) switch
-            {
-                0x014c => "x86",
-                0x8664 => "x64",
-                0xaa64 => "arm64",
-                0x01c4 => "arm",
-                _ => "unknown",
-            };
+            sample.Architecture = ReadArchitecture(handle, machine, native, QueryMachine);
         }
         else
         {
@@ -266,9 +324,9 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
 
     /// <summary>Reads the process account through a query-only access token.</summary>
     /// <param name="process">The process to inspect.</param>
-    /// <returns>The account name.</returns>
+    /// <returns>The account name, or its security identifier when the account has no name.</returns>
     /// <exception cref="Win32Exception">Thrown when <c>ProcessNative.NativeMethods.OpenProcessToken(queryHandle, TokenQuery, out var token) == 0</c>.</exception>
-    private static string ReadUser(Process process)
+    private static string? ReadUser(Process process)
     {
         const uint TokenQuery = 0x0008;
         using var queryHandle = ProcessQueryHandle.Open(process.Id);
@@ -281,7 +339,7 @@ internal sealed class ProcessSampler : ISystemSampler<ProcessSnapshot>
         try
         {
             using var identity = new WindowsIdentity(token);
-            return identity.Name;
+            return ReadAccountName(identity.User, identity, static account => account.Name);
         }
         finally
         {
