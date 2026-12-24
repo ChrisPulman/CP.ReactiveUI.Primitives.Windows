@@ -19,6 +19,7 @@ internal static class ShellAotChecks
     internal static IReadOnlyList<AotCheck> All { get; } =
     [
         new("Shell change", static () => RunInFolder(ObserveNewFile)),
+        new("Shortcut", static () => RunInFolder(RoundTripShortcut)),
     ];
 
     /// <summary>
@@ -56,6 +57,21 @@ internal static class ShellAotChecks
         }
 
         return Volatile.Read(ref failure) is { } error ? throw new InvalidOperationException(error.Message, error) : Expect("New.txt", Volatile.Read(ref name));
+    }
+
+    /// <summary>Writes and reads a shortcut file with the native shell link.</summary>
+    /// <param name="folder">The temporary folder.</param>
+    /// <returns>The result.</returns>
+    private static string RoundTripShortcut(string folder)
+    {
+        var path = Path.Combine(folder, "Test.lnk");
+        new ShellShortcut(Path.Combine(folder, "Program.exe"))
+            .WithArguments("--background")
+            .WithApplicationUserModelId("Contoso.Sync")
+            .WithRunAsAdministrator(true)
+            .Save(path);
+        var saved = ShellShortcut.Load(path);
+        return Expect("Program.exe --background Contoso.Sync True", $"{Path.GetFileName(saved.TargetPath)} {saved.Arguments} {saved.ApplicationUserModelId} {saved.RunsAsAdministrator}");
     }
 
     /// <summary>Runs a check in a temporary folder.</summary>
