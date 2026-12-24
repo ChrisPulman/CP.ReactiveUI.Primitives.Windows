@@ -101,9 +101,12 @@ public static class SharedMessageWindow
     /// Invoked with the window handle value when the window is destroyed or when the subscription is disposed.
     /// </param>
     /// <returns>An observable sequence of Windows messages. It ends with the exception when a callback throws.</returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static IObservable<WindowMessage> ObserveWindowMessages(Action<long> onSetup, Action<long> onTeardown) =>
-        ListenCore(windowHandle => onSetup(windowHandle), windowHandle => onTeardown(windowHandle));
+    public static IObservable<WindowMessage> ObserveWindowMessages(Action<long> onSetup, Action<long> onTeardown)
+    {
+        Throw.IfNull(onSetup);
+        Throw.IfNull(onTeardown);
+        return ListenCore(windowHandle => onSetup(windowHandle), windowHandle => onTeardown(windowHandle));
+    }
 
     /// <summary>Posts a quit message to the current thread for deterministic message-loop tests.</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]

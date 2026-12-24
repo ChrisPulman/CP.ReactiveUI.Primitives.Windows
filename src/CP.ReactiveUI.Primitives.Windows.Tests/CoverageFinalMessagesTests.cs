@@ -351,6 +351,22 @@ public sealed class CoverageFinalMessagesTests
         await Assert.That(disposableCount).IsEqualTo(SingleCount);
     }
 
+    /// <summary>Verifies that a missing hook is rejected without creating a message window.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WinProcHandlerRejectsMissingHookAsync()
+    {
+        var createdCount = 0;
+        using var factory = WinProcHandler.OverrideMessageWindowFactoryForTesting(() =>
+        {
+            createdCount++;
+            return new FakeMessageHandlerWindow();
+        });
+
+        await Assert.That(static () => new WinProcHandler().Subscribe(null)).Throws<ArgumentNullException>();
+        await Assert.That(createdCount).IsEqualTo(0);
+    }
+
     /// <summary>Verifies WinProcHandler disposes subscriptions after the hook list has been cleared.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

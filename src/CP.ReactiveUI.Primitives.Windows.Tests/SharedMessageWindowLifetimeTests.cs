@@ -287,6 +287,15 @@ public sealed class SharedMessageWindowLifetimeTests
         await Assert.That(observer.Values).IsEmpty();
     }
 
+    /// <summary>Verifies that a missing lifecycle callback is rejected before a stream exists.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task MissingLifecycleCallback_IsRejectedAsync()
+    {
+        await Assert.That(static () => SharedMessageWindow.ObserveWindowMessages(null, static _ => { })).Throws<ArgumentNullException>();
+        await Assert.That(static () => SharedMessageWindow.ObserveWindowMessages(static _ => { }, null)).Throws<ArgumentNullException>();
+    }
+
     /// <summary>Throws for every message.</summary>
     /// <param name="failure">The exception to throw.</param>
     private sealed class ThrowingObserver(Exception failure) : IObserver<WindowMessage>

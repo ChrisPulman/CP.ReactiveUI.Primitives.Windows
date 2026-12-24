@@ -65,6 +65,7 @@ public class WinProcHandler
     /// <returns>IDisposable which unsubscribes the hWndSourceHook when Dispose is called.</returns>
     public IDisposable Subscribe(WinProcHandlerHook winProcHandlerHook)
     {
+        Throw.IfNull(winProcHandlerHook);
         var hooks = _hooks;
         if (hooks is not null && hooks.Contains(winProcHandlerHook))
         {
