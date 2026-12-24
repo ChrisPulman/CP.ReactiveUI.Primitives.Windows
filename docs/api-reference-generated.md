@@ -266,7 +266,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix
 
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame](api/2da8c03a27a6.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame](api/2da8c03a27a6.md) — 16 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums
 
@@ -330,7 +330,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs
 
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.AppInfo](api/d2b98b70e34b.md) — 10 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress](api/4aba73c1c1ba.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientAddress](api/4aba73c1c1ba.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientDisplay](api/0d17a984984a.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientInfo](api/159c19086c1e.md) — 13 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientLatency](api/e28b9dd5467c.md) — 12 callable members.
@@ -528,6 +528,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ApplicationRestartManager](api/a8fb4920b90f.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage](api/b817bf0deee5.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ShutdownBlockReason](api/fcb3af055464.md) — 4 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums
 
@@ -905,6 +906,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ApplicationRestartManager](api/0cbab8d99ebf.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage](api/5651fdab1d63.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ShutdownBlockReason](api/1b3ad32da9ae.md) — 4 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums
 

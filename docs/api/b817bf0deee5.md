@@ -22,7 +22,7 @@ Describes that a Windows session is about to end or ends, and takes the answer o
 public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionMessage(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages msg, CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons endSessionReason)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:23`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:24`.
 
 - `msg` (`CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages`): The Windows message, which is WM_QUERYENDSESSION or WM_ENDSESSION.
 - `endSessionReason` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons`): The reason why the session ends.
@@ -47,7 +47,7 @@ Gets the reason why the session ends.
 public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionReason { get; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:32`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:33`.
 
 ```csharp
 internal static class ApiExample
@@ -69,7 +69,7 @@ Gets or sets a value indicating whether the system gets P:CP.ReactiveUI.Primitiv
 public bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Handled { get; set; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:38`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:39`.
 
 ```csharp
 internal static class ApiExample
@@ -92,7 +92,7 @@ Gets the Windows message.
 public CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Msg { get; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:29`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:30`.
 
 ```csharp
 internal static class ApiExample
@@ -114,7 +114,7 @@ Gets or sets the answer, which the system gets only when P:CP.ReactiveUI.Primiti
 public int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Result { get; set; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:49`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:50`.
 
 ```csharp
 internal static class ApiExample
