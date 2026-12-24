@@ -124,16 +124,10 @@ public static partial class WinEventHook
     internal static IObservable<IInteropWindow> ObserveForegroundWindow(IObservable<WinEventInfo> events, Func<IntPtr> getForegroundWindow) =>
         ReactiveSignal.Create<IntPtr>(observer =>
             {
-                var hasEnded = false;
-                var subscription = events.Subscribe(
-                    info => observer.OnNext(info.Window.Handle),
-                    error =>
-                    {
-                        hasEnded = true;
-                        observer.OnError(error);
-                    },
-                    observer.OnCompleted);
-                if (hasEnded || GuardedDelivery.TryNext(observer, getForegroundWindow()))
+                var subscription = events.Subscribe(info => observer.OnNext(info.Window.Handle), observer.OnError, observer.OnCompleted);
+
+                // An observer that received the error of a rejected hook ignores the window.
+                if (GuardedDelivery.TryNext(observer, getForegroundWindow()))
                 {
                     return subscription;
                 }
