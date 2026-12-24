@@ -221,22 +221,39 @@ public sealed class EndSessionMessageTests
         await Assert.That(refusal).IsEqualTo(IntPtr.Zero);
     }
 
-    /// <summary>Verifies that another observer of the shared stream cannot take back a refusal.</summary>
+    /// <summary>Verifies that the other observers of the shared stream cannot take back a refusal, whichever observer refuses.</summary>
+    /// <param name="refusing">The position of the observer that refuses.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task RefusalOfAnObserver_IsFinalForTheSharedStreamAsync()
+    [Arguments(0)]
+    [Arguments(One)]
+    [Arguments(Two)]
+    public async Task RefusalOfAnObserver_IsFinalForTheSharedStreamAsync(int refusing)
     {
         using var messages = new ManualObservable<WindowMessage>();
         using var handles = new ManualObservable<nint>();
         using var streams = SharedMessageWindow.OverrideStreamsForTesting(messages, handles, 0);
         ApplicationRestartManager.ResetEndSessionMessagesForTesting();
         var shared = ApplicationRestartManager.ObserveEndSessionMessages();
-        using var refusing = shared.Subscribe(Refuse);
-        using var accepting = shared.Subscribe(static message =>
+        List<Action<EndSessionMessage>> observers =
+        [
+            static message =>
+            {
+                message.Handled = true;
+                message.Result = One;
+            },
+            static message =>
+            {
+                message.Handled = false;
+                throw new InvalidOperationException();
+            },
+        ];
+        observers.Insert(refusing, Refuse);
+        foreach (var observer in observers)
         {
-            message.Result = One;
-            message.Handled = false;
-        });
+            _ = shared.Subscribe(observer, static _ => { });
+        }
+
         var query = CreateMessage(WindowsMessages.WM_QUERYENDSESSION, 0);
 
         messages.OnNext(query);

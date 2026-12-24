@@ -1627,7 +1627,7 @@ IDisposable endSession = ApplicationRestartManager.ObserveEndSessionMessages().S
 ```
 
 - Set `Handled` to `true` to answer. `Result` starts with the default answer of Windows: 1 for `WM_QUERYENDSESSION`, which lets the session end, and 0 for `WM_ENDSESSION`.
-- One refusal is final. Another observer, handler, or stream cannot take it back.
+- One refusal is final. No observer, handler, or stream can take it back, also not the one that refused. Set `Result` to 0 only after you decided.
 - Answer before your observer returns. An operator that changes the thread, such as `ObserveOn`, delivers the message too late for an answer.
 - Return quickly from `WM_QUERYENDSESSION`. After five seconds Windows shows the user which applications block the end of the session, and the user can end it anyway. Windows does not accept a refusal from an application without a visible window.
 
