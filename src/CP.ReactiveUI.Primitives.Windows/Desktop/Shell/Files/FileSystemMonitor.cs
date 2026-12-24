@@ -12,8 +12,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
 /// <summary>Observes changes in folders and reports files that other programs have finished writing.</summary>
 /// <remarks>
 /// The streams need no window and no message loop, and they also work in a service. Values arrive one at a time, in order, on thread pool
-/// threads. The first observer of a returned stream starts one watcher, and the last one stops it. Each call returns a stream with its own
-/// watcher. When a watched folder itself is renamed, Windows goes on watching it, and the paths of the changes keep the old name.
+/// threads. The first observer of a returned stream starts one watcher, and the last one stops it. An observer that joins later gets only the
+/// values from then on. Each call returns a stream with its own watcher. When a watched folder itself is renamed, Windows goes on watching
+/// it, and the paths of the changes keep the old name.
 /// </remarks>
 public static class FileSystemMonitor
 {
