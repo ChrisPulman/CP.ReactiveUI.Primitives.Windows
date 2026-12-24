@@ -10,6 +10,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
 /// <summary>Composes the native operations used by testable User32 wrappers.</summary>
 internal sealed class User32Operations
 {
+    /// <summary>Stores the longest wait for the answer of a window in milliseconds.</summary>
+    private const uint MessageTimeoutMilliseconds = 1_000U;
+
     /// <summary>Stores the pointer size for a 64-bit process.</summary>
     private const int WindowsX64PointerSize = 8;
 
@@ -33,6 +36,7 @@ internal sealed class User32Operations
         GetWindowTextLength = User32Api.NativeMethods.GetWindowTextLength;
         GetWindowText = InvokeGetWindowText;
         SendMessage = User32Api.NativeMethods.SendMessage;
+        TrySendMessage = InvokeSendMessageTimeout;
         SetFocus = User32Api.NativeMethods.SetFocus;
         GetFocus = User32Api.NativeMethods.GetFocus;
         SetCapture = User32Api.NativeMethods.SetCapture;
@@ -91,8 +95,23 @@ internal sealed class User32Operations
     /// <summary>Gets the operation which copies the caption of a window to a buffer with a capacity.</summary>
     internal Func<IntPtr, IntPtr, int, int> GetWindowText { get; init; }
 
-    /// <summary>Gets the message-sending operation.</summary>
-    internal Func<IntPtr, WindowsMessages, IntPtr, IntPtr, IntPtr> SendMessage { get; init; }
+    /// <summary>Gets the message-sending operation, which waits until the window answers. Setting it also sets <see cref="TrySendMessage"/>.</summary>
+    internal Func<IntPtr, WindowsMessages, IntPtr, IntPtr, IntPtr> SendMessage
+    {
+        get;
+        init
+        {
+            field = value;
+            TrySendMessage = (IntPtr windowHandle, WindowsMessages message, IntPtr wordParameter, IntPtr longParameter, out IntPtr result) =>
+            {
+                result = value(windowHandle, message, wordParameter, longParameter);
+                return true;
+            };
+        }
+    }
+
+    /// <summary>Gets the message-sending operation, which stops waiting for a window that does not answer.</summary>
+    internal TrySendMessageOperation TrySendMessage { get; init; }
 
     /// <summary>Gets the focus operation.</summary>
     internal Func<IntPtr, IntPtr> SetFocus { get; init; }
@@ -134,6 +153,29 @@ internal sealed class User32Operations
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static unsafe int InvokeGetWindowText(IntPtr windowHandle, IntPtr text, int capacity) =>
         User32Api.NativeMethods.GetWindowText(windowHandle, (char*)text, capacity);
+
+    /// <summary>Invokes the native message-sending operation with a time limit.</summary>
+    /// <param name="windowHandle">The window handle.</param>
+    /// <param name="message">The window message.</param>
+    /// <param name="wordParameter">The message word parameter.</param>
+    /// <param name="longParameter">The message long parameter.</param>
+    /// <param name="result">The answer of the window, or zero when it does not answer.</param>
+    /// <returns>True when the window answered.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool InvokeSendMessageTimeout(
+        IntPtr windowHandle,
+        WindowsMessages message,
+        IntPtr wordParameter,
+        IntPtr longParameter,
+        out IntPtr result) =>
+        User32Api.NativeMethods.SendMessageTimeout(
+            windowHandle,
+            unchecked((uint)message),
+            wordParameter,
+            longParameter,
+            SendMessageTimeoutFlags.AbortIfHung | SendMessageTimeoutFlags.Block,
+            MessageTimeoutMilliseconds,
+            out result);
 
     /// <summary>Invokes the native system-parameters buffer operation.</summary>
     /// <param name="action">The system parameter action.</param>

@@ -89,6 +89,51 @@ public sealed class User32ApiMessageTests
         await Assert.That(longText).IsEqualTo(window.Text);
     }
 
+    /// <summary>Verifies that a window whose thread does not read messages cannot block the caller.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetTextFromWindow_WhenTheWindowDoesNotAnswer_ReturnsNullAsync()
+    {
+        using var window = new UnresponsiveWindow();
+        var limit = TimeSpan.FromSeconds(Sixty);
+        var handle = await TaskTimeout.WithinAsync(window.Handle, limit);
+
+        var text = await TaskTimeout.WithinAsync(Task.Run(() => User32Api.GetTextFromWindow(handle)), limit);
+
+        await Assert.That(text).IsNull();
+        await Assert.That(User32Api.IsWindow(handle)).IsTrue();
+    }
+
+    /// <summary>Verifies that a window which copies its text after the time limit still writes to valid memory.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetTextFromWindow_WhenTheTextIsLate_KeepsTheBufferAsync()
+    {
+        const string Text = "late text";
+        var buffer = IntPtr.Zero;
+        var capacity = Zero;
+        using var overrides = User32Api.OverrideOperationsForTesting(new()
+        {
+            TrySendMessage = (IntPtr _, WindowsMessages message, IntPtr wordParameter, IntPtr longParameter, out IntPtr result) =>
+            {
+                buffer = longParameter;
+                capacity = wordParameter.ToInt32();
+                var isAnswered = message == WindowsMessages.WM_GETTEXTLENGTH;
+                result = isAnswered ? new(Text.Length) : IntPtr.Zero;
+                return isAnswered;
+            },
+        });
+
+        var text = User32Api.GetTextFromWindow(new(HandleValue));
+        AllocationPressure.CollectUnreachableObjects();
+        var copiedLength = CopyText(Text, buffer, capacity);
+        AllocationPressure.CollectUnreachableObjects();
+
+        await Assert.That(text).IsNull();
+        await Assert.That(copiedLength).IsEqualTo(Text.Length);
+        await Assert.That(Marshal.PtrToStringUni(buffer)).IsEqualTo(Text);
+    }
+
     /// <summary>Verifies that a caption is returned whole for every length.</summary>
     /// <param name="length">The caption length.</param>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -320,6 +365,48 @@ public sealed class User32ApiMessageTests
     {
         Marshal.Copy(new char[capacity], Zero, buffer, capacity);
         return true;
+    }
+
+    /// <summary>Owns a window whose thread does not read messages until the window is disposed.</summary>
+    private sealed class UnresponsiveWindow : IDisposable
+    {
+        /// <summary>Provides the handle after the window is created.</summary>
+        private readonly TaskCompletionSource<IntPtr> _handle = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Ends the wait of the window thread.</summary>
+        private readonly ManualResetEventSlim _release = new();
+
+        /// <summary>Stores the thread which owns the window.</summary>
+        private readonly Thread _thread;
+
+        /// <summary>Initializes a new instance of the <see cref="UnresponsiveWindow"/> class.</summary>
+        internal UnresponsiveWindow()
+        {
+            _thread = new(Run) { IsBackground = true, Name = "User32 test window without message loop" };
+
+            // A wait on a single-threaded apartment would answer sent messages.
+            _thread.SetApartmentState(ApartmentState.MTA);
+            _thread.Start();
+        }
+
+        /// <summary>Gets the window handle.</summary>
+        internal Task<IntPtr> Handle => _handle.Task;
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            _release.Set();
+            _thread.Join();
+            _release.Dispose();
+        }
+
+        /// <summary>Creates the window and keeps its thread busy.</summary>
+        private void Run()
+        {
+            using var window = new OverreportingWindow("text");
+            _handle.SetResult(window.Handle);
+            _release.Wait();
+        }
     }
 
     /// <summary>Reports a text length which is larger than its text, and records the parameters of application messages.</summary>

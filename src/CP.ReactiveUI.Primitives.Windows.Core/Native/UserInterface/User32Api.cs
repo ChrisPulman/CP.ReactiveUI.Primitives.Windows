@@ -1641,21 +1641,27 @@ public static partial class User32Api
 
     /// <summary>Gets control text by sending <c>WM_GETTEXT</c>.</summary>
     /// <param name="windowHandle">The window handle.</param>
-    /// <returns>The control text, or <see langword="null" /> when the control has no text.</returns>
+    /// <returns>The control text, or <see langword="null" /> when the control has no text or does not answer within one second.</returns>
     public static string GetTextFromWindow(IntPtr windowHandle)
     {
-        var textLength = SendMessage(windowHandle, WindowsMessages.WM_GETTEXTLENGTH, IntPtr.Zero, IntPtr.Zero).ToInt32();
-        if (textLength <= 0)
+        var operations = Volatile.Read(ref _operations);
+        if (!operations.TrySendMessage(windowHandle, WindowsMessages.WM_GETTEXTLENGTH, IntPtr.Zero, IntPtr.Zero, out var reportedLength)
+            || reportedLength.ToInt64() <= 0)
         {
             return null;
         }
 
-        var text = ReadText(
-            windowHandle,
-            checked(textLength + 1),
-            static (window, buffer, capacity) =>
-                SendMessage(window, WindowsMessages.WM_GETTEXT, new IntPtr(capacity), buffer).ToInt32());
-        return text.Length == 0 ? null : text;
+        var text = new char[checked(reportedLength.ToInt32() + 1)];
+        var pinnedText = GCHandle.Alloc(text, GCHandleType.Pinned);
+        if (!operations.TrySendMessage(windowHandle, WindowsMessages.WM_GETTEXT, new(text.Length), pinnedText.AddrOfPinnedObject(), out var copiedLength))
+        {
+            // A window of this process can still write its text after the time limit, so the array stays pinned.
+            return null;
+        }
+
+        pinnedText.Free();
+        var characterCount = Math.Min(copiedLength.ToInt64(), reportedLength.ToInt64());
+        return characterCount > 0 ? new(text, 0, checked((int)characterCount)) : null;
     }
 
     /// <summary>Gets extended title-bar information for a window.</summary>
