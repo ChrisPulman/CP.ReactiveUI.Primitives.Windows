@@ -22,19 +22,30 @@ public sealed class CoverageReleaseDwmSystemTests
     /// <summary>Defines the native wait-timeout result.</summary>
     private const uint WaitTimeout = 258U;
 
-    /// <summary>Covers optional export resolution and an unavailable DWM registry key without native mutation.</summary>
+    /// <summary>Covers an unavailable DWM registry key without native mutation.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task DwmApi_OptionalLookupAndUnavailableColorizationKey_ReturnFallbacksAsync()
+    public async Task DwmApi_UnavailableColorizationKey_ReturnsFallbackAsync()
     {
-        IntPtr exportAddress = new(Seven);
-        var resolvedExport = DwmApi.ResolveOptionalExport(found: true, exportAddress);
-        var missingExport = DwmApi.ResolveOptionalExport(found: false, exportAddress);
         var missingColorization = DwmApi.GetColorizationValue(null);
 
-        await Assert.That(resolvedExport).IsEqualTo(exportAddress);
-        await Assert.That(missingExport).IsEqualTo(IntPtr.Zero);
         await Assert.That(missingColorization).IsNull();
+    }
+
+    /// <summary>Verifies the entry points without a documented native function report that they are unavailable.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DwmApi_UndocumentedEntryPoints_ReportNotSupportedAsync()
+    {
+        var format = 0U;
+        var surfaceResult = DwmApi.GetSharedSurface(IntPtr.Zero, 0L, 0U, 0U, ref format, out var sharedHandle, 0UL);
+        var updateResult = DwmApi.UpdateWindowShared(IntPtr.Zero, Zero, Zero, Zero, IntPtr.Zero, IntPtr.Zero);
+
+        await Assert.That(surfaceResult).IsEqualTo((int)HResult.NotSupported);
+        await Assert.That(sharedHandle).IsEqualTo(IntPtr.Zero);
+        await Assert.That(updateResult).IsEqualTo((int)HResult.NotSupported);
+        await Assert.That(DwmApi.DwmpStartOrStopFlip3D()).IsFalse();
+        await Assert.That(DwmApi.DwmpActivateLivePreview(0U, IntPtr.Zero, IntPtr.Zero, 0U)).IsEqualTo(HResult.NotSupported);
     }
 
     /// <summary>Covers DWM optional exports and platform-gated outcomes without changing desktop composition.</summary>

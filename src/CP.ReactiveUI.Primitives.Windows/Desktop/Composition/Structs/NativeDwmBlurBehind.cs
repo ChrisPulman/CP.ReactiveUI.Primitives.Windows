@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Structs;
@@ -10,6 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Structs;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs;
 #endif
 /// <summary>Native DWM_BLURBEHIND layout with BOOL values represented as four-byte integers.</summary>
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal readonly struct NativeDwmBlurBehind : IEquatable<NativeDwmBlurBehind>
 {
     /// <summary>A bitwise combination of active members.</summary>

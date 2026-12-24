@@ -58,20 +58,20 @@ public static partial class DwmApi
         /// <summary>The DwmUnregisterThumbnail export.</summary>
         private static readonly IntPtr DwmUnregisterThumbnailExport = NativeLibrary.GetExport(DwmApiModule, nameof(DwmUnregisterThumbnail));
 
-        /// <summary>The DwmpActivateLivePreview export.</summary>
-        private static IntPtr _dwmpActivateLivePreviewExport = TryGetExport("#113");
+        /// <summary>The DwmpActivateLivePreview address, or zero because Windows exports it without a name or documentation.</summary>
+        private static IntPtr _dwmpActivateLivePreviewExport;
 
         /// <summary>The DwmEnableComposition export.</summary>
         private static IntPtr _dwmEnableCompositionExport = NativeLibrary.GetExport(DwmApiModule, nameof(DwmEnableComposition));
 
-        /// <summary>The DwmpStartOrStopFlip3D export.</summary>
-        private static IntPtr _dwmpStartOrStopFlip3DExport = TryGetExport("#105");
+        /// <summary>The DwmpStartOrStopFlip3D address, or zero because Windows exports it without a name or documentation.</summary>
+        private static IntPtr _dwmpStartOrStopFlip3DExport;
 
-        /// <summary>The shared surface export.</summary>
-        private static IntPtr _getSharedSurfaceExport = TryGetExport("#100");
+        /// <summary>The shared surface address, or zero because Windows exports it without a name or documentation.</summary>
+        private static IntPtr _getSharedSurfaceExport;
 
-        /// <summary>The shared window update export.</summary>
-        private static IntPtr _updateWindowSharedExport = TryGetExport("#101");
+        /// <summary>The shared window update address, or zero because Windows exports it without a name or documentation.</summary>
+        private static IntPtr _updateWindowSharedExport;
 
         /// <summary>Overrides optional DWM exports while the returned scope is alive.</summary>
         /// <param name="enableCompositionExport">The DwmEnableComposition export.</param>
@@ -345,15 +345,6 @@ public static partial class DwmApi
                 : ((delegate* unmanaged[Stdcall]<IntPtr, int, int, int, IntPtr, IntPtr, int>)
                     (void*)_updateWindowSharedExport)(windowHandle, one, two, three, monitorHandle, unknown);
 
-        /// <summary>Gets a DWM export when it exists on the current operating system.</summary>
-        /// <param name="exportName">The export name or ordinal.</param>
-        /// <returns>The export address, or <see cref="F:System.IntPtr.Zero" /> when unavailable.</returns>
-        private static IntPtr TryGetExport(string exportName)
-        {
-            var found = NativeLibrary.TryGetExport(DwmApiModule, exportName, out var exportAddress);
-            return ResolveOptionalExport(found, exportAddress);
-        }
-
         /// <summary>Represents optional DWM export addresses.</summary>
         private readonly struct OptionalExports
         {
@@ -581,8 +572,11 @@ public static partial class DwmApi
         int size) =>
         DwmNativeMethods.DwmGetWindowAttribute(windowHandle, attribute, out value, size);
 
-    /// <summary>Activates the Windows+Tab effect.</summary>
-    /// <returns><see langword="true" /> when the native call succeeds.</returns>
+    /// <summary>
+    /// Reports whether the Windows+Tab effect was activated. Windows has no documented function for this effect,
+    /// so the call is not made and the effect does not start.
+    /// </summary>
+    /// <returns>Always <see langword="false" />.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool DwmpStartOrStopFlip3D() => _startOrStopFlip3DOperation();
 
@@ -739,8 +733,8 @@ public static partial class DwmApi
     }
 
     /// <summary>
-    /// Retrieves the shared surface of the specified windowHandle, maybe https://github.com/notr1ch/DWMCapture can help on the usage.
-    /// http://undoc.airesoft.co.uk/user32.dll/DwmGetDxSharedSurface.php?
+    /// Reports that the shared surface of a window is unavailable. Windows has no documented function for it,
+    /// so the call is not made and <paramref name="sharedHandle" /> is always zero.
     /// </summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="adapterLuid">The adapter LUID.</param>
@@ -749,7 +743,7 @@ public static partial class DwmApi
     /// <param name="d3DFormat">The Direct3D format.</param>
     /// <param name="sharedHandle">The shared handle.</param>
     /// <param name="unknown">The unknown value.</param>
-    /// <returns>The result.</returns>
+    /// <returns>The HRESULT of ERROR_NOT_SUPPORTED.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetSharedSurface(
         IntPtr windowHandle,
@@ -768,14 +762,17 @@ public static partial class DwmApi
             out sharedHandle,
             unknown);
 
-    /// <summary>Updates the shared window surface.</summary>
+    /// <summary>
+    /// Reports that the shared window surface cannot be updated. Windows has no documented function for it,
+    /// so the call is not made.
+    /// </summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="one">The one value.</param>
     /// <param name="two">The two value.</param>
     /// <param name="three">The three value.</param>
     /// <param name="monitorHandle">The monitor handle.</param>
     /// <param name="unknown">The unknown value.</param>
-    /// <returns>The result.</returns>
+    /// <returns>The HRESULT of ERROR_NOT_SUPPORTED.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int UpdateWindowShared(
         IntPtr windowHandle,
@@ -786,7 +783,7 @@ public static partial class DwmApi
         IntPtr unknown) =>
         _updateWindowSharedOperation(windowHandle, one, two, three, monitorHandle, unknown);
 
-    /// <summary>Activates Aero Peek.</summary>
+    /// <summary>Reports that Aero Peek cannot be activated. Windows has no documented function for it, so the call is not made.</summary>
     /// <param name="active">The active state.</param>
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="onTopHandle">The topmost window handle.</param>
@@ -878,13 +875,6 @@ public static partial class DwmApi
             getSharedSurfaceExport,
             updateWindowSharedExport,
             activateLivePreviewExport);
-
-    /// <summary>Resolves an optional DWM export lookup result.</summary>
-    /// <param name="found">A value indicating whether the export was found.</param>
-    /// <param name="exportAddress">The discovered export address.</param>
-    /// <returns>The export address when found; otherwise <see cref="F:System.IntPtr.Zero" />.</returns>
-    internal static IntPtr ResolveOptionalExport(bool found, IntPtr exportAddress) =>
-        found ? exportAddress : IntPtr.Zero;
 
     /// <summary>Gets the colorization value from an optional DWM registry key.</summary>
     /// <param name="key">The optional DWM registry key.</param>

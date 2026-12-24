@@ -67,6 +67,39 @@ public sealed partial class CoverageFinalExactResidualTests
             static () => Array.Empty<DisplayInfo>(),
             static (_, _) => new(1));
         await Assert.That(AppQueryExtensions.GetAppLauncher()).IsNotNull();
+
+        using var visibleLauncherOperations = AppQueryExtensions.OverridePublicOperationsForTesting(
+            () => appVisibility,
+            static () => Array.Empty<DisplayInfo>(),
+            static (_, _) => new(1));
+        await Assert.That(AppQueryExtensions.GetAppLauncher()).IsNotNull();
+
+        using var unavailableOperations = AppQueryExtensions.OverridePublicOperationsForTesting(
+            static () => null,
+            static () => Array.Empty<DisplayInfo>(),
+            static (_, _) => new(1));
+        await Assert.That(AppQueryExtensions.GetAppLauncher()).IsNull();
+    }
+
+    /// <summary>Verifies the class of a top-level app window follows the running Windows version.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AppWindowIdentifierClassFollowsWindowsVersionAsync()
+    {
+        using (WindowsVersion.OverrideVersionProviderForTesting(static () => new(6, 2)))
+        {
+            await Assert.That(AppQueryExtensions.AppWindowIdentifierClass).IsEqualTo(AppQueryExtensions.AppWindowClass);
+        }
+
+        using (WindowsVersion.OverrideVersionProviderForTesting(static () => new(6, 3)))
+        {
+            await Assert.That(AppQueryExtensions.AppWindowIdentifierClass).IsEqualTo(AppQueryExtensions.AppWindowClass);
+        }
+
+        using (WindowsVersion.OverrideVersionProviderForTesting(static () => new(10, 0)))
+        {
+            await Assert.That(AppQueryExtensions.AppWindowIdentifierClass).IsEqualTo(AppQueryExtensions.AppFrameWindowClass);
+        }
     }
 
     /// <summary>Exercises nullable parent and production registry lookup outcomes without mutation.</summary>
