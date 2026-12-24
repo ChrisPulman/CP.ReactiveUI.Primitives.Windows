@@ -763,7 +763,7 @@ public static partial class InteropWindowExtensions
                     }
                 }
 
-                if (workingArea.AreRectangleCornersVisisble(windowRectangle))
+                if (workingArea.AreRectangleCornersVisible(windowRectangle))
                 {
                     return true;
                 }
@@ -771,7 +771,7 @@ public static partial class InteropWindowExtensions
                 foreach (var display2 in displays)
                 {
                     Rectangle newWindowRectangle = new(display2.WorkingArea.Location, windowRectangle.Size);
-                    if (!workingArea.AreRectangleCornersVisisble(newWindowRectangle))
+                    if (!workingArea.AreRectangleCornersVisible(newWindowRectangle))
                     {
                         continue;
                     }

@@ -315,7 +315,12 @@ public sealed class CoreValueCoverageTests
         await Assert.That(rect.Union(new(0, 0, Five, Five))).IsEqualTo(new(0, 0, Thirty, Thirty));
         await Assert.That(rect.Intersect(overlapping)).IsEqualTo(new(Twenty, Twenty, Ten, Ten));
         await Assert.That(rect.Intersect(new(Hundred, Hundred, 1, 1))).IsEqualTo(NativeRect.Empty);
-        await Assert.That(rect.Intersect2(overlapping)).IsEqualTo(new(Twenty, Ten, Ten, Thirty));
+        await Assert.That(rect.Intersect2(overlapping)).IsEqualTo(new(Twenty, Twenty, Ten, Ten));
+        await Assert.That(rect.Intersect2(overlapping)).IsEqualTo(rect.Intersect(overlapping));
+        await Assert.That(rect.Intersect2(new(Hundred, Ten, 1, 1))).IsEqualTo(NativeRect.Empty);
+        await Assert.That(rect.Intersect2(new(Ten, Hundred, 1, 1))).IsEqualTo(NativeRect.Empty);
+        await Assert.That(rect.Intersect2(rightAdjacent)).IsEqualTo(NativeRect.Empty);
+        await Assert.That(rect.Intersect2(bottomAdjacent)).IsEqualTo(NativeRect.Empty);
         await Assert.That(rect.IntersectsWith(overlapping)).IsTrue();
         await Assert.That(rect.IntersectsWith(new(Hundred, Hundred, 1, 1))).IsFalse();
         await Assert.That(rect.Inflate(Two, Three)).IsEqualTo(new(Eight, Seven, TwentyFour, TwentySix));

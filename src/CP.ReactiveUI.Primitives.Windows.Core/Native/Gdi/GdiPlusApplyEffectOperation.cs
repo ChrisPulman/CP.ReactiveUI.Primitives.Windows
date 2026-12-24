@@ -13,7 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi;
 /// <param name="rectOfInterest">The rectangle of interest.</param>
 /// <param name="useAuxData">Whether auxiliary data should be used.</param>
 /// <param name="auxData">The auxiliary data pointer.</param>
-/// <param name="auxDataSize">The auxiliary data size.</param>
+/// <param name="auxDataSize">The pointer that receives the auxiliary data size.</param>
 /// <returns>The GDI+ status.</returns>
 internal delegate GdiPlusStatus GdiPlusApplyEffectOperation(
     nint bitmap,
@@ -21,5 +21,5 @@ internal delegate GdiPlusStatus GdiPlusApplyEffectOperation(
     ref NativeRect rectOfInterest,
     bool useAuxData,
     nint auxData,
-    int auxDataSize);
+    nint auxDataSize);
 #endif

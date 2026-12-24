@@ -30,6 +30,7 @@ public sealed partial class SafeIconHandle : SafeHandleZeroOrMinusOneIsInvalid
     public SafeIconHandle(Bitmap bitmap)
         : base(ownsHandle: true)
     {
+        Throw.IfNull(bitmap);
         SetHandle(bitmap.GetHicon());
     }
 

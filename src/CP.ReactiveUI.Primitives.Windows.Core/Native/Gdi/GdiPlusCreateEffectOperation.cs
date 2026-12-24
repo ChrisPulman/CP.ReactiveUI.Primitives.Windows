@@ -11,5 +11,5 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi;
 /// <param name="guid">The effect identifier.</param>
 /// <param name="effect">Receives the native effect handle.</param>
 /// <returns>The GDI+ status.</returns>
-internal delegate GdiPlusStatus GdiPlusCreateEffectOperation(ref Guid guid, out nint effect);
+internal delegate GdiPlusStatus GdiPlusCreateEffectOperation(Guid guid, out nint effect);
 #endif

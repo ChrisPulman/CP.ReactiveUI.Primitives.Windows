@@ -26,6 +26,7 @@ public class SafeHBitmapHandle : SafeObjectHandle
     public SafeHBitmapHandle(Bitmap bitmap)
         : base(ownsHandle: true)
     {
+        Throw.IfNull(bitmap);
         SetHandle(bitmap.GetHbitmap());
     }
 }

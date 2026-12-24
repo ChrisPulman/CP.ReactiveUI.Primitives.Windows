@@ -6,16 +6,23 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Gdi.Structs;
 
 /// <summary>Specifies the color masks used by a bitfield bitmap.</summary>
 [System.Diagnostics.DebuggerDisplay("BitfieldColorMask: {Blue}")]
+[StructLayout(LayoutKind.Sequential)]
 public readonly struct BitfieldColorMask : IEquatable<BitfieldColorMask>
 {
-    /// <summary>Stores the blue mask.</summary>
-    private readonly uint _blue;
+    /// <summary>Bit position of the red component.</summary>
+    private const int RedShift = 16;
+
+    /// <summary>Bit position of the green component.</summary>
+    private const int GreenShift = 8;
+
+    /// <summary>Stores the red mask.</summary>
+    private readonly uint _red;
 
     /// <summary>Stores the green mask.</summary>
     private readonly uint _green;
 
-    /// <summary>Stores the red mask.</summary>
-    private readonly uint _red;
+    /// <summary>Stores the blue mask.</summary>
+    private readonly uint _blue;
 
     /// <summary>Initializes a new instance of the <see cref="BitfieldColorMask" /> struct with maximum components.</summary>
     public BitfieldColorMask()
@@ -38,9 +45,9 @@ public readonly struct BitfieldColorMask : IEquatable<BitfieldColorMask>
     /// <param name="b">The blue component.</param>
     public BitfieldColorMask(byte r, byte g, byte b)
     {
-        _red = (uint)r << 8;
-        _green = (uint)g << 16;
-        _blue = (uint)b << 24;
+        _red = (uint)r << RedShift;
+        _green = (uint)g << GreenShift;
+        _blue = b;
     }
 
     /// <summary>Gets the blue component of the mask.</summary>

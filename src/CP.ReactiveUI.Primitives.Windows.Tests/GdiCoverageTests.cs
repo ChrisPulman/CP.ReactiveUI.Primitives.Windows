@@ -148,7 +148,7 @@ public sealed class GdiCoverageTests
 
         await Assert.That(Marshal.SizeOf<BitmapFileHeader>()).IsEqualTo(Fourteen);
         await Assert.That(infoFileHeader.FileType).IsEqualTo((short)0x4D42);
-        await Assert.That(infoFileHeader.Size).IsEqualTo(Fourteen + (int)bitmapInfoHeader.Size + (int)bitmapInfoHeader.SizeImage);
+        await Assert.That(infoFileHeader.Size).IsEqualTo(Fourteen + (int)bitmapInfoHeader.Size + Eight + (int)bitmapInfoHeader.SizeImage);
         await Assert.That(infoFileHeader.OffsetToBitmapBits).IsEqualTo(Fourteen + (int)bitmapInfoHeader.Size + Eight);
         await Assert.That(v5FileHeader.OffsetToBitmapBits).IsEqualTo(Fourteen + (int)bitmapV5Header.Size + Twelve);
         await Assert.That(infoFileHeader == BitmapFileHeader.Create(bitmapInfoHeader)).IsTrue();
@@ -209,13 +209,13 @@ public sealed class GdiCoverageTests
         var rgbMask = BitfieldColorMask.Create(0x12, 0x34, 0x56);
 
         await Assert.That(defaultMask).IsEqualTo(BitfieldColorMask.Create());
-        await Assert.That(defaultMask.Red).IsEqualTo(0x0000FF00U);
-        await Assert.That(defaultMask.Green).IsEqualTo(0x00FF0000U);
-        await Assert.That(defaultMask.Blue).IsEqualTo(0xFF000000U);
-        await Assert.That(redMask.Red).IsEqualTo(0x00001200U);
-        await Assert.That(redMask.Green).IsEqualTo(0x00FF0000U);
-        await Assert.That(redGreenMask.Green).IsEqualTo(0x00340000U);
-        await Assert.That(rgbMask.Blue).IsEqualTo(0x56000000U);
+        await Assert.That(defaultMask.Red).IsEqualTo(0x00FF0000U);
+        await Assert.That(defaultMask.Green).IsEqualTo(0x0000FF00U);
+        await Assert.That(defaultMask.Blue).IsEqualTo(0x000000FFU);
+        await Assert.That(redMask.Red).IsEqualTo(0x00120000U);
+        await Assert.That(redMask.Green).IsEqualTo(0x0000FF00U);
+        await Assert.That(redGreenMask.Green).IsEqualTo(0x00003400U);
+        await Assert.That(rgbMask.Blue).IsEqualTo(0x00000056U);
         await Assert.That(rgbMask == new BitfieldColorMask(0x12, 0x34, 0x56)).IsTrue();
         await Assert.That(rgbMask != new BitfieldColorMask(0x12, 0x34, 0x57)).IsTrue();
         await Assert.That(rgbMask.Equals((object)new BitfieldColorMask(0x12, 0x34, 0x56))).IsTrue();
@@ -283,8 +283,8 @@ public sealed class GdiCoverageTests
 
         await Assert.That(apiRegion.IsInvalid).IsFalse();
         await Assert.That(handleRegion.IsInvalid).IsFalse();
-        await Assert.That(drawingRegion.AreRectangleCornersVisisble(new(0, 0, Ten, Ten))).IsTrue();
-        await Assert.That(drawingRegion.AreRectangleCornersVisisble(new(0, 0, Twelve, Twelve))).IsFalse();
+        await Assert.That(drawingRegion.AreRectangleCornersVisible(new(0, 0, Ten, Ten))).IsTrue();
+        await Assert.That(drawingRegion.AreRectangleCornersVisible(new(0, 0, Twelve, Twelve))).IsFalse();
     }
 
     /// <summary>Tests bitmap handle creation and GetObject metadata retrieval.</summary>

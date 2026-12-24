@@ -5,8 +5,10 @@
 #if NETFRAMEWORK
 using System.Runtime.CompilerServices;
 using GdiPlusApi = global::CP.ReactiveUI.Primitives.Windows.Native.Gdi.GdiPlusApi;
+using GdiPlusApplyEffectOperation = global::CP.ReactiveUI.Primitives.Windows.Native.Gdi.GdiPlusApplyEffectOperation;
 using GdiPlusBlurOperations = global::CP.ReactiveUI.Primitives.Windows.Native.Gdi.GdiPlusBlurOperations;
 using GdiPlusBlurState = global::CP.ReactiveUI.Primitives.Windows.Native.Gdi.GdiPlusBlurState;
+using GdiPlusCreateEffectOperation = global::CP.ReactiveUI.Primitives.Windows.Native.Gdi.GdiPlusCreateEffectOperation;
 using GdiPlusStatus = global::CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.GdiPlusStatus;
 using GpUnit = global::CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.GpUnit;
 
@@ -32,6 +34,9 @@ public sealed class CoverageFinalGdiPlusTests
 
     /// <summary>Defines the private native-handle field name.</summary>
     private const string PrivateNativeHandleFieldName = "_nativeHandle";
+
+    /// <summary>Defines the number of managed owners passed to a drawing call.</summary>
+    private const int ExpectedDrawOwnerCount = 4;
 
     /// <summary>Defines the expected number of native-handle lookups for drawing.</summary>
     private const int ExpectedDrawNativeHandleLookupCount = 0;
@@ -90,9 +95,43 @@ public sealed class CoverageFinalGdiPlusTests
         await Assert.That(success.DeleteCount).IsEqualTo(1);
         await Assert.That(success.FreeCount).IsEqualTo(1);
         await Assert.That(success.LastUseAuxData).IsFalse();
+        await Assert.That(success.LastAuxDataSize).IsEqualTo(0L);
+        await Assert.That(success.LastEffectIdentifier).IsEqualTo(new("633C80A4-1843-482B-9EF2-BE2834C5FDD4"));
         await Assert.That(success.LastSourceUnit).IsEqualTo(GpUnit.UnitWorld);
         await Assert.That(failureResult).IsFalse();
         await Assert.That(failure.ApplyCount).IsEqualTo(1);
+    }
+
+    /// <summary>Tests the managed owners of native handles stay reachable during the native calls.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task BlurOperations_KeepHandleOwnersAliveDuringNativeCallsAsync()
+    {
+        var apply = new RecordingOperations { CollectDuringNativeCall = true };
+        var applyResult = RunApplyBlurWithUnrootedBitmap(apply);
+        var draw = new RecordingOperations { CollectDuringNativeCall = true };
+        var drawResult = RunDrawWithBlurWithUnrootedOwners(draw);
+
+        await Assert.That(applyResult).IsTrue();
+        await Assert.That(apply.OwnerReferences.Count).IsEqualTo(1);
+        await Assert.That(apply.CollectedOwnerCount).IsEqualTo(0);
+        await Assert.That(drawResult).IsTrue();
+        await Assert.That(draw.OwnerReferences.Count).IsEqualTo(ExpectedDrawOwnerCount);
+        await Assert.That(draw.CollectedOwnerCount).IsEqualTo(0);
+    }
+
+    /// <summary>Tests the GDI+ entry points match the flat API parameter types.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task NativeEntryPoints_UseFlatApiParameterTypesAsync()
+    {
+        GdiPlusCreateEffectOperation createEffect = GdiPlusApi.NativeMethods.GdipCreateEffect;
+        GdiPlusApplyEffectOperation applyEffect = GdiPlusApi.NativeMethods.GdipBitmapApplyEffect;
+        var createParameters = createEffect.Method.GetParameters();
+        var applyParameters = applyEffect.Method.GetParameters();
+
+        await Assert.That(createParameters[0].ParameterType).IsEqualTo(typeof(Guid));
+        await Assert.That(applyParameters[applyParameters.Length - 1].ParameterType).IsEqualTo(typeof(IntPtr));
     }
 
     /// <summary>Tests DrawWithBlur successful and failed native status paths.</summary>
@@ -213,6 +252,54 @@ public sealed class CoverageFinalGdiPlusTests
         }
     }
 
+    /// <summary>Runs ApplyBlur with a bitmap that no caller roots after the argument is passed.</summary>
+    /// <param name="recording">The recording operations.</param>
+    /// <returns>The ApplyBlur result.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool RunApplyBlurWithUnrootedBitmap(RecordingOperations recording)
+    {
+        var previous = ReplaceState(recording, true);
+
+        try
+        {
+            return GdiPlusApi.ApplyBlur(
+                recording.Track(new Bitmap(BitmapWidth, BitmapHeight)),
+                new(0, 0, BitmapWidth, BitmapHeight),
+                MinimumModernBlurRadius,
+                true);
+        }
+        finally
+        {
+            GdiPlusApi.RestoreStateForTesting(previous);
+        }
+    }
+
+    /// <summary>Runs DrawWithBlur with owners that no caller roots after the arguments are passed.</summary>
+    /// <param name="recording">The recording operations.</param>
+    /// <returns>The DrawWithBlur result.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool RunDrawWithBlurWithUnrootedOwners(RecordingOperations recording)
+    {
+        var previous = ReplaceState(recording, true);
+
+        try
+        {
+            using var target = new Bitmap(BitmapWidth, BitmapHeight);
+            return GdiPlusApi.DrawWithBlur(
+                recording.Track(Graphics.FromImage(target)),
+                recording.Track(new Bitmap(BitmapWidth, BitmapHeight)),
+                new(0, 0, BitmapWidth, BitmapHeight),
+                recording.Track(new System.Drawing.Drawing2D.Matrix()),
+                recording.Track(new System.Drawing.Imaging.ImageAttributes()),
+                MinimumModernBlurRadius,
+                true);
+        }
+        finally
+        {
+            GdiPlusApi.RestoreStateForTesting(previous);
+        }
+    }
+
     /// <summary>Replaces the GDI+ deterministic test state.</summary>
     /// <param name="recording">The recording operations.</param>
     /// <param name="isBlurEnabled">Whether blur should start enabled.</param>
@@ -289,8 +376,35 @@ public sealed class CoverageFinalGdiPlusTests
         /// <summary>Gets a value indicating whether the last apply call used auxiliary data.</summary>
         public bool LastUseAuxData { get; private set; }
 
+        /// <summary>Gets the auxiliary data size argument of the last apply call.</summary>
+        public long LastAuxDataSize { get; private set; } = -1L;
+
+        /// <summary>Gets the effect identifier of the last create call.</summary>
+        public Guid LastEffectIdentifier { get; private set; }
+
+        /// <summary>Gets or sets a value indicating whether each native call forces a garbage collection.</summary>
+        public bool CollectDuringNativeCall { get; set; }
+
+        /// <summary>Gets weak references to the tracked owners.</summary>
+        public List<WeakReference> OwnerReferences { get; } = [];
+
+        /// <summary>Gets the number of owners that were collected during a native call.</summary>
+        public int CollectedOwnerCount { get; private set; }
+
         /// <summary>Gets requested native-handle field names.</summary>
         public List<string> NativeHandleFieldNames { get; } = [];
+
+        /// <summary>Tracks an owner without keeping it reachable.</summary>
+        /// <typeparam name="T">The owner type.</typeparam>
+        /// <param name="owner">The owner to track.</param>
+        /// <returns>The tracked owner.</returns>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public T Track<T>(T owner)
+            where T : class
+        {
+            OwnerReferences.Add(new(owner));
+            return owner;
+        }
 
         /// <summary>Converts the recorder to a GDI+ operation group.</summary>
         /// <returns>The operation group.</returns>
@@ -346,9 +460,9 @@ public sealed class CoverageFinalGdiPlusTests
         /// <param name="guid">The effect identifier.</param>
         /// <param name="effect">Receives the effect pointer.</param>
         /// <returns>The configured status.</returns>
-        private GdiPlusStatus CreateEffect(ref Guid guid, out IntPtr effect)
+        private GdiPlusStatus CreateEffect(Guid guid, out IntPtr effect)
         {
-            _ = guid;
+            LastEffectIdentifier = guid;
             CreateCount++;
             effect = CreateStatus == Ok ? new(NativePointerValue) : IntPtr.Zero;
             return CreateStatus;
@@ -384,7 +498,7 @@ public sealed class CoverageFinalGdiPlusTests
         /// <param name="rectOfInterest">The rectangle of interest.</param>
         /// <param name="useAuxData">Whether auxiliary data should be used.</param>
         /// <param name="auxData">The auxiliary data pointer.</param>
-        /// <param name="auxDataSize">The auxiliary data size.</param>
+        /// <param name="auxDataSize">The auxiliary data size pointer.</param>
         /// <returns>The configured status.</returns>
         /// <exception cref="InvalidOperationException">Thrown when <c>ThrowOnApply</c>.</exception>
         private GdiPlusStatus ApplyEffect(
@@ -393,13 +507,14 @@ public sealed class CoverageFinalGdiPlusTests
             ref NativeRect rectOfInterest,
             bool useAuxData,
             IntPtr auxData,
-            int auxDataSize)
+            IntPtr auxDataSize)
         {
             _ = bitmap;
             _ = effect;
             _ = rectOfInterest;
             _ = auxData;
-            _ = auxDataSize;
+            LastAuxDataSize = auxDataSize.ToInt64();
+            CountCollectedOwners();
             ApplyCount++;
             LastUseAuxData = useAuxData;
             if (ThrowOnApply)
@@ -435,6 +550,7 @@ public sealed class CoverageFinalGdiPlusTests
             _ = matrix;
             _ = effect;
             _ = imageAttributes;
+            CountCollectedOwners();
             DrawCount++;
             LastSourceUnit = sourceUnit;
             if (ThrowOnDraw)
@@ -454,6 +570,21 @@ public sealed class CoverageFinalGdiPlusTests
             _ = instance;
             NativeHandleFieldNames.Add(fieldName);
             return new(NativePointerValue + NativeHandleFieldNames.Count);
+        }
+
+        /// <summary>Collects unreachable owners and counts them when the option is set.</summary>
+        private void CountCollectedOwners()
+        {
+            if (!CollectDuringNativeCall)
+            {
+                return;
+            }
+
+            AllocationPressure.CollectUnreachableObjects();
+            foreach (var reference in OwnerReferences)
+            {
+                CollectedOwnerCount += reference.IsAlive ? 0 : 1;
+            }
         }
     }
 }

@@ -58,7 +58,11 @@ public static class GdiPlusApi
         try
         {
             NativeRect rectangle = area;
-            return LogResult(_operations.ApplyEffect(GetNativeImage(destinationBitmap), effect, ref rectangle, useAuxData: false, IntPtr.Zero, 0), nameof(NativeMethods.GdipBitmapApplyEffect));
+            var status = _operations.ApplyEffect(GetNativeImage(destinationBitmap), effect, ref rectangle, useAuxData: false, IntPtr.Zero, IntPtr.Zero);
+
+            // The native handle stays valid only while its managed owner is reachable.
+            GC.KeepAlive(destinationBitmap);
+            return LogResult(status, nameof(NativeMethods.GdipBitmapApplyEffect));
         }
         catch (Exception exception)
         {
@@ -109,16 +113,21 @@ public static class GdiPlusApi
         try
         {
             NativeRectFloat sourceRectangle = source;
-            return LogResult(
-                _operations.DrawImageFx(
-                    GetNativeGraphics(graphics),
-                    GetNativeImage(image),
-                    ref sourceRectangle,
-                    GetNativeMatrix(transform),
-                    effect,
-                    GetNativeImageAttributes(imageAttributes),
-                    GpUnit.UnitPixel),
-                nameof(NativeMethods.GdipDrawImageFX));
+            var status = _operations.DrawImageFx(
+                GetNativeGraphics(graphics),
+                GetNativeImage(image),
+                ref sourceRectangle,
+                GetNativeMatrix(transform),
+                effect,
+                GetNativeImageAttributes(imageAttributes),
+                GpUnit.UnitPixel);
+
+            // The native handles stay valid only while their managed owners are reachable.
+            GC.KeepAlive(graphics);
+            GC.KeepAlive(image);
+            GC.KeepAlive(transform);
+            GC.KeepAlive(imageAttributes);
+            return LogResult(status, nameof(NativeMethods.GdipDrawImageFX));
         }
         catch (Exception exception)
         {
@@ -226,8 +235,7 @@ public static class GdiPlusApi
             var parameters = BlurParams.Create(radius, expandEdges);
             parametersMemory = _operations.AllocateHGlobal(Marshal.SizeOf<BlurParams>());
             _operations.StructureToPtr(parameters, parametersMemory);
-            var effectIdentifier = BlurEffectGuid;
-            var status = _operations.CreateEffect(ref effectIdentifier, out effect);
+            var status = _operations.CreateEffect(BlurEffectGuid, out effect);
             if (status == GdiPlusStatus.Ok)
             {
                 status = _operations.SetEffectParameters(effect, parametersMemory, checked((uint)Marshal.SizeOf<BlurParams>()));
@@ -360,7 +368,7 @@ public static class GdiPlusApi
         /// <param name="rectOfInterest">The affected rectangle.</param>
         /// <param name="useAuxData">Whether auxiliary data is supplied.</param>
         /// <param name="auxData">The auxiliary data.</param>
-        /// <param name="auxDataSize">The auxiliary data size.</param>
+        /// <param name="auxDataSize">The pointer that receives the auxiliary data size.</param>
         /// <returns>The native result.</returns>
         [DllImport("gdiplus.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
@@ -370,7 +378,7 @@ public static class GdiPlusApi
             ref NativeRect rectOfInterest,
             [MarshalAs(UnmanagedType.Bool)] bool useAuxData,
             IntPtr auxData,
-            int auxDataSize);
+            IntPtr auxDataSize);
 
         /// <summary>Invokes the native <c>GdipCreateEffect</c> entry point.</summary>
         /// <param name="guid">The effect identifier.</param>
@@ -378,7 +386,7 @@ public static class GdiPlusApi
         /// <returns>The native result.</returns>
         [DllImport("gdiplus.dll", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern GdiPlusStatus GdipCreateEffect(ref Guid guid, out IntPtr effect);
+        internal static extern GdiPlusStatus GdipCreateEffect(Guid guid, out IntPtr effect);
 
         /// <summary>Invokes the native <c>GdipDeleteEffect</c> entry point.</summary>
         /// <param name="effect">The native effect handle.</param>

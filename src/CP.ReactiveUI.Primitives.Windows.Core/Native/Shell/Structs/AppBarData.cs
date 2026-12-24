@@ -65,6 +65,11 @@ public struct AppBarData : IEquatable<AppBarData>
     /// <param name="windowHandle">The appbar window handle.</param>
     public void SetWindowHandle(IntPtr windowHandle) => _windowHandle = windowHandle;
 
+    /// <summary>Returns the handle of the appbar window, or of the taskbar after a message that returns it.</summary>
+    /// <returns>The appbar window handle.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public readonly IntPtr ToWindowHandle() => _windowHandle;
+
     /// <inheritdoc />
     public override readonly bool Equals(object obj) => obj is AppBarData other && Equals(other);
 

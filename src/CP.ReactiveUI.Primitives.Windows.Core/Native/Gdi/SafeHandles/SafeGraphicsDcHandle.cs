@@ -82,12 +82,28 @@ public class SafeGraphicsDcHandle : SafeDcHandle
     /// <inheritdoc />
     protected override bool ReleaseHandle()
     {
-        _releaseDeviceContext(handle);
-        if (_disposeGraphics)
-        {
-            _disposeGraphicsAction();
-        }
-
-        return true;
+        var released = TryRun(ReleaseDeviceContext);
+        return (!_disposeGraphics || TryRun(_disposeGraphicsAction)) && released;
     }
+
+    /// <summary>Runs one release step and reports a failure without throwing, because the step can run on the finalizer thread.</summary>
+    /// <param name="releaseStep">The release step.</param>
+    /// <returns><see langword="true" /> when the step completes; otherwise, <see langword="false" />.</returns>
+    private static bool TryRun(Action releaseStep)
+    {
+        try
+        {
+            releaseStep();
+            return true;
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.TraceWarning("Releasing a graphics device context failed: {0}", exception.Message);
+            return false;
+        }
+    }
+
+    /// <summary>Releases the device context back to the graphics instance.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void ReleaseDeviceContext() => _releaseDeviceContext(handle);
 }

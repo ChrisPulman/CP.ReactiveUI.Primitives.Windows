@@ -45,6 +45,7 @@ public static class GdiExtensions
             NativePoint destination,
             RasterOperations rasterOperations)
         {
+            Throw.IfNull(sourceBitmap);
             using var targetDeviceContext = graphics.GetSafeDeviceContext();
             using var compatibleDeviceContext = Gdi32Api.CreateCompatibleDC(
                 targetDeviceContext);
@@ -71,6 +72,7 @@ public static class GdiExtensions
             Rectangle destination,
             RasterOperations rasterOperation)
         {
+            Throw.IfNull(sourceBitmap);
             using var targetDeviceContext = graphics.GetSafeDeviceContext();
             using var compatibleDeviceContext = Gdi32Api.CreateCompatibleDC(
                 targetDeviceContext);
@@ -96,23 +98,31 @@ public static class GdiExtensions
         /// Not a perfect check, but this is currently a workaround for checking if a window is completely visible.
         /// </summary>
         /// <param name="rectangle">The rectangle to test.</param>
-        /// <returns>True when all rectangle corners are visible in the region.</returns>
-        public bool AreRectangleCornersVisisble(NativeRect rectangle)
+        /// <returns>True when the rectangle has an area and its four corner pixels are visible in the region.</returns>
+        public bool AreRectangleCornersVisible(NativeRect rectangle)
         {
-            Point topLeft = new(rectangle.X, rectangle.Y);
+            Throw.IfNull(region);
+            if (rectangle.Width <= 0 || rectangle.Height <= 0)
+            {
+                return false;
+            }
+
             checked
             {
-                Point topRight = new(rectangle.X + rectangle.Width, rectangle.Y);
-                Point bottomLeft = new(rectangle.X, rectangle.Y + rectangle.Height);
-                Point bottomRight = new(
-                    rectangle.X + rectangle.Width,
-                    rectangle.Y + rectangle.Height);
-                var num = region.IsVisible(topLeft);
-                var topRightVisible = region.IsVisible(topRight);
-                var bottomLeftVisible = region.IsVisible(bottomLeft);
-                var bottomRightVisible = region.IsVisible(bottomRight);
-                return num && topRightVisible && bottomLeftVisible && bottomRightVisible;
+                var lastColumn = rectangle.X + (rectangle.Width - 1);
+                var lastRow = rectangle.Y + (rectangle.Height - 1);
+                return region.IsVisible(new Point(rectangle.X, rectangle.Y))
+                    && region.IsVisible(new Point(lastColumn, rectangle.Y))
+                    && region.IsVisible(new Point(rectangle.X, lastRow))
+                    && region.IsVisible(new Point(lastColumn, lastRow));
             }
         }
+
+        /// <summary>Checks if all corners of the rectangle are visible in the region. New code should call <c>AreRectangleCornersVisible</c>.</summary>
+        /// <param name="rectangle">The rectangle to test.</param>
+        /// <returns>True when the rectangle has an area and its four corner pixels are visible in the region.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool AreRectangleCornersVisisble(NativeRect rectangle) =>
+            region.AreRectangleCornersVisible(rectangle);
     }
 }
