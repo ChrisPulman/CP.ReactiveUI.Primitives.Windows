@@ -282,12 +282,13 @@ public sealed class User32ApiMessageTests
     public async Task EnumChildWindows_WithARealWindow_VisitsTheChildAsync()
     {
         using var window = new Form();
+        var parentHandle = window.Handle;
         using var child = new System.Windows.Forms.Label { Parent = window };
         var childHandle = child.Handle;
         var visited = new List<IntPtr>();
 
         _ = User32Api.EnumChildWindows(
-            window.Handle,
+            parentHandle,
             (windowHandle, _) =>
             {
                 visited.Add(windowHandle);

@@ -72,8 +72,11 @@ public sealed class Win32MessageAndVersionTests
     public async Task GetMessage_FromTheSystem_EqualsTheMessageOfTheExceptionAsync()
     {
         const int UnusedErrorCode = 0x2FFF_FFFF;
+        const char SentenceEnd = '.';
 
-        await Assert.That(Win32.GetMessage(Win32Error.AccessDenied)).IsEqualTo(new Win32Exception((int)Win32Error.AccessDenied).Message);
+        // .NET Framework removes the period at the end of the message of an exception.
+        await Assert.That(Win32.GetMessage(Win32Error.AccessDenied).TrimEnd(SentenceEnd))
+            .IsEqualTo(new Win32Exception((int)Win32Error.AccessDenied).Message.TrimEnd(SentenceEnd));
         await Assert.That(Win32.GetMessage((Win32Error)UnusedErrorCode)).IsEqualTo("Unknown error (0x2fffffff)");
     }
 
