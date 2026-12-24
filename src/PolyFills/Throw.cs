@@ -63,6 +63,26 @@ internal static class Throw
 #endif
     }
 
+    /// <summary>Throws when a number is zero or negative.</summary>
+    /// <param name="value">The number to test.</param>
+    /// <param name="parameterName">The parameter name.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The value is invalid.</exception>
+#if NETFRAMEWORK
+    internal static void IfNegativeOrZero(int value, string parameterName = null)
+#else
+    internal static void IfNegativeOrZero(int value, [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(value))] string parameterName = null)
+#endif
+    {
+#if NETFRAMEWORK
+        if (value <= 0)
+        {
+            throw new ArgumentOutOfRangeException(parameterName, value, "The value must be greater than zero.");
+        }
+#else
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value, parameterName);
+#endif
+    }
+
     /// <summary>Throws when an object has been disposed.</summary>
     /// <param name="condition">A value indicating whether the object is disposed.</param>
     /// <param name="instance">The disposed instance.</param>
