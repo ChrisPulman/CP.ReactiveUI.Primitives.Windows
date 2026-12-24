@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using Windows.Win32.UI.WindowsAndMessaging;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance;
 #else
@@ -11,7 +12,7 @@ using CP.ReactiveUI.Primitives.Windows.Desktop.Appearance;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
-/// <summary>Verifies the values and the defaults of the theme.</summary>
+/// <summary>Verifies the values and the defaults of the theme and of the accessibility settings.</summary>
 public sealed class AppearanceReaderTests
 {
     /// <summary>The registry value for apps.</summary>
@@ -25,6 +26,15 @@ public sealed class AppearanceReaderTests
 
     /// <summary>The first build with a light taskbar.</summary>
     private const int LightTaskbarBuild = 18_362;
+
+    /// <summary>The caret blink time of Windows until the user changes it, in milliseconds.</summary>
+    private const int DefaultBlinkTime = 530;
+
+    /// <summary>Another caret blink time in milliseconds.</summary>
+    private const int SlowBlinkTime = 1_200;
+
+    /// <summary>The name of a contrast theme.</summary>
+    private const string ContrastTheme = "Night sky";
 
     /// <summary>Verifies the mode for each registry value, and the default for a missing one.</summary>
     /// <param name="value">The registry value, or -1 for none.</param>
@@ -92,7 +102,7 @@ public sealed class AppearanceReaderTests
         await Assert.That(missing.Accent).IsEqualTo(expected);
     }
 
-    /// <summary>Verifies a contrast theme counts only when it can be read and is on.</summary>
+    /// <summary>Verifies a contrast theme counts only when it can be read and is on, and only then has a name.</summary>
     /// <param name="isReadable">Whether Windows returns the setting.</param>
     /// <param name="flags">The HCF flags.</param>
     /// <param name="expected">The expected result.</param>
@@ -103,12 +113,84 @@ public sealed class AppearanceReaderTests
     [Arguments(true, 0x7FU, true)]
     public async Task Read_HighContrast_NeedsFlagAsync(bool isReadable, uint flags, bool expected)
     {
-        var system = new FakeSystemSettingsApi { HasHighContrast = isReadable, HighContrastFlags = flags };
+        var system = new FakeSystemSettingsApi { HasHighContrast = isReadable, HighContrastFlags = flags, HighContrastScheme = ContrastTheme };
 
         var theme = AppearanceReader.ReadTheme(system, new FakeUserInterfaceSettingsApi());
+        var accessibility = AppearanceReader.ReadAccessibility(system, new FakeUserInterfaceSettingsApi());
 
         await Assert.That(theme.IsHighContrast).IsEqualTo(expected);
+        await Assert.That(accessibility.IsHighContrast).IsEqualTo(expected);
+        await Assert.That(accessibility.HighContrastScheme).IsEqualTo(expected ? ContrastTheme : null);
     }
+
+    /// <summary>Verifies the defaults when Windows returns no parameter.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ReadAccessibility_NothingAvailable_GivesDefaultsAsync()
+    {
+        var settings = new FakeUserInterfaceSettingsApi { ActivateResult = FakeUserInterfaceSettingsApi.Failure };
+
+        var snapshot = AppearanceReader.ReadAccessibility(new FakeSystemSettingsApi { HasHighContrast = false }, settings);
+
+        await Assert.That(snapshot).IsEqualTo(new AccessibilitySnapshot
+        {
+            AreAnimationsEnabled = true,
+            TextScaleFactor = 1,
+            FocusBorderWidth = 1,
+            FocusBorderHeight = 1,
+            CaretWidth = 1,
+            CaretBlinkInterval = TimeSpan.FromMilliseconds(DefaultBlinkTime),
+            MessageDuration = TimeSpan.FromSeconds(Five),
+        });
+    }
+
+    /// <summary>Verifies each parameter goes to its own property.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ReadAccessibility_DistinctValues_AreAssignedAsync()
+    {
+        const double TextScaleFactor = 1.75;
+        var system = new FakeSystemSettingsApi { CaretBlinkTime = SlowBlinkTime };
+        system.Parameters[SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETCLIENTAREAANIMATION] = 0;
+        system.Parameters[SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETFOCUSBORDERWIDTH] = Two;
+        system.Parameters[SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETFOCUSBORDERHEIGHT] = Three;
+        system.Parameters[SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETCARETWIDTH] = Four;
+        system.Parameters[SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETMESSAGEDURATION] = Seven;
+
+        var snapshot = AppearanceReader.ReadAccessibility(system, new FakeUserInterfaceSettingsApi { TextScaleFactor = TextScaleFactor });
+
+        await Assert.That(snapshot.AreAnimationsEnabled).IsFalse();
+        await Assert.That(snapshot.TextScaleFactor).IsEqualTo(TextScaleFactor);
+        await Assert.That(snapshot.FocusBorderWidth).IsEqualTo(Two);
+        await Assert.That(snapshot.FocusBorderHeight).IsEqualTo(Three);
+        await Assert.That(snapshot.CaretWidth).IsEqualTo(Four);
+        await Assert.That(snapshot.CaretBlinkInterval).IsEqualTo(TimeSpan.FromMilliseconds(SlowBlinkTime));
+        await Assert.That(snapshot.MessageDuration).IsEqualTo(TimeSpan.FromSeconds(Seven));
+    }
+
+    /// <summary>Verifies the parameter of each switch that is off by default.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ReadAccessibility_Switches_UseOwnParametersAsync()
+    {
+        await Assert.That(ReadWith(SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETSCREENREADER)).IsEqualTo((true, false, false));
+        await Assert.That(ReadWith(SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETKEYBOARDCUES)).IsEqualTo((false, true, false));
+        await Assert.That(ReadWith(SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETKEYBOARDPREF)).IsEqualTo((false, false, true));
+
+        static (bool ScreenReader, bool AccessKeys, bool Keyboard) ReadWith(SYSTEM_PARAMETERS_INFO_ACTION action)
+        {
+            var system = new FakeSystemSettingsApi();
+            system.Parameters[action] = 1;
+            var snapshot = AppearanceReader.ReadAccessibility(system, new FakeUserInterfaceSettingsApi());
+            return (snapshot.IsScreenReaderPresent, snapshot.AreAccessKeysUnderlined, snapshot.IsKeyboardPreferred);
+        }
+    }
+
+    /// <summary>Verifies a caret that does not blink has no interval.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public async Task ToCaretBlinkInterval_Infinite_IsNullAsync() => await Assert.That(AppearanceReader.ToCaretBlinkInterval(uint.MaxValue)).IsNull();
 
     /// <summary>Creates settings with at most one registry value.</summary>
     /// <param name="name">The value name.</param>

@@ -11,10 +11,14 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests.NativeAot;
 /// <summary>Checks the features for the look of windows: themes, title bars, backdrops, accessibility settings and virtual desktops.</summary>
 internal static class AppearanceAotChecks
 {
+    /// <summary>The largest text size that Windows offers.</summary>
+    private const double LargestTextScaleFactor = 2.25;
+
     /// <summary>Gets the checks. Each one uses a real operation and throws when it does not work.</summary>
     internal static IReadOnlyList<AotCheck> All { get; } =
     [
         new("Theme", ReadTheme),
+        new("Accessibility", ReadAccessibility),
     ];
 
     /// <summary>Reads the theme and receives it from the stream.</summary>
@@ -27,5 +31,19 @@ internal static class AppearanceAotChecks
         var theme = ThemeMonitor.GetSnapshot();
         _ = Positive(theme.Accent.Accent.A);
         return $"apps: {theme.AppMode}, accent: {theme.Accent.Accent}";
+    }
+
+    /// <summary>Reads the accessibility settings and receives them from the stream.</summary>
+    /// <returns>The result.</returns>
+    /// <exception cref="InvalidOperationException">The text size is outside the documented range.</exception>
+    private static string ReadAccessibility()
+    {
+        using var received = new ManualResetEventSlim();
+        using var subscription = AccessibilityMonitor.ObserveChanges().Subscribe(_ => received.Set());
+        Wait(received, "accessibility settings");
+        var settings = AccessibilityMonitor.GetSnapshot();
+        return settings.TextScaleFactor is >= 1 and <= LargestTextScaleFactor
+            ? $"text size: {settings.TextScaleFactor}, animations: {settings.AreAnimationsEnabled}"
+            : throw new InvalidOperationException($"The text size {settings.TextScaleFactor} is outside the documented range.");
     }
 }

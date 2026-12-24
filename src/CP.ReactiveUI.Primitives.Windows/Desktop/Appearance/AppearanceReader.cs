@@ -4,6 +4,7 @@
 
 #nullable enable
 using Windows.Win32.UI.Accessibility;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance;
@@ -11,11 +12,17 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Appearance;
 #endif
 
-/// <summary>Reads theme settings and replaces missing ones with the defaults of Windows.</summary>
+/// <summary>Reads theme and accessibility settings and replaces missing ones with the defaults of Windows.</summary>
 internal static class AppearanceReader
 {
     /// <summary>The first Windows build with a light taskbar and Start menu.</summary>
     private const int LightSystemModeBuild = 18_362;
+
+    /// <summary>The caret blink time that Windows uses until the user changes it, in milliseconds.</summary>
+    private const uint DefaultCaretBlinkTime = 530;
+
+    /// <summary>The time for which Windows shows a message until the user changes it, in seconds.</summary>
+    private const uint DefaultMessageDuration = 5;
 
     /// <summary>Reads the theme.</summary>
     /// <param name="system">The user32 and registry functions.</param>
@@ -30,6 +37,36 @@ internal static class AppearanceReader
         UserInterfaceSettings.ReadAccent(settings) ?? CreatePalette(DwmApi.ColorizationSystemDrawingColor),
         system.ReadPersonalization("EnableTransparency") != 0,
         ReadHighContrast(system, out _));
+
+    /// <summary>Reads the accessibility settings.</summary>
+    /// <param name="system">The user32 and registry functions.</param>
+    /// <param name="settings">The Windows Runtime functions.</param>
+    /// <returns>The settings.</returns>
+    internal static AccessibilitySnapshot ReadAccessibility(ISystemSettingsApi system, IUserInterfaceSettingsApi settings) => new()
+    {
+        AreAnimationsEnabled = ReadParameter(system, SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETCLIENTAREAANIMATION, 1) != 0,
+        IsHighContrast = ReadHighContrast(system, out var scheme),
+        HighContrastScheme = scheme,
+        IsScreenReaderPresent = ReadParameter(system, SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETSCREENREADER, 0) != 0,
+        AreAccessKeysUnderlined = ReadParameter(system, SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETKEYBOARDCUES, 0) != 0,
+        IsKeyboardPreferred = ReadParameter(system, SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETKEYBOARDPREF, 0) != 0,
+        TextScaleFactor = UserInterfaceSettings.ReadTextScaleFactor(settings),
+        FocusBorderWidth = checked((int)ReadParameter(system, SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETFOCUSBORDERWIDTH, 1)),
+        FocusBorderHeight = checked((int)ReadParameter(system, SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETFOCUSBORDERHEIGHT, 1)),
+        CaretWidth = checked((int)ReadParameter(system, SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETCARETWIDTH, 1)),
+        CaretBlinkInterval = ToCaretBlinkInterval(system.GetCaretBlinkTime()),
+        MessageDuration = TimeSpan.FromSeconds(ReadParameter(system, SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETMESSAGEDURATION, DefaultMessageDuration)),
+    };
+
+    /// <summary>Converts the native caret blink time.</summary>
+    /// <param name="milliseconds">The native result: zero is a failure, the largest number means that the caret does not blink.</param>
+    /// <returns>The interval, or <see langword="null" /> when the caret does not blink.</returns>
+    internal static TimeSpan? ToCaretBlinkInterval(uint milliseconds) => milliseconds switch
+    {
+        uint.MaxValue => null,
+        0 => TimeSpan.FromMilliseconds(DefaultCaretBlinkTime),
+        _ => TimeSpan.FromMilliseconds(milliseconds),
+    };
 
     /// <summary>Reads a color mode.</summary>
     /// <param name="system">The registry functions.</param>
@@ -53,6 +90,14 @@ internal static class AppearanceReader
         scheme = isActive ? scheme : null;
         return isActive;
     }
+
+    /// <summary>Reads a 32-bit system parameter.</summary>
+    /// <param name="system">The user32 functions.</param>
+    /// <param name="action">The parameter to read.</param>
+    /// <param name="missing">The result when Windows does not return the parameter.</param>
+    /// <returns>The number.</returns>
+    private static uint ReadParameter(ISystemSettingsApi system, SYSTEM_PARAMETERS_INFO_ACTION action, uint missing) =>
+        system.TryGetParameter(action, out var value) ? value : missing;
 
     /// <summary>Uses one color for the accent color and all its shades.</summary>
     /// <param name="color">The color.</param>
