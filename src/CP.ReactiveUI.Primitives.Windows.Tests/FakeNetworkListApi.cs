@@ -19,6 +19,12 @@ internal sealed class FakeNetworkListApi : INetworkListApi
     /// <summary>Gets the number of reads of the reach and the cost.</summary>
     internal int ConnectivityReads { get; private set; }
 
+    /// <summary>Gets or sets the connected networks.</summary>
+    internal IReadOnlyList<NetworkProfile> Networks { get; set; } = [];
+
+    /// <summary>Gets the number of reads of the networks.</summary>
+    internal int NetworkReads { get; private set; }
+
     /// <summary>Gets the notifications.</summary>
     internal FakeNativeEvents<NetworkListChange> Events { get; } = new();
 
@@ -27,6 +33,13 @@ internal sealed class FakeNetworkListApi : INetworkListApi
     {
         ConnectivityReads++;
         return Connectivity;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<NetworkProfile> ReadNetworks()
+    {
+        NetworkReads++;
+        return Networks;
     }
 
     /// <inheritdoc />

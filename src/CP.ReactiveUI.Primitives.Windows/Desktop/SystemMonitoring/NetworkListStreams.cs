@@ -25,4 +25,13 @@ internal sealed class NetworkListStreams(INetworkListApi api)
             _changes.Where(static change => change != NetworkListChange.Networks),
             api.ReadConnectivity,
             EqualityComparer<NetworkConnectivity>.Default);
+
+    /// <summary>Observes the connected networks.</summary>
+    /// <returns>A stream that starts with the current list.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal IObservable<IReadOnlyList<NetworkProfile>> ObserveNetworks() =>
+        StateSignal.Create(
+            _changes.Where(static change => change != NetworkListChange.Cost),
+            api.ReadNetworks,
+            SequenceComparer<NetworkProfile>.Instance);
 }

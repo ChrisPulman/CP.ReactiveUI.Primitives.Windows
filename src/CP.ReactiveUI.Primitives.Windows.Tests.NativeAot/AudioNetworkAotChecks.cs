@@ -26,6 +26,7 @@ internal static class AudioNetworkAotChecks
         new("Network connectivity", static () => Read(static () => $"{NetworkMonitoring.CaptureConnectivity()}")),
         new("Network connectivity changes", static () => Observe(NetworkMonitoring.ObserveConnectivity())),
         new("Network list callbacks", ReceiveNetworkNotifications),
+        new("Connected networks", static () => Read(static () => $"{NetworkMonitoring.CaptureNetworks().Count} networks")),
     ];
 
     /// <summary>Reads a value of the hardware.</summary>

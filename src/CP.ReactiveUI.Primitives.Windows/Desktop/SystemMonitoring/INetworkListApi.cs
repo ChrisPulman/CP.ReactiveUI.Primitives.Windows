@@ -17,6 +17,10 @@ internal interface INetworkListApi
     /// <returns>The connectivity.</returns>
     NetworkConnectivity ReadConnectivity();
 
+    /// <summary>Lists the connected networks.</summary>
+    /// <returns>The networks.</returns>
+    IReadOnlyList<NetworkProfile> ReadNetworks();
+
     /// <summary>Registers for changes on the current thread.</summary>
     /// <param name="post">Stores a change. It is called on a thread of Windows.</param>
     /// <returns>The registration.</returns>

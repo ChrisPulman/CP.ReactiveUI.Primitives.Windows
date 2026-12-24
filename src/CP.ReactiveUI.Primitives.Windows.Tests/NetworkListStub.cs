@@ -16,6 +16,15 @@ internal sealed unsafe class NetworkListStub : IDisposable
     /// <summary>The position of the method that reads the reach.</summary>
     private const int ConnectivitySlot = 13;
 
+    /// <summary>The position of the method that lists the networks.</summary>
+    private const int NetworksSlot = 7;
+
+    /// <summary>The number of slots in the method table of the network enumerator.</summary>
+    private const int ItemsSlots = 12;
+
+    /// <summary>The position of the method that gets the next network.</summary>
+    private const int NextSlot = 8;
+
     /// <summary>The number of slots in the method table of the cost manager.</summary>
     private const int CostSlots = 6;
 
@@ -28,11 +37,17 @@ internal sealed unsafe class NetworkListStub : IDisposable
     /// <summary>The manager.</summary>
     private readonly ComObjectStub _manager;
 
+    /// <summary>The network enumerator.</summary>
+    private readonly ComObjectStub _items;
+
     /// <summary>The cost interface of the manager.</summary>
     private readonly ComObjectStub _costs;
 
     /// <summary>The connection points of the manager.</summary>
     private readonly ComObjectStub _container;
+
+    /// <summary>The position of the network enumerator.</summary>
+    private int _position;
 
     /// <summary>Initializes a new instance of the <see cref="NetworkListStub"/> class.</summary>
     /// <param name="hasCosts">Whether the manager has the cost interface. It is missing in Windows 7.</param>
@@ -41,7 +56,10 @@ internal sealed unsafe class NetworkListStub : IDisposable
         ReadFlagsCall getConnectivity = GetConnectivity;
         GetCostCall getCost = GetCost;
         FindCall find = Find;
-        _manager = new(INetworkListManager.IID_Guid, ManagerSlots, (ConnectivitySlot, getConnectivity));
+        GetNetworksCall getNetworks = GetNetworks;
+        NextCall next = Next;
+        _manager = new(INetworkListManager.IID_Guid, ManagerSlots, (NetworksSlot, getNetworks), (ConnectivitySlot, getConnectivity));
+        _items = new(IEnumNetworks.IID_Guid, ItemsSlots, (NextSlot, next));
         _costs = new(CostManager, CostSlots, (Three, getCost));
         _container = new(IConnectionPointContainer.IID_Guid, ContainerSlots, (Four, find));
         _manager.Expose(IConnectionPointContainer.IID_Guid, _container);
@@ -78,6 +96,23 @@ internal sealed unsafe class NetworkListStub : IDisposable
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate int FindCall(IntPtr self, Guid* interfaceId, IntPtr* result);
 
+    /// <summary>Lists the networks.</summary>
+    /// <param name="self">The manager.</param>
+    /// <param name="selection">Which networks to list.</param>
+    /// <param name="result">Receives the reference.</param>
+    /// <returns>The native status.</returns>
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    private delegate int GetNetworksCall(IntPtr self, int selection, IntPtr* result);
+
+    /// <summary>Gets the next networks.</summary>
+    /// <param name="self">The network enumerator.</param>
+    /// <param name="requested">The number of requested networks.</param>
+    /// <param name="result">Receives the reference.</param>
+    /// <param name="count">Receives the number of networks.</param>
+    /// <returns>The native status.</returns>
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    private delegate int NextCall(IntPtr self, uint requested, IntPtr* result, uint* count);
+
     /// <summary>Gets the interface INetworkListManagerEvents.</summary>
     internal static Guid ManagerEvents { get; } = new("DCB00001-570F-4A9B-8D69-199FDBA5723B");
 
@@ -96,6 +131,9 @@ internal sealed unsafe class NetworkListStub : IDisposable
     /// <summary>Gets or sets the cost.</summary>
     internal uint Cost { get; set; }
 
+    /// <summary>Gets the connected networks, which the stub disposes.</summary>
+    internal List<NetworkStub> Networks { get; } = [];
+
     /// <summary>Gets the connection points by their event interfaces.</summary>
     internal Dictionary<Guid, ConnectionPointStub> Points { get; }
 
@@ -104,16 +142,20 @@ internal sealed unsafe class NetworkListStub : IDisposable
 
     /// <summary>Gets a value indicating whether every reference that the code under test got is released.</summary>
     internal bool IsReleased => _manager.References == 1
+        && _items.References == 1
         && _costs.References == 1
         && _container.References == 1
+        && Networks.TrueForAll(static network => network.Object.References == 1)
         && Array.TrueForAll([.. Points.Values], static point => point.IsReleased);
 
     /// <inheritdoc />
     public void Dispose()
     {
         _manager.Dispose();
+        _items.Dispose();
         _costs.Dispose();
         _container.Dispose();
+        Networks.ForEach(static network => network.Dispose());
         foreach (var point in Points.Values)
         {
             point.Dispose();
@@ -126,6 +168,46 @@ internal sealed unsafe class NetworkListStub : IDisposable
     {
         _ = Marshal.AddRef(_manager.Pointer);
         return _manager.Pointer;
+    }
+
+    /// <summary>Lists the connected networks.</summary>
+    /// <param name="self">The manager.</param>
+    /// <param name="selection">Which networks to list.</param>
+    /// <param name="result">Receives the reference.</param>
+    /// <returns>The native status.</returns>
+    private int GetNetworks(IntPtr self, int selection, IntPtr* result)
+    {
+        var status = GetStatus(nameof(INetworkListManager.GetNetworks));
+        if (status == 0)
+        {
+            _position = selection == (int)NLM_ENUM_NETWORK.NLM_ENUM_NETWORK_CONNECTED ? 0 : Networks.Count;
+            *result = _items.Pointer;
+            _ = Marshal.AddRef(_items.Pointer);
+        }
+
+        return status;
+    }
+
+    /// <summary>Gets the next network.</summary>
+    /// <param name="self">The network enumerator.</param>
+    /// <param name="requested">The number of requested networks.</param>
+    /// <param name="result">Receives the reference.</param>
+    /// <param name="count">Receives the number of networks.</param>
+    /// <returns>The native status, which is one at the end.</returns>
+    private int Next(IntPtr self, uint requested, IntPtr* result, uint* count)
+    {
+        var status = GetStatus(nameof(IEnumNetworks.Next));
+        if (status != 0 || _position == Networks.Count)
+        {
+            *count = 0;
+            return status != 0 ? status : 1;
+        }
+
+        *result = Networks[_position].Object.Pointer;
+        _ = Marshal.AddRef(*result);
+        *count = 1;
+        _position++;
+        return 0;
     }
 
     /// <summary>Reads the reach.</summary>

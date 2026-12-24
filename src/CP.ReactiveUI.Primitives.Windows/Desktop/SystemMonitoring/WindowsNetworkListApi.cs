@@ -55,6 +55,34 @@ internal sealed unsafe class WindowsNetworkListApi(Func<IntPtr> createManager) :
     });
 
     /// <inheritdoc />
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IReadOnlyList<NetworkProfile> ReadNetworks() => ComApartment.Run(() =>
+    {
+        List<NetworkProfile> networks = [];
+        var manager = (INetworkListManager*)createManager();
+        IEnumNetworks* items = null;
+        try
+        {
+            NativeError.ThrowIfFailed(manager->GetNetworks(NLM_ENUM_NETWORK.NLM_ENUM_NETWORK_CONNECTED, &items));
+            while (ReadNext(items) is { } network)
+            {
+                networks.Add(network);
+            }
+        }
+        finally
+        {
+            if (items is not null)
+            {
+                _ = items->Release();
+            }
+
+            _ = manager->Release();
+        }
+
+        return networks.AsReadOnly();
+    });
+
+    /// <inheritdoc />
     public INativeEventSource<NetworkListChange> Watch(Action<NetworkListChange> post)
     {
         var manager = (INetworkListManager*)createManager();
@@ -136,6 +164,51 @@ internal sealed unsafe class WindowsNetworkListApi(Func<IntPtr> createManager) :
         var status = costs->GetCost(&cost, null);
         _ = costs->Release();
         return status.Succeeded ? cost : 0;
+    }
+
+    /// <summary>Reads the next network of the list.</summary>
+    /// <param name="items">The networks.</param>
+    /// <returns>The description, or null at the end of the list.</returns>
+    private static NetworkProfile? ReadNext(IEnumNetworks* items)
+    {
+        INetwork* network;
+        uint count;
+        var status = items->Next(1, &network, &count);
+        NativeError.ThrowIfFailed(status);
+        if (status != HRESULT.S_OK)
+        {
+            return null;
+        }
+
+        try
+        {
+            Guid id;
+            BSTR name;
+            BSTR description;
+            NLM_NETWORK_CATEGORY category;
+            NLM_CONNECTIVITY connectivity;
+            NativeError.ThrowIfFailed(network->GetNetworkId(&id));
+            NativeError.ThrowIfFailed(network->GetCategory(&category));
+            NativeError.ThrowIfFailed(network->GetConnectivity(&connectivity));
+            NativeError.ThrowIfFailed(network->GetName(&name));
+            var nameText = Take(name);
+            NativeError.ThrowIfFailed(network->GetDescription(&description));
+            return new(id, nameText, Take(description), (NetworkCategory)category, ToIpv4Reach(connectivity), ToIpv6Reach(connectivity));
+        }
+        finally
+        {
+            _ = network->Release();
+        }
+    }
+
+    /// <summary>Copies and frees a string that Windows allocated.</summary>
+    /// <param name="text">The string, which is null when it is empty.</param>
+    /// <returns>The copy.</returns>
+    private static string Take(BSTR text)
+    {
+        var result = text.ToString() ?? string.Empty;
+        PInvoke.SysFreeString(text);
+        return result;
     }
 
     /// <summary>Determines whether a connectivity flag is set.</summary>
