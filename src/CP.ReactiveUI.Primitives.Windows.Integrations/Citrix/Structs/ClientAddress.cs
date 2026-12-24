@@ -112,8 +112,9 @@ public readonly struct ClientAddress : IEquatable<ClientAddress>
     /// <summary>Gets the address family.</summary>
     public AddressFamily AddressFamily => (AddressFamily)_adressFamily;
 
-    /// <summary>Gets the IP address used.</summary>
-    public string IpAddress => $"{_address2}.{_address3}.{_address4}.{_address5}";
+    /// <summary>Gets the IPv4 address, or <see langword="null" /> when the client uses another address family.</summary>
+    public string IpAddress =>
+        AddressFamily == AddressFamily.InterNetwork ? $"{_address2}.{_address3}.{_address4}.{_address5}" : null;
 
     /// <summary>Determines whether two values are equal.</summary>
     /// <param name="left">The first value.</param>

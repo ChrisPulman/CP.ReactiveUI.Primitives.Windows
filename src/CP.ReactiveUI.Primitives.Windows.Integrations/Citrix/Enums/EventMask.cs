@@ -116,10 +116,7 @@ public enum EventMask
     /// <summary>Reserved event mask bit.</summary>
     Reserved40000000 = 1 << 30,
 
-    /// <summary>
-    /// WF_EVENT_ALL: Wait for any event type WF_EVENT_FLUSH Unblock all waiting events(this event is used only as an
-    /// EventMask).
-    /// </summary>
+    /// <summary>WF_EVENT_ALL: Wait for any event type.</summary>
     All = Create | Delete | Rename | Connect | Disconnect | Logon | Logoff | StateChange | License
         | Reserved00000200 | Reserved00000400 | Reserved00000800 | Reserved00001000 | Reserved00002000
         | Reserved00004000 | Reserved00008000 | Reserved00010000 | Reserved00020000 | Reserved00040000

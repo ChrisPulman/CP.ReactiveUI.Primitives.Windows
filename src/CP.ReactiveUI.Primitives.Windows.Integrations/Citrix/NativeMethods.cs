@@ -55,9 +55,9 @@ internal static partial class NativeMethods
     /// <returns><see langword="true"/> when the query succeeds.</returns>
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 #if NETFRAMEWORK
-    [DllImport("WFAPI", CharSet = CharSet.Unicode, EntryPoint = "WFQuerySessionInformationW", ExactSpelling = true)]
+    [DllImport("WFAPI", CharSet = CharSet.Unicode, EntryPoint = "WFQuerySessionInformationW", ExactSpelling = true, SetLastError = true)]
 #else
-    [LibraryImport("WFAPI", EntryPoint = "WFQuerySessionInformationW")]
+    [LibraryImport("WFAPI", EntryPoint = "WFQuerySessionInformationW", SetLastError = true)]
 #endif
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static
@@ -80,9 +80,9 @@ internal static partial class NativeMethods
     /// <returns><see langword="true"/> when an event is returned.</returns>
     [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 #if NETFRAMEWORK
-    [DllImport("WFAPI", ExactSpelling = true)]
+    [DllImport("WFAPI", ExactSpelling = true, SetLastError = true)]
 #else
-    [LibraryImport("WFAPI")]
+    [LibraryImport("WFAPI", SetLastError = true)]
 #endif
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static
