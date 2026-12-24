@@ -21,6 +21,9 @@ public static partial class DwmApi
     /// <summary>The native value for the color that Windows selects (DWMWA_COLOR_DEFAULT).</summary>
     private const uint DefaultColor = 0xFFFF_FFFF;
 
+    /// <summary>Sets a window attribute that has 32 bits.</summary>
+    private static Func<IntPtr, DwmWindowAttributes, uint, HResult> _setWindowAttributeOperation = SetNativeWindowAttribute;
+
     /// <summary>Allows Windows to draw the title bar and the border of a window in dark colors.</summary>
     /// <param name="windowHandle">The top-level window.</param>
     /// <param name="isDark"><see langword="true" /> for dark colors, <see langword="false" /> for light colors.</param>
@@ -86,12 +89,28 @@ public static partial class DwmApi
     internal static uint ToColorReference(DrawingColor? color) =>
         color is { } value ? unchecked((uint)System.Drawing.ColorTranslator.ToWin32(value)) : DefaultColor;
 
+    /// <summary>Replaces the operation that sets a window attribute for a test.</summary>
+    /// <param name="operation">The replacement.</param>
+    /// <returns>A scope that restores the previous operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IDisposable OverrideSetWindowAttributeForTesting(Func<IntPtr, DwmWindowAttributes, uint, HResult> operation) =>
+        Scope.Create(Interlocked.Exchange(ref _setWindowAttributeOperation, operation), static previous => Volatile.Write(ref _setWindowAttributeOperation, previous));
+
     /// <summary>Sets a window attribute that has 32 bits.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="attribute">The attribute.</param>
     /// <param name="value">The value.</param>
     /// <returns><see langword="true" /> when Windows accepted the value.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static unsafe bool SetWindowAttribute(IntPtr windowHandle, DwmWindowAttributes attribute, uint value) =>
-        DwmSetWindowAttribute(windowHandle, attribute, (IntPtr)(&value), DwordSize).Succeeded();
+    private static bool SetWindowAttribute(IntPtr windowHandle, DwmWindowAttributes attribute, uint value) =>
+        Volatile.Read(ref _setWindowAttributeOperation)(windowHandle, attribute, value).Succeeded();
+
+    /// <summary>Calls the native function with a value that has 32 bits.</summary>
+    /// <param name="windowHandle">The window handle.</param>
+    /// <param name="attribute">The attribute.</param>
+    /// <param name="value">The value.</param>
+    /// <returns>The native result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe HResult SetNativeWindowAttribute(IntPtr windowHandle, DwmWindowAttributes attribute, uint value) =>
+        DwmSetWindowAttribute(windowHandle, attribute, (IntPtr)(&value), DwordSize);
 }

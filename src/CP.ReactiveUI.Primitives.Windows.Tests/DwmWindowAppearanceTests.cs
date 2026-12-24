@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using TUnit.Assertions.Enums;
+
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Verifies the title bar, the border and the material of a window.</summary>
@@ -43,6 +45,52 @@ public sealed class DwmWindowAppearanceTests
 
         await Assert.That(DwmApi.GetSystemBackdrop(IntPtr.Zero)).IsEqualTo(expected);
         await Assert.That(requested).IsEqualTo(DwmWindowAttributes.SystemBackdropType);
+    }
+
+    /// <summary>Verifies each member sets its own attribute to the native value, and its result is that of Windows.</summary>
+    /// <param name="result">The native result.</param>
+    /// <param name="expected">The expected result of each member.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0, true)]
+    [Arguments(Failure, false)]
+    public async Task Setters_Values_UseTheirAttributesAsync(int result, bool expected)
+    {
+        const uint NoColor = 0xFFFFFFFE;
+        const uint RedColor = 0x000000FF;
+        List<(IntPtr Window, DwmWindowAttributes Attribute, uint Value)> calls = [];
+        var window = new IntPtr(One);
+        using var operation = DwmApi.OverrideSetWindowAttributeForTesting((handle, attribute, value) =>
+        {
+            calls.Add((handle, attribute, value));
+            return (HResult)result;
+        });
+
+        bool[] results =
+        [
+            DwmApi.SetImmersiveDarkMode(window, true),
+            DwmApi.SetImmersiveDarkMode(window, false),
+            DwmApi.SetSystemBackdrop(window, DwmSystemBackdropType.TabbedWindow),
+            DwmApi.SetBorderColor(window, Color.Red),
+            DwmApi.SetBorderColor(window, Color.Transparent),
+            DwmApi.SetBorderColor(window, null),
+            DwmApi.SetCaptionColor(window, Color.Red),
+            DwmApi.SetCaptionTextColor(window, null),
+        ];
+
+        await Assert.That(calls).IsEquivalentTo(
+            [
+                (window, DwmWindowAttributes.UseImmersiveDarkMode, 1U),
+                (window, DwmWindowAttributes.UseImmersiveDarkMode, 0U),
+                (window, DwmWindowAttributes.SystemBackdropType, UIntFour),
+                (window, DwmWindowAttributes.BorderColor, RedColor),
+                (window, DwmWindowAttributes.BorderColor, NoColor),
+                (window, DwmWindowAttributes.BorderColor, DefaultColor),
+                (window, DwmWindowAttributes.CaptionColor, RedColor),
+                (window, DwmWindowAttributes.TextColor, DefaultColor),
+            ],
+            CollectionOrdering.Matching);
+        await Assert.That(Array.TrueForAll(results, accepted => accepted == expected)).IsTrue();
     }
 
     /// <summary>Verifies a missing window changes nothing and is no exception.</summary>
