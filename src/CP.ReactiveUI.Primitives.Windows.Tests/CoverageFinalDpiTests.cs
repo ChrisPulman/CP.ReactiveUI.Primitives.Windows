@@ -130,7 +130,7 @@ public sealed class CoverageFinalDpiTests
     /// <summary>Verifies DPI handler branches for create, paint, set-icon workaround, callback overload, and destroy.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task DpiHandler_MessageBranches_PublishCompleteAndDisposeScopeAsync()
+    public async Task DpiHandler_MessageBranches_PublishAndCompleteAsync()
     {
         using var api = new NativeDpiApiProbe { WindowDpi = OneHundredTwenty };
         var originalApi = NativeDpiMethods.ExchangeApi(api);
@@ -163,7 +163,6 @@ public sealed class CoverageFinalDpiTests
             await Assert.That(callbackResult).IsEqualTo(IntPtr.Zero);
             await Assert.That(handled).IsFalse();
             await Assert.That(destroyed).IsFalse();
-            await Assert.That(api.Scope.IsDisposed).IsTrue();
             await Assert.That(completed).IsTrue();
             await Assert.That(changes.Count).IsEqualTo(Two);
             await Assert.That(changes[0].NewDpi).IsEqualTo(OneHundredTwenty);

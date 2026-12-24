@@ -508,6 +508,7 @@ IDisposable input = RawInputMonitor
 | `DpiHandler` of a context menu | Is disposed when the menu handle is destroyed. | Create a new handler for a new menu. |
 | `AttachDpiHandler` | Creates the handle at once when the form, menu, or WPF window has none. WPF raises `SourceInitialized` during the call. | Set `AllowsTransparency` and subscribe to `SourceInitialized` before the call. |
 | `AttachDpiHandler` | Leaves the DPI awareness of the thread as it was. 2.0.0 changed it until the handler was disposed. | Set the DPI awareness of the thread yourself if later windows need it. |
+| `DpiHandler` constructors | Leave the DPI awareness of the thread as it was. 2.0.0 changed it until the handler was disposed. | Create your window with `DpiHandler.CreatePerMonitorWindow`, or use `NativeDpiMethods.ScopedThreadDpiAwarenessContext`. |
 | `AttachDpiHandler` for a WPF window | Scales the content once. 2.0.0 applied the DPI on top of the scale of WPF after a DPI change. | Remove your own transform that corrected the size. |
 | `DpiHandler.ObserveDpiChanges` | Starts with the last change when the DPI is already known. | Accept an earlier first report. |
 | `BitmapScaleHandler` | Requests bitmaps for 96 DPI while the DPI is unknown. Runs a new action at once when the DPI is known. | Accept an earlier first call of the action. |
@@ -737,7 +738,7 @@ You do not have to change code for these.
 | Mouse | `MouseHookEventArgs.WheelDelta`, `XButton`, `Flags`, `TimeStamp`, `EventTime`, `GetEventTime`, `IsInjectedByProcess`, `IsInjectedByLowerIntegrityLevelProcess`; `MoveMouseHorizontalWheel` on `MouseInput`, `MouseInputGenerator`, and `InputOperations`; `MouseButtonStates.HorizontalWheel`, `MouseStates.NoCoalesce` |
 | Raw input | `RawInputEventArgs.HidData`, `RawHID.ReportSize`, `RawHID.ReportCount` |
 | Window events | `WinEventHook.ObserveWinEvents` with `WinEventHookFlags` |
-| DPI and composition | `NativeDpiMethods.GetWindowDpiAwarenessContext`, `AreDpiAwarenessContextsEqual`, `SetDialogDpiChangeBehavior`, `GetDialogDpiChangeBehavior`; `DpiAwarenessContext.UnawareGdiScaled`, `DwmWindowAttributes.SystemBackdropType` |
+| DPI and composition | `DpiHandler.HandleWindowMessages`, `HandleContextMenuMessages`, `CreatePerMonitorWindow` for your own window procedure; `NativeDpiMethods.GetWindowDpiAwarenessContext`, `AreDpiAwarenessContextsEqual`, `SetDialogDpiChangeBehavior`, `GetDialogDpiChangeBehavior`; `DpiAwarenessContext.UnawareGdiScaled`, `DwmWindowAttributes.SystemBackdropType` |
 | Devices | `DeviceNotificationEvent.TryGetDevBroadcastPort`, `TryGetDevBroadcastHandle`; `DevBroadcastHandle.Handle`, `DeviceNotificationHandle`, `EventGuid`, `NameOffset`, `GetData` |
 | Sound | `WinMm.Play(string, SoundSettings)`, `WinMm.TryPlay`, `WinMm.TryPlaySystemSound` |
 | Power | `PowerManagementApi.EnableShutdownPrivilege` |

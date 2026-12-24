@@ -31,7 +31,7 @@ public sealed class DpiAwareFormBehavior : IDisposable
     public DpiAwareFormBehavior(Form form)
     {
         _handleCreator = new(form, DpiAwarenessContext.PerMonitorAwareV2, DpiAwarenessContext.PerMonitorAware);
-        DpiHandler = new(needsListenerWorkaround: true, changesThreadContext: false);
+        DpiHandler = new(needsListenerWorkaround: true);
         DpiHandler.MessageHandler = new FormDpiConnection(form, DpiHandler, static control => control.ObserveWindowMessages(), scalesNonClientArea: true);
         EnsureHandleCreated();
     }

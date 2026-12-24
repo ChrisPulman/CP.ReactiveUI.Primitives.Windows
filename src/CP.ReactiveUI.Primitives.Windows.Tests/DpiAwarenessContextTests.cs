@@ -170,25 +170,6 @@ public sealed class DpiAwarenessContextTests
         await Assert.That(exports.CurrentContext).IsEqualTo(PerMonitorHandle);
     }
 
-    /// <summary>Verifies the thread keeps the per-monitor context until the last of two waiting windows has its first message.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task TwoWaitingHandlers_KeepTheContextUntilBothHaveMessagesAsync()
-    {
-        var exports = new ContextExports { CurrentContext = PerMonitorHandle };
-        using var replacement = exports.Install();
-        using var firstHandler = new DpiHandler();
-        using var secondHandler = new DpiHandler();
-
-        _ = firstHandler.HandleWindowMessages(WindowMessageInfo.Create(One, (int)WindowsMessages.WM_SETICON, 0L, 0L));
-
-        await Assert.That(exports.CurrentContext).IsEqualTo(new((int)DpiAwarenessContext.PerMonitorAwareV2));
-
-        _ = secondHandler.HandleWindowMessages(WindowMessageInfo.Create(Two, (int)WindowsMessages.WM_SETICON, 0L, 0L));
-
-        await Assert.That(exports.CurrentContext).IsEqualTo(PerMonitorHandle);
-    }
-
     /// <summary>Verifies a rejected context change leaves nothing to restore.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -236,10 +217,10 @@ public sealed class DpiAwarenessContextTests
         await Assert.That(flags[Two] & (flags[Zero] | flags[One])).IsEqualTo(DialogDpiBehaviors.None);
     }
 
-    /// <summary>Verifies the first message of any kind restores the thread context once.</summary>
+    /// <summary>Verifies the constructors, the messages, and the disposal of a handler leave the thread context alone.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task FirstMessage_RestoresThreadContextOnceAsync()
+    public async Task DpiHandler_LeavesTheThreadContextAloneAsync()
     {
         var exports = new ContextExports { CurrentContext = PerMonitorHandle };
         using var replacement = exports.Install();
@@ -247,48 +228,31 @@ public sealed class DpiAwarenessContextTests
         var nothing = WindowMessageInfo.Create(One, (int)WindowsMessages.WM_NULL, 0L, 0L);
 
         using (var windowHandler = new DpiHandler())
-        {
-            _ = windowHandler.HandleWindowMessages(setIcon);
-            _ = windowHandler.HandleWindowMessages(setIcon);
-
-            await Assert.That(exports.AssignedContexts.Count).IsEqualTo(Two);
-            await Assert.That(exports.CurrentContext).IsEqualTo(PerMonitorHandle);
-        }
-
         using (var menuHandler = new DpiHandler(needsListenerWorkaround: true))
         {
+            _ = windowHandler.HandleWindowMessages(setIcon);
             _ = menuHandler.HandleContextMenuMessages(nothing);
-            _ = menuHandler.HandleContextMenuMessages(nothing);
-
-            await Assert.That(exports.AssignedContexts.Count).IsEqualTo(Four);
-            await Assert.That(exports.CurrentContext).IsEqualTo(PerMonitorHandle);
-        }
-
-        await Assert.That(exports.AssignedContexts.Count).IsEqualTo(Four);
-    }
-
-    /// <summary>Verifies a handler for an existing handle leaves the thread context alone, and disposal restores a changed one.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task HandlerWithoutMessages_ChangesThreadContextOnlyOnRequestAsync()
-    {
-        var exports = new ContextExports { CurrentContext = PerMonitorHandle };
-        using var replacement = exports.Install();
-
-        using (var attachedHandler = new DpiHandler(needsListenerWorkaround: true, changesThreadContext: false))
-        {
-            await Assert.That(attachedHandler.CurrentDpi).IsEqualTo(Zero);
         }
 
         await Assert.That(exports.AssignedContexts).IsEmpty();
-
-        using (var handler = new DpiHandler())
-        {
-            await Assert.That(handler.CurrentDpi).IsEqualTo(Zero);
-        }
-
-        await Assert.That(exports.AssignedContexts.Count).IsEqualTo(Two);
         await Assert.That(exports.CurrentContext).IsEqualTo(PerMonitorHandle);
+    }
+
+    /// <summary>Verifies a handler changes the thread context only while it creates its window.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CreatePerMonitorWindow_RestoresTheThreadContextAsync()
+    {
+        var exports = new ContextExports { CurrentContext = PerMonitorHandle };
+        using var replacement = exports.Install();
+        using var handler = new DpiHandler();
+        var createdContext = IntPtr.Zero;
+
+        handler.CreatePerMonitorWindow(() => createdContext = exports.CurrentContext);
+
+        await Assert.That(createdContext).IsEqualTo(new((int)DpiAwarenessContext.PerMonitorAwareV2));
+        await Assert.That(exports.CurrentContext).IsEqualTo(PerMonitorHandle);
+        await Assert.That(exports.AssignedContexts.Count).IsEqualTo(Two);
     }
 
     /// <summary>Provides User32 exports that return opaque context handles.</summary>

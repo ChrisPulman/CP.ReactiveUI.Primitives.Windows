@@ -103,7 +103,7 @@ public sealed class DpiHandlerStateTests
         await Assert.That(observer.Completed).IsTrue();
         await Assert.That(messageSubscription.IsDisposed).IsTrue();
         await Assert.That(handler.MessageHandler).IsNull();
-        await Assert.That(api.ClosedScopes).IsEqualTo(One);
+        await Assert.That(api.OpenedScopes).IsEqualTo(Zero);
     }
 
     /// <summary>Verifies metrics structures start with their size and other structures start empty.</summary>

@@ -667,7 +667,7 @@ Namespaces:
 | `NativeDpiMethods.ScopedThreadDpiAwarenessContext(...)` | Change the DPI awareness of the current thread until you dispose the scope. |
 | `DpiApi` | System metrics, system parameters, and window sizes for a DPI. `AdjustWindowRect(...)` returns null when Windows reports an error. |
 | `DpiCalculator` | Pure scale/unscale helpers. |
-| `DpiHandler` | The DPI of one window: `CurrentDpi`, `ObserveDpiChanges()`, `ScaleWithCurrentDpi(...)`, `UnscaleWithCurrentDpi(...)`. Get it from an `AttachDpiHandler()` method. |
+| `DpiHandler` | The DPI of one window: `CurrentDpi`, `ObserveDpiChanges()`, `ScaleWithCurrentDpi(...)`, `UnscaleWithCurrentDpi(...)`. Get it from an `AttachDpiHandler()` method, or pass the messages of your own window procedure to `HandleWindowMessages(...)`. |
 | `BitmapScaleHandler` | Load bitmaps for the current DPI and assign them again when the DPI changes. |
 | `FormsDpiExtensions` | `AttachDpiHandler()` for a `Form` or a `ContextMenuStrip`, `AttachDpiAwareBehavior()`, and `AttachDpiUnawareBehavior()`. |
 | `WindowDpiExtensions` | `AttachDpiHandler()` for a WPF `Window`. WPF scales itself, so use it only to observe the DPI. The content gets a layout transform only when WPF does not follow the DPI, for example before Windows 10 version 1607. |
@@ -698,7 +698,7 @@ IDisposable displayChanges = DisplayTopology.ObserveChanges().Subscribe(displays
 });
 ```
 
-Attach a `DpiHandler` to a Windows Forms form on the UI thread. `CurrentDpi` is 0 until Windows reports the DPI of the form. Until then the scale methods use 96. The handler follows the form when its handle is recreated, and its stream completes when the form is disposed. A handler that you create with `new` is not connected to a window and reports nothing.
+Attach a `DpiHandler` to a Windows Forms form on the UI thread. `CurrentDpi` is 0 until Windows reports the DPI of the form. Until then the scale methods use 96. The handler follows the form when its handle is recreated, and its stream completes when the form is disposed. A handler that you create with `new` reports nothing until you [pass messages to it](#dpi-in-your-own-window-procedure).
 
 `AttachDpiHandler()` creates the handle at once when the form, menu, or WPF window has none. WPF raises `SourceInitialized` during the call, so set `AllowsTransparency` and subscribe to `SourceInitialized` before it. A closed WPF window throws an `InvalidOperationException`. `ObserveDpiChanges()` starts with the last change when the DPI is already known.
 
@@ -755,6 +755,43 @@ using (NativeDpiMethods.ScopedThreadDpiAwarenessContext(
     Console.WriteLine($"{window.GetInfo().Bounds}, DPI {dpi}, icon size {iconSize}");
 }
 ```
+
+#### DPI in your own window procedure
+
+Create a `DpiHandler` with `new` when you have a window procedure of your own, and pass every message of the window to `HandleWindowMessages`:
+
+```csharp
+using System.Windows.Forms;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
+
+internal sealed class OverlayWindow : NativeWindow
+{
+    // The window gets WM_DPICHANGED because the handler creates it in a per-monitor DPI awareness context.
+    public OverlayWindow() =>
+        Dpi.CreatePerMonitorWindow(() => CreateHandle(new CreateParams { Caption = "Overlay", Width = 300, Height = 200 }));
+
+    public DpiHandler Dpi { get; } = new();
+
+    protected override void WndProc(ref Message m)
+    {
+        WindowMessageInfo message = WindowMessageInfo.Create(m.HWnd.ToInt64(), m.Msg, m.WParam.ToInt64(), m.LParam.ToInt64());
+        if (Dpi.HandleWindowMessages(message))
+        {
+            m.Result = IntPtr.Zero;
+            return;
+        }
+
+        base.WndProc(ref m);
+    }
+}
+```
+
+- `HandleWindowMessages` returns `true` only for `WM_DPICHANGED`. The window then has its new position and size, and your window procedure returns zero. Pass every other message to the default window procedure. Windows does not create the window when `WM_NCCREATE` returns zero.
+- `CreatePerMonitorWindow` changes the DPI awareness of the thread only during the call. The constructors do not change it.
+- `WM_DESTROY` completes `ObserveDpiChanges()` and disposes the handler. After that the handler ignores all messages. Create a new handler for a new window.
+- Another overload is an `HwndSourceHook`. Set it as `HwndSourceParameters.HwndSourceHook`, or call `source.AddHook(dpi.HandleWindowMessages)`. WPF then does not scale the content of the `HwndSource` itself, so scale it when `ObserveDpiChanges()` reports a change.
+- For the window procedure of a context menu, use `HandleContextMenuMessages`, and pass every message to the default window procedure.
 
 ### Messaging And Session State
 

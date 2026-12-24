@@ -177,7 +177,7 @@ public sealed class DpiHandlerAttachmentTests
     {
         using var api = new RecordingDpiApi { WindowDpi = OneHundredNinetyTwo }.Install();
         using var messages = new ManualObservable<WindowMessageInfo>();
-        using var dpiHandler = new DpiHandler(needsListenerWorkaround: false, changesThreadContext: false);
+        using var dpiHandler = new DpiHandler(needsListenerWorkaround: false);
         var image = new System.Windows.Controls.Image { Source = new System.Windows.Media.DrawingImage() };
         var window = CreateWpfWindow(new System.Windows.Controls.Border { Child = image });
         var reports = Zero;
