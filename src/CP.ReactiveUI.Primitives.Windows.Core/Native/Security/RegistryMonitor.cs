@@ -11,7 +11,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Security;
 /// <summary>Monitors registry keys for changes.</summary>
 /// <remarks>
 /// The watch does not depend on the thread that registers it on Windows 8 and later. Older versions also report a change
-/// when that thread exits. A failure is delivered as a <see cref="Win32Exception"/> with the code that the registry function returned.
+/// when that thread exits. The key is watched again before a change is reported, so a change that happens while the observer runs
+/// is reported afterwards. A failure is delivered as a <see cref="Win32Exception"/> with the code that the registry function returned.
 /// </remarks>
 public static class RegistryMonitor
 {
@@ -128,196 +129,32 @@ public static class RegistryMonitor
         /// <summary>Subscribes an observer to registry changes.</summary>
         /// <param name="observer">The observer.</param>
         /// <returns>The subscription.</returns>
-        /// <exception cref="Win32Exception">The registry notification could not be registered.</exception>
         internal IDisposable Subscribe(IObserver<RxVoid> observer)
         {
-            try
-            {
-                var result = Advapi32Api.RegOpenKeyEx(
-                    _key,
-                    _subKey,
-                    RegistryOpenOptions.None,
-                    RegistryKeySecurityAccessRights.QueryValue
-                        | RegistryKeySecurityAccessRights.EnumerateSubKeys
-                        | RegistryKeySecurityAccessRights.Notify
-                        | RegistryKeySecurityAccessRights.ReadControl,
-                    out var registryKey);
-                if (result != 0)
-                {
-                    throw new Win32Exception(result);
-                }
-
-                var subscription = CreateKeyValuesChangedObservable(registryKey, _filter)
-                    .SubscribeOn(_registrationScheduler ?? Sequencer.CurrentThread)
-                    .Subscribe(observer);
-                return Scope.Create(
-                    new(registryKey, subscription),
-                    static (RegistrySubscription state) => state.Dispose());
-            }
-            catch (Win32Exception error)
-            {
-                observer.OnError(error);
-                return Scope.Create(static () => { });
-            }
-        }
-
-        /// <summary>Internal method to create the value changed observable.</summary>
-        /// <param name="key">Registry key handle.</param>
-        /// <param name="filter">Registry change filter.</param>
-        /// <returns>Observable change notifications.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static IObservable<RxVoid> CreateKeyValuesChangedObservable(
-            SafeRegistryHandle key,
-            RegistryNotifyFilter filter) =>
-            Signal
-                .CreateWithState(
-                    new(key, filter),
-                    static (KeyChangeState state, IObserver<RxVoid> observer) =>
-                        state.Subscribe(observer))
-                .Repeat();
-    }
-
-    /// <summary>State for a single registry key change wait.</summary>
-    private sealed class KeyChangeState
-    {
-        /// <summary>The registry key handle.</summary>
-        private readonly SafeRegistryHandle _key;
-
-        /// <summary>The registry change filter.</summary>
-        private readonly RegistryNotifyFilter _filter;
-
-        /// <summary>Initializes a new instance of the <see cref="RegistryMonitor.KeyChangeState" /> class.</summary>
-        /// <param name="key">The registry key handle.</param>
-        /// <param name="filter">The registry change filter.</param>
-        internal KeyChangeState(SafeRegistryHandle key, RegistryNotifyFilter filter)
-        {
-            _key = key;
-            _filter = filter;
-        }
-
-        /// <summary>Subscribes an observer to a single registry key change.</summary>
-        /// <param name="observer">The observer.</param>
-        /// <returns>The subscription.</returns>
-        /// <exception cref="Win32Exception">The registry notification could not be registered.</exception>
-        internal IDisposable Subscribe(IObserver<RxVoid> observer)
-        {
-            AutoResetEvent eventNotify = new(initialState: false);
-            var result = RegisterKeyChangeNotification(_key, _filter, eventNotify);
+            var result = Advapi32Api.RegOpenKeyEx(
+                _key,
+                _subKey,
+                RegistryOpenOptions.None,
+                RegistryKeySecurityAccessRights.QueryValue
+                    | RegistryKeySecurityAccessRights.EnumerateSubKeys
+                    | RegistryKeySecurityAccessRights.Notify
+                    | RegistryKeySecurityAccessRights.ReadControl,
+                out var registryKey);
             if (result != 0)
             {
-                eventNotify.Dispose();
                 observer.OnError(new Win32Exception(result));
-                return Scope.Create(static () => { });
+                return EmptyDisposable.Instance;
             }
 
-            var callback = SetCallbackWhenSignalled(
-                eventNotify,
-                new RegistryNotification(observer).Notify);
-            return Scope.Create(
-                new(eventNotify, callback),
-                static (KeyChangeSubscription state) => state.Dispose());
-        }
+            var watch = new RegistryKeyWatch(registryKey, _filter, observer);
+            if (_registrationScheduler is null)
+            {
+                // The key is watched when Subscribe returns, so a value that is read afterwards is never older than an unreported change.
+                watch.Start();
+                return watch;
+            }
 
-        /// <summary>Helper method to call the action when the WaitHandle is signaled.</summary>
-        /// <param name="waitObject">WaitHandle</param>
-        /// <param name="action">Action</param>
-        /// <returns>IDisposable.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static IDisposable SetCallbackWhenSignalled(WaitHandle waitObject, Action action) =>
-            Scope.Create(
-                ThreadPool.RegisterWaitForSingleObject(
-                    waitObject,
-                    static (state, _) => ((Action)state).Invoke(),
-                    action,
-                    -1,
-                    executeOnlyOnce: true),
-                static wait => _ = wait.Unregister(null));
-
-        /// <summary>Registers the native key change notification.</summary>
-        /// <param name="key">Registry key handle.</param>
-        /// <param name="filter">Registry change filter.</param>
-        /// <param name="eventNotify">Event to signal when the key changes.</param>
-        /// <returns>Win32 result code.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private static int RegisterKeyChangeNotification(
-            SafeRegistryHandle key,
-            RegistryNotifyFilter filter,
-            AutoResetEvent eventNotify) =>
-            Advapi32Api.RegNotifyChangeKeyValue(
-                key,
-                watchSubtree: true,
-                filter,
-                eventNotify.SafeWaitHandle,
-                asynchronous: true);
-    }
-
-    /// <summary>Registry notification callback state.</summary>
-    private sealed class RegistryNotification
-    {
-        /// <summary>The observer.</summary>
-        private readonly IObserver<RxVoid> _observer;
-
-        /// <summary>Initializes a new instance of the <see cref="RegistryMonitor.RegistryNotification" /> class.</summary>
-        /// <param name="observer">The observer.</param>
-        internal RegistryNotification(IObserver<RxVoid> observer) => _observer = observer;
-
-        /// <summary>Sends the registry change notification.</summary>
-        internal void Notify()
-        {
-            _observer.OnNext(RxVoid.Default);
-            _observer.OnCompleted();
-        }
-    }
-
-    /// <summary>Registry subscription state.</summary>
-    private sealed class RegistrySubscription : IDisposable
-    {
-        /// <summary>The registry key handle.</summary>
-        private readonly SafeRegistryHandle _registryKey;
-
-        /// <summary>The observable subscription.</summary>
-        private readonly IDisposable _subscription;
-
-        /// <summary>Initializes a new instance of the <see cref="RegistryMonitor.RegistrySubscription" /> class.</summary>
-        /// <param name="registryKey">The registry key handle.</param>
-        /// <param name="subscription">The observable subscription.</param>
-        internal RegistrySubscription(SafeRegistryHandle registryKey, IDisposable subscription)
-        {
-            _registryKey = registryKey;
-            _subscription = subscription;
-        }
-
-        /// <inheritdoc />
-        public void Dispose()
-        {
-            _subscription.Dispose();
-            _registryKey.Dispose();
-        }
-    }
-
-    /// <summary>Key change subscription state.</summary>
-    private sealed class KeyChangeSubscription : IDisposable
-    {
-        /// <summary>The event to signal when the key changes.</summary>
-        private readonly AutoResetEvent _eventNotify;
-
-        /// <summary>The registered wait callback.</summary>
-        private readonly IDisposable _callback;
-
-        /// <summary>Initializes a new instance of the <see cref="RegistryMonitor.KeyChangeSubscription" /> class.</summary>
-        /// <param name="eventNotify">The event to signal when the key changes.</param>
-        /// <param name="callback">The registered wait callback.</param>
-        internal KeyChangeSubscription(AutoResetEvent eventNotify, IDisposable callback)
-        {
-            _eventNotify = eventNotify;
-            _callback = callback;
-        }
-
-        /// <inheritdoc />
-        public void Dispose()
-        {
-            _callback.Dispose();
-            _eventNotify.Dispose();
+            return new DisposableBag(_registrationScheduler.Schedule(watch.Start), watch);
         }
     }
 }
