@@ -71,6 +71,7 @@
     <Using Include="CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Dialogs.Interop" />
     <Using Include="CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums" />
     <Using Include="CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Structs" />
+    <Using Include="CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring" />
     <Using Include="CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows" />
     <Using Include="CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.Enums" />
     <Using Include="CP.ReactiveUI.Primitives.Windows.Native" />

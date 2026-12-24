@@ -20,6 +20,7 @@
     <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows" />
     <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows.Reactive" />
     <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows.Integrations" />
+    <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows.Tests.NativeAot" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="System" />

@@ -22,15 +22,13 @@ using CP.ReactiveUI.Primitives.Windows.Native.Structs;
 using CP.ReactiveUI.Primitives.Windows.Native.TypeConverters;
 using Microsoft.Win32;
 using ReactiveUI.Primitives;
+using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests.NativeAot;
 
 /// <summary>Uses one real operation of every feature that does not depend on WPF.</summary>
 internal static class AotChecks
 {
-    /// <summary>The time allowed for an operating-system notification.</summary>
-    private static readonly TimeSpan NotificationTimeout = TimeSpan.FromSeconds(10);
-
     /// <summary>The time between two actions that cause or await a notification.</summary>
     private static readonly TimeSpan ShortDelay = TimeSpan.FromMilliseconds(100);
 
@@ -60,21 +58,18 @@ internal static class AotChecks
         new("Type converters", static () => Expect("1,2", new NativePointTypeConverter().ConvertToInvariantString(ConvertedPoint))),
         new("Device notifications", SubscribeToDevices),
         new("Citrix", static () => $"available: {WinFrame.IsAvailable}"),
+        .. FoundationAotChecks.All,
+        .. AppearanceAotChecks.All,
+        .. NotificationsAotChecks.All,
+        .. LifecycleAotChecks.All,
+        .. FilesAotChecks.All,
+        .. TaskbarAotChecks.All,
+        .. InputAotChecks.All,
+        .. ProcessesAotChecks.All,
+        .. ShellAotChecks.All,
+        .. AudioNetworkAotChecks.All,
+        .. SystemSecurityAotChecks.All,
     ];
-
-    /// <summary>Returns a value after checking that it is not zero.</summary>
-    /// <param name="value">The value to check.</param>
-    /// <returns>The value.</returns>
-    /// <exception cref="InvalidOperationException">The value is zero.</exception>
-    private static ulong Positive(ulong value) => value != 0 ? value : throw new InvalidOperationException("The value is zero.");
-
-    /// <summary>Returns a value after checking that it is the expected value.</summary>
-    /// <param name="expected">The expected value.</param>
-    /// <param name="actual">The actual value.</param>
-    /// <returns>The value.</returns>
-    /// <exception cref="InvalidOperationException">The value differs.</exception>
-    private static string Expect(string expected, string actual) =>
-        string.Equals(expected, actual, StringComparison.Ordinal) ? actual : throw new InvalidOperationException($"Expected '{expected}' but got '{actual}'.");
 
     /// <summary>Reads the captions of the top-level windows.</summary>
     /// <returns>The result.</returns>
