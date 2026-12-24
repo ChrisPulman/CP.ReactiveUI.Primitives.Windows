@@ -219,6 +219,22 @@ public sealed class RegistryMonitorGapTests
         await Assert.That(registry.Registrations).IsEqualTo(1);
     }
 
+    /// <summary>Verifies a scheduler that starts the registration while the subscription ends never registers the closed key.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Start_AfterDispose_NeverRegistersAsync()
+    {
+        using var registry = new SingleReportRegistry();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<NativeVoid>();
+        var watch = new RegistryKeyWatch(new(IntPtr.Zero, ownsHandle: false), RegistryNotifyFilter.ChangeName, observer);
+        watch.Dispose();
+        watch.Start();
+
+        await Assert.That(observer.Values.Count).IsEqualTo(0);
+        await Assert.That(observer.Error).IsNull();
+        await Assert.That(registry.Registrations).IsEqualTo(0);
+    }
+
     /// <summary>Observes a key of the fake registry.</summary>
     /// <returns>The notifications.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
