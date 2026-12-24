@@ -30,6 +30,7 @@ public static class WinFrame
     private static IWinFrameApi _api = new NativeWinFrameApi();
 
     /// <summary>Gets a value indicating whether WinFrame, the API for Citrix, is available and answers queries about the current session.</summary>
+    /// <remarks>Citrix does not limit this query to ICA sessions. A true value does not say that the session is an ICA session.</remarks>
     public static bool IsAvailable
     {
         get
@@ -91,8 +92,9 @@ public static class WinFrame
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static SessionTime? QuerySessionTime() => QuerySessionStructure<SessionTime>(InfoClasses.SessionTime);
 
-    /// <summary>Retrieves the operating system version of the server that runs the session.</summary>
+    /// <summary>Retrieves the version that WFVersion reports for the server that runs the session.</summary>
     /// <returns>The operating system version, or <see langword="null" /> when the query fails.</returns>
+    /// <remarks>The Citrix function reference calls it the version of the operating system. The Citrix programming guide calls it the version of the Virtual Delivery Agent.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static OsVersionInfo? QueryOsVersion() => QuerySessionStructure<OsVersionInfo>(InfoClasses.Version);
 
@@ -139,6 +141,7 @@ public static class WinFrame
     /// <param name="eventMask">The event mask to wait for.</param>
     /// <returns>The events that happened.</returns>
     /// <exception cref="Win32Exception">The native wait operation failed.</exception>
+    /// <remarks>Citrix documents that WFWaitSystemEvent gives inconsistent results for a WS VDA.</remarks>
     public static EventMask WaitSystemEvent(EventMask eventMask)
     {
         if (_api.WaitSystemEvent(CurrentServer, eventMask, out var result))

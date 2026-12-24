@@ -15,7 +15,7 @@ public interface ICitrixVirtualDriverAdapter
     /// <summary>Gets lifecycle and diagnostic events published by the virtual-driver host.</summary>
     IObservable<CitrixVirtualChannelEvent> Events { get; }
 
-    /// <summary>Opens a virtual channel through the host-provided DriverOpen callback.</summary>
+    /// <summary>Opens a virtual channel. In the Citrix SDK the ICA engine calls the DriverOpen function of a driver.</summary>
     /// <param name="request">The open request.</param>
     /// <param name="cancellationToken">A token that cancels the open operation.</param>
     /// <returns>The open result.</returns>
@@ -23,7 +23,7 @@ public interface ICitrixVirtualDriverAdapter
         CitrixVirtualChannelOpenRequest request,
         CancellationToken cancellationToken);
 
-    /// <summary>Closes a virtual channel through the host-provided DriverClose callback.</summary>
+    /// <summary>Closes a virtual channel. In the Citrix SDK the ICA engine calls the DriverClose function of a driver.</summary>
     /// <param name="channel">The channel to close.</param>
     /// <param name="cancellationToken">A token that cancels the close operation.</param>
     /// <returns>The close result.</returns>
@@ -31,7 +31,7 @@ public interface ICitrixVirtualDriverAdapter
         CitrixVirtualChannelHandle channel,
         CancellationToken cancellationToken);
 
-    /// <summary>Writes data through the host-provided DriverWrite callback.</summary>
+    /// <summary>Writes data to a virtual channel. The name belongs to this library: a driver sends data with functions of the Citrix SDK, such as QueueVirtualWrite.</summary>
     /// <param name="request">The write request.</param>
     /// <param name="cancellationToken">A token that cancels the write operation.</param>
     /// <returns>The write result.</returns>
@@ -39,7 +39,7 @@ public interface ICitrixVirtualDriverAdapter
         CitrixVirtualChannelWriteRequest request,
         CancellationToken cancellationToken);
 
-    /// <summary>Registers a virtual-channel feature through the host-provided VdRegisterFeature callback.</summary>
+    /// <summary>Registers a feature of a virtual channel. The name belongs to this library and is not a function of the Citrix SDK.</summary>
     /// <param name="feature">The feature to register.</param>
     /// <param name="cancellationToken">A token that cancels the registration operation.</param>
     /// <returns>The feature registration result.</returns>

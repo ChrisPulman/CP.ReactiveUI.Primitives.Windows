@@ -4,50 +4,39 @@
 
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums;
 
-/// <summary>
-/// XenApp Server creates ICA connections dynamically as needed. The following table lists and describes
-/// the events (possible values for EventMask), and indicates the flags triggered by the event.
-/// </summary>
+/// <summary>The session events that WFWaitSystemEvent waits for and returns.</summary>
+/// <remarks>One change can return several events. Citrix documents which events belong together; the members name them.</remarks>
 [Flags]
 public enum EventMask
 {
-    /// <summary>WF_EVENT_NONE: No event (this event is used only as a return value in pEventFlags).</summary>
+    /// <summary>WF_EVENT_NONE: no event. This is only a return value.</summary>
     None = 0x00000000,
 
-    /// <summary>WF_EVENT_CREATE: New ICA session created Create, State Change, All.</summary>
+    /// <summary>WF_EVENT_CREATE: an ICA session was created. Also returns <see cref="StateChange" />.</summary>
     Create = 1 << 0,
 
-    /// <summary>WF_EVENT_DELETE: Existing ICA session deleted Delete, State Change, All.</summary>
+    /// <summary>WF_EVENT_DELETE: an ICA session was deleted. Also returns <see cref="StateChange" />.</summary>
     Delete = 1 << 1,
 
-    /// <summary>WF_EVENT_LOGON: User logon to system (from console or WinStation) Logon, State Change, All.</summary>
+    /// <summary>WF_EVENT_LOGON: a user logged on. Also returns <see cref="StateChange" />.</summary>
     Logon = 1 << 5,
 
-    /// <summary>WF_EVENT_LOGOFF: User logoff to system (from console or WinStation) Logoff, State Change, All.</summary>
+    /// <summary>WF_EVENT_LOGOFF: a user logged off. Also returns <see cref="Delete" /> and <see cref="StateChange" />.</summary>
     Logoff = 1 << 6,
 
-    /// <summary>WF_EVENT_CONNECT: ICA session connect from client Connect, State Change, All.</summary>
+    /// <summary>WF_EVENT_CONNECT: a client connected to an ICA session. Also returns <see cref="StateChange" />.</summary>
     Connect = 1 << 3,
 
-    /// <summary>
-    /// WF_EVENT_DISCONNECT: ICA session disconnect from client Disconnect, State Event Description Flags triggered Change,
-    /// All.
-    /// </summary>
+    /// <summary>WF_EVENT_DISCONNECT: a client disconnected from an ICA session. Also returns <see cref="StateChange" />.</summary>
     Disconnect = 1 << 4,
 
-    /// <summary>WF_EVENT_RENAME: Existing ICA session renamed Rename, All.</summary>
+    /// <summary>WF_EVENT_RENAME: an ICA session was renamed.</summary>
     Rename = 1 << 2,
 
-    /// <summary>
-    /// WF_EVENT_STATECHANGE: ICA session state change (this event is triggered when WF_CONNECTSTATE_CLASS (defined in
-    /// Wfapi.h) changes).
-    /// </summary>
+    /// <summary>WF_EVENT_STATECHANGE: the connection state of an ICA session changed, see <see cref="ConnectStates" />.</summary>
     StateChange = 1 << 7,
 
-    /// <summary>
-    /// WF_EVENT_LICENSE: License state change (this event is triggered when a license is added or deleted using License
-    /// Manager) License, All.
-    /// </summary>
+    /// <summary>WF_EVENT_LICENSE: a license was added or deleted with License Manager.</summary>
     License = 1 << 8,
 
     /// <summary>Reserved event mask bit.</summary>

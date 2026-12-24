@@ -8,7 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs;
 
 /// <summary>This structure is returned when WFQuerySessionInformation is called with WFInfoClasses.ClientDisplay.</summary>
 [StructLayout(LayoutKind.Sequential)]
-[System.Diagnostics.DebuggerDisplay("{_horizontalResolution} x {_verticalResolution}, {_colorDepth} bit")]
+[System.Diagnostics.DebuggerDisplay("{_horizontalResolution} x {_verticalResolution}, {ColorDepth} bit")]
 public readonly struct ClientDisplay : IEquatable<ClientDisplay>
 {
     /// <summary>The four-bit color-depth code.</summary>
@@ -47,7 +47,7 @@ public readonly struct ClientDisplay : IEquatable<ClientDisplay>
     /// <summary>The vertical resolution.</summary>
     private readonly uint _verticalResolution;
 
-    /// <summary>The color depth.</summary>
+    /// <summary>The color-depth code.</summary>
     private readonly uint _colorDepth;
 
     /// <summary>Initializes a new instance of the <see cref="ClientDisplay"/> struct.</summary>
@@ -64,7 +64,7 @@ public readonly struct ClientDisplay : IEquatable<ClientDisplay>
     /// <summary>Gets the client's display size.</summary>
     public NativeSize ClientSize => new((int)_horizontalResolution, (int)_verticalResolution);
 
-    /// <summary>Gets the number of colors the client can display.</summary>
+    /// <summary>Gets the color depth of the client in bits per pixel.</summary>
     public uint ColorDepth
     {
         get => _colorDepth switch

@@ -739,6 +739,7 @@ List<SoftwareDetails> programs = InstallationInformation.InstalledSoftware()
 | `ClientLatency.Avarage`, `ClientLatency.Derivation`, `UserInfo.Domainname` | Return the values of the correctly named `Average`, `Deviation`, and `Domain`. | Use the new names. The old names still work. |
 | `SessionTime.ConnectTime`, `DisconnectTime`, `LastInputTime`, `LogonTime`, `CurrentTime` | Are `DateTimeOffset?` in UTC. 2.0.0 had `double` properties that did not hold a time. The value is `null` when WFAPI gives no valid time. | Use the time directly. Test it for `null`. |
 | `CitrixWinFrameLifecycleEventSource.ObserveLifecycleEvents` | Also emits a `CitrixLogoffEvent` when a user logs off. | Accept the new event type if you handle all events. |
+| `AppInfo`, `ClientInfo`, `UserInfo` | A missing text is an empty string instead of `null`. | Test it with `string.IsNullOrEmpty`. |
 | `NativeCitrixCcmHostSessionApi` | Uses the calling convention of the CCM SDK in 32-bit processes, and UTF-8 for all texts. An installation for all users is used before one of the current user. | Nothing. To choose the module, pass its path to the constructor. |
 | Citrix virtual channels | A channel that opens after you disposed the subscription is closed. | Nothing. |
 | `InternetExplorerVersion.GetEmbVersion` | Returns 8000 for Internet Explorer 8 and 9000 for Internet Explorer 9. 2.0.0 returned 8888 and 9999. | Pass `ignoreDoctype: true` to keep the earlier numbers. |

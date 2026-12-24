@@ -1723,7 +1723,7 @@ Namespace: `CP.ReactiveUI.Primitives.Windows.Integrations.Citrix`
 
 | API | Purpose |
 | --- | --- |
-| `WinFrame.IsAvailable` | Returns whether WFAPI answers queries about the current session. It does not throw. |
+| `WinFrame.IsAvailable` | Returns whether WFAPI answers queries about the current session. It does not throw. The value can also be true in a session that is not an ICA session. |
 | `GetClientIpAddress()` | Citrix client IPv4 address, or null when the query fails or the client has no IPv4 address. |
 | `GetClientName()` | Citrix client name, or null when the query fails. |
 | `QueryClientDisplay()` | Citrix client display size and color depth, or null. |
@@ -1732,10 +1732,10 @@ Namespace: `CP.ReactiveUI.Primitives.Windows.Integrations.Citrix`
 | `QueryClientInfo()` | Name, directory, build number, product ID, hardware ID, and address of the client, or null. |
 | `QueryUserInfo()` | User name, domain, and connection name of the session, or null. |
 | `QuerySessionTime()` | Connect, disconnect, last input, logon, and current time of the session in UTC, or null. A single time is null when WFAPI gives no valid time. |
-| `QueryOsVersion()` | Operating system version of the server, or null. |
+| `QueryOsVersion()` | Version that WFAPI reports for the server, or null. Citrix describes it in one place as the version of the operating system and in another as the version of the Virtual Delivery Agent. |
 | `QuerySessionConnectState()` | Current Citrix connection state, or null. |
 | `QuerySessionInformation(InfoClasses)` | Raw string query by Citrix info class, or null. Use it for classes that hold text, such as `InfoClasses.UserName`. |
-| `WaitSystemEvent(EventMask)` | Block the calling thread until a Citrix system event occurs, and return the events. Throws `Win32Exception` when the wait fails. |
+| `WaitSystemEvent(EventMask)` | Block the calling thread until a Citrix system event occurs, and return the events. Throws `Win32Exception` when the wait fails. Citrix documents inconsistent results for a WS VDA. |
 | `FlushSystemEvents()` | Release the `WaitSystemEvent` calls that are in progress. Throws `Win32Exception` when the request fails. |
 
 ```csharp
@@ -1764,7 +1764,7 @@ All of them work with an interface or a delegate that you can replace in tests.
 
 #### Citrix session events
 
-Each subscription waits for WFAPI events on its own background thread and calls your code on that thread. The stream ends with an error when WFAPI fails or is not installed. WFAPI does not say which session an event belongs to. The events contain the time and the connection state of the current session, whose `SessionId` is always -1. The user name, domain name, client name, and client address of the event are null. Read them with `WinFrame`.
+Each subscription waits for WFAPI events on its own background thread and calls your code on that thread. The stream ends with an error when WFAPI fails or is not installed. WFAPI does not say which session an event belongs to. The events contain the time and the connection state of the current session, whose `SessionId` is always -1. The user name, domain name, client name, and client address of the event are null. Read them with `WinFrame`. Citrix documents that the wait gives inconsistent results for a WS VDA.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
@@ -1801,16 +1801,17 @@ IDisposable notifications = CitrixHostSessionManagement
 
 #### Citrix Monitor telemetry
 
-You supply the transport that sends the request and returns the JSON text. Each subscription sends its first request at once and then one per `CitrixMonitorTelemetryOptions.PollingInterval`, which is one minute by default. A failed request ends the stream with that error. Disposing the subscription cancels the request in progress.
+You supply the transport that sends the request and returns the JSON text. Each subscription sends its first request at once and then one per `CitrixMonitorTelemetryOptions.PollingInterval`, which is one minute by default. A failed request ends the stream with that error. Disposing the subscription cancels the request in progress. A snapshot is one page. Citrix returns at most 1000 records and an `@odata.nextLink` for the next ones. Limit the result with the query options, such as `SessionsQuery`, or follow the link in your transport.
 
 ```csharp
 using System.Net.Http;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry;
 using ReactiveUI.Primitives;
 
-// Your HttpClient adds the authentication that your Citrix Monitor service needs.
+// Your HttpClient adds the authentication that your Citrix Monitor service needs: Windows authentication on your own servers,
+// or the headers "Authorization: CWSAuth bearer=<token>" and "Citrix-CustomerId" for Citrix Cloud.
 HttpClient http = new();
-CitrixMonitorTelemetryUriBuilder monitor = new(new Uri("https://director.example.com/Citrix/Monitor/OData/v4/Data/"));
+CitrixMonitorTelemetryUriBuilder monitor = new(new Uri("https://monitor.example.com/Citrix/Monitor/OData/v4/Data/"));
 CitrixMonitorTelemetry telemetry = new(new DelegateCitrixMonitorTelemetryTransport(
     (request, cancellationToken) => http.GetStringAsync(monitor.CreateRequestUri(request), cancellationToken)));
 
@@ -1821,7 +1822,7 @@ IDisposable sessions = telemetry.Sessions.Subscribe(
 
 #### Citrix virtual channels
 
-You supply an `ICitrixVirtualDriverAdapter` over the Citrix Virtual Channel SDK. `DriverOpen(...)` reports one `CitrixVirtualChannelSession` on a thread-pool thread. Check `IsOpen`: a refused channel is reported as a session that is not open. The session belongs to you. Dispose it to close the channel. Disposing the subscription does not close a session that you have received.
+You supply an `ICitrixVirtualDriverAdapter` over the Citrix Virtual Channel SDK. `DriverWrite` and `VdRegisterFeature` are names of this library. Your adapter maps them to the functions of the SDK. A channel name has at most seven ASCII characters. `DriverOpen(...)` reports one `CitrixVirtualChannelSession` on a thread-pool thread. Check `IsOpen`: a refused channel is reported as a session that is not open. The session belongs to you. Dispose it to close the channel. Disposing the subscription does not close a session that you have received.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc;
