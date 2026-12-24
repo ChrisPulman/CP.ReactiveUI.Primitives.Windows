@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using CP.ReactiveUI.Primitives.Windows.Desktop.Appearance;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Composition;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums;
 using ReactiveUI.Primitives;
 using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
 
@@ -19,6 +21,7 @@ internal static class AppearanceAotChecks
     [
         new("Theme", ReadTheme),
         new("Accessibility", ReadAccessibility),
+        new("Title bar", ChangeTitleBar),
     ];
 
     /// <summary>Reads the theme and receives it from the stream.</summary>
@@ -45,5 +48,14 @@ internal static class AppearanceAotChecks
         return settings.TextScaleFactor is >= 1 and <= LargestTextScaleFactor
             ? $"text size: {settings.TextScaleFactor}, animations: {settings.AreAnimationsEnabled}"
             : throw new InvalidOperationException($"The text size {settings.TextScaleFactor} is outside the documented range.");
+    }
+
+    /// <summary>Changes the title bar and reads the material of a window that does not exist, which Windows must reject.</summary>
+    /// <returns>The result.</returns>
+    private static string ChangeTitleBar()
+    {
+        var isDark = Expect(bool.FalseString, DwmApi.SetImmersiveDarkMode(IntPtr.Zero, true).ToString());
+        var backdrop = Expect(nameof(DwmSystemBackdropType.Auto), DwmApi.GetSystemBackdrop(IntPtr.Zero).ToString());
+        return $"dark: {isDark}, material: {backdrop}";
     }
 }
