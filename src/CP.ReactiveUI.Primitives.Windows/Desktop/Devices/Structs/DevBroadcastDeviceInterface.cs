@@ -306,11 +306,9 @@ public struct DevBroadcastDeviceInterface : IEquatable<DevBroadcastDeviceInterfa
     /// <summary>Gets the description attribute for a device interface class value.</summary>
     /// <param name="deviceClass">The device class value.</param>
     /// <returns>The description attribute, or <c>null</c> when the value has none.</returns>
-    private static DescriptionAttribute GetDescriptionAttribute(DeviceInterfaceClass deviceClass)
-    {
-        var members = typeof(DeviceInterfaceClass).GetMember(deviceClass.ToString());
-        return members.Length != 0 ? members[0].GetCustomAttribute<DescriptionAttribute>(inherit: false) : null;
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static DescriptionAttribute GetDescriptionAttribute(DeviceInterfaceClass deviceClass) =>
+        typeof(DeviceInterfaceClass).GetField(deviceClass.ToString())?.GetCustomAttribute<DescriptionAttribute>(inherit: false);
 
     /// <summary>Gets the device class associated with the native class GUID.</summary>
     /// <returns>The device interface class.</returns>

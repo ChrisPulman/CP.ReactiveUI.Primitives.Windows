@@ -66,11 +66,9 @@ public static class ClipboardFormatExtensions
     {
         /// <summary>Gets the format string for the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard.StandardClipboardFormats" /> value.</summary>
         /// <returns>The clipboard format string.</returns>
-        public string AsString()
-        {
-            var member = typeof(StandardClipboardFormats).GetMember(format.ToString());
-            return member.Length != 0 ? member[0].GetCustomAttribute<DisplayAttribute>()?.Name : null;
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public string AsString() =>
+            typeof(StandardClipboardFormats).GetField(format.ToString())?.GetCustomAttribute<DisplayAttribute>()?.Name;
     }
 
     /// <summary>Provides operations for string values.</summary>
