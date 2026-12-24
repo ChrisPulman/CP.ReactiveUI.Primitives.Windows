@@ -13,7 +13,11 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
 #endif
 
 /// <summary>Calls the functions of Windows for the Recycle Bin.</summary>
+#if NETFRAMEWORK
+internal sealed class WindowsRecycleBinApi : IRecycleBinApi
+#else
 internal sealed partial class WindowsRecycleBinApi : IRecycleBinApi
+#endif
 {
     /// <inheritdoc />
     public bool IsInteractive => Environment.UserInteractive;
@@ -26,29 +30,25 @@ internal sealed partial class WindowsRecycleBinApi : IRecycleBinApi
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public int Empty(IntPtr ownerHandle, string? rootPath, uint flags) => PInvoke.SHEmptyRecycleBin((HWND)ownerHandle, rootPath, flags).Value;
 
-#if NETFRAMEWORK
     /// <summary>The function whose structure depends on the processor, so that CsWin32 cannot generate it for all of them.</summary>
+#if NETFRAMEWORK
     private static class NativeMethods
+#else
+    private static partial class NativeMethods
+#endif
     {
         /// <summary>Reads the content of the Recycle Bin.</summary>
         /// <param name="rootPath">The root of a drive, or null for all drives.</param>
         /// <param name="record">The first byte of the structure.</param>
         /// <returns>The native result.</returns>
+#if NETFRAMEWORK
         [DllImport("shell32.dll", EntryPoint = "SHQueryRecycleBinW", CharSet = CharSet.Unicode)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern int SHQueryRecycleBin(string? rootPath, ref byte record);
-    }
 #else
-    /// <summary>The function whose structure depends on the processor, so that CsWin32 cannot generate it for all of them.</summary>
-    private static partial class NativeMethods
-    {
-        /// <summary>Reads the content of the Recycle Bin.</summary>
-        /// <param name="rootPath">The root of a drive, or null for all drives.</param>
-        /// <param name="record">The first byte of the structure.</param>
-        /// <returns>The native result.</returns>
         [LibraryImport("shell32.dll", EntryPoint = "SHQueryRecycleBinW", StringMarshalling = StringMarshalling.Utf16)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static partial int SHQueryRecycleBin(string? rootPath, ref byte record);
-    }
 #endif
+    }
 }
