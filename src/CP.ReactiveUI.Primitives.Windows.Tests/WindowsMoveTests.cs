@@ -196,6 +196,94 @@ public sealed class WindowsMoveTests
         await Assert.That(observer.Error).IsTypeOf<InvalidOperationException>();
     }
 
+    /// <summary>Verifies a visual inside a window protects that window until the guard is removed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task VisualInWindowBlocksMoveUntilDisposalAsync()
+    {
+        using var probe = new MoveProbe();
+        var observer = new RecordingObserver<TestRxVoid>();
+
+        var subscription = new WindowsMove(static () => false).Subscribe(observer, probe.Content);
+        var blocked = !probe.ReceivesMoveCommand();
+        subscription.Dispose();
+
+        await Assert.That(blocked).IsTrue();
+        await Assert.That(probe.ReceivesMoveCommand()).IsTrue();
+        await Assert.That(observer.Error).IsNull();
+    }
+
+    /// <summary>Verifies a window handle protects its window until the guard is removed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WindowHandleBlocksMoveUntilDisposalAsync()
+    {
+        using var probe = new MoveProbe();
+        var observer = new RecordingObserver<TestRxVoid>();
+
+        var subscription = new WindowsMove(static () => false).Subscribe(observer, probe.Handle);
+        var blocked = !probe.ReceivesMoveCommand();
+        subscription.Dispose();
+
+        await Assert.That(blocked).IsTrue();
+        await Assert.That(probe.ReceivesMoveCommand()).IsTrue();
+        await Assert.That(observer.Error).IsNull();
+    }
+
+    /// <summary>Verifies the default subscription protects the window that Windows reports as the main window of the process.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DefaultSubscriptionProtectsTheMainWindowAsync()
+    {
+        using var probe = new MoveProbe();
+        using var process = Process.GetCurrentProcess();
+        var mainWindow = process.MainWindowHandle;
+        var hasSource = mainWindow != IntPtr.Zero && HwndSource.FromHwnd(mainWindow) is not null;
+        var observer = new RecordingObserver<TestRxVoid>();
+
+        using var subscription = new WindowsMove(static () => false).Subscribe(observer);
+
+        await Assert.That(probe.ReceivesMoveCommand()).IsEqualTo(mainWindow != probe.Handle);
+        await Assert.That(observer.Error is null).IsEqualTo(hasSource);
+    }
+
+    /// <summary>Verifies the guard of a shown window is removed once, also when it is disposed twice.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ShownWindowBlocksMoveUntilFirstDisposalAsync()
+    {
+        using var probe = new MoveProbe();
+        var movementGuard = new WindowsMove(static () => false);
+        var observer = new RecordingObserver<TestRxVoid>();
+        var subscription = movementGuard.Subscribe(observer, probe.Window);
+        var blocked = !probe.ReceivesMoveCommand();
+
+        subscription.Dispose();
+        using var replacement = movementGuard.Subscribe(observer, probe.Window);
+        subscription.Dispose();
+
+        await Assert.That(blocked).IsTrue();
+        await Assert.That(probe.ReceivesMoveCommand()).IsFalse();
+        await Assert.That(observer.Error).IsNull();
+    }
+
+    /// <summary>Verifies a window that announces its source too early reports a setup error once.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task EarlySourceInitializationReportsSourceUnavailableAsync()
+    {
+        var window = new EarlyWindow();
+        var observer = new RecordingObserver<TestRxVoid>();
+        using var subscription = new WindowsMove(static () => false).Subscribe(observer, window);
+
+        window.AnnounceSource();
+        var reported = observer.Error;
+        window.AnnounceSource();
+
+        await Assert.That(reported).IsTypeOf<InvalidOperationException>();
+        await Assert.That(observer.Error).IsSameReferenceAs(reported);
+    }
+
     /// <summary>Verifies every window extension overload validates its required arguments eagerly.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -515,6 +603,70 @@ public sealed class WindowsMoveTests
             RemovedHooks++;
             _hook = null;
         }
+    }
+
+    /// <summary>Shows a window and finds out whether a move command reaches it. The command is stopped before a move starts.</summary>
+    private sealed class MoveProbe : IDisposable
+    {
+        /// <summary>A value indicating whether the last move command was received.</summary>
+        private bool _isMoveReceived;
+
+        /// <summary>Initializes a new instance of the <see cref="MoveProbe" /> class.</summary>
+        internal MoveProbe()
+        {
+            Window = new() { Content = Content, ShowActivated = false };
+            Window.Show();
+            Handle = new WindowInteropHelper(Window).Handle;
+            HwndSource.FromHwnd(Handle).AddHook(ReceiveMoveCommand);
+        }
+
+        /// <summary>Gets the shown window.</summary>
+        internal Window Window { get; }
+
+        /// <summary>Gets the content of the window.</summary>
+        internal System.Windows.Controls.Border Content { get; } = new();
+
+        /// <summary>Gets the handle of the window.</summary>
+        internal IntPtr Handle { get; }
+
+        /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Dispose() => Window.Close();
+
+        /// <summary>Sends a move command to the window.</summary>
+        /// <returns><see langword="true" /> when no guard blocked the command.</returns>
+        internal bool ReceivesMoveCommand()
+        {
+            _isMoveReceived = false;
+            _ = User32.User32Api.SendMessage(Handle, WindowsMessages.WM_SYSCOMMAND, (nint)MoveSystemCommand, IntPtr.Zero);
+            return _isMoveReceived;
+        }
+
+        /// <summary>Receives a move command after all hooks that were added later.</summary>
+        /// <param name="windowHandle">The window handle.</param>
+        /// <param name="message">The message identifier.</param>
+        /// <param name="wordParameter">The message word parameter.</param>
+        /// <param name="longParameter">The message long parameter.</param>
+        /// <param name="handled">A value indicating whether message processing is complete.</param>
+        /// <returns>Zero.</returns>
+        private IntPtr ReceiveMoveCommand(IntPtr windowHandle, int message, IntPtr wordParameter, IntPtr longParameter, ref bool handled)
+        {
+            if (message == SystemCommandMessage && wordParameter == (nint)MoveSystemCommand)
+            {
+                _isMoveReceived = true;
+                handled = true;
+            }
+
+            return IntPtr.Zero;
+        }
+    }
+
+    /// <summary>A window that can announce its source before it has one.</summary>
+    private sealed class EarlyWindow : Window
+    {
+        /// <summary>Raises the event that WPF raises after it created the source.</summary>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal void AnnounceSource() => OnSourceInitialized(EventArgs.Empty);
     }
 
     /// <summary>A form that exposes native handle recreation for lifecycle tests.</summary>

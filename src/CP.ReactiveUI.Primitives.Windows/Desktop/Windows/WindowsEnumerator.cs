@@ -137,7 +137,10 @@ public static class WindowsEnumerator
                     return false;
                 }
             });
-        failure?.Throw();
+        if (failure is not null)
+        {
+            failure.Throw();
+        }
     }
 
     /// <summary>Creates a stream that enumerates child windows on the thread pool for each subscriber.</summary>

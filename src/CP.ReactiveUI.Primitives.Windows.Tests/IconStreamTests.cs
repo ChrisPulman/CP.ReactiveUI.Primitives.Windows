@@ -66,6 +66,16 @@ public sealed class IconStreamTests
         await Assert.That(bitmap).IsNull();
     }
 
+    /// <summary>Verifies that an image that cannot be decoded gives no bitmap instead of an exception.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ExtractVistaIcon_ReturnsNullForAnUnreadableImageAsync()
+    {
+        using var bitmap = ExtractIcon(CreateIconBytes((Zero, Zero)));
+
+        await Assert.That(bitmap).IsNull();
+    }
+
     /// <summary>Verifies that an extracted bitmap can be used after its source data is gone.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
