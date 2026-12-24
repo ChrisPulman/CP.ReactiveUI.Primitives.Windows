@@ -4,6 +4,7 @@
 
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
+using CP.ReactiveUI.Primitives.Windows.Native.Kernel;
 
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
 
@@ -555,26 +556,6 @@ public static partial class User32Api
             WindowsMessages windowsMessage,
             IntPtr wordParameter,
             IntPtr parameter);
-#endif
-
-        /// <summary>Invokes the native <c>SendMessage</c> entry point.</summary>
-        /// <param name="windowHandle">The native <paramref name="windowHandle" /> value.</param>
-        /// <param name="windowsMessage">The native <paramref name="windowsMessage" /> value.</param>
-        /// <param name="wordParameter">The native <paramref name="wordParameter" /> value.</param>
-        /// <param name="parameter">The native <paramref name="parameter" /> value.</param>
-        /// <returns>The native result.</returns>
-#if NETFRAMEWORK
-        [DllImport("user32", EntryPoint = "SendMessageW", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern IntPtr SendMessage(IntPtr windowHandle, WindowsMessages windowsMessage, IntPtr wordParameter, ref TitleBarInfoEx parameter);
-#else
-        [LibraryImport("user32", EntryPoint = "SendMessageW", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial IntPtr SendMessage(
-            IntPtr windowHandle,
-            WindowsMessages windowsMessage,
-            IntPtr wordParameter,
-            ref TitleBarInfoEx parameter);
 #endif
 
         /// <summary>Invokes the native <c>SendMessage</c> entry point.</summary>
@@ -1666,16 +1647,26 @@ public static partial class User32Api
 
     /// <summary>Gets extended title-bar information for a window.</summary>
     /// <param name="windowHandle">The window handle.</param>
-    /// <returns>The title-bar information.</returns>
+    /// <returns>The title-bar information, or the value of <see cref="TitleBarInfoEx.Create" /> when the window does not answer within one second.</returns>
     public static TitleBarInfoEx GetTitleBarInfoEx(IntPtr windowHandle)
     {
-        var result = TitleBarInfoEx.Create();
-        _ = NativeMethods.SendMessage(
+        _ = GetWindowThreadProcessId(windowHandle, out var processId);
+        TitleBarInfoEx[] information = [TitleBarInfoEx.Create()];
+        var pinnedInformation = GCHandle.Alloc(information, GCHandleType.Pinned);
+        var isAnswered = Volatile.Read(ref _operations).TrySendMessage(
             windowHandle,
             WindowsMessages.WM_GETTITLEBARINFOEX,
             IntPtr.Zero,
-            ref result);
-        return result;
+            pinnedInformation.AddrOfPinnedObject(),
+            out _);
+
+        // A window of this process can still write its information after the time limit, so that array stays pinned.
+        if (isAnswered || processId != Kernel32Api.GetCurrentProcessId())
+        {
+            pinnedInformation.Free();
+        }
+
+        return isAnswered ? information[0] : TitleBarInfoEx.Create();
     }
 
     /// <summary>Gets a window value using the correct pointer-width entry point.</summary>

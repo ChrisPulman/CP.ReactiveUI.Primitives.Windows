@@ -16,6 +16,9 @@ public sealed class User32ApiMessageTests
     /// <summary>Defines a parameter which must keep its sign.</summary>
     private const int NegativeParameter = -65_536;
 
+    /// <summary>Defines the title-bar bounds which a test window reports.</summary>
+    private static readonly NativeRect TitleBarBounds = new(One, Two, Three, Four);
+
     /// <summary>Verifies that the copied character count, not the reported length, defines the text.</summary>
     /// <param name="textLength">The length of the text.</param>
     /// <param name="reportedLength">The length which the window reports.</param>
@@ -155,6 +158,79 @@ public sealed class User32ApiMessageTests
         await Assert.That(text).IsNull();
         await Assert.That(copiedLength).IsEqualTo(Text.Length);
         await Assert.That(Marshal.PtrToStringUni(buffer)).IsEqualTo(Text);
+    }
+
+    /// <summary>Verifies that the information which a window writes is returned.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [TestExecutor<STAThreadExecutor>]
+    public async Task GetTitleBarInfoEx_ReturnsTheInformationOfTheWindowAsync()
+    {
+        using var window = new TitleBarWindow();
+
+        var information = User32Api.GetTitleBarInfoEx(window.Handle);
+
+        await Assert.That(information.Bounds).IsEqualTo(TitleBarBounds);
+        await Assert.That(window.ReceivedSize).IsEqualTo(Marshal.SizeOf<TitleBarInfoEx>());
+    }
+
+    /// <summary>Verifies that a window whose thread does not read messages cannot block the caller.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetTitleBarInfoEx_WhenTheWindowDoesNotAnswer_ReturnsEmptyInformationAsync()
+    {
+        using var window = new UnresponsiveWindow();
+        var limit = TimeSpan.FromSeconds(Sixty);
+        var handle = await TaskTimeout.WithinAsync(window.Handle, limit);
+
+        var information = await TaskTimeout.WithinAsync(Task.Run(() => User32Api.GetTitleBarInfoEx(handle)), limit);
+
+        await Assert.That(information).IsEqualTo(TitleBarInfoEx.Create());
+        await Assert.That(User32Api.IsWindow(handle)).IsTrue();
+    }
+
+    /// <summary>Verifies that a window of this process which writes its information after the time limit still writes to valid memory.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [TestExecutor<STAThreadExecutor>]
+    public async Task GetTitleBarInfoEx_WhenTheInformationIsLate_KeepsTheBufferAsync()
+    {
+        var buffer = IntPtr.Zero;
+        using var window = new TitleBarWindow();
+        using var overrides = User32Api.OverrideOperationsForTesting(new()
+        {
+            TrySendMessage = (IntPtr _, WindowsMessages _, IntPtr _, IntPtr longParameter, out IntPtr result) =>
+            {
+                buffer = longParameter;
+                result = IntPtr.Zero;
+                return false;
+            },
+        });
+
+        var information = User32Api.GetTitleBarInfoEx(window.Handle);
+        AllocationPressure.CollectUnreachableObjects();
+        Marshal.StructureToPtr(TitleBarBounds, buffer, false);
+        AllocationPressure.CollectUnreachableObjects();
+
+        await Assert.That(information).IsEqualTo(TitleBarInfoEx.Create());
+        await Assert.That(Marshal.PtrToStructure<NativeRect>(buffer)).IsEqualTo(TitleBarBounds);
+    }
+
+    /// <summary>Verifies that no memory stays in use for a request which fails and cannot be answered later.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetTitleBarInfoEx_WhenThereIsNoWindow_KeepsNoMemoryAsync()
+    {
+        const int RequestCount = 100_000;
+        const long LargestGrowth = 4_000_000;
+        var before = GC.GetTotalMemory(true);
+
+        for (var request = 0; request < RequestCount; request++)
+        {
+            _ = User32Api.GetTitleBarInfoEx(IntPtr.Zero);
+        }
+
+        await Assert.That(GC.GetTotalMemory(true) - before).IsLessThan(LargestGrowth);
     }
 
     /// <summary>Verifies that a caption is returned whole for every length.</summary>
@@ -453,6 +529,36 @@ public sealed class User32ApiMessageTests
             using var window = new OverreportingWindow("text");
             _handle.SetResult(window.Handle);
             _release.Wait();
+        }
+    }
+
+    /// <summary>Answers the request for title-bar information with known bounds.</summary>
+    private sealed class TitleBarWindow : System.Windows.Forms.NativeWindow, IDisposable
+    {
+        /// <summary>Defines the offset of the bounds in the native information, which starts with its size.</summary>
+        private const int BoundsOffset = sizeof(uint);
+
+        /// <summary>Initializes a new instance of the <see cref="TitleBarWindow"/> class.</summary>
+        internal TitleBarWindow() => CreateHandle(new());
+
+        /// <summary>Gets the size which the caller stored in the requested structure.</summary>
+        internal int ReceivedSize { get; private set; }
+
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Dispose() => DestroyHandle();
+
+        /// <inheritdoc />
+        protected override void WndProc(ref FormsMessage m)
+        {
+            if ((WindowsMessages)m.Msg != WindowsMessages.WM_GETTITLEBARINFOEX)
+            {
+                base.WndProc(ref m);
+                return;
+            }
+
+            ReceivedSize = Marshal.ReadInt32(m.LParam);
+            Marshal.StructureToPtr(TitleBarBounds, IntPtr.Add(m.LParam, BoundsOffset), false);
         }
     }
 

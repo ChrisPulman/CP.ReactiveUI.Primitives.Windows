@@ -151,6 +151,7 @@ string newText = converter.ConvertToInvariantString(corrected)!; // "800,600"
 | `ScrollBarInfo.ThumbTop`, `ThumbBottom` | Return the right edge. 2.0.0 exchanged them. | Remove code that exchanged them. |
 | `User32Api.GetText` | Returns captions longer than 260 characters completely. | Nothing. |
 | `User32Api.GetTextFromWindow` | Returns only the characters that the window copied, and `null` when it copied none. | Test the result for `null`. |
+| `User32Api.GetTitleBarInfoEx` | Returns empty information when the window does not answer within one second. 2.0.0 waited without a limit. | Test `Bounds` for an empty rectangle. |
 | `User32Api.SendMessage` with `int` parameters | Keeps the sign of negative values in a 64-bit process. | Nothing. |
 | `User32Api.SystemParametersInfo` with `SPI_GETDESKWALLPAPER` | Grows the text buffer to the size that you pass. | Nothing. |
 | `SafeCurrentInputDesktopHandle` | Gives the thread its previous desktop back when you dispose the handle on the thread that created it. | Create and dispose the handle on the same thread. Keep it open while you need the input desktop. |
