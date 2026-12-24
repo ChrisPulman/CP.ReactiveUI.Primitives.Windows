@@ -15,7 +15,23 @@ internal static class LifecycleAotChecks
     internal static IReadOnlyList<AotCheck> All { get; } =
     [
         new("Single instance", ForwardStart),
+        new("Start at sign-in", ReadStartupState),
     ];
+
+    /// <summary>Observes the state of an entry that does not exist. This changes no entry of the user.</summary>
+    /// <returns>The result.</returns>
+    private static string ReadStartupState()
+    {
+        using var received = new ManualResetEventSlim();
+        var state = string.Empty;
+        using var subscription = StartupRegistration.ForCurrentUser($"Tests.{Guid.NewGuid():N}").ObserveState().Subscribe(value =>
+        {
+            state = value.ToString();
+            received.Set();
+        });
+        Wait(received, "startup state");
+        return Expect(nameof(StartupState.NotRegistered), state);
+    }
 
     /// <summary>Starts an instance and forwards the arguments of a second start to it.</summary>
     /// <returns>The result.</returns>
