@@ -8,7 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 public sealed class SharedMessageWindowLifetimeTests
 {
     /// <summary>The event id for an exception that no observer handled.</summary>
-    private const int ObserverFailedEventId = 2200;
+    private const int ObserverFailedEventId = 2300;
 
     /// <summary>Restores the logger factory of the test process.</summary>
     [After(Test)]

@@ -13,6 +13,6 @@ internal static partial class MessagingLog
     /// <summary>Logs an exception that an observer threw and that no error handler accepted.</summary>
     /// <param name="logger">The logger to write to.</param>
     /// <param name="exception">The exception of the observer.</param>
-    [LoggerMessage(EventId = 2200, Level = LogLevel.Error, Message = "An observer of window messages failed without handling the error")]
+    [LoggerMessage(EventId = 2300, Level = LogLevel.Error, Message = "An observer of window messages failed without handling the error")]
     internal static partial void ObserverFailed(this ILogger logger, Exception exception);
 }
