@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using TUnit.Assertions.Enums;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 #else
@@ -60,6 +61,17 @@ public sealed class StorageSpaceTests
         await Assert.That(await lowSpaceObserver.GetErrorAsync()).IsTypeOf<NativeWin32Exception>();
     }
 
+    /// <summary>Verifies the path for Windows ends with one separator, because Windows does not find a network folder without it.</summary>
+    /// <param name="directory">The folder.</param>
+    /// <param name="path">The expected path.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(@"\\Server\Share", @"\\Server\Share\")]
+    [Arguments(@"C:\Data\", @"C:\Data\")]
+    [Arguments(@"C:\", @"C:\")]
+    public async Task AddSeparator_EndsPathOnceAsync(string directory, string path) =>
+        await Assert.That(StorageSpaceReader.AddSeparator(directory)).IsEqualTo(path);
+
     /// <summary>Verifies the report limits very large numbers and has no share without a volume.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -79,7 +91,7 @@ public sealed class StorageSpaceTests
     {
         var values = await ReadAsync(static read => StorageMonitoring.ObserveSpace(read, Interval), [One, One, Two, Two, One, One]);
 
-        await Assert.That(values.ConvertAll(static space => space.AvailableBytes)).IsEquivalentTo([(long)One, Two, One]);
+        await Assert.That(values.ConvertAll(static space => space.AvailableBytes)).IsEquivalentTo([(long)One, Two, One], CollectionOrdering.Matching);
     }
 
     /// <summary>Verifies the warning starts below the limit and ends 10 percent above it.</summary>
@@ -90,7 +102,7 @@ public sealed class StorageSpaceTests
         const long Limit = 100;
         var values = await ReadAsync(static read => StorageMonitoring.ObserveLowSpace(read, Limit, Interval), [Limit, Limit - 1, Limit, Limit + Nine, Limit + Ten, Limit]);
 
-        await Assert.That(values).IsEquivalentTo([false, true, false]);
+        await Assert.That(values).IsEquivalentTo([false, true, false], CollectionOrdering.Matching);
     }
 
     /// <summary>Verifies the decision near the largest numbers.</summary>

@@ -81,13 +81,16 @@ public sealed class ShellFileOperationTests
         using var folder = new TemporaryFolder();
         var path = folder.WriteFile(FirstName);
         var result = new ShellFileOperationBuilder().Delete(path).WithoutUserInterface().Execute();
-        var item = result.Items[0];
+        var recycled = result.Items.Count == 0 ? null : result.Items[0].ResultPath;
+        var isInRecycleBin = File.Exists(recycled);
+        DeletePermanently(recycled);
 
+        await Assert.That(result.Items.Count).IsEqualTo(One);
+        var item = result.Items[0];
         await Assert.That(item.SourcePath).IsEqualTo(path);
         await Assert.That(result.IsSuccess).IsEqualTo(!File.Exists(path));
         await Assert.That(item.IsSuccess || item.ErrorCode == RecycleBinNotFound).IsTrue();
-        await Assert.That(item.IsSuccess).IsEqualTo(File.Exists(item.ResultPath));
-        DeletePermanently(item.ResultPath);
+        await Assert.That(isInRecycleBin).IsEqualTo(item.IsSuccess);
     }
 
     /// <summary>Verifies a missing file is an error before anything changes.</summary>

@@ -28,7 +28,7 @@ internal sealed class DirectoryWatcher : IDirectoryWatcher
     {
         _directory = options.Directory;
         _sink = sink;
-        _watcher = new() { IncludeSubdirectories = options.IncludesSubdirectories, InternalBufferSize = options.BufferSize, NotifyFilter = options.NotifyFilters };
+        _watcher = CreateWatcher(options);
         _watcher.Created += (_, change) => sink.OnChanged(FileSystemChangeKind.Created, change.Name);
         _watcher.Changed += (_, change) => sink.OnChanged(FileSystemChangeKind.Changed, change.Name);
         _watcher.Deleted += (_, change) => sink.OnChanged(FileSystemChangeKind.Deleted, change.Name);
@@ -52,6 +52,13 @@ internal sealed class DirectoryWatcher : IDirectoryWatcher
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => _watcher.Dispose();
+
+    /// <summary>Creates a .NET watcher that does not watch yet.</summary>
+    /// <param name="options">The kinds of changes and the size of the buffer.</param>
+    /// <returns>The .NET watcher.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static FileSystemWatcher CreateWatcher(FileSystemMonitorOptions options) =>
+        new() { IncludeSubdirectories = options.IncludesSubdirectories, InternalBufferSize = options.BufferSize, NotifyFilter = options.NotifyFilters };
 
     /// <summary>Tells an overflow, after which the .NET watcher continues, from every other failure, which ends it.</summary>
     /// <param name="sender">The .NET watcher.</param>

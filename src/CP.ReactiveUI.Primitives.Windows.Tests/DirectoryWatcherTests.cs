@@ -14,6 +14,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 /// <summary>Verifies the watcher with a real folder.</summary>
 public sealed class DirectoryWatcherTests
 {
+    /// <summary>A folder that no test watches.</summary>
+    private const string Folder = "Folder";
+
     /// <summary>The name of the first file.</summary>
     private const string FirstName = "first.txt";
 
@@ -49,6 +52,22 @@ public sealed class DirectoryWatcherTests
         _ = await sink.WaitAsync(FileSystemChangeKind.Deleted, ThirdName, null);
     }
 
+    /// <summary>Verifies the options reach the .NET watcher.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CreateWatcher_UsesOptionsAsync()
+    {
+        const int BufferSize = 8192;
+        var options = new FileSystemMonitorOptions(Folder).WithSubdirectories().WithBufferSize(BufferSize).WithNotifyFilters(NotifyFilters.Security);
+        using var watcher = DirectoryWatcher.CreateWatcher(options);
+        using var otherWatcher = DirectoryWatcher.CreateWatcher(new(Folder));
+
+        await Assert.That(watcher.IncludeSubdirectories).IsTrue();
+        await Assert.That(watcher.InternalBufferSize).IsEqualTo(BufferSize);
+        await Assert.That(watcher.NotifyFilter).IsEqualTo(NotifyFilters.Security);
+        await Assert.That(otherWatcher.IncludeSubdirectories).IsFalse();
+    }
+
     /// <summary>Verifies a folder that does not exist cannot be watched.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -67,7 +86,7 @@ public sealed class DirectoryWatcherTests
     {
         var sink = new RecordingSink();
         var failure = new IOException("deleted");
-        using var watcher = new DirectoryWatcher(new("Folder"), sink);
+        using var watcher = new DirectoryWatcher(new(Folder), sink);
         watcher.OnError(null, new(new InternalBufferOverflowException()));
         await Assert.That(sink.OverflowCount).IsEqualTo(One);
         await Assert.That(sink.Failure).IsNull();

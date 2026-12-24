@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using TUnit.Assertions.Enums;
 using Windows.Win32.UI.Shell;
 using RegistryChange = global::ReactiveUI.Primitives.RxVoid;
 #if REACTIVE_TEST_SHIM
@@ -144,7 +145,7 @@ public sealed class KnownFolderPathsTests
         await Assert.That(observer.Values).IsEquivalentTo([FirstPath]);
 
         changes.OnNext(RegistryChange.Default);
-        await Assert.That(observer.Values).IsEquivalentTo([FirstPath, SecondPath]);
+        await Assert.That(observer.Values).IsEquivalentTo([FirstPath, SecondPath], CollectionOrdering.Matching);
         await Assert.That(observer.Error).IsNull();
     }
 

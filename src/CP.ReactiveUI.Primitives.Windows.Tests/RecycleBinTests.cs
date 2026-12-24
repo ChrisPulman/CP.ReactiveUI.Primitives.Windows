@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using TUnit.Assertions.Enums;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files;
 #else
@@ -138,7 +139,7 @@ public sealed class RecycleBinTests
         using var subscription = RecycleBin.ObserveInfo(TimeSpan.FromMilliseconds(One)).Subscribe(observer.OnNext, error => ended.TrySetResult(error));
         var failure = await TaskTimeout.WithinAsync(ended.Task, TimeSpan.FromSeconds(Thirty));
 
-        await Assert.That(observer.Values.ConvertAll(static info => info.ItemCount)).IsEquivalentTo([(long)One, Two]);
+        await Assert.That(observer.Values.ConvertAll(static info => info.ItemCount)).IsEquivalentTo([(long)One, Two], CollectionOrdering.Matching);
         await Assert.That(((NativeWin32Exception)failure).NativeErrorCode).IsEqualTo(AccessDenied);
         _ = await Assert.That(static () => RecycleBin.ObserveInfo(TimeSpan.Zero)).ThrowsExactly<ArgumentOutOfRangeException>();
     }

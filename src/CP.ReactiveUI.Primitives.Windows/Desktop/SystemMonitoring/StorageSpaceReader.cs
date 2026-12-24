@@ -24,8 +24,7 @@ internal static class StorageSpaceReader
         ulong total;
         ulong free;
 
-        // Windows needs the separator at the end for a network folder and accepts it for all others.
-        fixed (char* path = $"{directory.TrimEnd('\\')}\\".AsSpan())
+        fixed (char* path = AddSeparator(directory).AsSpan())
         {
             if (!PInvoke.GetDiskFreeSpaceEx(path, &available, &total, &free))
             {
@@ -35,6 +34,12 @@ internal static class StorageSpaceReader
 
         return Create(directory, available, total, free);
     }
+
+    /// <summary>Ends a path with one separator. Windows needs it for the root of a network folder and accepts it for all others.</summary>
+    /// <param name="directory">The path of a folder.</param>
+    /// <returns>The path for Windows.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static string AddSeparator(string directory) => $"{directory.TrimEnd('\\')}\\";
 
     /// <summary>Creates the report. A number that is too large for a signed one is limited, which is far beyond every volume.</summary>
     /// <param name="directory">The folder.</param>

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using TUnit.Assertions.Enums;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Shell;
 #if REACTIVE_TEST_SHIM
@@ -57,7 +58,8 @@ public sealed class ShellFileOperationBuilderTests
             new ShellFileOperationItem(ShellFileAction.Move, Source, Folder, NewName),
             new ShellFileOperationItem(ShellFileAction.Rename, Source, null, NewName),
             new ShellFileOperationItem(ShellFileAction.Delete, Path.GetFullPath("relative.txt"), null, null),
-        ]);
+        ],
+        CollectionOrdering.Matching);
         await Assert.That(second.DeleteMode).IsEqualTo(ShellDeleteMode.Permanent);
         await Assert.That((int)second.Options).IsEqualTo(SilentFlags | (int)ShellFileOperationOptions.RenameOnCollision);
         await Assert.That(second.Owner == new HWND(new IntPtr(Five))).IsTrue();
@@ -190,7 +192,8 @@ public sealed class ShellFileOperationBuilderTests
             ShellFileOperationProgressKind.Started,
             ShellFileOperationProgressKind.Progress,
             ShellFileOperationProgressKind.Completed,
-        ]);
+        ],
+        CollectionOrdering.Matching);
         await Assert.That(observer.Values[Two].Result).IsSameReferenceAs(result);
         await Assert.That(observer.Values[Two].Fraction).IsEqualTo(OneAndHalfDouble - HalfFloat);
         await Assert.That(observer.Completed).IsTrue();
