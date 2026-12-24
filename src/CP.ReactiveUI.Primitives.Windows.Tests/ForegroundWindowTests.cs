@@ -91,6 +91,54 @@ public sealed class ForegroundWindowTests
         await Assert.That(log.ObserverFailures[Zero]).IsSameReferenceAs(failure);
     }
 
+    /// <summary>Verifies an observer that takes only the current window gets one window, and the hook is removed once.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveForegroundWindow_OnlyTheCurrentWindow_RemovesTheHookOnceAsync()
+    {
+        var hook = new HookOperationsStub(FirstWindow);
+        using var scope = WinEventHook.OverrideOperationsForTesting(hook);
+        var observer = new CoreInteropCoverageTests.RecordingObserver<IInteropWindow>();
+        var subscription = WinEventHook.ObserveForegroundWindow(WinEventHook.ObserveWinEvents(WinEvents.EVENT_SYSTEM_FOREGROUND), static () => FirstWindow).Take(One).Subscribe(observer);
+        var removalsAtTheEnd = hook.Removals;
+
+        subscription.Dispose();
+
+        await Assert.That(observer.Values.Count).IsEqualTo(One);
+        await Assert.That(observer.Completed).IsTrue();
+        await Assert.That(removalsAtTheEnd).IsEqualTo(One);
+        await Assert.That(hook.Removals).IsEqualTo(One);
+    }
+
+    /// <summary>Verifies an observer that throws on a later window loses its hook once, and a new subscription works.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveForegroundWindow_ObserverThrowsLater_RemovesTheHookOnceAsync()
+    {
+        using var log = new RecordedLog();
+        var hook = new HookOperationsStub(FirstWindow);
+        using var scope = WinEventHook.OverrideOperationsForTesting(hook);
+        var stream = WinEventHook.ObserveForegroundWindow(WinEventHook.ObserveWinEvents(WinEvents.EVENT_SYSTEM_FOREGROUND), static () => IntPtr.Zero);
+        var throwing = new ThrowingObserver<IInteropWindow>(new InvalidOperationException("The observer failed."));
+        var subscription = stream.Subscribe(throwing);
+
+        hook.Raise(WinEvents.EVENT_SYSTEM_FOREGROUND, FirstWindow);
+        var removalsAfterTheFailure = hook.Removals;
+        subscription.Dispose();
+        var removalsAfterTheEnd = hook.Removals;
+        var observer = new CoreInteropCoverageTests.RecordingObserver<IInteropWindow>();
+        using (stream.Subscribe(observer))
+        {
+            hook.Raise(WinEvents.EVENT_SYSTEM_FOREGROUND, SecondWindow);
+        }
+
+        await Assert.That(throwing.ValueCount).IsEqualTo(One);
+        await Assert.That(removalsAfterTheFailure).IsEqualTo(One);
+        await Assert.That(removalsAfterTheEnd).IsEqualTo(One);
+        await Assert.That(observer.Values.ConvertAll(static window => window.Handle)).IsEquivalentTo([SecondWindow], CollectionOrdering.Matching);
+        await Assert.That(hook.Removals).IsEqualTo(Two);
+    }
+
     /// <summary>Verifies Windows installs and removes the hook. The desktop can have no foreground window.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
