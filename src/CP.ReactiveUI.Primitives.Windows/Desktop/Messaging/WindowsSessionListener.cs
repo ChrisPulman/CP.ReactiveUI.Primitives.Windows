@@ -7,7 +7,11 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging;
 #else
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 #endif
-/// <summary>A listener for Windows session change notifications.</summary>
+/// <summary>
+/// A listener for Windows session change notifications. The current session is registered while a stream has subscribers
+/// or the listener is started. A failed registration ends the streams with an error; the next subscription or
+/// <see cref="Start"/> registers again.
+/// </summary>
 [System.Diagnostics.DebuggerDisplay("Disposed = {_isDisposed}, Paused = {_isPaused}")]
 public class WindowsSessionListener : IDisposable
 {
@@ -28,16 +32,19 @@ public class WindowsSessionListener : IDisposable
 #endif
 
     /// <summary>The shared stream of session change events.</summary>
-    private readonly IObservable<SessionChangeEventArgs> _sessionChanges;
+    private readonly RestartableShare<SessionChangeEventArgs> _sessionChanges;
 
     /// <summary>The composed message and registration operations for this listener.</summary>
     private readonly SessionListenerOperations _listenerOperations;
 
-    /// <summary>The active message subscription.</summary>
-    private IDisposable _subscription;
+    /// <summary>The subscription that keeps the session registered while the listener is started.</summary>
+    private StartSubscription _subscription;
 
     /// <summary>A value indicating whether event delivery is paused.</summary>
     private volatile bool _isPaused;
+
+    /// <summary>A value indicating whether event delivery is stopped until the next start.</summary>
+    private volatile bool _isStopped;
 
     /// <summary>A value indicating whether this instance has been disposed.</summary>
     private int _isDisposed;
@@ -46,7 +53,7 @@ public class WindowsSessionListener : IDisposable
     public WindowsSessionListener()
     {
         _listenerOperations = _operations;
-        _sessionChanges = CreateSessionChanges().Publish().RefCount();
+        _sessionChanges = new(CreateSessionChanges());
     }
 
     /// <summary>Initializes a new instance of the <see cref="WindowsSessionListener" /> class with explicitly composed native operations.</summary>
@@ -63,15 +70,18 @@ public class WindowsSessionListener : IDisposable
         Throw.IfNull(register);
         Throw.IfNull(unregister);
         _listenerOperations = new(messageSource, register, unregister);
-        _sessionChanges = CreateSessionChanges().Publish().RefCount();
+        _sessionChanges = new(CreateSessionChanges());
     }
 
-    /// <summary>Observes all Windows session change notifications.</summary>
+    /// <summary>
+    /// Observes all Windows session change notifications. Notifications are delivered as soon as the stream has a subscriber,
+    /// also when the listener was not started. The stream completes when the listener is disposed.
+    /// </summary>
     /// <returns>An observable sequence of session change notifications.</returns>
     public IObservable<SessionChangeEventArgs> ObserveSessionChanges()
     {
         Throw.IfDisposed(Volatile.Read(ref _isDisposed) != 0, this);
-        return _sessionChanges.Where((_) => !_isPaused);
+        return _sessionChanges.Where((_) => !_isPaused && !_isStopped);
     }
 
     /// <summary>Observes Windows session lock and unlock notifications.</summary>
@@ -88,18 +98,23 @@ public class WindowsSessionListener : IDisposable
                                                                                    or WtsSessionChangeEvents.WTS_SESSION_LOGOFF
                                                                                select args;
 
-    /// <summary>Starts listening for session change events.</summary>
+    /// <summary>Starts listening for session change events, and resumes delivery after <see cref="Stop"/>.</summary>
     public void Start()
     {
         Throw.IfDisposed(Volatile.Read(ref _isDisposed) != 0, this);
         lock (_lock)
         {
-            if (_subscription is null)
+            if (_subscription is not null && !_subscription.HasEnded)
             {
-                Throw.IfDisposed(Volatile.Read(ref _isDisposed) != 0, this);
-                _isPaused = false;
-                _subscription = ObserveSessionChanges().Subscribe(static _ => { });
+                return;
             }
+
+            Throw.IfDisposed(Volatile.Read(ref _isDisposed) != 0, this);
+            _isPaused = false;
+            _isStopped = false;
+            StartSubscription subscription = new();
+            subscription.Connect(_sessionChanges);
+            _subscription = subscription;
         }
     }
 
@@ -109,22 +124,19 @@ public class WindowsSessionListener : IDisposable
     /// <summary>Resumes listening for session change events after being paused.</summary>
     public void Resume() => _isPaused = false;
 
-    /// <summary>Stops listening for session change events.</summary>
+    /// <summary>Stops listening for session change events. Subscribers stay connected and get no events until the next <see cref="Start"/>.</summary>
     public void Stop()
     {
         lock (_lock)
         {
-            if (_subscription is not null)
-            {
-                _subscription.Dispose();
-                _subscription = null;
-            }
-
+            _isStopped = true;
             _isPaused = false;
+            _subscription?.Dispose();
+            _subscription = null;
         }
     }
 
-    /// <summary>Disposes the listener and stops listening for events.</summary>
+    /// <summary>Disposes the listener, completes its streams and releases the session registration.</summary>
     public void Dispose()
     {
         Dispose(disposing: true);
@@ -156,15 +168,13 @@ public class WindowsSessionListener : IDisposable
     /// <param name="disposing"><c>true</c> to release managed resources; otherwise <c>false</c>.</param>
     protected virtual void Dispose(bool disposing)
     {
-        if (Interlocked.Exchange(ref _isDisposed, 1) != 0)
+        if (Interlocked.Exchange(ref _isDisposed, 1) != 0 || !disposing)
         {
             return;
         }
 
-        if (disposing)
-        {
-            Stop();
-        }
+        Stop();
+        _sessionChanges.Close();
     }
 
     /// <summary>Creates the session change stream.</summary>
@@ -174,7 +184,7 @@ public class WindowsSessionListener : IDisposable
             {
                 if (!_listenerOperations.Register((nint)hwnd, NotifyForThisSession))
                 {
-                    throw new InvalidOperationException("Failed to register for session notifications");
+                    throw new InvalidOperationException("Failed to register for session notifications", new Win32Exception(Marshal.GetLastWin32Error()));
                 }
             },
         hwnd =>
@@ -213,5 +223,38 @@ public class WindowsSessionListener : IDisposable
         /// <returns><c>true</c> when unregistration succeeds; otherwise <c>false</c>.</returns>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public bool Unregister(IntPtr windowHandle) => unregister(windowHandle);
+    }
+
+    /// <summary>Keeps the session registered without using its events.</summary>
+    private sealed class StartSubscription : IObserver<SessionChangeEventArgs>, IDisposable
+    {
+        /// <summary>The subscription to the shared stream.</summary>
+        private IDisposable _subscription;
+
+        /// <summary>A value indicating whether the stream has ended.</summary>
+        private volatile bool _hasEnded;
+
+        /// <summary>Gets a value indicating whether the stream has ended, so that it no longer keeps the session registered.</summary>
+        public bool HasEnded => _hasEnded;
+
+        /// <inheritdoc />
+        public void OnCompleted() => _hasEnded = true;
+
+        /// <inheritdoc />
+        public void OnError(Exception error) => _hasEnded = true;
+
+        /// <inheritdoc />
+        public void OnNext(SessionChangeEventArgs value)
+        {
+        }
+
+        /// <inheritdoc />
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Dispose() => _subscription.Dispose();
+
+        /// <summary>Subscribes to the shared stream.</summary>
+        /// <param name="sessionChanges">The shared stream.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal void Connect(RestartableShare<SessionChangeEventArgs> sessionChanges) => _subscription = sessionChanges.Subscribe(this);
     }
 }
