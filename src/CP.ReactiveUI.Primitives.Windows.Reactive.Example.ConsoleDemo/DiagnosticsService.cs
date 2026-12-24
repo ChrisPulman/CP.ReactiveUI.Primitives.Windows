@@ -18,13 +18,29 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Example.ConsoleDemo;
 /// <summary>Collects read-only diagnostics through managed and local Windows APIs.</summary>
 internal static class DiagnosticsService
 {
+    /// <summary>The number of attempts made to open the clipboard.</summary>
     private const int DefaultClipboardRetries = 3;
+
+    /// <summary>The wait between attempts to open the clipboard, in milliseconds.</summary>
+    private const int ClipboardRetryDelayMilliseconds = 25;
+
+    /// <summary>The longest wait for the clipboard, in milliseconds.</summary>
+    private const int ClipboardTimeoutMilliseconds = 500;
+
+    /// <summary>The longest clipboard text preview.</summary>
+    private const int PreviewLength = 120;
+
+    /// <summary>The column width of a process identifier.</summary>
+    private const int ProcessIdWidth = 6;
+
+    /// <summary>The text appended to a shortened preview.</summary>
+    private const string Ellipsis = "...";
 
     /// <summary>Captures a dashboard snapshot without blocking the command-loop thread.</summary>
     /// <param name="cancellationToken">Cancels the capture.</param>
     /// <returns>The captured snapshot.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static Task<DiagnosticSnapshot> CaptureSnapshotAsync(CancellationToken cancellationToken) =>
+    internal static Task<DiagnosticSnapshot> CaptureSnapshotAsync(CancellationToken cancellationToken) =>
         Task.Run(() => CaptureSnapshot(cancellationToken), cancellationToken);
 
     /// <summary>Returns processes ordered by descending working-set size.</summary>
@@ -32,7 +48,7 @@ internal static class DiagnosticsService
     /// <param name="cancellationToken">Cancels collection.</param>
     /// <returns>The process diagnostics.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static Task<ProcessDiagnostic[]> GetProcessesAsync(int count, CancellationToken cancellationToken) =>
+    internal static Task<ProcessDiagnostic[]> GetProcessesAsync(int count, CancellationToken cancellationToken) =>
         Task.Run(() => GetProcesses(count, cancellationToken), cancellationToken);
 
     /// <summary>Returns visible top-level windows from the primary primitives project.</summary>
@@ -40,14 +56,14 @@ internal static class DiagnosticsService
     /// <param name="cancellationToken">Cancels collection.</param>
     /// <returns>Formatted window rows.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    public static Task<List<string>> GetWindowsAsync(int count, CancellationToken cancellationToken) =>
+    internal static Task<List<string>> GetWindowsAsync(int count, CancellationToken cancellationToken) =>
         Task.Run(() => GetWindows(count, cancellationToken), cancellationToken);
 
     /// <summary>Enumerates window handles through the System.Reactive-flavoured local project.</summary>
     /// <param name="count">The maximum number of handles.</param>
     /// <param name="cancellationToken">Cancels enumeration.</param>
     /// <returns>Formatted native handles.</returns>
-    public static async Task<IReadOnlyList<string>> GetReactiveShimHandlesAsync(int count, CancellationToken cancellationToken)
+    internal static async Task<IReadOnlyList<string>> GetReactiveShimHandlesAsync(int count, CancellationToken cancellationToken)
     {
         var handles = await ReactiveWindowsEnumerator.ObserveWindowHandles()
             .Take(Math.Max(1, count))
@@ -55,13 +71,13 @@ internal static class DiagnosticsService
             .ToList()
             .ToTask(cancellationToken)
             .ConfigureAwait(false);
-        return handles.ToArray();
+        return new System.Collections.ObjectModel.ReadOnlyCollection<string>(handles);
     }
 
     /// <summary>Reads a clipboard summary and a bounded text preview when available.</summary>
     /// <param name="includePreview">Whether to include clipboard text.</param>
     /// <returns>The clipboard description.</returns>
-    public static string GetClipboardDescription(bool includePreview)
+    internal static string GetClipboardDescription(bool includePreview)
     {
         var sequence = ClipboardNative.SequenceNumber;
         var hasOwner = ClipboardNative.HasOwner;
@@ -75,8 +91,8 @@ internal static class DiagnosticsService
         using var access = ClipboardNative.Access(
             IntPtr.Zero,
             DefaultClipboardRetries,
-            TimeSpan.FromMilliseconds(25),
-            TimeSpan.FromMilliseconds(500));
+            TimeSpan.FromMilliseconds(ClipboardRetryDelayMilliseconds),
+            TimeSpan.FromMilliseconds(ClipboardTimeoutMilliseconds));
         if (!access.CanAccess)
         {
             return $"{summary}; clipboard is busy";
@@ -84,9 +100,9 @@ internal static class DiagnosticsService
 
         var text = access.GetAsUnicodeString();
         text = text.Replace('\r', ' ').Replace('\n', ' ').Trim();
-        if (text.Length > 120)
+        if (text.Length > PreviewLength)
         {
-            text = $"{text.Substring(0, 117)}...";
+            text = $"{text.Remove(PreviewLength - Ellipsis.Length)}{Ellipsis}";
         }
 
         return string.IsNullOrEmpty(text) ? $"{summary}; text is empty" : $"{summary}; preview: {text}";
@@ -94,16 +110,26 @@ internal static class DiagnosticsService
 
     /// <summary>Probes the optional Citrix integration.</summary>
     /// <returns>A non-throwing Citrix session description.</returns>
-    public static string GetCitrixDescription()
-    {
-        if (!WinFrame.IsAvailabe)
-        {
-            return "Citrix WFAPI is not available (normal outside a Citrix session).";
-        }
+    internal static string GetCitrixDescription() =>
+        !WinFrame.IsAvailabe
+            ? "Citrix WFAPI is not available (normal outside a Citrix session)."
+            : $"Citrix state: {WinFrame.QuerySessionConnectState()}; client: {WinFrame.GetClientName() ?? "unknown"}; address: {WinFrame.GetClientIpAddress() ?? "unknown"}";
 
-        return $"Citrix state: {WinFrame.QuerySessionConnectState()}; client: {WinFrame.GetClientName() ?? "unknown"}; address: {WinFrame.GetClientIpAddress() ?? "unknown"}";
+    /// <summary>Formats a byte count for dashboard output.</summary>
+    /// <param name="bytes">The byte count.</param>
+    /// <returns>A compact size.</returns>
+    internal static string FormatBytes(long bytes)
+    {
+        const double Megabyte = 1024D * 1024D;
+        const double Gigabyte = Megabyte * 1024D;
+        return bytes >= Gigabyte
+            ? $"{bytes / Gigabyte:0.0} GiB"
+            : $"{bytes / Megabyte:0.0} MiB";
     }
 
+    /// <summary>Gathers the snapshot values.</summary>
+    /// <param name="cancellationToken">Cancels the capture.</param>
+    /// <returns>The captured snapshot.</returns>
     private static DiagnosticSnapshot CaptureSnapshot(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -113,8 +139,7 @@ internal static class DiagnosticsService
             cancellationToken.ThrowIfCancellationRequested();
             using var currentProcess = Process.GetCurrentProcess();
             var displays = DisplayTopology.GetSnapshot();
-            var windows = WindowsEnumerator.EnumerateWindows((IInteropWindow)null);
-            var windowCount = windows.Count();
+            var windowCount = CountTopLevelWindows();
             var foreground = DescribeForegroundWindow();
             var cursor = User32Api.GetCursorLocation();
             return new()
@@ -143,6 +168,23 @@ internal static class DiagnosticsService
         }
     }
 
+    /// <summary>Counts the top-level windows.</summary>
+    /// <returns>The number of windows.</returns>
+    private static int CountTopLevelWindows()
+    {
+        var count = 0;
+        foreach (var _ in WindowsEnumerator.EnumerateWindows((IInteropWindow)null))
+        {
+            count++;
+        }
+
+        return count;
+    }
+
+    /// <summary>Reads the process list.</summary>
+    /// <param name="count">The maximum number of rows.</param>
+    /// <param name="cancellationToken">Cancels collection.</param>
+    /// <returns>The processes with the largest working sets.</returns>
     private static ProcessDiagnostic[] GetProcesses(int count, CancellationToken cancellationToken)
     {
         var rows = new List<ProcessDiagnostic>();
@@ -154,13 +196,7 @@ internal static class DiagnosticsService
                 cancellationToken.ThrowIfCancellationRequested();
                 try
                 {
-                    rows.Add(new()
-                    {
-                        Id = process.Id,
-                        Name = process.ProcessName,
-                        WorkingSet = process.WorkingSet64,
-                        WindowTitle = process.MainWindowTitle,
-                    });
+                    rows.Add(new() { Id = process.Id, Name = process.ProcessName, WorkingSet = process.WorkingSet64, WindowTitle = process.MainWindowTitle });
                 }
                 catch (InvalidOperationException)
                 {
@@ -178,9 +214,14 @@ internal static class DiagnosticsService
             }
         }
 
-        return rows.OrderByDescending(static row => row.WorkingSet).Take(Math.Max(1, count)).ToArray();
+        rows.Sort(static (left, right) => right.WorkingSet.CompareTo(left.WorkingSet));
+        return rows.GetRange(0, Math.Min(rows.Count, Math.Max(1, count))).ToArray();
     }
 
+    /// <summary>Formats the visible top-level windows that have a caption.</summary>
+    /// <param name="count">The maximum number of rows.</param>
+    /// <param name="cancellationToken">Cancels collection.</param>
+    /// <returns>Formatted window rows.</returns>
     private static List<string> GetWindows(int count, CancellationToken cancellationToken)
     {
         var rows = new List<string>();
@@ -200,7 +241,7 @@ internal static class DiagnosticsService
                     continue;
                 }
 
-                rows.Add($"0x{window.Handle.ToInt64():X}  PID {window.GetProcessId(forceUpdate: true),6}  {caption}");
+                rows.Add($"0x{window.Handle.ToInt64():X}  PID {window.GetProcessId(forceUpdate: true),ProcessIdWidth}  {caption}");
                 if (rows.Count >= Math.Max(1, count))
                 {
                     break;
@@ -217,6 +258,8 @@ internal static class DiagnosticsService
         return rows;
     }
 
+    /// <summary>Describes the window that has the focus.</summary>
+    /// <returns>The handle, process and caption, or "none".</returns>
     private static string DescribeForegroundWindow()
     {
         var handle = User32Api.GetForegroundWindow();
@@ -229,17 +272,5 @@ internal static class DiagnosticsService
         var caption = window.GetCaption(forceUpdate: true);
         var processId = window.GetProcessId(forceUpdate: true);
         return $"0x{handle.ToInt64():X}, PID {processId}, {caption}";
-    }
-
-    /// <summary>Formats a byte count for dashboard output.</summary>
-    /// <param name="bytes">The byte count.</param>
-    /// <returns>A compact size.</returns>
-    public static string FormatBytes(long bytes)
-    {
-        const double Megabyte = 1024D * 1024D;
-        const double Gigabyte = Megabyte * 1024D;
-        return bytes >= Gigabyte
-            ? $"{bytes / Gigabyte:0.0} GiB"
-            : $"{bytes / Megabyte:0.0} MiB";
     }
 }

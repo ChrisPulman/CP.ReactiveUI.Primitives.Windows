@@ -14,33 +14,36 @@ namespace CP.ReactiveUI.Primitives.Windows.Example.WpfExample;
 
 /// <summary>Reactive presentation model for safe Windows interaction experiments.</summary>
 [System.Diagnostics.DebuggerDisplay("{StatusText,nq}")]
-public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
+public sealed class MainViewModel : ReactiveObject, IActivatableViewModel, IDisposable
 {
+    /// <summary>The largest number of events kept.</summary>
     private const int MaximumEventCount = 500;
-    private readonly IWindowsLabService _service;
-    private readonly ISequencer _mainSequencer;
-    private readonly List<LabEvent> _allEvents = new();
-    private readonly List<WindowSnapshot> _allWindows = new();
-    private readonly ObservableAsPropertyHelper<string> _activitySummary;
-    private readonly ObservableAsPropertyHelper<string> _guardSummary;
-    private bool _observeKeyboard;
-    private bool _observeMouse;
-    private bool _observeWindowEvents;
-    private string _eventFilter = string.Empty;
-    private string _windowFilter = string.Empty;
-    private string _windowSummary = "Waiting for HWND initialization…";
-    private string _displaySummary = "Querying display topology…";
-    private string _foregroundSummary = "Querying the foreground window…";
-    private string _statusText = "Ready. Global observations are opt-in and read-only.";
-    private string _explorerSummary = "Select Discover to inspect visible top-level windows.";
-    private int _eventCount;
-    private int _windowResultCount;
-    private WindowGuardMode _guardMode;
-    private WindowSnapshot _selectedWindow;
-    private ImageSource _cursorPreview;
-    private ImageSource _dashboardPreview;
 
-    /// <summary>Initializes the view model with a Windows boundary service.</summary>
+    /// <summary>How long a filter must be unchanged before it is applied, in milliseconds.</summary>
+    private const int FilterThrottleMilliseconds = 160;
+
+    /// <summary>The Windows operations.</summary>
+    private readonly IWindowsLabService _service;
+
+    /// <summary>Schedules work on the UI thread.</summary>
+    private readonly ISequencer _mainSequencer;
+
+    /// <summary>All retained events, newest first.</summary>
+    private readonly List<LabEvent> _allEvents = new();
+
+    /// <summary>All discovered windows.</summary>
+    private readonly List<WindowSnapshot> _allWindows = new();
+
+    /// <summary>Holds the activity label.</summary>
+    private readonly ObservableAsPropertyHelper<string> _activitySummary;
+
+    /// <summary>Holds the guard label.</summary>
+    private readonly ObservableAsPropertyHelper<string> _guardSummary;
+
+    /// <summary>Non-zero once the view model has been disposed.</summary>
+    private int _disposed;
+
+    /// <summary>Initializes a new instance of the <see cref="MainViewModel"/> class.</summary>
     /// <param name="service">Windows laboratory operations.</param>
     /// <exception cref="ArgumentNullException">The Windows service is null.</exception>
     /// <exception cref="InvalidOperationException">There is no WPF UI synchronization context.</exception>
@@ -83,63 +86,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
                     $"{count} events · {(keyboard || mouse || windows ? "opt-in streams active" : "local streams only")}")
             .ToProperty(this, static viewModel => viewModel.ActivitySummary);
 
-        this.WhenActivated((Action<IDisposable> disposables) =>
-        {
-            Signal.Merge(
-                    SafeStream(_service.ObserveLocalWindowEvents(), "Window messages"),
-                    SafeStream(_service.ObserveDpiChanges(), "DPI"),
-                    SafeStream(_service.ObserveDisplayChanges(), "Display topology"))
-                .ObserveOn(_mainSequencer)
-                .Subscribe(AddEvent)
-                .TrackWith(disposables);
-
-            ObserveOptIn(
-                    this.WhenAnyValue(static viewModel => viewModel.ObserveWindowEvents),
-                    _service.ObserveWindowEvents,
-                    "WinEvent")
-                .Subscribe(AddEvent)
-                .TrackWith(disposables);
-            ObserveOptIn(
-                    this.WhenAnyValue(static viewModel => viewModel.ObserveKeyboard),
-                    _service.ObserveKeyboardEvents,
-                    "Keyboard hook")
-                .Subscribe(AddEvent)
-                .TrackWith(disposables);
-            ObserveOptIn(
-                    this.WhenAnyValue(static viewModel => viewModel.ObserveMouse),
-                    _service.ObserveMouseEvents,
-                    "Mouse hook")
-                .Subscribe(AddEvent)
-                .TrackWith(disposables);
-
-            this.WhenAnyValue(static viewModel => viewModel.EventFilter)
-                .Throttle(TimeSpan.FromMilliseconds(160), Sequencer.Default)
-                .ObserveOn(_mainSequencer)
-                .Subscribe(_ => ApplyEventFilter())
-                .TrackWith(disposables);
-            this.WhenAnyValue(static viewModel => viewModel.WindowFilter)
-                .Throttle(TimeSpan.FromMilliseconds(160), Sequencer.Default)
-                .ObserveOn(_mainSequencer)
-                .Subscribe(_ => ApplyWindowFilter())
-                .TrackWith(disposables);
-
-            Signal.Merge(
-                RefreshEnvironmentCommand.ThrownExceptions,
-                RefreshForegroundCommand.ThrownExceptions,
-                SavePlacementCommand.ThrownExceptions,
-                RestorePlacementCommand.ThrownExceptions,
-                CenterWindowCommand.ThrownExceptions,
-                DiscoverWindowsCommand.ThrownExceptions,
-                BringSelectedToForegroundCommand.ThrownExceptions,
-                CaptureCursorCommand.ThrownExceptions,
-                CaptureDashboardCommand.ThrownExceptions)
-                .ObserveOn(_mainSequencer)
-                .Subscribe(exception => ReportFailure("Command", exception))
-                .TrackWith(disposables);
-
-            RefreshEnvironment();
-            AddEvent(new LabEvent("Activation", "Subscriptions attached; disposal is tied to view activation."));
-        });
+        this.WhenActivated(Activate);
     }
 
     /// <summary>Gets the activation controller used by ReactiveWindow.</summary>
@@ -199,100 +146,100 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
     /// <summary>Gets or sets whether read-only global keyboard events are observed.</summary>
     public bool ObserveKeyboard
     {
-        get => _observeKeyboard;
-        set => this.RaiseAndSetIfChanged(ref _observeKeyboard, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>Gets or sets whether sampled read-only global mouse events are observed.</summary>
     public bool ObserveMouse
     {
-        get => _observeMouse;
-        set => this.RaiseAndSetIfChanged(ref _observeMouse, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>Gets or sets whether global window lifecycle and title events are observed.</summary>
     public bool ObserveWindowEvents
     {
-        get => _observeWindowEvents;
-        set => this.RaiseAndSetIfChanged(ref _observeWindowEvents, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>Gets or sets the reactive event filter.</summary>
     public string EventFilter
     {
-        get => _eventFilter;
-        set => this.RaiseAndSetIfChanged(ref _eventFilter, value ?? string.Empty);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value ?? string.Empty);
+    } = string.Empty;
 
     /// <summary>Gets or sets the reactive top-level window filter.</summary>
     public string WindowFilter
     {
-        get => _windowFilter;
-        set => this.RaiseAndSetIfChanged(ref _windowFilter, value ?? string.Empty);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value ?? string.Empty);
+    } = string.Empty;
 
     /// <summary>Gets or sets the active local interaction guard.</summary>
     public WindowGuardMode GuardMode
     {
-        get => _guardMode;
-        set => this.RaiseAndSetIfChanged(ref _guardMode, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>Gets or sets the selected native window snapshot.</summary>
     public WindowSnapshot SelectedWindow
     {
-        get => _selectedWindow;
-        set => this.RaiseAndSetIfChanged(ref _selectedWindow, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    /// <summary>Gets or sets the current cursor preview.</summary>
+    /// <summary>Gets the current cursor preview.</summary>
     public ImageSource CursorPreview
     {
-        get => _cursorPreview;
-        private set => this.RaiseAndSetIfChanged(ref _cursorPreview, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    /// <summary>Gets or sets the in-memory dashboard preview.</summary>
+    /// <summary>Gets the in-memory dashboard preview.</summary>
     public ImageSource DashboardPreview
     {
-        get => _dashboardPreview;
-        private set => this.RaiseAndSetIfChanged(ref _dashboardPreview, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    /// <summary>Gets or sets the local window summary.</summary>
+    /// <summary>Gets the local window summary.</summary>
     public string WindowSummary
     {
-        get => _windowSummary;
-        private set => this.RaiseAndSetIfChanged(ref _windowSummary, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = "Waiting for HWND initialization…";
 
-    /// <summary>Gets or sets the display topology summary.</summary>
+    /// <summary>Gets the display topology summary.</summary>
     public string DisplaySummary
     {
-        get => _displaySummary;
-        private set => this.RaiseAndSetIfChanged(ref _displaySummary, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = "Querying display topology…";
 
-    /// <summary>Gets or sets the foreground window summary.</summary>
+    /// <summary>Gets the foreground window summary.</summary>
     public string ForegroundSummary
     {
-        get => _foregroundSummary;
-        private set => this.RaiseAndSetIfChanged(ref _foregroundSummary, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = "Querying the foreground window…";
 
-    /// <summary>Gets or sets the status bar text.</summary>
+    /// <summary>Gets the status bar text.</summary>
     public string StatusText
     {
-        get => _statusText;
-        private set => this.RaiseAndSetIfChanged(ref _statusText, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = "Ready. Global observations are opt-in and read-only.";
 
-    /// <summary>Gets or sets the explorer result summary.</summary>
+    /// <summary>Gets the explorer result summary.</summary>
     public string ExplorerSummary
     {
-        get => _explorerSummary;
-        private set => this.RaiseAndSetIfChanged(ref _explorerSummary, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = "Select Discover to inspect visible top-level windows.";
 
     /// <summary>Gets the derived guard state label.</summary>
     public string GuardSummary => _guardSummary.Value;
@@ -303,26 +250,164 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
     /// <summary>Gets a framework summary compatible with all target frameworks.</summary>
     public string RuntimeSummary => $"CLR {Environment.Version} · ReactiveUI 28";
 
-    /// <summary>Gets or sets the retained event count.</summary>
+    /// <summary>Gets the retained event count.</summary>
     public int EventCount
     {
-        get => _eventCount;
-        private set => this.RaiseAndSetIfChanged(ref _eventCount, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    /// <summary>Gets or sets the filtered discovery count.</summary>
+    /// <summary>Gets the filtered discovery count.</summary>
     public int WindowResultCount
     {
-        get => _windowResultCount;
-        private set => this.RaiseAndSetIfChanged(ref _windowResultCount, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        Activator.Dispose();
+        _activitySummary.Dispose();
+        _guardSummary.Dispose();
+        RefreshEnvironmentCommand.Dispose();
+        RefreshForegroundCommand.Dispose();
+        SavePlacementCommand.Dispose();
+        RestorePlacementCommand.Dispose();
+        CenterWindowCommand.Dispose();
+        DisableGuardCommand.Dispose();
+        GuardMoveCommand.Dispose();
+        GuardMoveResizeCommand.Dispose();
+        DiscoverWindowsCommand.Dispose();
+        BringSelectedToForegroundCommand.Dispose();
+        ClearEventsCommand.Dispose();
+        CaptureCursorCommand.Dispose();
+        CaptureDashboardCommand.Dispose();
+    }
+
+    /// <summary>Creates the interaction guard for a mode.</summary>
+    /// <param name="mode">The interaction to block.</param>
+    /// <returns>The guard stream.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal IObservable<RxVoid> CreateWindowGuard(WindowGuardMode mode) => _service.CreateWindowGuard(mode);
 
+    /// <summary>Reports that the interaction guard failed.</summary>
+    /// <param name="exception">The failure.</param>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void ReportGuardFailure(Exception exception) => ReportFailure("Window guard", exception);
 
+    /// <summary>Turns a source failure into an event.</summary>
+    /// <param name="source">The source.</param>
+    /// <param name="sourceName">The name shown in the event.</param>
+    /// <returns>The protected stream.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static IObservable<LabEvent> SafeStream(IObservable<LabEvent> source, string sourceName) =>
+        source.Catch<LabEvent, Exception>(exception =>
+            Signal.Return(new LabEvent(sourceName, $"Unavailable: {exception.Message}")));
+
+    /// <summary>Tests a value against a filter, ignoring case.</summary>
+    /// <param name="value">The value.</param>
+    /// <param name="filter">The filter; blank matches everything.</param>
+    /// <returns>Whether the value matches.</returns>
+    private static bool Matches(string value, string filter)
+    {
+#if NETFRAMEWORK
+        return string.IsNullOrWhiteSpace(filter)
+            || (!string.IsNullOrEmpty(value) && value.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0);
+#else
+        return string.IsNullOrWhiteSpace(filter)
+            || (!string.IsNullOrEmpty(value) && value.Contains(filter, StringComparison.OrdinalIgnoreCase));
+#endif
+    }
+
+    /// <summary>Attaches the subscriptions of one activation.</summary>
+    /// <param name="disposables">Ties a subscription to the activation.</param>
+    private void Activate(Action<IDisposable> disposables)
+    {
+        ObserveWindowStreams(disposables);
+        ObserveFilters(disposables);
+        ObserveCommandErrors(disposables);
+
+        RefreshEnvironment();
+        AddEvent(new("Activation", "Subscriptions attached; disposal is tied to view activation."));
+    }
+
+    /// <summary>Feeds window, display and opted-in global events into the event log.</summary>
+    /// <param name="disposables">Ties a subscription to the activation.</param>
+    private void ObserveWindowStreams(Action<IDisposable> disposables)
+    {
+        Signal.Merge(
+                SafeStream(_service.ObserveLocalWindowEvents(), "Window messages"),
+                SafeStream(_service.ObserveDpiChanges(), "DPI"),
+                SafeStream(_service.ObserveDisplayChanges(), "Display topology"))
+            .ObserveOn(_mainSequencer)
+            .Subscribe(AddEvent)
+            .TrackWith(disposables);
+
+        ObserveOptIn(
+                this.WhenAnyValue(static viewModel => viewModel.ObserveWindowEvents),
+                _service.ObserveWindowEvents,
+                "WinEvent")
+            .Subscribe(AddEvent)
+            .TrackWith(disposables);
+        ObserveOptIn(
+                this.WhenAnyValue(static viewModel => viewModel.ObserveKeyboard),
+                _service.ObserveKeyboardEvents,
+                "Keyboard hook")
+            .Subscribe(AddEvent)
+            .TrackWith(disposables);
+        ObserveOptIn(
+                this.WhenAnyValue(static viewModel => viewModel.ObserveMouse),
+                _service.ObserveMouseEvents,
+                "Mouse hook")
+            .Subscribe(AddEvent)
+            .TrackWith(disposables);
+    }
+
+    /// <summary>Applies the filters once typing pauses.</summary>
+    /// <param name="disposables">Ties a subscription to the activation.</param>
+    private void ObserveFilters(Action<IDisposable> disposables)
+    {
+        this.WhenAnyValue(static viewModel => viewModel.EventFilter)
+            .Throttle(TimeSpan.FromMilliseconds(FilterThrottleMilliseconds), Sequencer.Default)
+            .ObserveOn(_mainSequencer)
+            .Subscribe(_ => ApplyEventFilter())
+            .TrackWith(disposables);
+        this.WhenAnyValue(static viewModel => viewModel.WindowFilter)
+            .Throttle(TimeSpan.FromMilliseconds(FilterThrottleMilliseconds), Sequencer.Default)
+            .ObserveOn(_mainSequencer)
+            .Subscribe(_ => ApplyWindowFilter())
+            .TrackWith(disposables);
+    }
+
+    /// <summary>Reports the failures of the commands.</summary>
+    /// <param name="disposables">Ties a subscription to the activation.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private void ObserveCommandErrors(Action<IDisposable> disposables) =>
+        Signal.Merge(
+                RefreshEnvironmentCommand.ThrownExceptions,
+                RefreshForegroundCommand.ThrownExceptions,
+                SavePlacementCommand.ThrownExceptions,
+                RestorePlacementCommand.ThrownExceptions,
+                CenterWindowCommand.ThrownExceptions,
+                DiscoverWindowsCommand.ThrownExceptions,
+                BringSelectedToForegroundCommand.ThrownExceptions,
+                CaptureCursorCommand.ThrownExceptions,
+                CaptureDashboardCommand.ThrownExceptions)
+            .ObserveOn(_mainSequencer)
+            .Subscribe(exception => ReportFailure("Command", exception))
+            .TrackWith(disposables);
+
+    /// <summary>Observes a source only while its option is enabled.</summary>
+    /// <param name="enabled">The option values.</param>
+    /// <param name="sourceFactory">Creates the source.</param>
+    /// <param name="sourceName">The name shown in failure events.</param>
+    /// <returns>The events, delivered on the UI thread.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private IObservable<LabEvent> ObserveOptIn(
         IObservable<bool> enabled,
@@ -334,11 +419,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
                 : Signal.Empty<LabEvent>()))
             .ObserveOn(_mainSequencer);
 
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private static IObservable<LabEvent> SafeStream(IObservable<LabEvent> source, string sourceName) =>
-        source.Catch<LabEvent, Exception>(exception =>
-            Signal.Return(new LabEvent(sourceName, $"Unavailable: {exception.Message}")));
-
+    /// <summary>Reads the window and display metrics.</summary>
     private void RefreshEnvironment()
     {
         try
@@ -354,7 +435,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
             }
 
             StatusText = "Environment refreshed through Core and lean Windows APIs.";
-            AddEvent(new LabEvent("Environment", DisplaySummary));
+            AddEvent(new("Environment", DisplaySummary));
         }
         catch (Exception exception)
         {
@@ -362,6 +443,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
         }
     }
 
+    /// <summary>Reads the foreground window.</summary>
     private void RefreshForeground()
     {
         try
@@ -378,13 +460,14 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
         }
     }
 
+    /// <summary>Remembers the window placement.</summary>
     private void SavePlacement()
     {
         try
         {
             _service.SavePlacement();
             StatusText = "Native WindowPlacement saved in memory.";
-            AddEvent(new LabEvent("Placement", "Current position and show state saved."));
+            AddEvent(new("Placement", "Current position and show state saved."));
         }
         catch (Exception exception)
         {
@@ -392,6 +475,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
         }
     }
 
+    /// <summary>Restores the remembered window placement.</summary>
     private void RestorePlacement()
     {
         try
@@ -399,7 +483,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
             StatusText = _service.RestorePlacement()
                 ? "Saved native placement restored."
                 : "Save a placement before restoring it.";
-            AddEvent(new LabEvent("Placement", StatusText));
+            AddEvent(new("Placement", StatusText));
         }
         catch (Exception exception)
         {
@@ -407,6 +491,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
         }
     }
 
+    /// <summary>Centers the window.</summary>
     private void CenterWindow()
     {
         try
@@ -420,16 +505,18 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
         }
     }
 
+    /// <summary>Lists the top-level windows.</summary>
+    /// <returns>A task that completes when the list is shown.</returns>
     private async Task DiscoverWindowsAsync()
     {
         try
         {
-            var snapshots = await Task.Run(_service.DiscoverWindows);
+            var snapshots = await _service.DiscoverWindowsAsync();
             _allWindows.Clear();
             _allWindows.AddRange(snapshots);
             ApplyWindowFilter();
             StatusText = $"Discovered {_allWindows.Count} visible top-level window(s).";
-            AddEvent(new LabEvent("Discovery", StatusText));
+            AddEvent(new("Discovery", StatusText));
         }
         catch (Exception exception)
         {
@@ -437,6 +524,8 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
         }
     }
 
+    /// <summary>Requests foreground for the selected window.</summary>
+    /// <returns>A task that completes when the request has been made.</returns>
     private async Task BringSelectedToForegroundAsync()
     {
         try
@@ -444,7 +533,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
             var selected = SelectedWindow;
             await _service.BringToForegroundAsync(selected);
             StatusText = selected is null ? "Select a window first." : $"Foreground requested for {selected.Caption}.";
-            AddEvent(new LabEvent("Foreground", StatusText));
+            AddEvent(new("Foreground", StatusText));
         }
         catch (Exception exception)
         {
@@ -452,6 +541,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
         }
     }
 
+    /// <summary>Captures the cursor preview.</summary>
     private void CaptureCursor()
     {
         try
@@ -459,7 +549,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
             var snapshot = _service.CaptureCursor();
             CursorPreview = snapshot.Image;
             StatusText = snapshot.Description;
-            AddEvent(new LabEvent("Cursor helper", StatusText));
+            AddEvent(new("Cursor helper", StatusText));
         }
         catch (Exception exception)
         {
@@ -467,13 +557,15 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
         }
     }
 
+    /// <summary>Renders the dashboard preview.</summary>
+    /// <returns>A task that completes when the preview is shown.</returns>
     private async Task CaptureDashboardAsync()
     {
         try
         {
             DashboardPreview = await CaptureDashboard.Handle(RxVoid.Default);
             StatusText = "Dashboard rendered to an in-memory WPF BitmapSource.";
-            AddEvent(new LabEvent("Visual", StatusText));
+            AddEvent(new("Visual", StatusText));
         }
         catch (Exception exception)
         {
@@ -481,6 +573,8 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
         }
     }
 
+    /// <summary>Adds an event at the top of the log.</summary>
+    /// <param name="item">The event.</param>
     private void AddEvent(LabEvent item)
     {
         _allEvents.Insert(0, item);
@@ -493,6 +587,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
         ApplyEventFilter();
     }
 
+    /// <summary>Removes all events.</summary>
     private void ClearEvents()
     {
         _allEvents.Clear();
@@ -501,45 +596,44 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel
         StatusText = "Local event history cleared; active streams remain subscribed.";
     }
 
+    /// <summary>Shows the events that match the filter.</summary>
     private void ApplyEventFilter()
     {
         FilteredEvents.Clear();
-        foreach (var item in _allEvents.Where(item => Matches(item.Source, EventFilter) || Matches(item.Message, EventFilter)))
+        foreach (var item in _allEvents)
         {
-            FilteredEvents.Add(item);
+            if (Matches(item.Source, EventFilter) || Matches(item.Message, EventFilter))
+            {
+                FilteredEvents.Add(item);
+            }
         }
     }
 
+    /// <summary>Shows the windows that match the filter.</summary>
     private void ApplyWindowFilter()
     {
         FilteredWindows.Clear();
-        foreach (var item in _allWindows.Where(item =>
-                     Matches(item.Caption, WindowFilter)
-                     || Matches(item.ClassName, WindowFilter)
-                     || Matches(item.ProcessId.ToString(), WindowFilter)
-                     || Matches(item.HandleText, WindowFilter)))
+        foreach (var item in _allWindows)
         {
-            FilteredWindows.Add(item);
+            if (Matches(item.Caption, WindowFilter)
+                || Matches(item.ClassName, WindowFilter)
+                || Matches(item.ProcessId.ToString(), WindowFilter)
+                || Matches(item.HandleText, WindowFilter))
+            {
+                FilteredWindows.Add(item);
+            }
         }
 
         WindowResultCount = FilteredWindows.Count;
         ExplorerSummary = $"{WindowResultCount} of {_allWindows.Count} window(s) match · selection is a read-only snapshot.";
     }
 
+    /// <summary>Shows a failure in the status bar and the event log.</summary>
+    /// <param name="source">What failed.</param>
+    /// <param name="exception">The failure.</param>
     private void ReportFailure(string source, Exception exception)
     {
         StatusText = $"{source}: {exception.Message}";
-        AddEvent(new LabEvent(source, $"Error · {exception.Message}"));
-    }
-
-    private static bool Matches(string value, string filter)
-    {
-#if NETFRAMEWORK
-        return string.IsNullOrWhiteSpace(filter)
-            || (!string.IsNullOrEmpty(value) && value.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0);
-#else
-        return string.IsNullOrWhiteSpace(filter)
-            || (!string.IsNullOrEmpty(value) && value.Contains(filter, StringComparison.OrdinalIgnoreCase));
-#endif
+        AddEvent(new(source, $"Error · {exception.Message}"));
     }
 }
