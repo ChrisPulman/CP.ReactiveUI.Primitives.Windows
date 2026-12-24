@@ -16,6 +16,9 @@ public sealed class DpiHandlerAttachmentTests
     /// <summary>The offset of the vertical DPI in a DPI-changed message.</summary>
     private const int VerticalDpiShift = 16;
 
+    /// <summary>The accepted difference between two scales.</summary>
+    private const double ScaleTolerance = 0.001D;
+
     /// <summary>Verifies DPI-aware behavior keeps working when the form recreates its handle, and ends with the form.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -143,6 +146,44 @@ public sealed class DpiHandlerAttachmentTests
         await Assert.That(menuContexts).IsEquivalentTo(unchanged);
         await Assert.That(windowContexts).IsEquivalentTo(unchanged);
         await Assert.That(windowContext is DpiAwarenessContext.PerMonitorAwareV2 or DpiAwarenessContext.PerMonitorAware).IsTrue();
+    }
+
+    /// <summary>Verifies the content of a WPF window is scaled once, because WPF follows the DPI of the window itself.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AttachDpiHandler_ScalesWpfContentOnceAsync()
+    {
+        var content = new System.Windows.Controls.Border();
+        var window = CreateWpfWindow(content);
+        using var dpiHandler = window.AttachDpiHandler();
+        window.Show();
+        var doubledScale = ReadContentScale(window, content, OneHundredNinetyTwo);
+        var defaultScale = ReadContentScale(window, content, DpiCalculator.DefaultScreenDpi);
+        var increasedScale = ReadContentScale(window, content, OneHundredTwenty);
+        window.Close();
+
+        await Assert.That(doubledScale).IsEqualTo(OneHundredNinetyTwo / (double)DpiCalculator.DefaultScreenDpi).Within(ScaleTolerance);
+        await Assert.That(defaultScale).IsEqualTo((double)One).Within(ScaleTolerance);
+        await Assert.That(increasedScale).IsEqualTo(OneHundredTwenty / (double)DpiCalculator.DefaultScreenDpi).Within(ScaleTolerance);
+    }
+
+    /// <summary>Verifies a disposed handler leaves the layout transform of a WPF window alone when the DPI changes.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DisposedHandler_KeepsWpfLayoutTransformAsync()
+    {
+        var content = new System.Windows.Controls.Border();
+        var window = CreateWpfWindow(content);
+        using (window.AttachDpiHandler())
+        {
+            window.Show();
+        }
+
+        window.UpdateLayoutTransform(OneAndHalfDouble);
+        var scale = ReadContentScale(window, content, OneHundredNinetyTwo);
+        window.Close();
+
+        await Assert.That(scale).IsEqualTo(OneAndHalfDouble * OneHundredNinetyTwo / DpiCalculator.DefaultScreenDpi).Within(ScaleTolerance);
     }
 
     /// <summary>Verifies that the thread context changes back and the handler ends when the window cannot get a handle.</summary>
@@ -302,6 +343,27 @@ public sealed class DpiHandlerAttachmentTests
     }
 
 #endif
+    /// <summary>Creates a WPF window that does not take the focus when it is shown.</summary>
+    /// <param name="content">The content of the window.</param>
+    /// <returns>The window.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static System.Windows.Window CreateWpfWindow(System.Windows.FrameworkElement content) =>
+        new() { Content = content, Height = TwoHundred, ShowActivated = false, ShowInTaskbar = false, Width = ThreeHundred };
+
+    /// <summary>Reads how many device pixels one unit of the content of a WPF window covers after the DPI of the window changed.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="content">The content of the window.</param>
+    /// <param name="dpi">The new DPI of the window.</param>
+    /// <returns>The device pixels per unit.</returns>
+    private static double ReadContentScale(System.Windows.Window window, System.Windows.FrameworkElement content, int dpi)
+    {
+        var windowHandle = new WindowInteropHelper(window).Handle;
+        SendDpiChanged(windowHandle, dpi);
+        window.UpdateLayout();
+        var renderScale = HwndSource.FromHwnd(windowHandle).CompositionTarget.TransformToDevice.M11;
+        return renderScale * content.TransformToAncestor(window).TransformBounds(new(Zero, Zero, One, One)).Width;
+    }
+
     /// <summary>Sends a DPI-changed message to a window.</summary>
     /// <param name="windowHandle">The window that receives the message.</param>
     /// <param name="dpi">The new DPI.</param>

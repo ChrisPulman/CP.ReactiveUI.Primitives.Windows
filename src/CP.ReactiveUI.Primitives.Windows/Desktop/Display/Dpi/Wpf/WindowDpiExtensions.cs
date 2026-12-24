@@ -53,9 +53,10 @@ public static class WindowDpiExtensions
     extension(Window window)
     {
         /// <summary>
-        /// Handle DPI changes for the specified Window, this is actually not really needed for WPF. A window without a handle gets one
-        /// at once, while the calling thread uses a per-monitor DPI awareness context, so set properties that WPF accepts only before
-        /// the handle exists, such as <see cref="Window.AllowsTransparency" />, before this call.
+        /// Handle DPI changes for the specified Window. WPF scales a window for its DPI itself, so the content gets a layout transform only
+        /// when WPF does not follow the DPI, such as before Windows 10 version 1607. A window without a handle gets one at once, while the
+        /// calling thread uses a per-monitor DPI awareness context, so set properties that WPF accepts only before the handle exists, such
+        /// as <see cref="Window.AllowsTransparency" />, and subscribe to <see cref="Window.SourceInitialized" /> before this call.
         /// </summary>
         /// <returns>DpiHandler.</returns>
         /// <exception cref="InvalidOperationException">Thrown when the window has no handle because it was closed.</exception>
@@ -79,25 +80,35 @@ public static class WindowDpiExtensions
             return dpiHandler;
         }
 
-        /// <summary>Attach a DpiHandler to the specified window using supplied message and layout hooks.</summary>
+        /// <summary>
+        /// Attach a DpiHandler to the specified window using supplied message and layout hooks. A message arrives before WPF handles it, so
+        /// the layout scale is reset when WPF reports that it changed its own scale.
+        /// </summary>
         /// <param name="dpiHandler">DpiHandler.</param>
         /// <param name="windowMessages">The window message observable.</param>
         /// <param name="updateLayoutTransform">The layout transform callback.</param>
         internal void AttachDpiHandlerCore(DpiHandler dpiHandler, IObservable<WindowMessageInfo> windowMessages, Action<Window, double> updateLayoutTransform)
         {
             Log.DpiHandlerAttached(window.GetType());
-            var transformSubscription = dpiHandler.ObserveDpiChanges().Subscribe(dpiChangeInfo =>
+            DpiChangedEventHandler resetLayoutTransform = (_, _) => updateLayoutTransform(window, 1.0);
+            window.DpiChanged += resetLayoutTransform;
+            var changeSubscription = dpiHandler.ObserveDpiChanges().Subscribe(dpiChangeInfo =>
             {
-                updateLayoutTransform(window, (double)dpiChangeInfo.NewDpi / (double)DpiCalculator.DefaultScreenDpi);
+                updateLayoutTransform(window, GetLayoutScale(window, dpiChangeInfo.NewDpi));
+            });
+            var transformSubscription = Scope.Create(
+                Tuple.Create(window, resetLayoutTransform, changeSubscription),
+                static transform =>
+            {
+                transform.Item1.DpiChanged -= transform.Item2;
+                transform.Item3.Dispose();
             });
             var messageSubscription = windowMessages.Subscribe(message =>
             {
                 _ = dpiHandler.HandleWindowMessages(message);
                 if (message.Message == WindowsMessages.WM_NCCREATE)
                 {
-                    updateLayoutTransform(
-                        window,
-                        (double)NativeDpiMethods.GetDpi((nint)message.Handle) / (double)DpiCalculator.DefaultScreenDpi);
+                    updateLayoutTransform(window, GetLayoutScale(window, NativeDpiMethods.GetDpi((nint)message.Handle)));
                 }
                 else if (message.Message == WindowsMessages.WM_DESTROY)
                 {
@@ -125,5 +136,17 @@ public static class WindowDpiExtensions
         var previousWindowMessageSource = _windowMessageSource;
         _windowMessageSource = windowMessageSource;
         return previousWindowMessageSource;
+    }
+
+    /// <summary>Gets the part of the DPI of a window that WPF does not apply itself.</summary>
+    /// <param name="window">The window. WPF renders it with the default scale while it has no handle.</param>
+    /// <param name="dpi">The DPI of the window.</param>
+    /// <returns>The scale for the content of the window, which is 1.0 when WPF renders the window for the DPI.</returns>
+    private static double GetLayoutScale(Window window, int dpi)
+    {
+        var windowHandle = new WindowInteropHelper(window).Handle;
+        var source = windowHandle == IntPtr.Zero ? null : HwndSource.FromHwnd(windowHandle);
+        var renderScale = source?.CompositionTarget.TransformToDevice.M11 ?? 1.0;
+        return (double)dpi / DpiCalculator.DefaultScreenDpi / renderScale;
     }
 }
