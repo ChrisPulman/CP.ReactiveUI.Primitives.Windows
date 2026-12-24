@@ -11,7 +11,7 @@ using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
-/// <summary>Verifies power schemes and settings without changing the state of Windows.</summary>
+/// <summary>Verifies power schemes and settings. The plans of the computer keep their settings.</summary>
 public sealed class PowerPlanTests
 {
     /// <summary>The error for a buffer that is too small.</summary>
@@ -55,24 +55,35 @@ public sealed class PowerPlanTests
         await Assert.That(active.FriendlyName).DoesNotContain("\0");
     }
 
-    /// <summary>Verifies the active scheme accepts its own setting values and activation, which leaves Windows as it was.</summary>
+    /// <summary>Verifies Windows stores the value for each power source of the selected plan only.</summary>
     /// <returns>The asynchronous test.</returns>
     [Test]
-    public async Task ActiveScheme_CurrentValues_WritesAndActivates()
+    public async Task WithValues_CopiedPlan_StoresEachPowerSource()
     {
-        const uint fullState = 100;
-        var plan = PowerPlans.GetActive();
-        var pluggedIn = plan.ReadAcValue(PowerSettings.ProcessorSubgroup, PowerSettings.ProcessorMaximumState);
-        var battery = plan.ReadDcValue(PowerSettings.ProcessorSubgroup, PowerSettings.ProcessorMaximumState);
-        _ = plan.WithAcValue(PowerSettings.ProcessorSubgroup, PowerSettings.ProcessorMaximumState, pluggedIn)
+        const uint pluggedIn = 90;
+        const uint battery = 80;
+        var active = PowerPlans.GetActive();
+        var activePluggedIn = active.ReadAcValue(PowerSettings.ProcessorSubgroup, PowerSettings.ProcessorMaximumState);
+        var activeBattery = active.ReadDcValue(PowerSettings.ProcessorSubgroup, PowerSettings.ProcessorMaximumState);
+        using var copy = new TemporaryPlan(active.Id);
+        var plan = PowerPlan.ForId(copy.Id)
+            .WithAcValue(PowerSettings.ProcessorSubgroup, PowerSettings.ProcessorMaximumState, pluggedIn)
             .WithDcValue(PowerSettings.ProcessorSubgroup, PowerSettings.ProcessorMaximumState, battery);
-        PowerPlans.SetActive(plan.Id);
 
-        await Assert.That(pluggedIn).IsLessThanOrEqualTo(fullState);
-        await Assert.That(battery).IsLessThanOrEqualTo(fullState);
         await Assert.That(plan.ReadAcValue(PowerSettings.ProcessorSubgroup, PowerSettings.ProcessorMaximumState)).IsEqualTo(pluggedIn);
         await Assert.That(plan.ReadDcValue(PowerSettings.ProcessorSubgroup, PowerSettings.ProcessorMaximumState)).IsEqualTo(battery);
-        await Assert.That(PowerPlans.GetActive().Id).IsEqualTo(plan.Id);
+        await Assert.That(active.ReadAcValue(PowerSettings.ProcessorSubgroup, PowerSettings.ProcessorMaximumState)).IsEqualTo(activePluggedIn);
+        await Assert.That(active.ReadDcValue(PowerSettings.ProcessorSubgroup, PowerSettings.ProcessorMaximumState)).IsEqualTo(activeBattery);
+    }
+
+    /// <summary>Verifies Windows accepts the activation of the plan that is already active.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task SetActive_ActivePlan_StaysActive()
+    {
+        var id = PowerPlans.GetActive().Id;
+        PowerPlans.SetActive(id);
+        await Assert.That(PowerPlans.GetActive().Id).IsEqualTo(id);
     }
 
     /// <summary>Verifies an unknown scheme has no name.</summary>
@@ -224,5 +235,44 @@ public sealed class PowerPlanTests
         var target = new PowerPlan(Guid.NewGuid(), new PowerPlanOperations { Read = static (_, _, _, dc) => new(0, dc ? batteryValue : pluggedInValue) });
         await Assert.That(target.ReadAcValue(Guid.Empty, Guid.Empty)).IsEqualTo(pluggedInValue);
         await Assert.That(target.ReadDcValue(Guid.Empty, Guid.Empty)).IsEqualTo(batteryValue);
+    }
+
+    /// <summary>Owns an inactive copy of a power plan.</summary>
+    private sealed class TemporaryPlan : IDisposable
+    {
+        /// <summary>The longest wait for the Windows power tool, in milliseconds.</summary>
+        private const int ExitTimeoutMilliseconds = 30_000;
+
+        /// <summary>Initializes a new instance of the <see cref="TemporaryPlan"/> class.</summary>
+        /// <param name="source">The plan to copy.</param>
+        internal TemporaryPlan(Guid source) => Configure($"/duplicatescheme {source} {Id}");
+
+        /// <summary>Gets the identifier of the copy.</summary>
+        internal Guid Id { get; } = Guid.NewGuid();
+
+        /// <summary>Deletes the copy.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Dispose() => Configure($"/delete {Id}");
+
+        /// <summary>Runs the Windows power tool.</summary>
+        /// <param name="arguments">The command line arguments.</param>
+        /// <exception cref="TimeoutException">The tool did not finish in time.</exception>
+        /// <exception cref="InvalidOperationException">The tool rejected the command.</exception>
+        private static void Configure(string arguments)
+        {
+            var program = Path.Combine(Environment.SystemDirectory, "powercfg.exe");
+            using var tool = new Process { StartInfo = new(program, arguments) { CreateNoWindow = true, RedirectStandardOutput = true, UseShellExecute = false } };
+            _ = tool.Start();
+            if (!tool.WaitForExit(ExitTimeoutMilliseconds))
+            {
+                tool.Kill();
+                throw new TimeoutException();
+            }
+
+            if (tool.ExitCode != 0)
+            {
+                throw new InvalidOperationException($"powercfg {arguments} returned {tool.ExitCode}.");
+            }
+        }
     }
 }
