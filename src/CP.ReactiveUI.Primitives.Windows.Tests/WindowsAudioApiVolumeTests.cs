@@ -53,6 +53,7 @@ public sealed class WindowsAudioApiVolumeTests
     /// <param name="method">The method that reports the missing device.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Arguments(nameof(IMMDevice.GetState))]
     [Arguments(nameof(IMMDevice.Activate))]
     [Arguments(nameof(IMMDevice.GetId))]
     [Arguments(nameof(IAudioEndpointVolume.GetMasterVolumeLevelScalar))]
@@ -82,6 +83,66 @@ public sealed class WindowsAudioApiVolumeTests
         await Assert.That(new WindowsAudioApi(none.Create).ChangeVolume(DefaultOutput, AudioVolumeChange.StepUp)).IsFalse();
         await Assert.That(new WindowsAudioApi(enumerator.Create).ChangeVolume(DefaultOutput, AudioVolumeChange.ToLevel(1F))).IsFalse();
         await Assert.That(enumerator.IsReleased).IsTrue();
+    }
+
+    /// <summary>Verifies a device that is turned off, unplugged or removed is found, but it has no volume, no level and no sessions.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task InactiveDevice_IsNotUsedAsync()
+    {
+        using var volume = new AudioVolumeStub { Level = Level };
+        using var meter = new AudioMeterStub(Level);
+        using var manager = new AudioSessionManagerStub(new AudioSessionStub(FirstId));
+        using var enumerator = new AudioEnumeratorStub(CreateDevice(FirstId, volume));
+        var device = enumerator.Devices[0];
+        device.Services[IAudioMeterInformation.IID_Guid] = meter.Object;
+        device.Services[IAudioSessionManager2.IID_Guid] = manager.Object;
+        var selection = new AudioSelection(FirstId, default, default);
+        var api = new WindowsAudioApi(enumerator.Create);
+        using var sampler = api.OpenPeakMeter(selection);
+        await Assert.That(sampler.Capture()).IsEqualTo(Level);
+
+        foreach (var state in new[] { AudioDeviceStates.Disabled, AudioDeviceStates.NotPresent, AudioDeviceStates.Unplugged })
+        {
+            device.State = state;
+            using var watcher = api.WatchVolume(selection, static _ => { });
+
+            await Assert.That(api.FindDevice(selection)?.State).IsEqualTo(state);
+            await Assert.That(api.ReadVolume(selection)).IsNull();
+            await Assert.That(api.ChangeVolume(selection, AudioVolumeChange.ToLevel(1F))).IsFalse();
+            await Assert.That(api.GetSessions(selection).Count).IsEqualTo(0);
+            await Assert.That(api.ChangeSession(selection, FirstId, AudioVolumeChange.ToLevel(1F))).IsFalse();
+            await Assert.That(sampler.Capture()).IsNull();
+            await Assert.That(volume.HasCallback).IsFalse();
+            await Assert.That(device.IsReleased).IsTrue();
+        }
+
+        device.State = AudioDeviceStates.Active;
+        await Assert.That(sampler.Capture()).IsEqualTo(Level);
+        await Assert.That(api.ReadVolume(selection)).IsEqualTo(new AudioVolume(FirstId, Level, false));
+    }
+
+    /// <summary>Verifies a selected device that is unplugged has no volume until it is plugged in again.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WatchVolume_DeviceIsUnplugged_ContinuesWhenActiveAsync()
+    {
+        AudioVolume?[] expected = [new(FirstId, Level, false), null, new(FirstId, Level, false)];
+        using var volume = new AudioVolumeStub { Level = Level };
+        using var enumerator = new AudioEnumeratorStub(CreateDevice(FirstId, volume));
+        var observer = new WaitingObserver<AudioVolume?>();
+        using (new AudioTarget(new(FirstId, default, default), new WindowsAudioApi(enumerator.Create)).ObserveVolume().Subscribe(observer))
+        {
+            SetState(enumerator, AudioDeviceStates.Unplugged);
+            _ = observer.WaitForValues(Two);
+            await Assert.That(volume.HasCallback).IsFalse();
+            SetState(enumerator, AudioDeviceStates.Active);
+            _ = observer.WaitForValues(Three);
+            await Assert.That(volume.HasCallback).IsTrue();
+        }
+
+        await Assert.That(SpinWait.SpinUntil(() => enumerator.IsReleased, TimeSpan.FromSeconds(Thirty))).IsTrue();
+        await Assert.That(observer.Values).IsEquivalentTo(expected, CollectionOrdering.Matching);
     }
 
     /// <summary>Verifies the stream follows the volume of the device, then a second default device, and the time without a device.</summary>
@@ -163,6 +224,7 @@ public sealed class WindowsAudioApiVolumeTests
     /// <param name="method">The method that fails.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
+    [Arguments(nameof(IMMDevice.GetState))]
     [Arguments(nameof(IMMDevice.Activate))]
     [Arguments(nameof(IAudioEndpointVolume.RegisterControlChangeNotify))]
     public async Task WatchVolume_Fails_ThrowsAsync(string method)
@@ -189,6 +251,21 @@ public sealed class WindowsAudioApiVolumeTests
         var device = new AudioEndpointStub(id);
         device.Services[IAudioEndpointVolume.IID_Guid] = volume.Object;
         return device;
+    }
+
+    /// <summary>Changes the state of the first device and reports it as Windows does.</summary>
+    /// <param name="enumerator">The device enumerator.</param>
+    /// <param name="state">The new state.</param>
+    private static unsafe void SetState(AudioEnumeratorStub enumerator, AudioDeviceStates state)
+    {
+        enumerator.Devices[0].State = state;
+        enumerator.Notify(callback =>
+        {
+            fixed (char* id = FirstId.AsSpan())
+            {
+                ((IMMNotificationClient*)callback)->OnDeviceStateChanged(id, (DEVICE_STATE)state);
+            }
+        });
     }
 
     /// <summary>Selects another default device and reports it as Windows does.</summary>

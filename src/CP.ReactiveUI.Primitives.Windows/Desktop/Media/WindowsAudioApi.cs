@@ -79,7 +79,7 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public AudioVolume? ReadVolume(AudioSelection selection) => ComApartment.Run(() =>
     {
-        var device = Resolve(selection);
+        var device = ResolveActive(selection);
         if (device is null)
         {
             return (AudioVolume?)null;
@@ -133,7 +133,7 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IReadOnlyList<AudioSession> GetSessions(AudioSelection selection) => ComApartment.Run(() =>
     {
-        var device = Resolve(selection);
+        var device = ResolveActive(selection);
         if (device is null)
         {
             return (IReadOnlyList<AudioSession>)[];
@@ -294,13 +294,36 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
         }
     }
 
+    /// <summary>Resolves the selected device for a use of its sound.</summary>
+    /// <param name="selection">The selected device.</param>
+    /// <returns>The reference, or null when there is no such device, or when it is turned off, unplugged or removed.</returns>
+    private IMMDevice* ResolveActive(AudioSelection selection)
+    {
+        var device = Resolve(selection);
+        var isActive = false;
+        try
+        {
+            // A device that is not active keeps its identifier, but Windows does not tell what its volume and its level are then.
+            DEVICE_STATE state = default;
+            isActive = device is not null && AudioError.TryCheck(device->GetState(&state)) && state == DEVICE_STATE.DEVICE_STATE_ACTIVE;
+            return isActive ? device : null;
+        }
+        finally
+        {
+            if (!isActive)
+            {
+                AudioReference.Release((IUnknown*)device);
+            }
+        }
+    }
+
     /// <summary>Opens an interface of the selected device.</summary>
     /// <param name="selection">The selected device.</param>
     /// <param name="interfaceId">The interface.</param>
     /// <returns>The reference, or zero when there is no usable device.</returns>
     private IntPtr Open(AudioSelection selection, Guid interfaceId)
     {
-        var device = Resolve(selection);
+        var device = ResolveActive(selection);
         if (device is null)
         {
             return IntPtr.Zero;
@@ -318,10 +341,10 @@ internal sealed unsafe class WindowsAudioApi(Func<IntPtr> createEnumerator) : IA
 
     /// <summary>Reads the identifier of the selected device.</summary>
     /// <param name="selection">The selected device.</param>
-    /// <returns>The identifier, or null when there is no such device.</returns>
+    /// <returns>The identifier, or null when there is no usable device.</returns>
     private string? ReadDeviceId(AudioSelection selection)
     {
-        var device = Resolve(selection);
+        var device = ResolveActive(selection);
         if (device is null)
         {
             return null;

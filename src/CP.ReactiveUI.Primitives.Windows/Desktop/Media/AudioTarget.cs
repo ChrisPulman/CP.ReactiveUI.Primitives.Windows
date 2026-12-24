@@ -12,8 +12,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Media;
 
 /// <summary>
 /// Selects an audio device to control and to observe. A target of the default device follows it: when the user selects another
-/// default device, the streams continue with that one. Creating a target performs no operation. It needs no special rights, no window
-/// and no message loop.
+/// default device, the streams continue with that one. A device is usable while its state is <see cref="AudioDeviceStates.Active"/>.
+/// Creating a target performs no operation. It needs no special rights, no window and no message loop.
 /// </summary>
 [DebuggerDisplay("AudioTarget: {_selection}")]
 public sealed class AudioTarget
@@ -62,7 +62,7 @@ public sealed class AudioTarget
         return new(new(deviceId, default, default), WindowsAudioApi.Instance);
     }
 
-    /// <summary>Reads the selected device.</summary>
+    /// <summary>Reads the selected device, in any state.</summary>
     /// <returns>The device, or null when there is none.</returns>
     /// <exception cref="NativeWin32Exception">Windows cannot read the device.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
