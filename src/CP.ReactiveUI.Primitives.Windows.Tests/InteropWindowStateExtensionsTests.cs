@@ -58,7 +58,7 @@ public sealed class InteropWindowStateExtensionsTests
         await Assert.That(affinity).IsEqualTo(isAccepted ? expected : WindowDisplayAffinity.None);
     }
 
-    /// <summary>Verifies a picture has the size of the part that the flags select.</summary>
+    /// <summary>Verifies a picture has the size of the part that the flags select, also when an app combines them.</summary>
     /// <param name="flags">The copy flags.</param>
     /// <param name="isClientOnly">Whether the picture shows only the client area.</param>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -66,6 +66,7 @@ public sealed class InteropWindowStateExtensionsTests
     [Arguments(PrintWindowFlags.PW_COMPLETE, false)]
     [Arguments(PrintWindowFlags.PW_CLIENTONLY, true)]
     [Arguments(PrintWindowFlags.PW_RENDERFULLCONTENT, false)]
+    [Arguments((PrintWindowFlags)Three, true)]
     public async Task PrintWindow_Flags_SelectTheSizeAsync(PrintWindowFlags flags, bool isClientOnly)
     {
         using var form = CreateForm();

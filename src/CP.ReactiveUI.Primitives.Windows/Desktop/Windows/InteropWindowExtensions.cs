@@ -644,9 +644,9 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Return a bitmap of the window as the flags select it.</summary>
         /// <param name="flags">
-        /// One value, because Windows documents no combination.
+        /// What the picture contains. Windows documents only <see cref="PrintWindowFlags.PW_CLIENTONLY" />, and no combination.
         /// <see cref="PrintWindowFlags.PW_RENDERFULLCONTENT" /> includes content that the graphics card draws, as in WPF windows and browsers, from Windows 8.1 on.
-        /// <see cref="PrintWindowFlags.PW_CLIENTONLY" /> leaves out the title bar and the border.
+        /// <see cref="PrintWindowFlags.PW_CLIENTONLY" /> leaves out the title bar and the border, also together with another value.
         /// </param>
         /// <returns>A bitmap capture, or null when capture fails or the window is empty.</returns>
         public Bitmap PrintWindow(PrintWindowFlags flags)
@@ -654,7 +654,7 @@ public static partial class InteropWindowExtensions
             Throw.IfNull(interopWindow);
             var windowInfo = WindowInfo.Create();
             _ = Volatile.Read(ref _operations).GetWindowInfo(interopWindow.Handle, ref windowInfo);
-            var isClientOnly = flags == PrintWindowFlags.PW_CLIENTONLY;
+            var isClientOnly = ((uint)flags & (uint)PrintWindowFlags.PW_CLIENTONLY) != 0;
             var windowRect = isClientOnly ? windowInfo.ClientBounds : windowInfo.Bounds;
             if (windowRect.Width <= 0 || windowRect.Height <= 0)
             {
