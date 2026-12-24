@@ -200,6 +200,42 @@ public sealed class WindowsObservationTests
         await Assert.That(completions).IsEqualTo(fail ? 0 : 1);
     }
 
+    /// <summary>Verifies that the exception of an observer ends its subscription, is logged, and reaches its error handler, for the first and for a later snapshot.</summary>
+    /// <param name="failingSnapshot">The number of the snapshot for which the observer throws.</param>
+    /// <returns>The assertion task.</returns>
+    [Test]
+    [Arguments(One)]
+    [Arguments(Two)]
+    public async Task DisplayTopology_ThrowingObserverGetsItsExceptionAsync(int failingSnapshot)
+    {
+        using var log = new RecordedLog();
+        using var messages = new ManualObservable<WindowMessage>();
+        var failure = new InvalidOperationException("observer");
+        var snapshots = 0;
+        List<Exception> errors = [];
+        using var subscription = System.ObservableExtensions.Subscribe(
+            DisplayTopology.ObserveChangesCore(new RestartableShare<WindowMessage>(messages), static () => []),
+            _ =>
+            {
+                snapshots++;
+                if (snapshots == failingSnapshot)
+                {
+                    throw failure;
+                }
+            },
+            errors.Add);
+
+        messages.OnNext(new(0, WindowsMessages.WM_DISPLAYCHANGE, 0, 0));
+        messages.OnNext(new(0, WindowsMessages.WM_DISPLAYCHANGE, 0, 0));
+
+        await Assert.That(snapshots).IsEqualTo(failingSnapshot);
+        await Assert.That(errors.Count).IsEqualTo(One);
+        await Assert.That(errors[Zero]).IsSameReferenceAs(failure);
+        await Assert.That(log.ObserverFailures.Count).IsEqualTo(One);
+        await Assert.That(log.ObserverFailures[Zero]).IsSameReferenceAs(failure);
+        await Assert.That(messages.HasObservers).IsFalse();
+    }
+
     /// <summary>Ignores everything that a source sends after its first terminal notification.</summary>
     /// <param name="fail">Whether the source ends with an error.</param>
     /// <returns>The assertion task.</returns>

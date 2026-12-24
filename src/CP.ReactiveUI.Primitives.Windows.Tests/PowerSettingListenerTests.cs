@@ -196,6 +196,40 @@ public sealed class PowerSettingListenerTests
         await Assert.That(changes[0].IsBatterySaverEnabled).IsTrue();
     }
 
+    /// <summary>The exception of an observer releases the tokens, is logged, and reaches the error handler of that observer.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Notification_ThrowingObserver_GetsItsException()
+    {
+        using var log = new RecordedLog();
+        using var messages = new ManualObservable<WindowMessage>();
+        using var handles = new BehaviorSignal<long>(OriginalWindow);
+        var released = new List<nint>();
+        var failure = new InvalidOperationException("observer");
+        var observer = new ThrowingObserver<PowerSettingChange>(failure);
+        using var subscription = PowerSettingListener.ObserveCore(new RestartableShare<WindowMessage>(messages), handles, static (_, _) => (nint)1, released.Add).Subscribe(observer);
+        var pointer = Marshal.AllocHGlobal(PayloadSize);
+        try
+        {
+            Marshal.StructureToPtr(PowerSettingListener.BatterySaverSetting, pointer, false);
+            Marshal.WriteInt32(pointer, LengthOffset, sizeof(uint));
+            Marshal.WriteInt32(pointer, ValueOffset, 1);
+            messages.OnNext(new(OriginalWindow, WindowsMessages.WM_POWERBROADCAST, SettingChangeEvent, pointer));
+            messages.OnNext(new(OriginalWindow, WindowsMessages.WM_POWERBROADCAST, SettingChangeEvent, pointer));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(pointer);
+        }
+
+        await Assert.That(observer.ValueCount).IsEqualTo(1);
+        await Assert.That(observer.Errors.Count).IsEqualTo(1);
+        await Assert.That(observer.Errors[0]).IsSameReferenceAs(failure);
+        await Assert.That(log.ObserverFailures.Count).IsEqualTo(1);
+        await Assert.That(released.Count).IsEqualTo(SettingCount);
+        await Assert.That(messages.HasObservers).IsFalse();
+    }
+
     /// <summary>Windows accepts the registrations and reports the current power source.</summary>
     /// <returns>The asynchronous test.</returns>
     [Test]

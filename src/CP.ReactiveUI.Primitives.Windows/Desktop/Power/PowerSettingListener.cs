@@ -45,7 +45,7 @@ public static class PowerSettingListener
     /// <returns>The setting stream.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<PowerSettingChange> ObserveCore(IObservable<WindowMessage> messages, IObservable<long> handles, Func<nint, Guid, nint> register, Action<nint> unregister) =>
-        ReactiveSignal.CreateSafe<PowerSettingChange>(observer =>
+        ReactiveSignal.Create<PowerSettingChange>(observer =>
         {
             var state = new Subscription(observer, register, unregister);
             try
@@ -135,7 +135,7 @@ public static class PowerSettingListener
             }
         }
 
-        /// <summary>Copies recognized DWORD payloads before the native window procedure returns.</summary>
+        /// <summary>Copies recognized DWORD payloads before the native window procedure returns. An exception of the observer ends the subscription.</summary>
         /// <param name="value">The live Windows message.</param>
         public void OnNext(WindowMessage value)
         {
@@ -156,7 +156,10 @@ public static class PowerSettingListener
                 change = new(setting, data);
             }
 
-            observer.OnNext(change);
+            if (!GuardedDelivery.TryNext(observer, change))
+            {
+                Dispose();
+            }
         }
 
         /// <summary>Ends the stream and releases native resources.</summary>

@@ -99,7 +99,7 @@ public static class DisplayTopology
     {
         Throw.IfNull(windowMessages);
         Throw.IfNull(snapshotProvider);
-        return ReactiveSignal.CreateSafe<IReadOnlyList<DisplayInfo>>(observer =>
+        return ReactiveSignal.Create<IReadOnlyList<DisplayInfo>>(observer =>
         {
             var subscription = new TopologyObserver(observer, snapshotProvider);
             try
@@ -149,7 +149,7 @@ public static class DisplayTopology
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Assign(IDisposable subscription) => _upstream.Create(subscription);
 
-        /// <summary>Reads and publishes a snapshot while the source remains attached.</summary>
+        /// <summary>Reads and publishes a snapshot while the source remains attached. An exception of the observer ends the subscription.</summary>
         public void Capture()
         {
             if (_upstream.IsDisposed)
@@ -168,9 +168,9 @@ public static class DisplayTopology
                 return;
             }
 
-            if (!_upstream.IsDisposed)
+            if (!_upstream.IsDisposed && !GuardedDelivery.TryNext(observer, snapshot))
             {
-                observer.OnNext(snapshot);
+                Dispose();
             }
         }
 
@@ -184,7 +184,7 @@ public static class DisplayTopology
             }
         }
 
-        /// <summary>Releases message ownership and reports a source or snapshot failure.</summary>
+        /// <summary>Releases message ownership and reports a source or snapshot failure. An exception of the error handler is logged.</summary>
         /// <param name="error">The failure.</param>
         public void OnError(Exception error)
         {
@@ -194,7 +194,7 @@ public static class DisplayTopology
             }
 
             Dispose();
-            observer.OnError(error);
+            GuardedDelivery.Error(observer, error);
         }
 
         /// <summary>Releases message ownership and completes snapshot observation.</summary>
