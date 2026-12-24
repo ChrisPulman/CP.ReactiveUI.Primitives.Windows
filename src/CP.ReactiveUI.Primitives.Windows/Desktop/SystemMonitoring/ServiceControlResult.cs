@@ -32,12 +32,18 @@ public sealed class ServiceControlResult
     /// <summary>Gets the invoked Win32_Service method name.</summary>
     public string Method { get; }
 
-    /// <summary>Gets the unmodified provider return code. Zero means the request was accepted.</summary>
+    /// <summary>
+    /// Gets the unmodified return code of the Win32_Service method, or null when the provider returned none.
+    /// Zero means the request was accepted. Any other value is the reason for the rejection, such as 2 for denied access.
+    /// </summary>
     public uint? NativeCode { get; }
 
     /// <summary>Gets whether the provider accepted the request. Observe state to determine completion.</summary>
     public bool IsAccepted => NativeCode == 0;
 
-    /// <summary>Gets an invocation failure description, or null when the provider returned a code.</summary>
+    /// <summary>
+    /// Gets why the provider returned no code, or null when it returned one.
+    /// It is also null for a rejected request, whose reason is in <see cref="NativeCode"/>.
+    /// </summary>
     public string? Error { get; }
 }

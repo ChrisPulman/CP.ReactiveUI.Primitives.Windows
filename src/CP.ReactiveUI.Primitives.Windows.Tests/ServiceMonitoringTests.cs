@@ -135,6 +135,7 @@ public sealed class ServiceMonitoringTests
         await Assert.That(received).IsEqualTo(expected);
         await Assert.That(result.Method).IsEqualTo("ChangeStartMode");
         await Assert.That(result.NativeCode).IsEqualTo(denied);
+        await Assert.That(result.Error).IsNull();
         await Assert.That(result.IsAccepted).IsFalse();
         await Assert.That(result.Target).IsSameReferenceAs(target);
     }

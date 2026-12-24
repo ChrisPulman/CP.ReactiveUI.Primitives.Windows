@@ -43,8 +43,11 @@ public static class WindowsVersion
     /// <summary>Gets the version of the running Windows. It does not depend on the manifest of the application.</summary>
     public static Version WinVersion => (VersionProvider.Value ?? SystemVersionProvider)();
 
-    /// <summary>Gets test if the current OS is Windows 10.</summary>
-    /// <returns>true if we are running on Windows 10.</returns>
+    /// <summary>
+    /// Gets a value indicating whether the major version of Windows is 10, which is also the major version of Windows 11.
+    /// Use <see cref="IsWindows11OrLater" /> to tell the two apart.
+    /// </summary>
+    /// <returns>true if we are running on Windows 10 or Windows 11.</returns>
     public static bool IsWindows10 => WinVersion.Major == Windows10Major;
 
     /// <summary>Gets test if the current OS is Windows 11 or later.</summary>
@@ -90,7 +93,7 @@ public static class WindowsVersion
         || WinVersion.Major > WindowsVistaMajor;
 
     /// <summary>Gets test if the current OS is Windows Vista.</summary>
-    /// <returns>true if we are running on Windows Vista or later.</returns>
+    /// <returns>true if we are running on Windows Vista.</returns>
     public static bool IsWindowsVista =>
         WinVersion.Major == WindowsVistaMajor && WinVersion.Minor == WindowsVistaMinor;
 
@@ -102,8 +105,8 @@ public static class WindowsVersion
     /// <returns>true if we are running on Windows from before Vista.</returns>
     public static bool IsWindowsBeforeVista => WinVersion.Major < WindowsVistaMajor;
 
-    /// <summary>Gets test if the current OS is Windows XP.</summary>
-    /// <returns>true if we are running on Windows XP or later.</returns>
+    /// <summary>Gets test if the current OS is Windows XP or Windows Server 2003.</summary>
+    /// <returns>true if we are running on Windows XP or Windows Server 2003.</returns>
     public static bool IsWindowsXp =>
         WinVersion.Major == WindowsXpMajor && WinVersion.Minor >= WindowsXpMinor;
 
@@ -117,11 +120,12 @@ public static class WindowsVersion
     internal static Version SystemVersion { get; } = ReadSystemVersion();
 
     /// <summary>
-    ///     Test if the current Windows version is 10 and the build number or later
+    ///     Tests if the current OS is Windows 10 or Windows 11 with the build number or a later one.
+    ///     Windows 11 starts at build 22000.
     ///     See the build numbers <a href="https://en.wikipedia.org/wiki/Windows_10_version_history">here</a>
     /// </summary>
-    /// <param name="minimalBuildNumber">int</param>
-    /// <returns>bool.</returns>
+    /// <param name="minimalBuildNumber">The lowest build number to accept.</param>
+    /// <returns>true if the build number is <paramref name="minimalBuildNumber" /> or later.</returns>
     public static bool IsWindows10BuildOrLater(int minimalBuildNumber) =>
         IsWindows10 && WinVersion.Build >= minimalBuildNumber;
 

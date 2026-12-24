@@ -269,6 +269,16 @@ public sealed class DwmMessagingCoverageTests
         await Assert.That(WindowsMessage.GetWindowsMessage(uint.MaxValue)).IsNull();
     }
 
+    /// <summary>Verifies that a private message without a name returns its number as text.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetWindowsMessage_ForAPrivateMessage_ReturnsItsNumberAsync()
+    {
+        const uint PrivateMessage = 0xBFFF;
+
+        await Assert.That(WindowsMessage.GetWindowsMessage(PrivateMessage)).IsEqualTo("49151");
+    }
+
     /// <summary>Verifies the shared message window creates a hidden handle, receives posted messages, and tears down.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -8,7 +8,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Security.Enums;
 [Flags]
 public enum RegistryNotifyFilter
 {
-    /// <summary>Notify the caller if a subkey is added or deleted.</summary>
+    /// <summary>Selects no kind of change.</summary>
     None = 0,
 
     /// <summary>Notify the caller if a subkey is added or deleted.</summary>
