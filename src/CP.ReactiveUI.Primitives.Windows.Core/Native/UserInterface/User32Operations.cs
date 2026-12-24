@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using CP.ReactiveUI.Primitives.Windows.Native.Kernel;
 
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
 
@@ -16,10 +17,12 @@ internal sealed class User32Operations
     internal User32Operations()
     {
         GetPhysicalCursorPos = User32Api.NativeMethods.GetPhysicalCursorPos;
-        GetCursorPosition = static () => System.Windows.Forms.Cursor.Position;
+        GetCursorPosition = InvokeGetCursorPos;
         GetMonitorInfo = User32Api.NativeMethods.GetMonitorInfo;
         OpenInputDesktop = User32Api.NativeMethods.OpenInputDesktop;
         SetThreadDesktop = User32Api.NativeMethods.SetThreadDesktop;
+        GetThreadDesktop = User32Api.NativeMethods.GetThreadDesktop;
+        GetCurrentThreadId = Kernel32Api.GetCurrentThreadId;
         CloseDesktop = User32Api.NativeMethods.CloseDesktop;
         GetClassLong = User32Api.NativeMethods.GetClassLong;
         GetClassLongPtr = User32Api.NativeMethods.GetClassLongPtr;
@@ -27,8 +30,13 @@ internal sealed class User32Operations
         GetWindowLongPtr = User32Api.NativeMethods.GetWindowLongPtr;
         SetWindowLong = User32Api.NativeMethods.SetWindowLong;
         SetWindowLongPtr = User32Api.NativeMethods.SetWindowLongPtr;
+        GetWindowTextLength = User32Api.NativeMethods.GetWindowTextLength;
+        GetWindowText = InvokeGetWindowText;
+        SendMessage = User32Api.NativeMethods.SendMessage;
         SetFocus = User32Api.NativeMethods.SetFocus;
+        GetFocus = User32Api.NativeMethods.GetFocus;
         SetCapture = User32Api.NativeMethods.SetCapture;
+        GetCapture = User32Api.NativeMethods.GetCapture;
         ReleaseCapture = User32Api.NativeMethods.ReleaseCapture;
         SystemParametersInfoBuffer = InvokeSystemParametersInfoBuffer;
         LockWorkStation = User32Api.NativeMethods.LockWorkStation;
@@ -49,6 +57,12 @@ internal sealed class User32Operations
 
     /// <summary>Gets the thread-desktop assignment operation.</summary>
     internal Func<IntPtr, bool> SetThreadDesktop { get; init; }
+
+    /// <summary>Gets the operation which returns the desktop of a thread.</summary>
+    internal Func<int, IntPtr> GetThreadDesktop { get; init; }
+
+    /// <summary>Gets the operation which returns the native identifier of the calling thread.</summary>
+    internal Func<int> GetCurrentThreadId { get; init; }
 
     /// <summary>Gets the input-desktop closing operation.</summary>
     internal Func<IntPtr, bool> CloseDesktop { get; init; }
@@ -71,11 +85,26 @@ internal sealed class User32Operations
     /// <summary>Gets the pointer-sized window-long setter.</summary>
     internal Func<IntPtr, WindowLongIndex, IntPtr, IntPtr> SetWindowLongPtr { get; init; }
 
+    /// <summary>Gets the operation which returns the caption length of a window.</summary>
+    internal Func<IntPtr, int> GetWindowTextLength { get; init; }
+
+    /// <summary>Gets the operation which copies the caption of a window to a buffer with a capacity.</summary>
+    internal Func<IntPtr, IntPtr, int, int> GetWindowText { get; init; }
+
+    /// <summary>Gets the message-sending operation.</summary>
+    internal Func<IntPtr, WindowsMessages, IntPtr, IntPtr, IntPtr> SendMessage { get; init; }
+
     /// <summary>Gets the focus operation.</summary>
     internal Func<IntPtr, IntPtr> SetFocus { get; init; }
 
+    /// <summary>Gets the operation which returns the focus window.</summary>
+    internal Func<IntPtr> GetFocus { get; init; }
+
     /// <summary>Gets the capture operation.</summary>
     internal Func<IntPtr, IntPtr> SetCapture { get; init; }
+
+    /// <summary>Gets the operation which returns the capture window.</summary>
+    internal Func<IntPtr> GetCapture { get; init; }
 
     /// <summary>Gets the release-capture operation.</summary>
     internal Func<bool> ReleaseCapture { get; init; }
@@ -88,6 +117,23 @@ internal sealed class User32Operations
 
     /// <summary>Gets the process pointer-width predicate.</summary>
     internal Func<bool> Is64BitProcess { get; init; }
+
+    /// <summary>Invokes the native cursor-position operation.</summary>
+    /// <returns>The cursor position, or the origin when it is not available.</returns>
+    private static NativePoint InvokeGetCursorPos()
+    {
+        _ = User32Api.NativeMethods.GetCursorPos(out var cursorPosition);
+        return cursorPosition;
+    }
+
+    /// <summary>Invokes the native window-caption operation.</summary>
+    /// <param name="windowHandle">The window handle.</param>
+    /// <param name="text">The mutable UTF-16 buffer.</param>
+    /// <param name="capacity">The buffer capacity in characters.</param>
+    /// <returns>The number of copied characters.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe int InvokeGetWindowText(IntPtr windowHandle, IntPtr text, int capacity) =>
+        User32Api.NativeMethods.GetWindowText(windowHandle, (char*)text, capacity);
 
     /// <summary>Invokes the native system-parameters buffer operation.</summary>
     /// <param name="action">The system parameter action.</param>

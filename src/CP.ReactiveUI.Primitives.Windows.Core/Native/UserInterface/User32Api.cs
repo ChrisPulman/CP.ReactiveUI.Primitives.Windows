@@ -40,10 +40,7 @@ public static partial class User32Api
     /// <summary>Stores the <c>MONITORINFOEXW.rcWork</c> byte offset.</summary>
     private const int MonitorInfoExWorkAreaOffset = 20;
 
-    /// <summary>Stores the maximum WM_GETTEXT buffer size allocated on the stack.</summary>
-    private const int StackTextBufferLimit = 256;
-
-    /// <summary>Stores the standard fixed window text buffer capacity.</summary>
+    /// <summary>Stores the largest window text buffer capacity allocated on the stack.</summary>
     private const int StandardWindowTextCapacity = 260;
 
     /// <summary>Stores the GetGuiResources flag for USER object counts.</summary>
@@ -396,6 +393,18 @@ public static partial class User32Api
         internal static partial IntPtr SetFocus(IntPtr windowHandle);
 #endif
 
+        /// <summary>Invokes the native <c>GetFocus</c> entry point.</summary>
+        /// <returns>The native result.</returns>
+#if NETFRAMEWORK
+        [DllImport("user32")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static extern IntPtr GetFocus();
+#else
+        [LibraryImport("user32")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static partial IntPtr GetFocus();
+#endif
+
         /// <summary>Invokes the native <c>GetWindowPlacement</c> entry point.</summary>
         /// <param name="windowHandle">The native <paramref name="windowHandle" /> value.</param>
         /// <param name="windowPlacement">The native <paramref name="windowPlacement" /> value.</param>
@@ -531,26 +540,6 @@ public static partial class User32Api
         /// <summary>Invokes the native <c>SendMessage</c> entry point.</summary>
         /// <param name="windowHandle">The native <paramref name="windowHandle" /> value.</param>
         /// <param name="windowsMessage">The native <paramref name="windowsMessage" /> value.</param>
-        /// <param name="scrollBarCommand">The native <paramref name="scrollBarCommand" /> value.</param>
-        /// <param name="parameter">The native <paramref name="parameter" /> value.</param>
-        /// <returns>The native result.</returns>
-#if NETFRAMEWORK
-        [DllImport("user32", EntryPoint = "SendMessageW", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern int SendMessage(IntPtr windowHandle, WindowsMessages windowsMessage, ScrollBarCommands scrollBarCommand, int parameter);
-#else
-        [LibraryImport("user32", EntryPoint = "SendMessageW", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial int SendMessage(
-            IntPtr windowHandle,
-            WindowsMessages windowsMessage,
-            ScrollBarCommands scrollBarCommand,
-            int parameter);
-#endif
-
-        /// <summary>Invokes the native <c>SendMessage</c> entry point.</summary>
-        /// <param name="windowHandle">The native <paramref name="windowHandle" /> value.</param>
-        /// <param name="windowsMessage">The native <paramref name="windowsMessage" /> value.</param>
         /// <param name="wordParameter">The native <paramref name="wordParameter" /> value.</param>
         /// <param name="parameter">The native <paramref name="parameter" /> value.</param>
         /// <returns>The native result.</returns>
@@ -577,26 +566,6 @@ public static partial class User32Api
 #if NETFRAMEWORK
         [DllImport("user32", EntryPoint = "SendMessageW", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern IntPtr SendMessage(IntPtr windowHandle, WindowsMessages windowsMessage, int wordParameter, int parameter);
-#else
-        [LibraryImport("user32", EntryPoint = "SendMessageW", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static partial IntPtr SendMessage(
-            IntPtr windowHandle,
-            WindowsMessages windowsMessage,
-            int wordParameter,
-            int parameter);
-#endif
-
-        /// <summary>Invokes the native <c>SendMessage</c> entry point.</summary>
-        /// <param name="windowHandle">The native <paramref name="windowHandle" /> value.</param>
-        /// <param name="windowsMessage">The native <paramref name="windowsMessage" /> value.</param>
-        /// <param name="wordParameter">The native <paramref name="wordParameter" /> value.</param>
-        /// <param name="parameter">The native <paramref name="parameter" /> value.</param>
-        /// <returns>The native result.</returns>
-#if NETFRAMEWORK
-        [DllImport("user32", EntryPoint = "SendMessageW", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static extern IntPtr SendMessage(IntPtr windowHandle, WindowsMessages windowsMessage, IntPtr wordParameter, ref TitleBarInfoEx parameter);
 #else
         [LibraryImport("user32", EntryPoint = "SendMessageW", SetLastError = true)]
@@ -606,26 +575,6 @@ public static partial class User32Api
             WindowsMessages windowsMessage,
             IntPtr wordParameter,
             ref TitleBarInfoEx parameter);
-#endif
-
-        /// <summary>Invokes the native <c>SendMessage</c> entry point.</summary>
-        /// <param name="windowHandle">The native <paramref name="windowHandle" /> value.</param>
-        /// <param name="windowsMessage">The native <paramref name="windowsMessage" /> value.</param>
-        /// <param name="wordParameter">The native <paramref name="wordParameter" /> value.</param>
-        /// <param name="parameter">The native <paramref name="parameter" /> value.</param>
-        /// <returns>The native result.</returns>
-#if NETFRAMEWORK
-        [DllImport("user32", EntryPoint = "SendMessageW", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static extern unsafe IntPtr SendMessage(IntPtr windowHandle, WindowsMessages windowsMessage, int wordParameter, char* parameter);
-#else
-        [LibraryImport("user32", EntryPoint = "SendMessageW", SetLastError = true)]
-        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-        internal static unsafe partial IntPtr SendMessage(
-            IntPtr windowHandle,
-            WindowsMessages windowsMessage,
-            int wordParameter,
-            char* parameter);
 #endif
 
         /// <summary>Invokes the native <c>SendMessage</c> entry point.</summary>
@@ -1141,6 +1090,21 @@ public static partial class User32Api
         internal static partial bool GetPhysicalCursorPos(out NativePoint cursorLocation);
 #endif
 
+        /// <summary>Invokes the native <c>GetCursorPos</c> entry point.</summary>
+        /// <param name="cursorLocation">The native <paramref name="cursorLocation" /> value.</param>
+        /// <returns>The native result.</returns>
+#if NETFRAMEWORK
+        [DllImport("user32", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetCursorPos(out NativePoint cursorLocation);
+#else
+        [LibraryImport("user32", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static partial bool GetCursorPos(out NativePoint cursorLocation);
+#endif
+
         /// <summary>Invokes the native <c>MapWindowPoints</c> entry point.</summary>
         /// <param name="windowHandleFrom">The native <paramref name="windowHandleFrom" /> value.</param>
         /// <param name="windowHandleTo">The native <paramref name="windowHandleTo" /> value.</param>
@@ -1185,6 +1149,18 @@ public static partial class User32Api
         [LibraryImport("user32", SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         internal static partial IntPtr SetCapture(IntPtr windowHandle);
+#endif
+
+        /// <summary>Invokes the native <c>GetCapture</c> entry point.</summary>
+        /// <returns>The native result.</returns>
+#if NETFRAMEWORK
+        [DllImport("user32")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static extern IntPtr GetCapture();
+#else
+        [LibraryImport("user32")]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static partial IntPtr GetCapture();
 #endif
 
         /// <summary>Invokes the native <c>ReleaseCapture</c> entry point.</summary>
@@ -1232,6 +1208,19 @@ public static partial class User32Api
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static partial bool SetThreadDesktop(IntPtr desktopHandle);
+#endif
+
+        /// <summary>Invokes the native <c>GetThreadDesktop</c> entry point.</summary>
+        /// <param name="threadId">The native <paramref name="threadId" /> value.</param>
+        /// <returns>The native result.</returns>
+#if NETFRAMEWORK
+        [DllImport("user32", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static extern IntPtr GetThreadDesktop(int threadId);
+#else
+        [LibraryImport("user32", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        internal static partial IntPtr GetThreadDesktop(int threadId);
 #endif
 
         /// <summary>Invokes the native <c>CloseDesktop</c> entry point.</summary>
@@ -1502,6 +1491,13 @@ public static partial class User32Api
     public static bool SetThreadDesktop(IntPtr desktopHandle) =>
         Volatile.Read(ref _operations).SetThreadDesktop(desktopHandle);
 
+    /// <summary>Gets the desktop assigned to a thread. The caller does not own the handle and must not close it.</summary>
+    /// <param name="threadId">The native thread identifier.</param>
+    /// <returns>The desktop handle, or zero when the thread has no desktop.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IntPtr GetThreadDesktop(int threadId) =>
+        Volatile.Read(ref _operations).GetThreadDesktop(threadId);
+
     /// <summary>Closes an input desktop handle.</summary>
     /// <param name="desktopHandle">The desktop handle.</param>
     /// <returns>True when the desktop handle was closed.</returns>
@@ -1634,48 +1630,32 @@ public static partial class User32Api
     /// <summary>Gets a window caption.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The caption text, or an empty string when no caption is available.</returns>
-    public static unsafe string GetText(IntPtr windowHandle)
+    public static string GetText(IntPtr windowHandle)
     {
-        char* text = stackalloc char[StandardWindowTextCapacity];
-        var characterCount = NativeMethods.GetWindowText(
+        var requiredCapacity = checked(GetWindowTextLength(windowHandle) + 1);
+        return ReadText(
             windowHandle,
-            text,
-            StandardWindowTextCapacity);
-        return characterCount != 0 ? new(text, 0, characterCount) : string.Empty;
+            Math.Max(requiredCapacity, StandardWindowTextCapacity),
+            Volatile.Read(ref _operations).GetWindowText);
     }
 
     /// <summary>Gets control text by sending <c>WM_GETTEXT</c>.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The control text, or <see langword="null" /> when the control has no text.</returns>
-    public static unsafe string GetTextFromWindow(IntPtr windowHandle)
+    public static string GetTextFromWindow(IntPtr windowHandle)
     {
-        var textLength = NativeMethods
-            .SendMessage(windowHandle, WindowsMessages.WM_GETTEXTLENGTH, 0, 0)
-            .ToInt32();
+        var textLength = SendMessage(windowHandle, WindowsMessages.WM_GETTEXTLENGTH, IntPtr.Zero, IntPtr.Zero).ToInt32();
         if (textLength <= 0)
         {
             return null;
         }
 
-        var capacity = checked(textLength + 1);
-        if (capacity <= StackTextBufferLimit)
-        {
-            char* text = stackalloc char[capacity];
-            _ = NativeMethods.SendMessage(windowHandle, WindowsMessages.WM_GETTEXT, capacity, text);
-            return new(text, 0, textLength);
-        }
-
-        var array = new char[capacity];
-        fixed (char* text2 = &MemoryMarshal.GetReference(array.AsSpan()))
-        {
-            _ = NativeMethods.SendMessage(
-                windowHandle,
-                WindowsMessages.WM_GETTEXT,
-                capacity,
-                text2);
-        }
-
-        return new(array, 0, textLength);
+        var text = ReadText(
+            windowHandle,
+            checked(textLength + 1),
+            static (window, buffer, capacity) =>
+                SendMessage(window, WindowsMessages.WM_GETTEXT, new IntPtr(capacity), buffer).ToInt32());
+        return text.Length == 0 ? null : text;
     }
 
     /// <summary>Gets extended title-bar information for a window.</summary>
@@ -1867,7 +1847,7 @@ public static partial class User32Api
     /// <returns>The caption length in UTF-16 characters.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetWindowTextLength(IntPtr windowHandle) =>
-        NativeMethods.GetWindowTextLength(windowHandle);
+        Volatile.Read(ref _operations).GetWindowTextLength(windowHandle);
 
     /// <summary>Gets a system color.</summary>
     /// <param name="index">The system-color index.</param>
@@ -1900,6 +1880,11 @@ public static partial class User32Api
     /// <returns>The previous focus window handle.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr SetFocus(IntPtr windowHandle) => Volatile.Read(ref _operations).SetFocus(windowHandle);
+
+    /// <summary>Gets the window of the calling thread which has the keyboard focus.</summary>
+    /// <returns>The focus window handle, or zero when no window of the calling thread has the focus.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IntPtr GetFocus() => Volatile.Read(ref _operations).GetFocus();
 
     /// <summary>Gets window-placement information.</summary>
     /// <param name="windowHandle">The window handle.</param>
@@ -1951,7 +1936,7 @@ public static partial class User32Api
         IntPtr windowHandle,
         WindowsMessages message,
         SysCommands command,
-        IntPtr longParameter) => NativeMethods.SendMessage(windowHandle, message, new((int)command), longParameter);
+        IntPtr longParameter) => SendMessage(windowHandle, message, new IntPtr((int)command), longParameter);
 
     /// <summary>Sends a scroll-bar command to a window.</summary>
     /// <param name="windowHandle">The window handle.</param>
@@ -1964,7 +1949,8 @@ public static partial class User32Api
         IntPtr windowHandle,
         WindowsMessages message,
         ScrollBarCommands command,
-        int parameter) => NativeMethods.SendMessage(windowHandle, message, command, parameter);
+        int parameter) =>
+        unchecked((int)SendMessage(windowHandle, message, new IntPtr((int)command), new IntPtr(parameter)).ToInt64());
 
     /// <summary>Sends a message to a window.</summary>
     /// <param name="windowHandle">The window handle.</param>
@@ -1977,7 +1963,8 @@ public static partial class User32Api
         IntPtr windowHandle,
         WindowsMessages message,
         IntPtr wordParameter,
-        IntPtr longParameter) => NativeMethods.SendMessage(windowHandle, message, wordParameter, longParameter);
+        IntPtr longParameter) =>
+        Volatile.Read(ref _operations).SendMessage(windowHandle, message, wordParameter, longParameter);
 
     /// <summary>Sends an integer message to a window.</summary>
     /// <param name="windowHandle">The window handle.</param>
@@ -1990,7 +1977,7 @@ public static partial class User32Api
         IntPtr windowHandle,
         WindowsMessages message,
         int wordParameter,
-        int longParameter) => NativeMethods.SendMessage(windowHandle, message, wordParameter, longParameter);
+        int longParameter) => SendMessage(windowHandle, message, new IntPtr(wordParameter), new IntPtr(longParameter));
 
     /// <summary>Sends a text message to a window.</summary>
     /// <param name="windowHandle">The window handle.</param>
@@ -2005,17 +1992,17 @@ public static partial class User32Api
         IntPtr wordParameter,
         string text) => NativeMethods.SendMessage(windowHandle, message, wordParameter, text);
 
-    /// <summary>Gets the monitor nearest to a window.</summary>
+    /// <summary>Gets the monitor which shows the largest part of a window.</summary>
     /// <param name="windowHandle">The window handle.</param>
-    /// <param name="monitorFrom">The fallback behavior.</param>
+    /// <param name="monitorFrom">The monitor to return when the window is not on any monitor.</param>
     /// <returns>The monitor handle.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr MonitorFromWindow(IntPtr windowHandle, MonitorFrom monitorFrom) =>
         NativeMethods.MonitorFromWindow(windowHandle, monitorFrom);
 
-    /// <summary>Gets the monitor nearest to a rectangle.</summary>
+    /// <summary>Gets the monitor which shows the largest part of a rectangle.</summary>
     /// <param name="rectangle">The source rectangle.</param>
-    /// <param name="monitorFrom">The fallback behavior.</param>
+    /// <param name="monitorFrom">The monitor to return when the rectangle is not on any monitor.</param>
     /// <returns>The monitor handle.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr MonitorFromRect(ref NativeRect rectangle, MonitorFrom monitorFrom) =>
@@ -2033,20 +2020,25 @@ public static partial class User32Api
     /// <param name="callback">The enumeration callback.</param>
     /// <param name="parameter">The callback parameter.</param>
     /// <returns>True when enumeration completed.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool EnumWindows(EnumWindowsProc callback, IntPtr parameter) =>
-        NativeMethods.EnumWindows(callback, parameter);
+    public static bool EnumWindows(EnumWindowsProc callback, IntPtr parameter)
+    {
+        Throw.IfNull(callback);
+        return NativeMethods.EnumWindows(callback, parameter);
+    }
 
     /// <summary>Enumerates child windows.</summary>
     /// <param name="parentWindowHandle">The parent window handle.</param>
     /// <param name="callback">The enumeration callback.</param>
     /// <param name="parameter">The callback parameter.</param>
     /// <returns>True when enumeration completed.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool EnumChildWindows(
         IntPtr parentWindowHandle,
         EnumWindowsProc callback,
-        IntPtr parameter) => NativeMethods.EnumChildWindows(parentWindowHandle, callback, parameter);
+        IntPtr parameter)
+    {
+        Throw.IfNull(callback);
+        return NativeMethods.EnumChildWindows(parentWindowHandle, callback, parameter);
+    }
 
     /// <summary>Gets scroll-bar information.</summary>
     /// <param name="windowHandle">The window handle.</param>
@@ -2204,6 +2196,11 @@ public static partial class User32Api
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IntPtr SetCapture(IntPtr windowHandle) => Volatile.Read(ref _operations).SetCapture(windowHandle);
 
+    /// <summary>Gets the window of the calling thread which has captured the mouse.</summary>
+    /// <returns>The capture window handle, or zero when no window of the calling thread has captured the mouse.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IntPtr GetCapture() => Volatile.Read(ref _operations).GetCapture();
+
     /// <summary>Releases mouse input capture.</summary>
     /// <returns>True when the capture was released.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -2224,7 +2221,7 @@ public static partial class User32Api
 
     /// <summary>Gets or sets a system parameter using a text buffer.</summary>
     /// <param name="action">The system-parameter action.</param>
-    /// <param name="parameterValue">The action parameter value.</param>
+    /// <param name="parameterValue">The action parameter value. For SPI_GETDESKWALLPAPER this is the buffer size, and the text buffer grows to it.</param>
     /// <param name="value">The text buffer.</param>
     /// <param name="behavior">The profile-update behavior.</param>
     /// <returns>True when the operation succeeded.</returns>
@@ -2235,9 +2232,11 @@ public static partial class User32Api
         SystemParametersInfoBehaviors behavior)
     {
         Throw.IfNull(value);
-        var buffer = new char[value.Capacity];
-        var valueLength = Math.Min(value.Length, buffer.Length);
-        value.CopyTo(0, buffer, 0, valueLength);
+        var capacity = action == SystemParametersInfoActions.SPI_GETDESKWALLPAPER
+            ? Math.Max(value.Capacity, checked((int)parameterValue))
+            : value.Capacity;
+        var buffer = new char[capacity];
+        value.CopyTo(0, buffer, 0, value.Length);
         ref char bufferReference = ref MemoryMarshal.GetReference(buffer.AsSpan());
         fixed (char* valuePointer = &bufferReference)
         {
@@ -2295,6 +2294,34 @@ public static partial class User32Api
         IntPtr deviceContextHandle,
         ref NativeRect rectangle,
         IntPtr brushHandle) => NativeMethods.FillRect(deviceContextHandle, ref rectangle, brushHandle);
+
+    /// <summary>Gets the desktop assigned to the calling thread.</summary>
+    /// <returns>The desktop handle, which the caller does not own, or zero when the thread has no desktop.</returns>
+    internal static IntPtr GetCurrentThreadDesktop()
+    {
+        var operations = Volatile.Read(ref _operations);
+        return operations.GetThreadDesktop(operations.GetCurrentThreadId());
+    }
+
+    /// <summary>Reads text through an operation which fills a buffer and returns the number of characters it wrote.</summary>
+    /// <param name="windowHandle">The window handle.</param>
+    /// <param name="capacity">The buffer capacity, including the terminating null character.</param>
+    /// <param name="copyText">Copies the text of the window to a buffer of the supplied capacity.</param>
+    /// <returns>The copied text, or an empty string when nothing was copied.</returns>
+    private static unsafe string ReadText(
+        IntPtr windowHandle,
+        int capacity,
+        Func<IntPtr, IntPtr, int, int> copyText)
+    {
+        var buffer = capacity <= StandardWindowTextCapacity
+            ? stackalloc char[StandardWindowTextCapacity]
+            : new char[capacity];
+        fixed (char* text = &MemoryMarshal.GetReference(buffer))
+        {
+            var characterCount = Math.Min(copyText(windowHandle, (IntPtr)text, capacity), checked(capacity - 1));
+            return characterCount > 0 ? new(text, 0, characterCount) : string.Empty;
+        }
+    }
 
     /// <summary>Adds an enumerated display monitor to the caller-owned result list.</summary>
     /// <param name="monitorHandle">The monitor handle.</param>
