@@ -28,6 +28,11 @@ public static class CitrixLifecycleExtensions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<CitrixLoginEvent> OnLogin() => Filter<CitrixLoginEvent>(source);
 
+        /// <summary>Observes Citrix client logoff events.</summary>
+        /// <returns>The logoff event stream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<CitrixLogoffEvent> OnLogoff() => Filter<CitrixLogoffEvent>(source);
+
         /// <summary>Observes Citrix client window creation events.</summary>
         /// <returns>The window creation event stream.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

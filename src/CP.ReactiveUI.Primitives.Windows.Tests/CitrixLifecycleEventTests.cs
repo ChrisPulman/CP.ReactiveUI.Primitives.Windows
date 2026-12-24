@@ -108,6 +108,7 @@ public sealed class CitrixLifecycleEventTests
         await Assert.That(ReceiveFirst(CitrixLifecycleObservables.OnConnect).EventMask).IsEqualTo(EventMask.Connect);
         await Assert.That(ReceiveFirst(CitrixLifecycleObservables.OnDisconnect).EventMask).IsEqualTo(EventMask.Disconnect);
         await Assert.That(ReceiveFirst(CitrixLifecycleObservables.OnLogin).EventMask).IsEqualTo(EventMask.Logon);
+        await Assert.That(ReceiveFirst(CitrixLifecycleObservables.OnLogoff).EventMask).IsEqualTo(EventMask.Logoff);
 
         var change = ReceiveFirst(CitrixLifecycleObservables.OnSessionStateChange);
 
@@ -169,7 +170,7 @@ public sealed class CitrixLifecycleEventTests
             }
             else if (Interlocked.Exchange(ref _reported, 1) == 0)
             {
-                eventFlags = EventMask.Connect | EventMask.Disconnect | EventMask.Logon | EventMask.StateChange;
+                eventFlags = EventMask.Connect | EventMask.Disconnect | EventMask.Logon | EventMask.Logoff | EventMask.StateChange;
             }
             else
             {

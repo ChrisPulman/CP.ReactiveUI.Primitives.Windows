@@ -8,6 +8,13 @@ using System.Threading;
 namespace CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;
 
 /// <summary>Observes Citrix WFAPI session lifecycle events through <see cref="WinFrame" />.</summary>
+/// <remarks>
+/// WFAPI does not tell to which session an event belongs. <see cref="CitrixSessionLifecycleEvent.Session" /> is always
+/// the current session with the identifier -1 and the connection state at the time of the event. Its user name, domain name,
+/// client name and client address are <see langword="null" />; read them with <see cref="WinFrame" />.
+/// A connect, disconnect, logon, logoff or state change is published as one event of its type.
+/// Other WFAPI events, such as a created, deleted or renamed session, are not published.
+/// </remarks>
 [System.Diagnostics.DebuggerDisplay("Event source: {_waitSystemEvent.Method.Name,nq}")]
 public sealed class CitrixWinFrameLifecycleEventSource : ICitrixLifecycleEventSource
 {
@@ -213,6 +220,11 @@ public sealed class CitrixWinFrameLifecycleEventSource : ICitrixLifecycleEventSo
             if ((eventMask & EventMask.Logon) == EventMask.Logon)
             {
                 observer.OnNext(new CitrixLoginEvent(session, timestamp));
+            }
+
+            if ((eventMask & EventMask.Logoff) == EventMask.Logoff)
+            {
+                observer.OnNext(new CitrixLogoffEvent(session, timestamp));
             }
 
             if ((eventMask & EventMask.StateChange) == EventMask.StateChange)

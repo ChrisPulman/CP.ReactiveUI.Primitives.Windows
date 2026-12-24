@@ -1672,7 +1672,7 @@ The other Citrix APIs are in their own namespaces:
 
 | Namespace | Main APIs |
 | --- | --- |
-| `.Citrix.Lifecycle` | `CitrixLifecycleObservables.OnConnect()`, `OnDisconnect()`, `OnLogin()`, and `OnSessionStateChange()`. |
+| `.Citrix.Lifecycle` | `CitrixLifecycleObservables.OnConnect()`, `OnDisconnect()`, `OnLogin()`, `OnLogoff()`, and `OnSessionStateChange()`. |
 | `.Citrix.Host` | `CitrixHostSessionManagement`: session information, disconnect, and logoff through the Citrix CCM SDK, and WTS session notifications for a window. |
 | `.Citrix.Telemetry` | `CitrixMonitorTelemetry`: polling streams for sessions, machine resource utilization, connection failures, and application failures. |
 | `.Citrix.Ipc` | `CitrixVirtualChannelIpc`: open, write to, and close a virtual channel, and observe its data and events. |
@@ -1681,7 +1681,7 @@ All of them work with an interface or a delegate that you can replace in tests.
 
 #### Citrix session events
 
-Each subscription waits for WFAPI events on its own background thread and calls your code on that thread. The stream ends with an error when WFAPI fails or is not installed. The events contain the time and the connection state. The user name, domain name, client name, and client address of the event are null. Read them with `WinFrame`.
+Each subscription waits for WFAPI events on its own background thread and calls your code on that thread. The stream ends with an error when WFAPI fails or is not installed. WFAPI does not say which session an event belongs to. The events contain the time and the connection state of the current session, whose `SessionId` is always -1. The user name, domain name, client name, and client address of the event are null. Read them with `WinFrame`.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle;

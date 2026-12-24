@@ -28,13 +28,14 @@ public sealed class CitrixWinFrameLifecycleTests
         using var observer = new BlockingObserver();
         events.Return(EventMask.None);
         events.Return(WinFrame.FlushEvent);
-        events.Return(EventMask.Connect | EventMask.Disconnect | EventMask.Logon | EventMask.StateChange);
+        events.Return(EventMask.Create | EventMask.Connect | EventMask.Disconnect | EventMask.Logon | EventMask.Logoff | EventMask.StateChange);
         events.Return(EventMask.StateChange);
         using var subscription = new CitrixWinFrameLifecycleEventSource(events.Wait, states.Dequeue).ObserveLifecycleEvents().Subscribe(observer);
 
         await Assert.That(observer.Take()).IsTypeOf<CitrixConnectEvent>();
         await Assert.That(observer.Take()).IsTypeOf<CitrixDisconnectEvent>();
         await Assert.That(observer.Take()).IsTypeOf<CitrixLoginEvent>();
+        await Assert.That(observer.Take()).IsTypeOf<CitrixLogoffEvent>();
         await Assert.That(((CitrixSessionStateChangeEvent)observer.Take()).PreviousState).IsNull();
         var change = (CitrixSessionStateChangeEvent)observer.Take();
         await Assert.That(change.PreviousState).IsEqualTo(ConnectStates.Connected);
@@ -169,6 +170,28 @@ public sealed class CitrixWinFrameLifecycleTests
 
         await Assert.That(events.WaitUntilLoopEnded(Timeout)).IsTrue();
         await Assert.That(observer.Error).IsNull();
+    }
+
+    /// <summary>Verifies that a wait which reports only a logoff is published for the current session.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task LogoffIsPublishedAsync()
+    {
+        using var events = new FakeSystemEvents();
+        using var observer = new BlockingObserver();
+        events.Return(EventMask.Logoff);
+        using var subscription = new CitrixWinFrameLifecycleEventSource(events.Wait, static () => ConnectStates.Active)
+            .ObserveLifecycleEvents()
+            .Subscribe(observer);
+
+        var logoff = (CitrixLogoffEvent)observer.Take();
+        await Assert.That(logoff.EventMask).IsEqualTo(EventMask.Logoff);
+        await Assert.That(logoff.Session.SessionId).IsEqualTo(-1);
+        await Assert.That(logoff.Session.ConnectState).IsEqualTo(ConnectStates.Active);
+        await Assert.That(logoff.Session.UserName).IsNull();
+        await Assert.That(logoff.Session.DomainName).IsNull();
+        await Assert.That(logoff.Session.ClientName).IsNull();
+        await Assert.That(logoff.Session.ClientAddress).IsNull();
     }
 
     /// <summary>Verifies that an event is published without a state when the state cannot be queried.</summary>
