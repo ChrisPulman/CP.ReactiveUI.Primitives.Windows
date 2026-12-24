@@ -288,7 +288,7 @@ public sealed class CoverageReleaseInputDeviceTests
         noModifiers.TimeStamp = NativeEventTime.TickCount;
         var rightShift = KeyboardHookEventArgs.KeyDown(VirtualKeyCode.KeyB);
         rightShift.IsRightShift = true;
-        rightShift.Flags = ExtendedKeyFlags.LowerIntegretyInjected;
+        rightShift.Flags = ExtendedKeyFlags.LowerIntegrityInjected;
         var modifier = KeyboardHookEventArgs.KeyDown(VirtualKeyCode.LeftShift);
 
         await Assert.That(noModifiers.EventTime <= TimeProvider.System.GetLocalNow()).IsTrue();

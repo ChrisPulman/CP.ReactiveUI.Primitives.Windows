@@ -197,8 +197,8 @@ public sealed class LowLevelHookTests
     [Test]
     [Arguments(ExtendedMouseFlags.None, false, false)]
     [Arguments(ExtendedMouseFlags.Injected, true, false)]
-    [Arguments(ExtendedMouseFlags.LowerIntegretyInjected, false, false)]
-    [Arguments(ExtendedMouseFlags.Injected | ExtendedMouseFlags.LowerIntegretyInjected, true, true)]
+    [Arguments(ExtendedMouseFlags.LowerIntegrityInjected, false, false)]
+    [Arguments(ExtendedMouseFlags.Injected | ExtendedMouseFlags.LowerIntegrityInjected, true, true)]
     public async Task MouseHook_ReportsTheEventOriginAsync(ExtendedMouseFlags flags, bool isInjected, bool isLowerIntegrity)
     {
         using var scope = new HookScope();
@@ -246,6 +246,20 @@ public sealed class LowLevelHookTests
 
         await Assert.That(events[0].IsSystemKey).IsEqualTo(isSystemKey);
         await Assert.That(events[0].IsLeftAlt).IsEqualTo(isLeftAlt);
+    }
+
+    /// <summary>Checks that the flag for input of a process with a lower integrity level has its Windows value under its current and its former name.</summary>
+    /// <param name="name">The name of the flag.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("LowerIntegrityInjected")]
+    [Arguments("LowerIntegretyInjected")]
+    public async Task LowerIntegrityFlag_KeepsItsFormerNameAsync(string name)
+    {
+        await Assert.That(Enum.TryParse(name, out ExtendedKeyFlags keyFlag)).IsTrue();
+        await Assert.That(Enum.TryParse(name, out ExtendedMouseFlags mouseFlag)).IsTrue();
+        await Assert.That((int)keyFlag).IsEqualTo(Two);
+        await Assert.That((int)mouseFlag).IsEqualTo(Two);
     }
 
     /// <summary>Throws when requested.</summary>

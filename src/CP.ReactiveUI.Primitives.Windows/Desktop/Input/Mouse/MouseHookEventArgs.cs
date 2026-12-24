@@ -47,7 +47,7 @@ public class MouseHookEventArgs : EventArgs
     public bool IsInjectedByProcess => (Flags & ExtendedMouseFlags.Injected) != 0;
 
     /// <summary>Gets a value indicating whether a lower-integrity process injected this event.</summary>
-    public bool IsInjectedByLowerIntegrityLevelProcess => IsInjectedByProcess && (Flags & ExtendedMouseFlags.LowerIntegretyInjected) != 0;
+    public bool IsInjectedByLowerIntegrityLevelProcess => IsInjectedByProcess && (Flags & ExtendedMouseFlags.LowerIntegrityInjected) != 0;
 
     /// <summary>Gets the event time using the supplied time provider.</summary>
     /// <param name="timeProvider">The time provider.</param>

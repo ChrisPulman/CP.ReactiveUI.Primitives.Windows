@@ -23,7 +23,10 @@ public enum ExtendedKeyFlags
     /// <summary>Test the extended-key flag.</summary>
     Extended = 1 << 0,
     /// <summary>Test the event-injected (from a process running at lower integrity level) flag.</summary>
-    LowerIntegretyInjected = 1 << 1,
+    LowerIntegrityInjected = 1 << 1,
+    /// <summary>Has the same value as <see cref="LowerIntegrityInjected" />, which is the correctly spelled name to use.</summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    LowerIntegretyInjected = LowerIntegrityInjected,
     /// <summary>Test the event-injected (from any process) flag.</summary>
     Injected = 1 << 4,
     /// <summary>Test the context code.</summary>

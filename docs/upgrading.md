@@ -720,6 +720,7 @@ You do not have to change code for these.
 | GDI | `AreRectangleCornersVisible`, `GdiBitmap.WidthBytes`, `GdiBitmap.Planes`, `GdiBitmap.BitsPixel`, `GdiBitmap.ToBitsPointer`, `SafeHBitmapHandle(IntPtr, bool)` |
 | Shell | `Shell32Api.GetIconCount`, `Shell32Api.ExtractIconEx` with arrays, `Shell32Api.TaskbarState`, `Shell32Api.SetTaskbarState`, `Shell32Api.RegisterAppBar`, `Shell32Api.UnregisterAppBar`, `Shell32Api.SendAppBarMessage`, `ShellFileInfo.ForAttributes`, `AppBarStates.AlwaysOnTop`, `AppBarData.ToWindowHandle`, setters for the bitmap handles of `IconInfo` |
 | Message loop | `MessageLoop.ProcessMessages(CancellationToken)` |
+| Hooks | `ExtendedKeyFlags.LowerIntegrityInjected` and `ExtendedMouseFlags.LowerIntegrityInjected`, the correct spelling of `LowerIntegretyInjected` |
 | Mouse | `MouseHookEventArgs.WheelDelta`, `XButton`, `Flags`, `TimeStamp`, `EventTime`, `GetEventTime`, `IsInjectedByProcess`, `IsInjectedByLowerIntegrityLevelProcess`; `MoveMouseHorizontalWheel` on `MouseInput`, `MouseInputGenerator`, and `InputOperations`; `MouseButtonStates.HorizontalWheel`, `MouseStates.NoCoalesce` |
 | Raw input | `RawInputEventArgs.HidData`, `RawHID.ReportSize`, `RawHID.ReportCount` |
 | Window events | `WinEventHook.ObserveWinEvents` with `WinEventHookFlags` |
