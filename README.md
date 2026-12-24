@@ -97,7 +97,7 @@ Each feature has its own namespace below `CP.ReactiveUI.Primitives.Windows.Deskt
 | --- | --- |
 | Clipboard | `.Clipboard` |
 | Devices and raw input | `.Devices`, `.Input` |
-| Keyboard and mouse hooks | `.Input.Keyboard`, `.Input.Mouse` |
+| Keyboard and mouse hooks | `.Input.Keyboard`, `.Input.Mouse`, `.Input.Enums` |
 | Display and DPI | `.Display`, `.Display.Dpi` |
 | Windows and WinEvents | `.Windows` |
 | Window messages and sessions | `.Messaging` |
@@ -109,37 +109,86 @@ Each feature has its own namespace below `CP.ReactiveUI.Primitives.Windows.Deskt
 
 ## Reactive Conventions
 
-The package follows the ReactiveUI.Primitives naming model:
+The names tell you how a member behaves:
 
 | Name shape | Meaning |
 | --- | --- |
-| `Observe...()` | Creates an observable stream for a changing OS value or event source. Dispose the returned subscription to detach the listener. |
-| `...Events`, `...Changes`, or `...Requests` | Shared observable stream backed by a process-wide source, usually a hidden message window or native hook. |
-| `Get...()` / properties | Snapshot reads with no subscription. |
-| `Set...()` / command verbs | Immediate native command or state change. |
-| `Try...()` | Native operation where failure is expected and reported as `false` instead of an exception. |
+| `Observe...()` | Returns an `IObservable<T>`. Nothing is registered with Windows until you subscribe. Dispose the subscription to detach the listener. |
+| `...Events`, `...Changes`, or `...Requests` | A stream that all subscribers in the process share, usually backed by a hidden message window or a native hook. |
+| `Get...()`, `Capture()`, and properties | Read a value once, without a subscription. |
+| `Set...()` and command verbs | Run a native command or change a state immediately. |
+| `Try...()` | Report an expected failure as `false` instead of an exception. |
 
-Reactive sources are ordinary `IObservable<T>` values. Most shared observables are published/ref-counted: the native registration is active while subscribers exist and is released when the last subscription is disposed.
+Streams are ordinary `IObservable<T>` values. A shared stream registers with Windows for its first subscriber and releases the registration when the last subscription is disposed. The periodic streams, such as `MemoryMonitoring.Observe(interval)`, do separate work for each subscriber.
 
 ## Lifecycle, Threading, And Errors
 
-Dispose subscriptions and owned objects. Hooks, message windows, clipboard locks, timers, DPI handlers, COM wrappers, and safe handles release native resources through `IDisposable`.
+Dispose every subscription and every object that implements `IDisposable`. Hooks, message windows, clipboard tokens, timers, DPI handlers, COM wrappers, and safe handles hold native resources until then.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
 using ReactiveUI.Primitives;
 
-IDisposable subscription = ClipboardNative.ClipboardUpdateEvents.Subscribe(update =>
-{
-    Console.WriteLine(update.Id);
-});
+IDisposable subscription = ClipboardNative.ClipboardUpdateEvents.Subscribe(
+    update => Console.WriteLine(update.Id),
+    error => Console.Error.WriteLine(error.Message));
 
 subscription.Dispose();
 ```
 
-Clipboard and common dialogs should be used from an STA desktop thread. UI-bound observers should marshal back to the UI thread using the ReactiveUI.Primitives UI package or the dispatcher/control mechanism used by your application.
+### Threads
 
-Observable setup failures are reported through `OnError`. Native one-shot methods either return `bool`, return nullable data where absence is normal, or throw a platform/native exception for unexpected failures.
+No stream moves its events to your UI thread. The source decides on which thread your observer runs:
+
+| Source | Thread of the observer |
+| --- | --- |
+| Window messages: `SharedMessageWindow`, clipboard, devices, raw input, power, sessions, end of session, environment and display changes | The background thread of the shared message window. Return quickly, because a slow observer delays all of these streams. |
+| `KeyboardHook`, `MouseHook`, `WinEventHook` | The thread of the first subscriber. It must run a message loop. |
+| `ObserveWindowMessages()` of a Windows Forms control or a WPF window | The UI thread of the control or window. |
+| `Observe(interval)`, `WindowsSystem.Monitor()`, `RegistryMonitor`, `WaitableTimer.ObserveSignals()` | A thread pool thread. |
+| `WindowsManagement.ObserveChanges(...)` | A thread that belongs to the subscription. |
+| `NetworkMonitoring.ObserveAddressChanges()`, `ObserveAvailabilityChanges()` | The thread on which .NET reports network changes. |
+
+Use `ObserveOn` to continue on the UI thread:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Concurrency;
+
+// Run this on the UI thread, for example in the Load event of the form.
+SynchronizationContextSequencer uiThread = new(SynchronizationContext.Current);
+
+IDisposable memory = MemoryMonitoring.Observe(TimeSpan.FromSeconds(1))
+    .ObserveOn(uiThread)
+    .Subscribe(sample => myForm.Text = $"{sample.MemoryLoadPercent:F0} %");
+```
+
+Use the common dialogs on an STA thread. Dispose a clipboard token on the thread that opened it.
+
+### Errors
+
+A method that runs once either returns `bool`, returns a nullable value where a missing value is normal, or throws an exception, usually a `Win32Exception`. A stream reports a failure through `OnError`, for example when Windows rejects the registration. Pass an error handler to `Subscribe`.
+
+The streams that use the shared message window end with a `Win32Exception` when Windows cannot create the window, and complete when the window is destroyed.
+
+### Exceptions in your observer
+
+Catch exceptions inside your observer. `OnError` is meant for failures of the source, and most streams don't use it for an exception that your own `OnNext` throws:
+
+| Stream | When an observer throws | After the stream ended |
+| --- | --- | --- |
+| `SharedMessageWindow`, `EnvironmentMonitor`, `DeviceNotification`, `WindowsSessionListener`, `ObserveEndSessionMessages()` | Only that observer is removed. It gets the exception through `OnError` if it subscribed directly to the stream; without an error handler, the exception is logged with event id 2300. When an operator such as `Where` is in between, and for `WindowsSessionListener` and the filtered device streams, the exception is lost. | Subscribe to the same observable again. |
+| `PowerSettingListener.Observe()`, `DisplayTopology.ObserveChanges()`, `WaitableTimer.ObserveSignals()` | Only that subscription ends. | Subscribe again. |
+| `ClipboardUpdateEvents`, `ClipboardRenderFormatRequests`, and `ClipboardObservation`, which uses the first | The events stop for all subscribers of the stream, without a notification. They start again after all subscribers have unsubscribed. | Subscribe again. |
+| `PowerBroadcastListener` | As for the clipboard. | Not possible: every later subscription in the process ends at once. |
+| `RawInputMonitor`, `RawInputDeviceMonitor` | The events stop for all subscribers of the observable, without a notification. | Call the method again. It returns a new stream. |
+| `WinEventHook` | The hook is removed, and the events stop for all subscribers of the observable. The exception is posted as for the keyboard hook. | Call the method again. |
+| `KeyboardHook`, `MouseHook` | The hook stays installed and the other subscribers continue. The exception is thrown on the synchronization context of the thread that installed the hook. Without a context it is unhandled and ends the process. | Subscribe again. |
+| `NetworkMonitoring.ObserveAddressChanges()`, `ObserveAvailabilityChanges()` | The exception is unhandled and ends the process. | These streams don't end. |
+| `Observe(interval)`, `WindowsSystem.Monitor()`, `WindowsManagement.ObserveChanges(...)`, `RegistryMonitor` | The exception is unhandled and ends the process. | Subscribe again. Each subscription starts its own work. |
+| `WindowsEnumerator` | The enumeration stops, and the observer gets the exception through `OnError`. | Subscribe again. |
+| `ObserveWindowMessages()` of a control or window | The exception reaches the UI thread, like one in an event handler. | Call the method again. |
 
 ## Logging
 
@@ -168,7 +217,17 @@ using IHost host = Host.CreateApplicationBuilder().Build();
 WindowsLogging.LoggerFactory = host.Services.GetRequiredService<ILoggerFactory>();
 ```
 
-The logger category is the full name of the type that wrote the entry, so filters on `CP.ReactiveUI.Primitives.Windows` cover every package. Assign `null` to turn logging off again.
+The logger category is the full name of the type that wrote the entry, so filters on `CP.ReactiveUI.Primitives.Windows` cover every package. A factory that you assign later applies to all later messages. Assign `null` to turn logging off again.
+
+These entries report events or exceptions that your code does not see in another way:
+
+| Event id | Level | Meaning |
+| --- | --- | --- |
+| 2005 | Warning | A registry key of the installed software could not be read and was skipped. |
+| 2201 | Error | An observer of a keyboard or mouse hook failed, and its synchronization context rejected the exception. |
+| 2202 | Warning | Windows did not return a raw input record, and the event was skipped. |
+| 2300 | Error | An observer of window messages failed and has no error handler. |
+| 2400 | Warning | A clipboard update was skipped because another application had the clipboard open. |
 
 ## Native AOT And Trimming
 
@@ -216,7 +275,16 @@ Most applications also meet some of these changes:
 
 ## Fluent operations and observable results
 
-Use `WindowsOperation.From` to compose existing synchronous functions that return managed values, or actions with no return value. The operation builder defers its delegate until execution: `Capture()` executes immediately, while `Observe()` creates a cold `IObservable<T>` that runs once for each subscriber. `Select` transforms its result and `Do` adds a deferred action. Exceptions reach `OnError` when observed and are thrown normally when captured. The caller retains ownership of existing receivers and emitted resources. Existing immediate APIs keep their immediate behavior.
+`WindowsOperation.From` wraps a synchronous function or action in an operation that runs later. Each call and each subscription runs it once.
+
+| API | Purpose |
+| --- | --- |
+| `WindowsOperation.From(...)` | Create an operation from a function that returns a value, or from an action. |
+| `Capture()` | Run the operation immediately and return its result. Exceptions are thrown. |
+| `Observe()` | Return a cold `IObservable<T>` that runs the operation for each subscriber. Exceptions reach `OnError`. |
+| `Select(...)`, `Do(...)` | Transform the result, or add an action. |
+| `WindowsOperation.FromTask(...)` | Create an operation from a function that returns a task. It emits the result of the task. |
+| `ExecuteAsync(...)` | Run a task-based operation and await its result. |
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Operations;
@@ -227,18 +295,22 @@ var readMemory = WindowsOperation.From(MemoryMonitoring.Capture)
     .Select(memory => memory.UsedPhysicalBytes)
     .Do(bytes => Console.WriteLine($"Used memory: {bytes:N0} bytes"));
 
+ulong usedBytes = readMemory.Capture();
+
 using var subscription = readMemory.Observe().Subscribe(
     bytes => Console.WriteLine(bytes),
     error => Console.Error.WriteLine(error.Message));
 ```
 
-For changing state, use the existing `Observe...` streams rather than repeatedly executing a command. `WindowsSystem.Monitor()` configures periodic telemetry; window caption/bounds, clipboard, display topology, input, device, registry and session sources provide event-driven observables. Explicit commands use deferred operations and execute once per subscription. Subscription is an execution request, so subscribing twice to a command executes it twice.
+A subscription is a request to run the operation. If you subscribe twice to a command, it runs twice. To follow a value that changes, use an `Observe...` stream such as `WindowsSystem.Monitor()` instead of running an operation repeatedly.
+
+Dialogs, input, the clipboard, and the system monitoring commands have ready-made operations: `AsOperation()` on the dialog builders, `InputOperations`, `ClipboardObservation.Read` and `Write`, and methods such as `SetBrightnessOperation` and `StartOperation`:
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs;
 using ReactiveUI.Primitives;
 
-// Subscribe from the application's STA UI thread; dispose when the view closes.
+// Subscribe on the STA UI thread of the application.
 var chooseFile = new FileOpenDialogBuilder()
     .AddFilter("Text files", "*.txt")
     .AsOperation();
@@ -249,21 +321,36 @@ using var selection = chooseFile.Observe().Subscribe(result =>
 });
 ```
 
-Task-based functions compose through `WindowsOperation.FromTask`, which emits the completed result rather than the task. Pass the subscription's cancellation token into the asynchronous function; adapt a `ValueTask<T>` with `AsTask()` inside the delegate. Synchronous operations and dialog/input/clipboard adapters run on the capturing or subscribing thread; async continuations can run on a different thread. These adapters do not choose a scheduler, move UI work to a background thread, or create an implicit message pump. Native hook subscriptions must be registered and disposed on their pumping owner thread.
+A task-based operation gets a `CancellationToken`. Pass it on, so that disposing the subscription cancels the work. Convert a `ValueTask<T>` with `AsTask()`.
 
-The complete function reference indexed below lists each public callable signature and configuration/observable property, its description and a C# usage example. Examples that accept a receiver, native handle, callback, buffer or provider expect a valid value supplied by the application. They demonstrate the call without executing operations during documentation generation. Subscription examples return the subscription to the application, which retains it until the view or feature closes and then disposes it. Pointer/ref-like and lifetime-sensitive interop calls remain direct C# calls; materialize their results before publishing them as observable values. Private implementation methods and tests are outside the consumer API reference.
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Operations;
+using ReactiveUI.Primitives;
+using System.IO;
 
-Regenerate the reference and compile-check every generated example after an API change:
+var readHosts = WindowsOperation.FromTask(static token =>
+    File.ReadAllTextAsync(@"C:\Windows\System32\drivers\etc\hosts", token));
+
+string hosts = await readHosts.ExecuteAsync();
+
+using IDisposable reading = readHosts.Observe().Subscribe(
+    text => Console.WriteLine(text.Length),
+    error => Console.Error.WriteLine(error.Message));
+```
+
+A synchronous operation runs on the thread that calls `Capture()` or subscribes. A task-based operation can continue on another thread. Operations don't switch to a UI thread and don't run a message loop. Objects that you pass to an operation, and disposable results that it returns, are yours to dispose.
+
+The [complete function reference](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api-reference-generated.md) lists every public member of the four packages with its signature, a description, and a C# example, grouped by namespace. Its index is [part of this page](#public-callable-api-reference). The examples expect that you supply valid receivers, handles, callbacks, and buffers. The [inventory manifest](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api-reference-manifest.json) contains the same members for tools.
+
+Contributors regenerate the reference and compile its examples after an API change:
 
 ```powershell
 pwsh ./tools/Update-ApiReference.ps1
 ```
 
-The generator inventories the public APIs in all four shipping packages across all seven shipping targets, including overloads, interface contracts, constructors, operators and properties. The [complete function reference](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api-reference-generated.md) and [inventory manifest](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api-reference-manifest.json) contain all entries and validation results. Reference pages are grouped by namespace to keep every example readable on GitHub; the navigation index is embedded below.
-
 ## Windows system monitoring and Task Manager applications
 
-`Desktop.SystemMonitoring` provides CPU, memory, process, network, disk, GPU, hardware, thermal, battery, power-plan, brightness, and Windows service APIs. The lean and Reactive packages expose the same capabilities, including English performance counters and detached WMI queries/events for additional Windows providers. Applications consume ordinary C# values and `IObservable<T>` streams; no C++ project is required.
+The namespace `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring` reads CPU, memory, process, network, disk, GPU, hardware, thermal, battery, power plan, brightness, and Windows service information. It also gives access to English performance counters and to WMI queries and events.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
@@ -284,11 +371,15 @@ using var subscription = monitor.Observe().Subscribe(snapshot =>
 });
 ```
 
-Each subscriber owns its rate history and native resources. Sampling runs on the thread pool, uses a delay after each completed cycle, and never overlaps reads. Hardware inventory is cached for five minutes; thermal zones and services are cached for thirty seconds. Provider failures are reported independently through `MonitoringResult<T>`; per-counter warmup, denied access, missing providers, and unsupported sensors remain explicit.
+- Each category of a snapshot is a `MonitoringResult<T>`. Check `IsAvailable` before you use `Value`. `Status` and `Error` tell why a value is missing. A category that fails does not affect the others.
+- Each subscriber has its own sampler and rate history. Samples are read on the thread pool and never overlap. The interval starts when the previous sample was delivered.
+- Rates, such as the CPU load, need two samples. They are missing in the first snapshot.
+- The hardware inventory is read every five minutes, and thermal zones and services every thirty seconds. `RefreshHardwareEvery` and `RefreshThermalsEvery` change the first two.
+- An exception in your observer is unhandled and ends the process, so catch it there.
 
-Call `CpuTopologyMonitoring.Capture()` for an on-demand CPU-set snapshot on Windows 10 or later. Each set includes its processor group, logical CPU, core, cache and NUMA indices, efficiency class, and parking state. The result reports `Unavailable` on systems without CPU-set support.
+Each category can also be read alone, for example with `MemoryMonitoring.Capture()` or `CpuMonitoring.Observe(interval)`. `CpuTopologyMonitoring.Capture()` returns the CPU sets of Windows 10 and later: processor group, logical processor, core, cache and NUMA indices, efficiency class, and parking state. On older systems its status is `Unavailable`.
 
-The [monitoring guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/windows-system-monitoring.md) describes the available functions, fluent controls, provider extension points, and hardware limits. The [WPF Task Manager example](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/src/CP.ReactiveUI.Primitives.Windows.Example.TaskManager/README.md) includes real per-core graphs, memory history, a sortable process table, hardware/GPU/network/disk views, and explicit power-plan selection:
+The [monitoring guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/windows-system-monitoring.md) describes all categories, the commands for processes, services, power plans, and brightness, WMI access, performance counters, sensor providers, and the limits of the hardware information. The [WPF Task Manager example](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/src/CP.ReactiveUI.Primitives.Windows.Example.TaskManager/README.md) shows per-core graphs, memory history, a sortable process table, hardware, GPU, network and disk views, and power plan selection:
 
 ```powershell
 dotnet run --project src/CP.ReactiveUI.Primitives.Windows.Example.TaskManager/CP.ReactiveUI.Primitives.Windows.Example.TaskManager.csproj --framework net10.0-windows10.0.19041.0
@@ -650,16 +741,19 @@ using (NativeDpiMethods.ScopedThreadDpiAwarenessContext(
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Messaging`
 
+Receive window messages without a window of your own, listen to the messages of a WPF or Windows Forms window, and observe session changes such as lock and unlock.
+
 | API | Purpose |
 | --- | --- |
-| `SharedMessageWindow.WindowMessageEvents` | Shared hidden-window message stream. |
-| `SharedMessageWindow.ObserveWindowMessages(...)` | Observe messages with setup/teardown callbacks tied to the message-window handle. |
-| `SharedMessageWindow.ObserveHandleChanges()` | Observe hidden-window handle creation/destruction. |
-| `MessageLoop` | Run and control the message loop backing the shared window. |
-| `WinProcListener`, `WinProcHandler`, `WinProcHandlerHook` | Attach to WPF/WinForms/native window procedures. |
-| `WinProcWindowsExtensions`, `WinProcFormsExtensions` | Convenience attachment for WPF and WinForms. |
-| `WindowsSessionListener` | Observe lock/unlock, logon/logoff, and other WTS session changes. |
-| `WindowsMessage`, `WindowMessageInfo`, `WindowMessage`, `Msg` | Message data and helper structures. |
+| `SharedMessageWindow.WindowMessageEvents` | Observe all messages of a hidden top-level window. The window is created for the first subscriber and destroyed after the last one. |
+| `SharedMessageWindow.ObserveWindowMessages(onSetup, onTeardown)` | The same stream, with two callbacks that receive the window handle. `onSetup` runs when the window is ready, `onTeardown` when the window is destroyed or you unsubscribe. Use them to register and unregister native notifications. An exception in a callback ends the stream with `OnError`. |
+| `SharedMessageWindow.Handle`, `ObserveHandleChanges()` | The current window handle, or 0 when there is no window. The stream emits the current handle first. It does not create the window. |
+| `Window.ObserveWindowMessages()`, `HwndSource.ObserveWindowMessages()`, `Control.ObserveWindowMessages()` | Observe the messages of a WPF window or a Windows Forms control as `WindowMessageInfo` values. The stream completes when the window or control is gone. |
+| `WinProcHandler.Instance`, `WinProcHandlerHook` | Add an `HwndSourceHook` to a hidden WPF message window. `Subscribe(hook)` returns an `IDisposable` that removes it. |
+| `WinProcListener` | Add an `HwndSourceHook` to a Windows Forms control. Dispose the listener to remove it. |
+| `WindowsSessionListener` | Observe lock and unlock, logon and logoff, and other session changes. |
+| `WindowsMessage.RegisterWindowsMessage(name)`, `GetWindowsMessage(id)` | Register a message name and get its id, or get the name of an id. `GetWindowsMessage` returns `null` for an unknown id. |
+| `MessageLoop.ProcessMessages(...)` | Run a message loop on the calling thread until the thread gets `WM_QUIT` or your handler returns `false`. A console application needs it for [hooks](#keyboard-and-mouse-hooks). |
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
@@ -668,11 +762,17 @@ using ReactiveUI.Primitives;
 
 IDisposable messages = SharedMessageWindow.WindowMessageEvents
     .Where(message => message.Msg == WindowsMessages.WM_SETTINGCHANGE)
-    .Subscribe(message => Console.WriteLine(message.Msg));
+    .Subscribe(
+        message => Console.WriteLine(message.Msg),
+        error => Console.Error.WriteLine(error.Message));
 
 IDisposable handleChanges = SharedMessageWindow.ObserveHandleChanges()
     .Subscribe(hwnd => Console.WriteLine($"Message window: {hwnd}"));
 ```
+
+`WindowMessage` contains `Hwnd`, `Msg`, `WParam`, and `LParam`. Set `Handled` to `true` and `Result` to a value while your observer runs, to answer the message in place of the default window procedure.
+
+`WindowsSessionListener` delivers events as soon as a stream has a subscriber:
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
@@ -680,69 +780,68 @@ using ReactiveUI.Primitives;
 
 using WindowsSessionListener listener = new();
 
-IDisposable lockChanges = listener.ObserveSessionLockChanges().Subscribe(session =>
-{
-    Console.WriteLine($"{session.EventType} for session {session.SessionId}");
-});
+using IDisposable lockChanges = listener.ObserveSessionLockChanges().Subscribe(
+    session => Console.WriteLine($"{session.EventType} for session {session.SessionId}"),
+    error => Console.Error.WriteLine(error.Message));
 
-listener.Start();
-listener.Pause();
-listener.Resume();
-listener.Stop();
+Console.WriteLine("Press Enter to exit.");
+Console.ReadLine();
 ```
+
+- `ObserveSessionChanges()` emits all session changes, `ObserveSessionLogonChanges()` only logon and logoff.
+- `Pause()` drops events until `Resume()`. `Stop()` drops events until `Start()`. The subscribers stay connected. `Start()` also keeps the session registered while there is no subscriber.
+- `Dispose()` completes the streams. After that, `Start()` and the `ObserveSession...` methods throw an `ObjectDisposedException`.
+- When Windows rejects the registration, subscribers get an `InvalidOperationException` whose `InnerException` is the `Win32Exception`.
 
 ### Clipboard
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard`
 
+Read and write the clipboard, observe its changes, and supply content only when another application asks for it.
+
 | API | Purpose |
 | --- | --- |
-| `ClipboardNative.HasOwner`, `SequenceNumber`, `HasFormat(...)` | Snapshot clipboard state. |
-| `ClipboardNative.Access(...)`, `AccessAsync(...)` | Open and lock the clipboard. Dispose the returned token. |
-| `ClipboardNative.ClipboardUpdateEvents` | Observe clipboard sequence/content updates. |
-| `ClipboardNative.ClipboardRenderFormatRequests` | Observe delayed-render requests. |
-| `ClipboardFormatExtensions` | Register, map, enumerate, and display clipboard formats. |
-| `ClipboardStringExtensions` | Read/write Unicode string data. |
-| `ClipboardByteExtensions` | Read/write byte data. |
-| `ClipboardStreamExtensions` | Read/write stream data. |
-| `ClipboardFileExtensions` | Read/write file-drop lists. |
-| `ClipboardCloudExtensions` | Set cloud/history/monitor-processing flags. |
-| `ClipboardMiscExtensions` | Clear contents and set delayed-render content. |
+| `ClipboardNative.HasFormat(...)`, `HasOwner`, `SequenceNumber` | Read the state of the clipboard without opening it. |
+| `ClipboardNative.Access(...)`, `AccessAsync(...)` | Open the clipboard and return an `IClipboardAccessToken`. Other applications cannot use the clipboard until you dispose the token. |
+| `ClipboardNative.ClipboardUpdateEvents` | Observe changes of the clipboard. The first subscriber gets the current formats at once. |
+| `ClipboardNative.ClipboardRenderFormatRequests` | Observe the requests for content that you announced with `SetDelayedRenderedContent`. |
+| `ClipboardObservation.ObserveText()`, `Observe(...)` | Observe the text, or a value that you read, after each change. |
+| `ClipboardObservation.Read(...)`, `Write(...)` | Create a [deferred operation](#fluent-operations-and-observable-results) that opens the clipboard, reads or writes, and closes it. |
+| `ClipboardStringExtensions` | `GetAsUnicodeString`, `SetAsUnicodeString`. |
+| `ClipboardByteExtensions`, `ClipboardStreamExtensions` | `GetAsBytes`, `SetAsBytes`, `GetAsStream`, `TryGetAsStream`, `SetAsStream`. |
+| `ClipboardFileExtensions` | `GetFileNames`, `SetFileNames` for file drop lists. |
+| `ClipboardFormatExtensions` | Register and map formats, and list the available formats. |
+| `ClipboardCloudExtensions` | Exclude content from the clipboard history, the cloud clipboard, or clipboard monitors. |
+| `ClipboardMiscExtensions` | `ClearContents`, `SetDelayedRenderedContent`. |
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
 
-using IClipboardAccessToken clipboard = ClipboardNative.Access();
-
-clipboard.ClearContents();
-clipboard.SetAsUnicodeString("Hello from CP.ReactiveUI.Primitives.Windows");
-
-string text = clipboard.GetAsUnicodeString();
-IEnumerable<string> formats = clipboard.AvailableFormats();
-```
-
-```csharp
-using CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
-using ReactiveUI.Primitives;
-
-IDisposable updates = ClipboardNative.ClipboardUpdateEvents.Subscribe(update =>
+using (IClipboardAccessToken clipboard = ClipboardNative.Access())
 {
-    Console.WriteLine($"Clipboard #{update.Id} at {update.Timestamp}");
-    Console.WriteLine(string.Join(", ", update.Formats));
-});
+    clipboard.ThrowWhenNoAccess();
 
-IDisposable delayedRender = ClipboardNative.ClipboardRenderFormatRequests.Subscribe(request =>
+    clipboard.ClearContents();
+    clipboard.SetAsUnicodeString("Hello from CP.ReactiveUI.Primitives.Windows");
+}
+
+using (IClipboardAccessToken clipboard = ClipboardNative.Access())
 {
-    if (request.RenderAllFormats)
+    if (ClipboardNative.HasFormat((uint)StandardClipboardFormats.UnicodeText))
     {
-        // The token of this request holds the clipboard open, so dispose it.
-        using (request.AccessToken)
-        {
-            request.AccessToken.SetAsUnicodeString("Rendered on demand");
-        }
+        Console.WriteLine(clipboard.GetAsUnicodeString());
     }
-});
+
+    // The formats are read while you enumerate them, so do it before the token is disposed.
+    Console.WriteLine(string.Join(", ", clipboard.AvailableFormats()));
+}
 ```
+
+`Access()` does not throw when the clipboard is in use. It waits up to 200 ms for another thread of your process and tries five more times, 100 ms apart, when another application has the clipboard open. After that it returns a token whose `CanAccess` is `false`, and each read or write throws a `ClipboardAccessDeniedException`. Overloads change the number of retries and the times. `AccessAsync` adds cancellation: it throws an `OperationCanceledException`. It waits on the calling thread, so don't call it from a thread that must stay responsive.
+
+Dispose the token on the thread that opened it. Don't `await` other work while the token is open.
+
+Call `ClearContents()` before you write, unless you add formats to your own content. Reading a format that is not on the clipboard throws a `Win32Exception`; check `HasFormat` first or use `TryGetAsStream`. The `Win32Exception` is also thrown when Windows rejects a write.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
@@ -751,9 +850,83 @@ using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(2));
 using IClipboardAccessToken clipboard = await ClipboardNative.AccessAsync(cancellation.Token);
 
 uint customFormat = ClipboardFormatExtensions.RegisterFormat("com.example.payload");
-clipboard.SetAsBytes(new byte[] { 1, 2, 3 }, customFormat);
+clipboard.ClearContents();
+clipboard.SetAsBytes([1, 2, 3], customFormat);
 byte[] payload = clipboard.GetAsBytes(customFormat);
 ```
+
+Observe the clipboard:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
+using ReactiveUI.Primitives;
+
+IDisposable updates = ClipboardNative.ClipboardUpdateEvents.Subscribe(
+    update => Console.WriteLine($"Clipboard #{update.Id}: {string.Join(", ", update.Formats)}"),
+    error => Console.Error.WriteLine(error.Message));
+
+// Emits null when the clipboard has no text.
+IDisposable text = ClipboardObservation.ObserveText().Subscribe(
+    value => Console.WriteLine(value ?? "(no text)"),
+    error => Console.Error.WriteLine(error.Message));
+```
+
+The events arrive on the thread of the shared message window. An update is skipped and logged when another application keeps the clipboard open. `ObserveText()` and `Observe(...)` end with `OnError` when they cannot read the clipboard.
+
+Announce a format and create its content only when an application pastes it:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
+using ReactiveUI.Primitives;
+
+IDisposable rendering = ClipboardNative.ClipboardRenderFormatRequests.Subscribe(
+    request =>
+    {
+        if (request.IsDestroyClipboard)
+        {
+            // The clipboard was emptied, so your content is not needed any more.
+            return;
+        }
+
+        if (request.RenderAllFormats)
+        {
+            // The window that owns your content is closing. This token holds the clipboard open, so dispose it.
+            using (request.AccessToken)
+            {
+                request.AccessToken.SetAsUnicodeString("Rendered on demand");
+            }
+        }
+        else if (request.RequestedFormatId == (uint)StandardClipboardFormats.UnicodeText)
+        {
+            request.AccessToken.SetAsUnicodeString("Rendered on demand");
+        }
+    },
+    error => Console.Error.WriteLine(error.Message));
+
+using (IClipboardAccessToken clipboard = ClipboardNative.Access())
+{
+    clipboard.ClearContents();
+    clipboard.SetDelayedRenderedContent(StandardClipboardFormats.UnicodeText);
+}
+```
+
+Write the content inside the observer, because the other application waits for it. Keep the subscription for as long as you own the clipboard.
+
+Keep a password out of the clipboard history and the cloud clipboard:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
+
+using IClipboardAccessToken clipboard = ClipboardNative.Access();
+clipboard.ClearContents();
+clipboard.SetAsUnicodeString("secret");
+clipboard.SetCloudClipboardOptions(
+    canIncludeInHistory: false,
+    canUploadToCloud: false,
+    excludeFromMonitoring: true);
+```
+
+The exclusion from clipboard monitors is removed only by `ClearContents()`, not by a later call with `false`.
 
 ### Devices And Raw Input
 
@@ -762,52 +935,68 @@ Namespaces:
 - `CP.ReactiveUI.Primitives.Windows.Desktop.Devices`
 - `CP.ReactiveUI.Primitives.Windows.Desktop.Input`
 
+Observe devices and drives that are connected or removed, read raw keyboard, mouse, and HID input, and send input.
+
 | API | Purpose |
 | --- | --- |
-| `DeviceNotification.OnNotification` | Shared device notification stream. |
-| `DeviceNotification.ObserveDeviceNotifications(...)` | Create a notification stream for all interfaces or one device class. |
-| `ObserveDeviceArrivals(...)`, `ObserveDeviceRemovals(...)` | Filter device-interface arrivals/removals. |
-| `ObserveVolumeChanges(...)`, `ObserveVolumeAdditions(...)`, `ObserveVolumeRemovals(...)` | Filter volume device changes. |
-| `RawInputApi` | Register raw input and query raw-input devices/data. |
-| `RawInputMonitor.ObserveRawInput(...)` | Observe `WM_INPUT` raw input events. |
-| `RawInputDeviceMonitor.GetDevicesSnapshot()` | Current raw-input devices by handle. |
-| `RawInputDeviceMonitor.ObserveDeviceChanges(...)` | Observe raw-input device arrival/removal. |
-| `NativeInput` | Send native keyboard/mouse input. |
+| `DeviceNotification.DeviceNotificationEvents` | Observe all device notifications. |
+| `DeviceNotification.ObserveDeviceNotifications(deviceClass)` | Observe the notifications for one `DeviceInterfaceClass`. |
+| `ObserveDeviceArrivals(...)`, `ObserveDeviceRemovals(...)` | Observe devices that are connected or removed. Pass the result of `ObserveDeviceNotifications(deviceClass)` to limit them to one class. |
+| `ObserveVolumeChanges(...)`, `ObserveVolumeAdditions(...)`, `ObserveVolumeRemovals(...)` | Observe drives that are added or removed. |
+| `RawInputMonitor.ObserveRawInput(devices)` | Observe the input of the given kinds of devices, also while your application is in the background. |
+| `RawInputDeviceMonitor.GetDevicesSnapshot()` | Get the raw input devices by handle. |
+| `RawInputDeviceMonitor.ObserveDeviceChanges(devices)` | Observe raw input devices that are connected or removed. |
+| `RawInputApi` | Register raw input for a window of your own, and read raw input data and device information. |
+| `NativeInput.SendInput(...)`, `LastInputTimeSpan`, `LastInputDateTime` | Send input records and return the number that were sent; get the time since the last user input. |
+| `InputOperations` | [Deferred operations](#fluent-operations-and-observable-results) that send keys, move the mouse, or read the raw input devices. |
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Devices;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Enums;
 using ReactiveUI.Primitives;
 
-IDisposable arrivals = DeviceNotification.ObserveDeviceArrivals().Subscribe(change =>
-{
-    Console.WriteLine($"Arrived: {change.Device.DisplayName}");
-});
+IDisposable arrivals = DeviceNotification.ObserveDeviceArrivals().Subscribe(
+    change => Console.WriteLine($"Arrived: {change.Device.DisplayName}"),
+    error => Console.Error.WriteLine(error.Message));
 
-IDisposable removals = DeviceNotification.ObserveDeviceRemovals().Subscribe(change =>
-{
-    Console.WriteLine($"Removed: {change.Device.DisplayName}");
-});
+IDisposable usbRemovals = DeviceNotification
+    .ObserveDeviceRemovals(DeviceNotification.ObserveDeviceNotifications(DeviceInterfaceClass.UsbDevice))
+    .Subscribe(change => Console.WriteLine($"Removed: {change.Device.FriendlyDeviceName}"));
 
-IDisposable volumes = DeviceNotification.ObserveVolumeAdditions().Subscribe(volume =>
-{
-    Console.WriteLine(volume.Volume.Drives);
-});
+IDisposable volumes = DeviceNotification.ObserveVolumeAdditions().Subscribe(
+    change => Console.WriteLine($"Drive added: {change.Volume.Drives}"));
 ```
+
+`DeviceNotificationEvents` also emits events that describe no device, such as `DevNodesChanged`. The `TryGetDevBroadcast...` methods of the event return `false` for them.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Input;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
 using ReactiveUI.Primitives;
 
-IReadOnlyDictionary<IntPtr, RawInputDeviceInformation> devices =
-    RawInputDeviceMonitor.GetDevicesSnapshot();
+foreach (RawInputDeviceInformation device in RawInputDeviceMonitor.GetDevicesSnapshot().Values)
+{
+    Console.WriteLine(device.DisplayName);
+}
 
-IDisposable rawInput = RawInputMonitor.ObserveRawInput(RawInputDevices.Keyboard, RawInputDevices.Mouse)
-    .Subscribe(input => Console.WriteLine(input.RawInput.Header.Type));
+IDisposable keys = RawInputMonitor.ObserveRawInput(RawInputDevices.Keyboard).Subscribe(
+    input => Console.WriteLine($"{input.RawInput.Device.Keyboard.VirtualKey}, foreground: {input.IsForeground}"),
+    error => Console.Error.WriteLine(error.Message));
 
-IDisposable rawDevices = RawInputDeviceMonitor.ObserveDeviceChanges(RawInputDevices.Keyboard)
-    .Subscribe(change => Console.WriteLine(change.Added));
+IDisposable gamePad = RawInputMonitor.ObserveRawInput(RawInputDevices.GamePad).Subscribe(
+    input => Console.WriteLine($"{input.HidData.Length} bytes"),
+    error => Console.Error.WriteLine(error.Message));
+
+IDisposable keyboards = RawInputDeviceMonitor.ObserveDeviceChanges(RawInputDevices.Keyboard).Subscribe(
+    change => Console.WriteLine($"{(change.Added ? "Added" : "Removed")}: {change.DeviceInformation.DisplayName}"),
+    error => Console.Error.WriteLine(error.Message));
 ```
+
+- Both methods throw an `ArgumentNullException` for `null`, an `ArgumentException` when no device is given, and a `NotSupportedException` for an unknown device. A registration that Windows rejects reaches `OnError` as a `Win32Exception`.
+- Calls with the same devices share one stream. The devices are registered for the first subscriber and released after the last one.
+- Windows keeps one raw input registration per device kind and process. Don't combine these streams with your own `RawInputApi.RegisterRawInput` call for the same device.
+- `HidData` holds all report bytes of a game pad, joystick, or other HID device. It is empty for a mouse or keyboard. `RawInput.Device.HID` tells the number and the size of the reports, and its `GetData()` returns at most the first 16 bytes.
+- A removed device can be unknown to Windows. Its `DeviceInformation` then contains only the handle, and it is reported whatever devices you asked for.
 
 ### Keyboard And Mouse Hooks
 
@@ -815,45 +1004,98 @@ Namespaces:
 
 - `CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard`
 - `CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse`
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums` for the key and button names
+
+See keyboard and mouse input of all applications, suppress it, react to key combinations, and generate input.
 
 | API | Purpose |
 | --- | --- |
-| `KeyboardHook.KeyboardHookEvents` | Global low-level keyboard hook stream. |
-| `KeyboardHookExtensions` | Filter and compose keyboard hook events. |
-| `KeyboardInputGenerator` | Send synthetic keyboard input. |
-| `KeyHelper`, `VirtualKeyCodeExtensions` | Virtual-key classification and conversion helpers. |
-| `KeyCombinationHandler`, `KeyOrCombinationHandler`, `KeySequenceHandler` | Detect key combinations and sequences. |
-| `MouseHook.MouseHookEvents` | Global low-level mouse hook stream. |
-| `MouseInputGenerator` | Send synthetic mouse input. |
+| `KeyboardHook.KeyboardHookEvents` | Observe all key presses and releases. |
+| `KeyCombinationHandler`, `KeySequenceHandler`, `KeyOrCombinationHandler` | Detect keys that are pressed together, one after the other, or one of several combinations. |
+| `KeyboardHookExtensions.Where(handler)` | Emit an event only when the handler detects its keys. |
+| `MouseHook.MouseHookEvents` | Observe mouse moves, buttons, and the wheel. |
+| `KeyboardInputGenerator` | Send keys: `KeyPresses`, `KeyCombinationPress`, `KeyDown`, `KeyUp`. |
+| `MouseInputGenerator` | Send mouse input: `MouseClick`, `MouseDown`, `MouseUp`, `MoveMouse`, `MoveMouseWheel`, `MoveMouseHorizontalWheel`. |
+| `KeyHelper` | Get the display name of a key in the language of the keyboard, and parse key names. |
+
+Subscribe on a thread that runs a message loop, such as the UI thread of a WPF or Windows Forms application. The observer runs on that thread. Return quickly, because Windows waits for each hook before it delivers the input. All subscribers share one hook, which is removed after the last subscriber.
+
+A console application runs the message loop itself:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
+using ReactiveUI.Primitives;
+
+using IDisposable keyboard = KeyboardHook.KeyboardHookEvents.Subscribe(
+    args =>
+    {
+        if (args.IsKeyDown && args.Key == VirtualKeyCode.F12)
+        {
+            // Hide the key from all other applications.
+            args.Handled = true;
+            Console.WriteLine("F12 handled.");
+        }
+    },
+    error => Console.Error.WriteLine(error.Message));
+
+// Runs until the application is closed. A WPF or Windows Forms application does not need this call.
+MessageLoop.ProcessMessages();
+```
+
+React to key combinations and sequences:
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 using ReactiveUI.Primitives;
 
-IDisposable keyboard = KeyboardHook.KeyboardHookEvents.Subscribe(args =>
-{
-    if (args.IsKeyDown && args.Key == VirtualKeyCode.F12)
-    {
-        args.Handled = true;
-        Console.WriteLine("F12 handled.");
-    }
-});
+KeyCombinationHandler quickOpen = new(VirtualKeyCode.Control, VirtualKeyCode.Shift, VirtualKeyCode.KeyP);
 
-KeyboardInputGenerator.KeyPresses(VirtualKeyCode.Return);
+IDisposable combination = KeyboardHook.KeyboardHookEvents.Where(quickOpen)
+    .Subscribe(_ => Console.WriteLine("Ctrl+Shift+P"));
+
+KeySequenceHandler copyLine = new(
+    new KeyCombinationHandler(VirtualKeyCode.Control, VirtualKeyCode.KeyK),
+    new KeyCombinationHandler(VirtualKeyCode.Control, VirtualKeyCode.KeyC))
+{
+    Timeout = TimeSpan.FromSeconds(2),
+};
+
+IDisposable sequence = KeyboardHook.KeyboardHookEvents.Where(copyLine)
+    .Subscribe(_ => Console.WriteLine("Ctrl+K, Ctrl+C"));
 ```
+
+`Control`, `Shift`, and `Menu` (Alt) match the left and the right key. A `KeyCombinationHandler` has these options, which are all `false` unless noted:
+
+- `IsPassThrough`: other applications also get the last key of the combination.
+- `IgnoreInjected` (default `true`): ignore keys that a program generated, including those of `KeyboardInputGenerator`.
+- `CanRepeat`: trigger again while the keys are held down.
+- `TriggerOnKeyUp`: trigger when the first key of the combination is released.
+
+A `KeySequenceHandler` starts again when the pause between two steps is longer than `Timeout`, which is one second by default. It needs at least one step, otherwise it throws an `ArgumentException`.
 
 ```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations;
 using ReactiveUI.Primitives;
 
-IDisposable mouse = MouseHook.MouseHookEvents.Subscribe(args =>
-{
-    Console.WriteLine($"{args.WindowsMessage} at {args.Point.X}, {args.Point.Y}");
-});
+// WheelDelta is 120 for each click of the wheel, positive when it is turned away from the user.
+IDisposable wheel = MouseHook.MouseHookEvents
+    .Where(args => args.WindowsMessage == WindowsMessages.WM_MOUSEWHEEL)
+    .Subscribe(
+        args => Console.WriteLine($"{args.WheelDelta} at {args.Point.X}, {args.Point.Y}"),
+        error => Console.Error.WriteLine(error.Message));
 
-MouseInputGenerator.MoveMouse(new(200, 200));
+KeyboardInputGenerator.KeyCombinationPress(VirtualKeyCode.Control, VirtualKeyCode.KeyC);
 ```
+
+- `IsInjectedByProcess` tells whether a program generated the event.
+- The generators return the number of input events that Windows accepted. Windows ignores generated input for a window of an application with higher rights, and the number does not tell you that.
+- A hook that Windows rejects ends the stream with a `Win32Exception`.
 
 ### Shell Dialogs
 
@@ -1084,84 +1326,164 @@ Namespaces:
 - `CP.ReactiveUI.Primitives.Windows.Desktop.Power`
 - `CP.ReactiveUI.Primitives.Windows.Desktop.Media`
 
+Observe the power state, start power commands, keep the system awake, wait for timers that can wake the system, and play sounds.
+
 | API | Purpose |
 | --- | --- |
 | `PowerBroadcastListener.PowerBroadcastEvents` | Observe all `WM_POWERBROADCAST` events. |
-| `PowerSettingListener.Observe()` | Subscribe to typed power source, battery percentage, and battery saver changes without polling. |
-| `SystemSuspendingEvents`, `SystemResumedFromSuspendEvents`, `SystemAutomaticResumeEvents`, `PowerStatusChanges` | Filter common power events. |
-| `PowerManagementApi.Sleep(...)`, `Hibernate(...)`, `Shutdown(...)`, `Restart(...)`, `LogOff(...)`, `ExitWindowsEx(...)`, `SetSuspendState(...)` | Initiate system power/session commands. |
-| `WaitableTimer` | Managed waitable timer with one-shot, absolute, periodic, cancellation, and observable signal support. |
-| `SystemStateApi` | Execution-state and waitable-timer native helpers. |
-| `WinMm.PlaySystemSound(...)`, `Play(...)`, `StopPlaying()` | Play system sounds, resources, files/memory, and stop playback. |
+| `SystemSuspendingEvents`, `SystemResumedFromSuspendEvents`, `SystemAutomaticResumeEvents`, `PowerStatusChanges` | Observe one kind of these events. |
+| `PowerSettingListener.Observe()` | Observe the power source, battery percentage, and battery saver. The current values arrive first. |
+| `PowerManagementApi.Sleep(...)`, `Hibernate(...)`, `Shutdown(...)`, `Restart(...)`, `LogOff(...)` | Start a power command. They return `false` when Windows rejects it. |
+| `PowerManagementApi.SetSuspendState(...)`, `ExitWindowsEx(...)`, `EnableShutdownPrivilege()` | The native calls with all their options, and the privilege they need. |
+| `SystemStateApi.PreventSleep()`, `PreventSystemSleep()`, `AllowSleep()` | Keep the system and the display awake, only the system, or neither. |
+| `WaitableTimer` | A timer that signals once, at a given time, or periodically, and can wake the system. |
+| `WinMm.PlaySystemSound(...)`, `Play(...)`, `StopPlaying()` | Play system sounds, resources, files, and sound data in memory. |
+| `WinMm.TryPlaySystemSound(...)`, `TryPlay(...)` | The same, but they return whether the sound was started. |
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
 using ReactiveUI.Primitives;
 
-IDisposable suspending = PowerBroadcastListener.SystemSuspendingEvents.Subscribe(_ =>
-{
-    Console.WriteLine("System is suspending.");
-});
+IDisposable suspending = PowerBroadcastListener.SystemSuspendingEvents.Subscribe(
+    _ => Console.WriteLine("System is suspending."),
+    error => Console.Error.WriteLine(error.Message));
 
-IDisposable resumed = PowerBroadcastListener.SystemResumedFromSuspendEvents.Subscribe(_ =>
-{
-    Console.WriteLine("System resumed.");
-});
+IDisposable resumed = PowerBroadcastListener.SystemResumedFromSuspendEvents.Subscribe(
+    _ => Console.WriteLine("System resumed."),
+    error => Console.Error.WriteLine(error.Message));
+
+// Each change describes one setting. The properties of the other settings are null.
+IDisposable settings = PowerSettingListener.Observe().Subscribe(
+    change =>
+    {
+        if (change.Source is { } source)
+        {
+            Console.WriteLine($"Power source: {source}");
+        }
+
+        if (change.BatteryPercentage is { } percentage)
+        {
+            Console.WriteLine($"Battery: {percentage} %");
+        }
+    },
+    error => Console.Error.WriteLine(error.Message));
 ```
+
+#### Power commands
+
+These commands act at once. Use them only when the user asked for it.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+
+if (!PowerManagementApi.Restart(force: false))
+{
+    Console.Error.WriteLine(new Win32Exception(Marshal.GetLastWin32Error()).Message);
+}
+```
+
+`Sleep`, `Hibernate`, `Shutdown`, and `Restart` enable the shutdown privilege first. Call `EnableShutdownPrivilege()` yourself before `SetSuspendState(...)` and before a shutdown or restart with `ExitWindowsEx(...)`. It returns `false` when the account does not hold the privilege. `force` closes applications without giving them time to save.
+
+Keep the system awake while a task runs. The state belongs to the thread, so call `AllowSleep()` on the thread that called `PreventSystemSleep()`:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
+
+SystemStateApi.PreventSystemSleep();
+try
+{
+    SaveDocuments();
+}
+finally
+{
+    SystemStateApi.AllowSleep();
+}
+```
+
+#### Waitable timers
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
 using ReactiveUI.Primitives;
 
-using WaitableTimer timer = new();
-timer.SetOnce(TimeSpan.FromSeconds(10));
+using WaitableTimer once = new();
+once.SetOnce(TimeSpan.FromSeconds(10));
 
-using CancellationTokenSource cts = new(TimeSpan.FromMinutes(1));
-await timer.WaitAsync(cts.Token);
+using CancellationTokenSource cancellation = new(TimeSpan.FromMinutes(1));
+await once.WaitAsync(cancellation.Token);
 
-IDisposable signals = timer.ObserveSignals().Subscribe(_ =>
-{
-    Console.WriteLine("Timer signaled.");
-});
+// The first signal comes after one second, the next ones every 5000 milliseconds.
+using WaitableTimer periodic = new();
+periodic.SetPeriodic(TimeSpan.FromSeconds(1), 5000);
+
+using IDisposable signals = periodic.ObserveSignals().Subscribe(
+    time => Console.WriteLine($"Signal at {time:T}"),
+    error => Console.Error.WriteLine(error.Message));
 ```
+
+- `SetOnce`, `SetAt`, `SetPeriodic`, and `Cancel` return `false` when Windows rejects the call. The first three have an overload with `wakeSystem`.
+- Each signal releases one waiter. Use a separate timer for each waiter, or `new WaitableTimer(manualReset: true)` for a signal that releases all waiters and stays set until you set the timer again.
+- `Wait(timeout)` and `WaitAsync(...)` return `true` for a signal and `false` when the timeout expires. A canceled wait throws an `OperationCanceledException`.
+- `ObserveSignals()` emits on a thread pool thread. With a timeout, it completes when no signal arrives in that time.
+- Disposing the timer ends a running wait with an `ObjectDisposedException`, which `ObserveSignals()` reports through `OnError`.
+
+#### Sounds
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Media;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Media.Enums;
-using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
+using System.IO;
 
 WinMm.PlaySystemSound(SystemSounds.SystemAsterisk);
-WinMm.StopPlaying();
 
-// These are real OS commands. Use only for deliberate user actions.
-// PowerManagementApi.Sleep();
-// PowerManagementApi.Restart(force: false);
+if (!WinMm.TryPlay(@"C:\Windows\Media\chimes.wav", SoundSettings.Filename | SoundSettings.Async))
+{
+    Console.WriteLine("The file could not be played.");
+}
+
+byte[] sound = File.ReadAllBytes(@"C:\Windows\Media\chord.wav");
+WinMm.Play(sound);
 ```
+
+`Play(name)` without settings plays a sound resource of your executable, not a file. `Play(byte[])` copies the data and returns at once. `StopPlaying()` stops the current sound.
 
 ### Application Restart And End Session
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle`
 
+Let Windows restart your application after a crash or an update, and save your data before the user logs off or the system shuts down.
+
 | API | Purpose |
 | --- | --- |
-| `ApplicationRestartManager.RegisterForRestart(...)` | Register the current process with Windows Application Restart. |
-| `UnregisterForRestart()` | Remove restart registration. |
-| `WasRestartRequested()` | Check common restart command-line markers. |
-| `GetRestartCommandLineArgs()` | Return restart arguments excluding the executable path. |
-| `ObserveEndSessionMessages(...)` | Observe `WM_QUERYENDSESSION` and `WM_ENDSESSION`. |
+| `ApplicationRestartManager.RegisterForRestart(...)` | Register the process for a restart by Windows. |
+| `UnregisterForRestart()` | Remove the registration. |
+| `WasRestartRequested()` | Check whether the command line contains `/restart`, `-restart`, or `--restart`. |
+| `GetRestartCommandLineArgs()` | Get the command-line arguments without the executable. |
+| `ObserveEndSessionMessages(...)` | Answer or observe `WM_QUERYENDSESSION` and `WM_ENDSESSION`. |
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums;
+
+// WasRestartRequested() looks for this argument in the restarted process.
+ApplicationRestartManager.RegisterForRestart("--restart", ApplicationRestartFlags.RestartNoReboot);
+
+if (ApplicationRestartManager.WasRestartRequested())
+{
+    string[] arguments = ApplicationRestartManager.GetRestartCommandLineArgs();
+    Console.WriteLine($"Restarted with: {string.Join(" ", arguments)}");
+}
+```
+
+Pass the arguments without the name of the executable. `RegisterForRestart` throws an `ArgumentException` when they are longer than 1024 characters, and a `Win32Exception` when the registration fails. The flags exclude reasons for a restart: a crash, a hang, an update, or a reboot.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 using ReactiveUI.Primitives;
 
-ApplicationRestartManager.RegisterForRestart(
-    commandLineArgs: "--restart",
-    flags: ApplicationRestartFlags.None);
-
-bool restarted = ApplicationRestartManager.WasRestartRequested();
-string[] restartArgs = ApplicationRestartManager.GetRestartCommandLineArgs();
-
+// Dispose the subscription when the application closes.
 IDisposable endSession = ApplicationRestartManager.ObserveEndSessionMessages(
     onQuerySession: reason =>
     {
@@ -1173,23 +1495,32 @@ IDisposable endSession = ApplicationRestartManager.ObserveEndSessionMessages(
         FlushTelemetry();
         return true;
     })
-    .Subscribe(message => Console.WriteLine(message.EndSessionReason));
+    .Subscribe(
+        _ => { },
+        error => Console.Error.WriteLine(error.Message));
 ```
+
+- The handlers are called only while the stream has a subscriber. They run on the thread of the shared message window.
+- `onQuerySession` returns `true` to let the session end, or `false` to refuse. One refusal is enough when there are several handlers.
+- `onEndSession` is called when the session really ends, not when the end was canceled. Its return value has no effect.
+- A message that a handler answered is not emitted. Without handlers, `ObserveEndSessionMessages()` emits an `EndSessionMessage` for each message, with its `Msg` and `EndSessionReason`.
 
 ### Software Inventory
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Software`
 
-`InstallationInformation.InstalledSoftware()` reads uninstall registry entries and returns `SoftwareDetails`.
+`InstallationInformation.InstalledSoftware()` reads the uninstall entries of the registry and returns a `SoftwareDetails` for each entry.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Software;
 
-foreach (SoftwareDetails software in InstallationInformation.InstalledSoftware())
+foreach (SoftwareDetails software in InstallationInformation.InstalledSoftware().OrderBy(entry => entry.DisplayName))
 {
-    Console.WriteLine($"{software.DisplayName} {software.DisplayVersion}");
+    Console.WriteLine($"{software.DisplayName} {software.DisplayVersion} ({software.Publisher})");
 }
 ```
+
+The method returns the 64-bit and 32-bit programs of the computer and the programs of the current user. A program that is registered in several places is returned once for each. The registry is read while you enumerate the result. An entry that cannot be read is skipped and [logged](#logging). `DisplayName` is the name of the registry key when the entry has no name.
 
 ### Shell Dialog, Window, And UI Framework Extensions
 
