@@ -33,7 +33,7 @@ public static class RegistryMonitor
     /// <summary>Create an observable to monitor for registry changes.</summary>
     /// <param name="hive">RegistryHive</param>
     /// <param name="subKey">string</param>
-    /// <param name="registrationScheduler">Scheduler used to register the native wait callback.</param>
+    /// <param name="registrationScheduler">Scheduler that runs the first registration, or null to watch the key before the subscription returns.</param>
     /// <returns>Observable change notifications.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<RxVoid> ObserveChanges(
@@ -55,7 +55,7 @@ public static class RegistryMonitor
     /// <summary>Create an observable to monitor for registry changes.</summary>
     /// <param name="hive">RegistryHive</param>
     /// <param name="subKey">string</param>
-    /// <param name="registrationScheduler">Scheduler used to register the native wait callback.</param>
+    /// <param name="registrationScheduler">Scheduler that runs the first registration, or null to watch the key before the subscription returns.</param>
     /// <param name="filter">Registry change filter.</param>
     /// <returns>Observable change notifications.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -68,7 +68,7 @@ public static class RegistryMonitor
     /// <summary>Create an observable to monitor for registry changes.</summary>
     /// <param name="key">IntPtr</param>
     /// <param name="subKey">string</param>
-    /// <param name="registrationScheduler">Scheduler used to register the native wait callback.</param>
+    /// <param name="registrationScheduler">Scheduler that runs the first registration, or null to watch the key before the subscription returns.</param>
     /// <param name="filter">Registry change filter.</param>
     /// <returns>Observable change notifications.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
