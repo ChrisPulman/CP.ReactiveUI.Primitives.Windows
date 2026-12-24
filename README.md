@@ -37,7 +37,7 @@ dotnet add package CP.ReactiveUI.Primitives.Windows.Reactive
 | [`CP.ReactiveUI.Primitives.Windows`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows) | You need desktop features: clipboard, devices, DPI, dialogs, icons, input, messages, windows, display, power, lifecycle, multimedia, or system monitoring. Installs Core. | `CP.ReactiveUI.Primitives.Windows.Desktop` |
 | [`CP.ReactiveUI.Primitives.Windows.Reactive`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows.Reactive) | You want the same desktop features for System.Reactive. Installs Core. | `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop` |
 | [`CP.ReactiveUI.Primitives.Windows.Core`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows.Core) | You only need native value types, safe handles, COM contracts, registry monitoring, GDI, Kernel32, Shell32, or User32 helpers. | `CP.ReactiveUI.Primitives.Windows.Native`, `CP.ReactiveUI.Primitives.Windows.Interop` |
-| [`CP.ReactiveUI.Primitives.Windows.Integrations`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows.Integrations) | You need the optional Citrix WFAPI helpers or the legacy WinForms `WebBrowser` integration. | `CP.ReactiveUI.Primitives.Windows.Integrations` |
+| [`CP.ReactiveUI.Primitives.Windows.Integrations`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows.Integrations) | You need the optional Citrix WFAPI helpers or the legacy WinForms `WebBrowser` integration. Installs Core. | `CP.ReactiveUI.Primitives.Windows.Integrations` |
 
 Reference only one of the two desktop packages in a project. They contain the same features in different namespaces.
 
@@ -172,7 +172,7 @@ The logger category is the full name of the type that wrote the entry, so filter
 
 ## Native AOT And Trimming
 
-On .NET 10 and later the packages are marked as AOT compatible, and CI publishes them as native executables and runs those on Windows. Turn on Native AOT in your application project:
+On .NET 10 and later all packages are marked as AOT compatible. CI publishes a test program that uses the Core, desktop, and Integrations packages as a native executable, and runs it on Windows. Turn on Native AOT in your application project:
 
 ```xml
 <PropertyGroup>
@@ -186,20 +186,33 @@ dotnet publish -c Release -r win-x64
 
 The result runs without a .NET installation. Publishing needs the "Desktop development with C++" workload of Visual Studio for the native linker.
 
-Three limits come from Windows desktop frameworks, not from these packages:
+Some members need features that a trimmed or Native AOT application does not have:
 
 - WPF doesn't support trimming or Native AOT. Members that accept or return WPF types, such as `WindowsExtensions`, `WindowDpiExtensions`, and `WinProcHandler`, work only in an application that runs on the .NET runtime. Use `SharedMessageWindow` to receive window messages in a native application.
 - Windows Forms doesn't officially support trimming.
-- `ExtendedWebBrowser` hosts the legacy WinForms `WebBrowser` control, which needs the built-in COM support that Native AOT leaves out.
+- `ExtendedWebBrowser` hosts the legacy WinForms `WebBrowser` control, which needs the built-in COM support that Native AOT leaves out. The build warns when you use it.
+- `BitmapScaleHandler.WithComponentResourceManager` reads component resources with reflection. The build warns when you use it. Use `BitmapScaleHandler.Create` with a provider that opens the image from a manifest resource stream.
 
 ## Upgrading
 
+The [upgrading guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/upgrading.md) lists the changes since version 2.0.0 by feature, with the code to change. Update all packages of the family together, and rebuild every assembly that was compiled against 2.0.0, because some enumeration values changed.
+
 Two dependencies were replaced to support Native AOT:
 
-- **log4net.** The packages now write to `Microsoft.Extensions.Logging`. log4net configuration no longer affects them, so assign [`WindowsLogging.LoggerFactory`](#logging) to receive the same diagnostics.
-- **System.Management.** WMI access now uses generated COM bindings. Catch `WindowsManagementException` or `UnauthorizedAccessException` where you caught `ManagementException`.
+- **log4net.** The packages now write to `Microsoft.Extensions.Logging`. A log4net configuration no longer affects them, so assign [`WindowsLogging.LoggerFactory`](#logging) to receive the same diagnostics.
+- **System.Management.** WMI access now uses generated COM bindings. `WindowsManagement.ObserveChanges` and `BrightnessPanel.SetBrightness` report `WindowsManagementException` or `UnauthorizedAccessException` where they reported `ManagementException`.
 
 If your application used either library through these packages, add your own reference to it.
+
+Most applications also meet some of these changes:
+
+- **`ReactiveUI.Primitives` 11.2.0.** The packages need this version or a later one. Update your own reference if you have one.
+- **Exceptions in observers.** An exception that your observer throws in a hook, a polling stream, or a WMI stream can end the process. Handle exceptions inside your observer.
+- **`MonitorFrom`.** The members now do what their names say. To keep the earlier result, use `DefaultToNearest` in place of `DefaultToPrimary`, and `DefaultToPrimary` in place of `DefaultToNull`.
+- **`ApplicationRestartManager.ObserveEndSessionMessages`.** The handlers are now called. Return `true` from `onQuerySession` to let the session end, and `false` to refuse.
+- **`RawInputMonitor.ObserveRawInput`.** The stream has only the events of the devices that you name.
+- **`InstallationInformation.InstalledSoftware`.** The result also has 32-bit programs and the programs of the current user, and can contain a program more than once.
+- **`NativeSize` as text.** The converter writes `width,height`. Text that 2.0.0 saved has the height first.
 
 ## Fluent operations and observable results
 
@@ -1103,52 +1116,90 @@ Choose one desktop variant per consumer project. Reference `CP.ReactiveUI.Primit
 
 ## Quality Gates For Contributors
 
-The repository solution is `src\CP.ReactiveUI.Primitives.Windows.slnx`.
-
-Use the .NET 11 SDK and NUKE for the standard local build.
+The solution is `src\CP.ReactiveUI.Primitives.Windows.slnx`. You need the .NET 11 SDK. The solution builds on Windows, Linux, and macOS. The tests need Windows, the .NET 10 runtime, and .NET Framework 4.8.1.
 
 ```powershell
 .\build.cmd Compile --Configuration Release
 ```
 
-The equivalent direct solution build is:
+This NUKE target restores and builds the solution. Every compiler and analyzer warning is an error. The direct build does the same:
 
 ```powershell
-dotnet build .\src\CP.ReactiveUI.Primitives.Windows.slnx -c Release `
-  -p:TreatWarningsAsErrors=true -p:WarningsAsErrors=true
+dotnet build .\src\CP.ReactiveUI.Primitives.Windows.slnx -c Release
 ```
 
-The BuildOnly CI workflow installs the .NET 10 and .NET 11 SDKs, runs the NUKE compile target, and executes the lean and Reactive shared-source .NET 10 TUnit hosts and the .NET Framework 4.8.1 host sequentially through Microsoft Testing Platform with Cobertura coverage. It also runs the .NET 11 test host. The solution builds on Linux and macOS, but the tests need Windows.
+### What CI Runs
 
-A second job publishes `src/CP.ReactiveUI.Primitives.Windows.Tests.NativeAot` with Native AOT for .NET 10 and .NET 11 and runs the executables. AOT and trim warnings fail that job, so new code must not depend on runtime reflection, built-in COM interop, or runtime code generation. Run it locally with:
+The workflow [`BuildOnly.yml`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/.github/workflows/BuildOnly.yml) runs for every push to a branch other than `main`. It compiles the solution, and then runs the tests, checks the coverage, and tests Native AOT.
+
+The tests run five times. The Reactive runs compile the test sources against the `.Reactive` package.
+
+| Run | Framework | Desktop package | Measures coverage |
+| --- | --- | --- | --- |
+| `net10` | .NET 10 | `CP.ReactiveUI.Primitives.Windows` | Yes |
+| `reactive-net10` | .NET 10 | `CP.ReactiveUI.Primitives.Windows.Reactive` | Yes |
+| `net11` | .NET 11 | `CP.ReactiveUI.Primitives.Windows` | No |
+| `net481` | .NET Framework 4.8.1 | `CP.ReactiveUI.Primitives.Windows` | Yes |
+| `reactive-net481` | .NET Framework 4.8.1 | `CP.ReactiveUI.Primitives.Windows.Reactive` | Yes |
+
+### Run The Tests And The Coverage Check
+
+Run the same steps from the repository root in PowerShell. Delete the folder `src\TestResults` first, because the coverage check reads every report in it.
 
 ```powershell
-dotnet publish .\src\CP.ReactiveUI.Primitives.Windows.Tests.NativeAot -c Release -f net10.0-windows -r win-x64 -o .\artifacts\native-aot
-.\artifacts\native-aot\CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.exe
+.\build.cmd Compile --Configuration Release
+
+$name = 'CP.ReactiveUI.Primitives.Windows.Tests'
+foreach ($framework in 'net10.0-windows', 'net481') {
+  dotnet build ".\src\$name\$name.csproj" -c Release -f $framework -p:ReactiveTestShim=true
+}
+
+$bin = ".\src\$name\bin\Release"
+$runs = [ordered]@{
+  'net10'           = "$bin\net10.0-windows\$name.dll"
+  'reactive-net10'  = "$bin\net10.0-windows\reactive-shim\net10.0-windows\$name.dll"
+  'net11'           = "$bin\net11.0-windows\$name.dll"
+  'net481'          = "$bin\net481\$name.exe"
+  'reactive-net481' = "$bin\net481\reactive-shim\net481\$name.exe"
+}
+
+foreach ($run in $runs.Keys) {
+  $options = '--minimum-expected-tests', '1', '--config-file', '.\testconfig.json', '--results-directory', ".\src\TestResults\$run"
+  if ($run -ne 'net11') {
+    $options += '--coverage', '--coverage-output', "$run.cobertura.xml", '--coverage-output-format', 'cobertura'
+  }
+
+  if ($runs[$run].EndsWith('.dll')) { dotnet $runs[$run] @options } else { & $runs[$run] @options }
+}
 ```
 
-Core generates its internal [CsWin32](https://github.com/microsoft/CsWin32) bindings from `src/CP.ReactiveUI.Primitives.Windows.Core/NativeMethods.txt`. Add native entry points to that list and keep the generated types behind the library's managed APIs.
+The tests are TUnit tests on Microsoft Testing Platform. `testconfig.json` turns parallel tests off and has the coverage settings, including the files that coverage leaves out. Do not add `--coverage-settings`.
 
-Run the strict direct build with warnings as errors when diagnosing MSBuild behavior:
+[`tools/check-coverage.cs`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/tools/check-coverage.cs) merges the coverage reports. A line counts as covered when one of the runs reaches it. The script prints the line and branch coverage of each package with the parts that are not covered, and fails when a package is below the minimum. Set `$minimum` to the number in the `Check coverage` step of `BuildOnly.yml`. Without a number the minimum is 100.
 
 ```powershell
-dotnet build .\src\CP.ReactiveUI.Primitives.Windows.slnx -c Release --no-restore `
-  -p:TreatWarningsAsErrors=true -p:WarningsAsErrors=true `
-  -p:CodeAnalysisTreatWarningsAsErrors=true
+dotnet run .\tools\check-coverage.cs -- .\src\TestResults $minimum
 ```
 
-Run TUnit tests through Microsoft Testing Platform with the repository coverage configuration:
+### Run The Native AOT Test
+
+A second CI job publishes `src/CP.ReactiveUI.Primitives.Windows.Tests.NativeAot` for .NET 10 and .NET 11 and runs the native executables. A trim or AOT warning fails the job, so new code must not depend on runtime reflection, built-in COM interop, or runtime code generation. The publish step needs the "Desktop development with C++" workload of Visual Studio.
 
 ```powershell
-dotnet .\src\CP.ReactiveUI.Primitives.Windows.Tests\bin\Release\net10.0-windows\CP.ReactiveUI.Primitives.Windows.Tests.dll `
-  --minimum-expected-tests 1 --config-file .\testconfig.json --coverage `
-  --coverage-output .\.codex-diagnostics\coverage-final.cobertura.xml `
-  --coverage-output-format cobertura
+$project = 'CP.ReactiveUI.Primitives.Windows.Tests.NativeAot'
+foreach ($framework in 'net10.0-windows', 'net11.0-windows') {
+  dotnet publish ".\src\$project\$project.csproj" -c Release -f $framework -r win-x64 -o ".\artifacts\native-aot\$framework"
+  & ".\artifacts\native-aot\$framework\$project.exe"
+}
 ```
 
-`testconfig.json` contains the generated-code exclusions. Do not pass `--coverage-settings` together with `--config-file`; this Microsoft Testing Platform version accepts one configuration source per run.
+### Rules For Changes
 
-All projects use central analyzer package versions, project-level usings/aliases, and no diagnostic suppressions. Tests are TUnit tests and should use TUnit assertions only.
+- Fix warnings. Do not suppress diagnostics.
+- Write tests with TUnit, and use only TUnit assertions.
+- Core generates its internal [CsWin32](https://github.com/microsoft/CsWin32) bindings from `src/CP.ReactiveUI.Primitives.Windows.Core/NativeMethods.txt`. Add native functions to that list, and keep the generated types behind the managed API of the library.
+- Package versions are in `Directory.Packages.props`.
+- Run `pwsh ./tools/Update-ApiReference.ps1` after a change to the public API. It writes the API reference again.
 
 <!-- BEGIN GENERATED API REFERENCE -->
 # Public callable API reference
