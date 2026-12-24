@@ -78,22 +78,18 @@ public sealed class ThemeMonitorTests
         await Assert.That(messages.HasObservers).IsFalse();
     }
 
-    /// <summary>Verifies the shared window of Windows reports a change after a message.</summary>
+    /// <summary>Verifies a message that the shared window of Windows receives causes a read. The window exists before, so nothing else can cause it.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task ObserveChanges_RealWindow_ReportsChangeAsync()
     {
-        const int ReadsWithoutMessage = 2;
+        using var window = SharedMessageWindow.ObserveWindowMessages().Subscribe(static _ => { });
+        var hasWindow = SpinWait.SpinUntil(static () => SharedMessageWindow.Handle != 0, Timeout);
         var first = ThemeMonitor.GetSnapshot();
         var second = first with { IsHighContrast = !first.IsHighContrast };
         var current = first;
-        var reads = 0;
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var read = ThemeMonitor.OverrideReadForTesting(() =>
-        {
-            _ = Interlocked.Increment(ref reads);
-            return Volatile.Read(ref current);
-        });
+        using var read = ThemeMonitor.OverrideReadForTesting(() => Volatile.Read(ref current));
         using var subscription = ThemeMonitor.ObserveChanges().Subscribe(value =>
         {
             if (value == second)
@@ -102,12 +98,10 @@ public sealed class ThemeMonitorTests
             }
         });
 
-        // The creation of the window causes the second read, so that only the message below can cause a third one.
-        var isCreated = SpinWait.SpinUntil(() => Volatile.Read(ref reads) >= ReadsWithoutMessage, Timeout);
         Volatile.Write(ref current, second);
         _ = User32Api.SendMessage((IntPtr)SharedMessageWindow.Handle, WindowsMessages.WM_THEMECHANGED, IntPtr.Zero, IntPtr.Zero);
 
-        await Assert.That(isCreated).IsTrue();
+        await Assert.That(hasWindow).IsTrue();
         await Assert.That(await TaskTimeout.WithinAsync(completion.Task, Timeout)).IsTrue();
     }
 }
