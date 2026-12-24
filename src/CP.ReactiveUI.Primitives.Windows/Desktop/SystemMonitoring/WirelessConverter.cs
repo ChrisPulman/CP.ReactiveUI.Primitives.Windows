@@ -22,6 +22,12 @@ internal static unsafe class WirelessConverter
     /// <summary>The longest network name in bytes.</summary>
     private const int MaximumSsidLength = 32;
 
+    /// <summary>
+    /// The size of the connection data that the library reads. The text of the profile follows it, and its length and the padding after it
+    /// can differ, so a check of the whole structure could lose a notification.
+    /// </summary>
+    private static readonly int ConnectionDataSize = sizeof(WLAN_CONNECTION_NOTIFICATION_DATA) - sizeof(uint);
+
     /// <summary>Copies a connection.</summary>
     /// <param name="value">The native connection.</param>
     /// <returns>The copy.</returns>
@@ -67,7 +73,7 @@ internal static unsafe class WirelessConverter
         switch (kind)
         {
             case WirelessChangeKind.Connecting or WirelessChangeKind.ConnectionCompleted or WirelessChangeKind.ConnectionAttemptFailed
-                or WirelessChangeKind.Disconnecting or WirelessChangeKind.Disconnected when data->dwDataSize >= sizeof(WLAN_CONNECTION_NOTIFICATION_DATA):
+                or WirelessChangeKind.Disconnecting or WirelessChangeKind.Disconnected when data->dwDataSize >= ConnectionDataSize:
             {
                 var connection = (WLAN_CONNECTION_NOTIFICATION_DATA*)data->pData;
                 return new(kind, data->InterfaceGuid, connection->strProfileName.ToString(), ToText(&connection->dot11Ssid), connection->wlanReasonCode);

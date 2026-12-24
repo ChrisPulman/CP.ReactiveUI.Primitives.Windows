@@ -21,6 +21,9 @@ internal sealed unsafe class FakeWirelessApi : IWirelessApi
     /// <summary>The context that the watcher registered.</summary>
     private IntPtr _context;
 
+    /// <summary>The number of open connections and of memory blocks that are not free.</summary>
+    private int _unreleased;
+
     /// <summary>Gets or sets the exception of <see cref="Open"/>, or null.</summary>
     internal Exception? OpenException { get; set; }
 
@@ -43,7 +46,7 @@ internal sealed unsafe class FakeWirelessApi : IWirelessApi
     internal List<string> Commands { get; } = [];
 
     /// <summary>Gets the number of open connections and of memory blocks that are not free.</summary>
-    internal int Unreleased { get; private set; }
+    internal int Unreleased => Volatile.Read(ref _unreleased);
 
     /// <inheritdoc />
     /// <exception cref="Exception">The test wants a failure.</exception>
@@ -56,21 +59,21 @@ internal sealed unsafe class FakeWirelessApi : IWirelessApi
 
         var error = GetError(nameof(Open));
         *client = error == 0 ? new(Client) : IntPtr.Zero;
-        Unreleased += error == 0 ? 1 : 0;
+        _ = Interlocked.Add(ref _unreleased, error == 0 ? 1 : 0);
         return error;
     }
 
     /// <inheritdoc />
     public uint Close(IntPtr client)
     {
-        Unreleased--;
+        _ = Interlocked.Decrement(ref _unreleased);
         return GetError(nameof(Close));
     }
 
     /// <inheritdoc />
     public void Free(void* memory)
     {
-        Unreleased--;
+        _ = Interlocked.Decrement(ref _unreleased);
         Marshal.FreeHGlobal((IntPtr)memory);
     }
 
@@ -182,6 +185,11 @@ internal sealed unsafe class FakeWirelessApi : IWirelessApi
         ssid.CopyTo(new(&target->ucSSID, ssid.Length));
     }
 
+    /// <summary>Waits until a stream, which releases its connection on its own thread, has released everything.</summary>
+    /// <returns><see langword="true"/> when nothing is left.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool WaitForRelease() => SpinWait.SpinUntil(() => Unreleased == 0, TimeSpan.FromSeconds(Thirty));
+
     /// <summary>Reports a change without data.</summary>
     /// <param name="code">The notification.</param>
     /// <param name="interfaceId">The adapter.</param>
@@ -212,7 +220,7 @@ internal sealed unsafe class FakeWirelessApi : IWirelessApi
     /// <returns>The memory.</returns>
     private void* Allocate(int size)
     {
-        Unreleased++;
+        _ = Interlocked.Increment(ref _unreleased);
         var memory = Marshal.AllocHGlobal(size);
         Marshal.Copy(new byte[size], 0, memory, size);
         return (void*)memory;

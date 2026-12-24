@@ -25,7 +25,7 @@ public enum WirelessChangeKind
     /// <summary>The adapter starts to connect.</summary>
     Connecting = 9,
 
-    /// <summary>The attempt to connect ended. The reason code tells whether it succeeded.</summary>
+    /// <summary>The attempt to connect ended. <see cref="WirelessChange.IsSuccess"/> tells whether the adapter is connected.</summary>
     ConnectionCompleted = 10,
 
     /// <summary>One attempt to connect failed. Windows may try again.</summary>

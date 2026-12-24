@@ -15,10 +15,13 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 /// <param name="InterfaceId">The adapter.</param>
 /// <param name="ProfileName">The profile for a connection change; otherwise, an empty string.</param>
 /// <param name="Ssid">The network for a connection change; otherwise, an empty string.</param>
-/// <param name="ReasonCode">The Windows WLAN_REASON_CODE for a connection change or a failed scan. Zero means success.</param>
+/// <param name="ReasonCode">
+/// The Windows WLAN_REASON_CODE for a connection change or a failed scan. Zero means that Windows gives no reason, also when
+/// <paramref name="Kind"/> is a failure.
+/// </param>
 [System.Diagnostics.DebuggerDisplay("{Kind} {Ssid,nq}")]
 public readonly record struct WirelessChange(WirelessChangeKind Kind, Guid InterfaceId, string ProfileName, string Ssid, long ReasonCode)
 {
-    /// <summary>Gets whether the operation succeeded.</summary>
-    public bool IsSuccess => ReasonCode == 0;
+    /// <summary>Gets whether the change is not a failure. A failed scan and a failed attempt to connect are failures with every reason code.</summary>
+    public bool IsSuccess => ReasonCode == 0 && Kind is not (WirelessChangeKind.ScanFailed or WirelessChangeKind.ConnectionAttemptFailed);
 }

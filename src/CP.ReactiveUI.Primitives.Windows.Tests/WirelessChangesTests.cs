@@ -67,7 +67,39 @@ public sealed class WirelessChangesTests
             Array.ConvertAll(ConnectionChanges, static kind => new WirelessChange(kind, AdapterId, Profile, LongName, Reason)),
             CollectionOrdering.Matching);
         await Assert.That(observer.Values[0].IsSuccess).IsFalse();
-        await Assert.That(api.Unreleased).IsEqualTo(0);
+        await Assert.That(api.WaitForRelease()).IsTrue();
+    }
+
+    /// <summary>Verifies the changes that are a failure, also without a reason, which Windows often leaves out.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task IsSuccess_DependsOnKindAndReasonAsync()
+    {
+        WirelessChangeKind[] kinds = [.. ConnectionChanges, .. OtherChanges, WirelessChangeKind.ScanFailed];
+
+        var successful = Array.FindAll(kinds, static kind => new WirelessChange(kind, AdapterId, string.Empty, string.Empty, 0).IsSuccess);
+
+        await Assert.That(successful).IsEquivalentTo(
+            Array.FindAll(kinds, static kind => kind is not (WirelessChangeKind.ConnectionAttemptFailed or WirelessChangeKind.ScanFailed)),
+            CollectionOrdering.Matching);
+        await Assert.That(Array.Exists(kinds, static kind => new WirelessChange(kind, AdapterId, string.Empty, string.Empty, Reason).IsSuccess)).IsFalse();
+    }
+
+    /// <summary>Verifies a change without the text of the profile is reported, and one that ends before the last value is left out.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Changes_ConnectionWithoutProfileText_AreReadAsync()
+    {
+        var api = new FakeWirelessApi();
+        var observer = new WaitingObserver<WirelessChange>();
+        using (new WirelessClient(api).Changes.Subscribe(observer))
+        {
+            NotifyConnection(api, WirelessChangeKind.Connecting, GetOffsetOfProfileText() - 1);
+            NotifyConnection(api, WirelessChangeKind.Disconnected, GetOffsetOfProfileText());
+            _ = observer.WaitForValues(1);
+        }
+
+        await Assert.That(observer.Values).IsEquivalentTo([new WirelessChange(WirelessChangeKind.Disconnected, AdapterId, Profile, LongName, Reason)]);
     }
 
     /// <summary>Verifies the other changes, and that unknown and incomplete notifications are left out.</summary>
@@ -141,16 +173,32 @@ public sealed class WirelessChangesTests
             .IsEquivalentTo([.. OtherChanges, WirelessChangeKind.ScanFailed], CollectionOrdering.Matching);
     }
 
+    /// <summary>Gets the size of the data before the text of the profile.</summary>
+    /// <returns>The size in bytes.</returns>
+    private static unsafe int GetOffsetOfProfileText()
+    {
+        WLAN_CONNECTION_NOTIFICATION_DATA data = default;
+        return checked((int)((byte*)&data.strProfileXml - (byte*)&data));
+    }
+
+    /// <summary>Reports a change of a connection with the whole native structure.</summary>
+    /// <param name="api">The Wi-Fi functions.</param>
+    /// <param name="kind">The change.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe void NotifyConnection(FakeWirelessApi api, WirelessChangeKind kind) =>
+        NotifyConnection(api, kind, sizeof(WLAN_CONNECTION_NOTIFICATION_DATA));
+
     /// <summary>Reports a change of a connection. The length of the network name is wrong, as a broken driver could report it.</summary>
     /// <param name="api">The Wi-Fi functions.</param>
     /// <param name="kind">The change.</param>
-    private static unsafe void NotifyConnection(FakeWirelessApi api, WirelessChangeKind kind)
+    /// <param name="size">The reported size of the data.</param>
+    private static unsafe void NotifyConnection(FakeWirelessApi api, WirelessChangeKind kind, int size)
     {
         WLAN_CONNECTION_NOTIFICATION_DATA data = new() { wlanReasonCode = Reason };
         FakeWirelessApi.Write(&data.strProfileName, Profile);
         FakeWirelessApi.Write(&data.dot11Ssid, "12345678901234567890123456789012"u8);
         data.dot11Ssid.uSSIDLength++;
-        api.Notify((int)kind, AdapterId, &data, sizeof(WLAN_CONNECTION_NOTIFICATION_DATA), WLAN_NOTIFICATION_SOURCES.WLAN_NOTIFICATION_SOURCE_ACM);
+        api.Notify((int)kind, AdapterId, &data, size, WLAN_NOTIFICATION_SOURCES.WLAN_NOTIFICATION_SOURCE_ACM);
     }
 
     /// <summary>Reports the end of a scan from the media module, which the library does not observe.</summary>
