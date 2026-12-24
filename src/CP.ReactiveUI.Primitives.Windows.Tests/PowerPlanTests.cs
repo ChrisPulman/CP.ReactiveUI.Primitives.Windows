@@ -263,16 +263,26 @@ public sealed class PowerPlanTests
             var program = Path.Combine(Environment.SystemDirectory, "powercfg.exe");
             using var tool = new Process { StartInfo = new(program, arguments) { CreateNoWindow = true, RedirectStandardOutput = true, UseShellExecute = false } };
             _ = tool.Start();
-            if (!tool.WaitForExit(ExitTimeoutMilliseconds))
+            if (WaitForExitCode(tool) is not { } exitCode)
             {
                 tool.Kill();
                 throw new TimeoutException();
             }
 
-            if (tool.ExitCode != 0)
+            if (exitCode != 0)
             {
-                throw new InvalidOperationException($"powercfg {arguments} returned {tool.ExitCode}.");
+                throw new InvalidOperationException($"powercfg {arguments} returned {exitCode}.");
             }
         }
+
+        /// <summary>Waits until a program finishes.</summary>
+        /// <param name="tool">The running program.</param>
+        /// <returns>The exit code, or <see langword="null"/> when the program did not finish in time.</returns>
+        private static int? WaitForExitCode(Process tool) =>
+#if NET11_0_OR_GREATER
+            tool.TryWaitForExitStatus(TimeSpan.FromMilliseconds(ExitTimeoutMilliseconds), out var status) ? status.ExitCode : null;
+#else
+            tool.WaitForExit(ExitTimeoutMilliseconds) ? tool.ExitCode : null;
+#endif
     }
 }
