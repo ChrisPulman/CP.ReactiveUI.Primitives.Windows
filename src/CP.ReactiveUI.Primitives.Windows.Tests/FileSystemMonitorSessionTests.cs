@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using TUnit.Assertions.Enums;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files;
 #else
@@ -104,7 +105,7 @@ public sealed class FileSystemMonitorSessionTests
         fixture.Time.Advance(RetryInterval);
 
         await Assert.That(await fixture.Observer.NextAsync()).IsEqualTo(Change(FileSystemChangeKind.Rescan, Folder));
-        await Assert.That(fixture.Watchers.ConvertAll(static watcher => watcher.IsDisposed)).IsEquivalentTo([true, true, true, false]);
+        await Assert.That(fixture.Watchers.ConvertAll(static watcher => watcher.IsDisposed)).IsEquivalentTo([true, true, true, false], CollectionOrdering.Matching);
         await Assert.That(fixture.Time.ActiveTimers).IsEqualTo(0);
         var entries = log.Entries.FindAll(static entry => entry.EventId == FolderUnavailableEventId);
         await Assert.That(entries.Count).IsEqualTo(One);
@@ -126,6 +127,28 @@ public sealed class FileSystemMonitorSessionTests
         await Assert.That(error).IsTypeOf<DirectoryNotFoundException>();
         await Assert.That(fixture.Watchers[0].IsDisposed).IsTrue();
         await Assert.That(fixture.Time.ActiveTimers).IsEqualTo(0);
+
+        fixture.OnStart = null;
+        var observer = new QueueObserver<FileSystemChange>();
+        using var newSubscription = fixture.Stream.Subscribe(observer);
+        fixture.Sink.OnOverflow();
+        await Assert.That(await observer.NextAsync()).IsEqualTo(Change(FileSystemChangeKind.Rescan, Folder));
+    }
+
+    /// <summary>Verifies a watcher that reports a failure while it starts for the first time ends the stream too. Waiting would not help.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task FailureDuringStart_EndsStreamAsync()
+    {
+        var failure = new NativeWin32Exception(One);
+        var fixture = new Fixture(new(Folder)) { OnStart = sink => sink.OnFailed(failure) };
+        using var subscription = fixture.Observe();
+        var error = await fixture.Observer.GetErrorAsync();
+
+        await Assert.That(error).IsSameReferenceAs(failure);
+        await Assert.That(fixture.Watchers[0].IsDisposed).IsTrue();
+        await Assert.That(fixture.Time.ActiveTimers).IsEqualTo(0);
+        await Assert.That(fixture.Observer.Count).IsEqualTo(0);
     }
 
     /// <summary>Verifies the end of the subscription stops the watcher, its events, and the attempts to watch again.</summary>

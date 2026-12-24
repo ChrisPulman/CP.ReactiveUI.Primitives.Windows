@@ -48,6 +48,12 @@ internal sealed class FileSystemMonitorSession : IDirectoryWatcherSink, IDisposa
     /// <summary>The active watcher, or null while the folder is unavailable and after the end.</summary>
     private IDirectoryWatcher? _watcher;
 
+    /// <summary>Whether the folder was watched before. Without a success the session does not wait for the folder.</summary>
+    private bool _wasWatched;
+
+    /// <summary>The failure that the first watcher reported while it started, or null.</summary>
+    private Exception? _startFailure;
+
     /// <summary>Whether the observer already knows that the folder is unavailable. A new attempt can fail like the previous one.</summary>
     private bool _isUnavailable;
 
@@ -137,6 +143,13 @@ internal sealed class FileSystemMonitorSession : IDirectoryWatcherSink, IDisposa
 
             watcher = _watcher;
             _watcher = null;
+            if (!_wasWatched)
+            {
+                // The thread that starts the watcher ends the stream.
+                _startFailure = error;
+                return;
+            }
+
             isKnown = _isUnavailable;
             _isUnavailable = true;
         }
@@ -155,15 +168,23 @@ internal sealed class FileSystemMonitorSession : IDirectoryWatcherSink, IDisposa
     /// <summary>Starts to watch. A folder that cannot be watched at the start is a wrong setting, so it ends the stream.</summary>
     internal void Start()
     {
+        Exception? failure;
         try
         {
-            _ = Watch();
+            failure = Watch() ? null : _startFailure;
         }
         catch (Exception exception)
         {
-            Dispose();
-            _observer.OnError(exception);
+            failure = exception;
         }
+
+        if (failure is null)
+        {
+            return;
+        }
+
+        Dispose();
+        _observer.OnError(failure);
     }
 
     /// <summary>Watches the folder with a new watcher.</summary>
@@ -184,6 +205,7 @@ internal sealed class FileSystemMonitorSession : IDirectoryWatcherSink, IDisposa
             lock (_gate)
             {
                 isActive = ReferenceEquals(_watcher, watcher);
+                _wasWatched |= isActive;
                 _isUnavailable &= !isActive;
             }
         }

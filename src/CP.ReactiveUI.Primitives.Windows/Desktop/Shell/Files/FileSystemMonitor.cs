@@ -43,8 +43,9 @@ public static class FileSystemMonitor
     /// <param name="options">The folder, the filters and the settings of the watcher.</param>
     /// <returns>
     /// The changes from now on, without an initial value. The stream never completes. A folder that does not exist or cannot be opened at the
-    /// start ends it with an <see cref="IOException"/>, for example a <see cref="DirectoryNotFoundException"/>. When the folder is deleted
-    /// or its computer disconnects later, the stream reports <see cref="FileSystemChangeKind.Unavailable"/>, tries again after each
+    /// start ends it with an <see cref="IOException"/>, for example a <see cref="DirectoryNotFoundException"/>, and a drive that does not
+    /// report changes ends it with a <see cref="NativeWin32Exception"/>. When the folder is deleted or its computer disconnects later, the
+    /// stream reports <see cref="FileSystemChangeKind.Unavailable"/>, tries again after each
     /// <see cref="FileSystemMonitorOptions.RetryInterval"/>, and reports <see cref="FileSystemChangeKind.Rescan"/> when it watches again. When
     /// too many changes arrive at once, some are lost and the stream reports <see cref="FileSystemChangeKind.Rescan"/> too.
     /// </returns>
