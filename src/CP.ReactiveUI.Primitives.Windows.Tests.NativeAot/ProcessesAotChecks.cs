@@ -19,6 +19,7 @@ internal static class ProcessesAotChecks
     [
         new("Shell launch", LaunchProgram),
         new("Job object", RunJob),
+        new("Command", RunCommand),
         new("Shell launch of a missing file", static () => Expect("NotFound", ShellLauncher.Open(@"C:\CP.ReactiveUI.Primitives.Windows\missing.txt").Status.ToString())),
     ];
 
@@ -51,6 +52,21 @@ internal static class ProcessesAotChecks
         Wait(ended, "all processes of the job ended");
         process.WaitForExit();
         return Expect("1", process.ExitCode.ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Runs a command and collects its messages.</summary>
+    /// <returns>The result.</returns>
+    private static string RunCommand()
+    {
+        using var ended = new ManualResetEventSlim();
+        List<string> messages = [];
+        using var run = ProcessCommand.ForExecutable(CommandInterpreter)
+            .WithArguments("/d", "/c", "echo %AOT%& exit 3")
+            .WithEnvironmentVariable("AOT", "one")
+            .Observe()
+            .Subscribe(message => messages.Add($"{message.Kind}{message.Line}{message.ExitCode}"), static _ => { }, ended.Set);
+        Wait(ended, "the command ended");
+        return Expect("Started Outputone Exited3", string.Join(' ', messages));
     }
 
     /// <summary>Starts a hidden program through the shell.</summary>

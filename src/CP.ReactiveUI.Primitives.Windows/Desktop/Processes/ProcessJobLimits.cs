@@ -48,6 +48,32 @@ public sealed class ProcessJobLimits
     /// <summary>Gets the largest share of all processors together in percent, from 0.01 to 100. It needs Windows 8.</summary>
     public double? CpuPercent { get; init; }
 
+    /// <summary>Copies the limits for a job that must leave its processes running.</summary>
+    /// <returns>The same limits, except that the processes outlive the job.</returns>
+    internal ProcessJobLimits WithoutKill() => new()
+    {
+        KillOnDispose = false,
+        AllowBreakaway = AllowBreakaway,
+        ActiveProcessCount = ActiveProcessCount,
+        ProcessMemoryBytes = ProcessMemoryBytes,
+        JobMemoryBytes = JobMemoryBytes,
+        CpuPercent = CpuPercent,
+    };
+
+    /// <summary>Checks all limits.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">A limit is zero, negative or too large.</exception>
+    internal void Check()
+    {
+        _ = ToNative();
+        _ = ToNativeCpuRate();
+    }
+
+    /// <summary>Checks and converts the limits, except the one for the processors.</summary>
+    /// <returns>The native limits.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">A limit is zero, negative or too large.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal JOBOBJECT_EXTENDED_LIMIT_INFORMATION ToNative() => ToNative(unchecked((nuint)ulong.MaxValue));
+
     /// <summary>Checks and converts the limits, except the one for the processors.</summary>
     /// <param name="addressSpace">The largest number of bytes that the native type can hold.</param>
     /// <returns>The native limits.</returns>
@@ -69,19 +95,19 @@ public sealed class ProcessJobLimits
         if (ActiveProcessCount is { } count)
         {
             flags |= JOB_OBJECT_LIMIT.JOB_OBJECT_LIMIT_ACTIVE_PROCESS;
-            native.BasicLimitInformation.ActiveProcessLimit = (uint)Check(count, int.MaxValue, nameof(ActiveProcessCount));
+            native.BasicLimitInformation.ActiveProcessLimit = (uint)ToUnsigned(count, int.MaxValue, nameof(ActiveProcessCount));
         }
 
         if (ProcessMemoryBytes is { } processMemory)
         {
             flags |= JOB_OBJECT_LIMIT.JOB_OBJECT_LIMIT_PROCESS_MEMORY;
-            native.ProcessMemoryLimit = (nuint)Check(processMemory, addressSpace, nameof(ProcessMemoryBytes));
+            native.ProcessMemoryLimit = (nuint)ToUnsigned(processMemory, addressSpace, nameof(ProcessMemoryBytes));
         }
 
         if (JobMemoryBytes is { } jobMemory)
         {
             flags |= JOB_OBJECT_LIMIT.JOB_OBJECT_LIMIT_JOB_MEMORY;
-            native.JobMemoryLimit = (nuint)Check(jobMemory, addressSpace, nameof(JobMemoryBytes));
+            native.JobMemoryLimit = (nuint)ToUnsigned(jobMemory, addressSpace, nameof(JobMemoryBytes));
         }
 
         native.BasicLimitInformation.LimitFlags = flags;
@@ -115,7 +141,7 @@ public sealed class ProcessJobLimits
     /// <param name="name">The name of the property.</param>
     /// <returns>The same number without a sign.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The number is zero, negative or too large.</exception>
-    private static ulong Check(long value, ulong maximum, string name) => value > 0 && (ulong)value <= maximum
+    private static ulong ToUnsigned(long value, ulong maximum, string name) => value > 0 && (ulong)value <= maximum
         ? (ulong)value
         : throw new ArgumentOutOfRangeException(name, value, "The limit must be positive and must fit in the memory of a process.");
 }

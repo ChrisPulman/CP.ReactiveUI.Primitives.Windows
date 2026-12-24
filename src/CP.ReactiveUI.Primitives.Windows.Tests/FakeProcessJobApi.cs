@@ -40,6 +40,9 @@ internal sealed class FakeProcessJobApi : IProcessJobApi, IDisposable
     /// <summary>Gets or sets the answer to a query. It writes the value and returns the Windows error.</summary>
     internal Func<byte[], int> Answer { get; set; } = static _ => 0;
 
+    /// <summary>Gets or sets a callback for each change of the job.</summary>
+    internal Action Changing { get; set; } = static () => { };
+
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => Job.Dispose();
@@ -77,6 +80,7 @@ internal sealed class FakeProcessJobApi : IProcessJobApi, IDisposable
     /// <inheritdoc />
     public int Set(SafeHandle job, JOBOBJECTINFOCLASS informationClass, ReadOnlySpan<byte> value)
     {
+        Changing();
         Changes.Add((informationClass, value.ToArray()));
         return GetError(informationClass.ToString());
     }

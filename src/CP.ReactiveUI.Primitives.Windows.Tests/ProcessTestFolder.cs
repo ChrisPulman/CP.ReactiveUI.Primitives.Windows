@@ -17,7 +17,7 @@ internal sealed class ProcessTestFolder : IDisposable
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose() => Directory.Delete(FullPath, recursive: true);
+    public void Dispose() => _ = SpinWait.SpinUntil(TryDelete, TimeSpan.FromSeconds(Ten));
 
     /// <summary>Creates a folder.</summary>
     /// <returns>The folder.</returns>
@@ -44,4 +44,19 @@ internal sealed class ProcessTestFolder : IDisposable
     /// <returns>The text.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal string Read(string name) => File.ReadAllText(Path.Combine(FullPath, name)).Trim();
+
+    /// <summary>Deletes the folder. A process that ended just now can still use it.</summary>
+    /// <returns>Whether the folder is deleted.</returns>
+    private bool TryDelete()
+    {
+        try
+        {
+            Directory.Delete(FullPath, recursive: true);
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+    }
 }

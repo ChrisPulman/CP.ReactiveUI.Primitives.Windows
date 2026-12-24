@@ -132,7 +132,7 @@ public sealed class ProcessJob : IDisposable
     public void SetLimits(ProcessJobLimits limits)
     {
         Throw.IfNull(limits, nameof(limits));
-        var extended = limits.ToNative(unchecked((nuint)ulong.MaxValue));
+        var extended = limits.ToNative();
         var cpuRate = limits.ToNativeCpuRate();
         lock (_gate)
         {
@@ -265,6 +265,29 @@ public sealed class ProcessJob : IDisposable
             job.Dispose();
             throw;
         }
+    }
+
+    /// <summary>Ends all processes and closes the job, also when its limits would leave the processes running.</summary>
+    internal void End()
+    {
+        lock (_gate)
+        {
+            _ = _api.Terminate(_job, ProcessTermination.ExitCode);
+        }
+
+        Dispose();
+    }
+
+    /// <summary>Closes the job and leaves its processes running with their limits.</summary>
+    /// <param name="limits">The limits of the job.</param>
+    internal void Leave(ProcessJobLimits limits)
+    {
+        lock (_gate)
+        {
+            _ = Set(JOBOBJECTINFOCLASS.JobObjectExtendedLimitInformation, limits.WithoutKill().ToNative());
+        }
+
+        Dispose();
     }
 
     /// <summary>Throws the exception of a Windows error.</summary>
