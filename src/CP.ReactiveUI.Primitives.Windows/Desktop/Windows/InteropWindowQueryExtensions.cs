@@ -124,6 +124,7 @@ public static partial class InteropWindowQueryExtensions
     {
         /// <summary>Find windows belonging to the same process (thread) as the process ID.</summary>
         /// <returns>IEnumerable with IInteropWindow.</returns>
+        /// <exception cref="ArgumentException">Thrown by the enumeration when no process with this ID is running.</exception>
         public IEnumerable<IInteropWindow> GetWindowsForProcess()
         {
             using var process = Process.GetProcessById(processId);

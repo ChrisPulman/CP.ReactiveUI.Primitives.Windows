@@ -248,6 +248,40 @@ public sealed class InteropWindowStateTests
         await Assert.That(capture.Size).IsEqualTo(form.Size);
     }
 
+    /// <summary>Verifies the title of a window of the calling thread is read, so that the window is found as a top-level window.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetCaption_WindowOfCallingThread_ReadsTitleAsync()
+    {
+        using var form = new Form { Text = nameof(GetCaption_WindowOfCallingThread_ReadsTitleAsync), ShowInTaskbar = false };
+        form.Show();
+        var formHandle = form.Handle;
+        var window = InteropWindowFactory.CreateFor(formHandle);
+
+        var isOwnWindow = window.IsOwnedByCurrentThread();
+        var caption = window.GetCaption();
+        var isTopLevel = window.IsTopLevel();
+        var isEnumerated = ContainsHandle(InteropWindowQueryExtensions.GetTopLevelWindows(), formHandle);
+        form.Text = nameof(InteropWindowStateTests);
+        var updatedCaption = window.GetCaption(forceUpdate: true);
+
+        await Assert.That(isOwnWindow).IsTrue();
+        await Assert.That(caption).IsEqualTo(nameof(GetCaption_WindowOfCallingThread_ReadsTitleAsync));
+        await Assert.That(isTopLevel).IsTrue();
+        await Assert.That(isEnumerated).IsTrue();
+        await Assert.That(updatedCaption).IsEqualTo(nameof(InteropWindowStateTests));
+    }
+
+    /// <summary>Verifies the windows of a process that does not exist cannot be enumerated.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetWindowsForProcess_MissingProcess_ThrowsDuringEnumerationAsync()
+    {
+        using var windows = InteropWindowQueryExtensions.GetWindowsForProcess(int.MaxValue).GetEnumerator();
+
+        await Assert.That(() => _ = windows.MoveNext()).Throws<ArgumentException>();
+    }
+
     /// <summary>Verifies a rejected capture returns no bitmap and logs the error that Windows gave.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -411,6 +445,23 @@ public sealed class InteropWindowStateTests
     /// <summary>Creates a window without cached geometry.</summary>
     /// <returns>The window.</returns>
     private static InteropWindow CreateWindow() => new(WindowHandle) { Caption = nameof(InteropWindowStateTests), Classname = nameof(InteropWindowStateTests) };
+
+    /// <summary>Checks whether a sequence of windows has a window with a handle.</summary>
+    /// <param name="windows">The windows to search.</param>
+    /// <param name="windowHandle">The handle to find.</param>
+    /// <returns><see langword="true" /> when the window was found.</returns>
+    private static bool ContainsHandle(IEnumerable<IInteropWindow> windows, IntPtr windowHandle)
+    {
+        foreach (var window in windows)
+        {
+            if (window.Handle == windowHandle)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Creates native window information.</summary>
     /// <param name="bounds">The window and client bounds.</param>

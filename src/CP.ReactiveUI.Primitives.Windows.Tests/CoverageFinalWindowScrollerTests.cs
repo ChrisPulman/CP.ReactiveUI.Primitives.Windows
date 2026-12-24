@@ -237,6 +237,34 @@ public sealed class CoverageFinalWindowScrollerTests
         await Assert.That(recording.KeyPressKeys.Count).IsEqualTo(ExpectedSix);
     }
 
+    /// <summary>Verifies the keyboard mode reports input that was not sent, and releases a pressed control key.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task KeyboardMode_ReportsInputThatWasNotSentAsync()
+    {
+        var recording = new RecordingScrollOperations { KeyPressResult = FailedInputCount };
+        using var overrideScope = WindowScroller.OverrideOperationsForTesting(recording);
+        var scroller = CreateScroller();
+        scroller.ScrollMode = ScrollModes.KeyboardPageUpDown;
+
+        await Assert.That(scroller.Start()).IsFalse();
+        await Assert.That(scroller.End()).IsFalse();
+        await Assert.That(recording.KeyUpCount).IsEqualTo(ExpectedTwo);
+
+        recording.KeyPressResult = ExpectedTwo;
+        recording.KeyUpResult = FailedInputCount;
+
+        await Assert.That(scroller.Start()).IsFalse();
+
+        recording.KeyUpResult = ExpectedOne;
+        recording.KeyDownResult = FailedInputCount;
+        recording.KeyPressKeys.Clear();
+
+        await Assert.That(scroller.End()).IsFalse();
+        await Assert.That(recording.KeyPressKeys).IsEmpty();
+        await Assert.That(recording.KeyUpCount).IsEqualTo(ExpectedThree);
+    }
+
     /// <summary>Covers mouse-wheel direct moves and boundary loops.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -539,6 +567,12 @@ public sealed class CoverageFinalWindowScrollerTests
         /// <summary>Gets or sets the key press result.</summary>
         internal uint KeyPressResult { get; set; } = SuccessfulKeyPressCount;
 
+        /// <summary>Gets or sets the key down result.</summary>
+        internal uint KeyDownResult { get; set; } = KeyTransitionCount;
+
+        /// <summary>Gets or sets the key up result.</summary>
+        internal uint KeyUpResult { get; set; } = KeyTransitionCount;
+
         /// <summary>Gets or sets the mouse wheel result.</summary>
         internal uint MouseWheelResult { get; set; } = SuccessfulMouseWheelCount;
 
@@ -636,7 +670,7 @@ public sealed class CoverageFinalWindowScrollerTests
         internal override uint KeyDown(params VirtualKeyCode[] keycodes)
         {
             KeyDownCount++;
-            return KeyTransitionCount;
+            return KeyDownResult;
         }
 
         /// <summary>Records key press input.</summary>
@@ -658,7 +692,7 @@ public sealed class CoverageFinalWindowScrollerTests
         internal override uint KeyUp(params VirtualKeyCode[] keycodes)
         {
             KeyUpCount++;
-            return KeyTransitionCount;
+            return KeyUpResult;
         }
 
         /// <summary>Records mouse-wheel input.</summary>

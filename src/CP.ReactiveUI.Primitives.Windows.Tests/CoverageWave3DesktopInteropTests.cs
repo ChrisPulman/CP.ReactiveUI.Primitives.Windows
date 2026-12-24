@@ -133,7 +133,7 @@ public sealed class CoverageWave3DesktopInteropTests
 
         var nativeWindow = InteropWindowFactory.CreateFor(form.Handle);
 
-        await Assert.That(nativeWindow.IsTopLevel(false)).IsFalse();
+        await Assert.That(nativeWindow.IsTopLevel(false)).IsTrue();
         await Assert.That(nativeWindow.IsPopup(false)).IsFalse();
     }
 

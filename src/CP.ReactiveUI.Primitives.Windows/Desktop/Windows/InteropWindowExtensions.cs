@@ -90,16 +90,7 @@ public static partial class InteropWindowExtensions
                 return interopWindow.Caption;
             }
 
-            if (interopWindow.IsOwnedByCurrentThread())
-            {
-                interopWindow.Caption = string.Empty;
-                Log.CaptionSkipped(interopWindow.Handle);
-            }
-            else
-            {
-                interopWindow.Caption = User32Api.GetText(interopWindow.Handle);
-            }
-
+            interopWindow.Caption = User32Api.GetText(interopWindow.Handle);
             return interopWindow.Caption;
         }
 
