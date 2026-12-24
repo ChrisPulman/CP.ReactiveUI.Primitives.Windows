@@ -146,7 +146,7 @@ targetBitmap.ProcessPixelRows<Bgra32>(sourceBitmap, (targetAccessor, sourceAcces
 ## Important Notes
 
 - The bitmap is locked during the lifetime of the accessor and unlocked when disposed
-- Always use `using` statements or call `Dispose()` to ensure proper cleanup
+- Always use `using` statements or call `Dispose()` to ensure proper cleanup. Only the first `Dispose()` call has an effect, and later access throws `ObjectDisposedException`
 - The pixel format must match the generic type parameter (e.g., Format32bppArgb with Bgra32)
-- Row spans include the full stride and may contain padding bytes at the end
+- Row spans contain one element per pixel. They do not include the padding at the end of a row, and must not be used after the accessor is disposed
 - For indexed formats, palette changes are applied when the accessor is disposed

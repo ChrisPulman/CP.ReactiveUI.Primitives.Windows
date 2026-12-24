@@ -18,11 +18,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Native;
 public sealed class BitmapAccessor<TPixel> : IDisposable
     where TPixel : struct
 {
-    /// <summary>The zero coordinate used when locking the full bitmap.</summary>
-    private const int ZeroCoordinate = 0;
-
-    /// <summary>The bitmap that owns the locked data.</summary>
-    private readonly Bitmap _bitmap;
+    /// <summary>The operations on the bitmap that owns the locked data.</summary>
+    private readonly BitmapAccessorOperations _operations;
 
     /// <summary>The locked bitmap data.</summary>
     private readonly BitmapData _bitmapData;
@@ -31,7 +28,10 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
     private readonly bool _readOnly;
 
     /// <summary>The cached indexed palette.</summary>
-    private Bgra32[] _paletteCache = [];
+    private readonly Bgra32[] _paletteCache = [];
+
+    /// <summary>One after the first call of <see cref="Dispose" />, otherwise zero.</summary>
+    private int _disposed;
 
     /// <summary>Initializes a new instance of the BitmapAccessor class.</summary>
     /// <param name="bitmap">The bitmap to access.</param>
@@ -46,16 +46,31 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
     /// <exception cref="System.ArgumentNullException">Thrown when bitmap is null.</exception>
     /// <exception cref="System.NotSupportedException">Thrown when the bitmap's pixel format doesn't match TPixel.</exception>
     public BitmapAccessor(Bitmap bitmap, bool readOnly)
+        : this(new BitmapAccessorOperations(bitmap ?? throw new ArgumentNullException(nameof(bitmap))), readOnly) { }
+
+    /// <summary>Initializes a new instance of the BitmapAccessor class.</summary>
+    /// <param name="operations">The operations on the bitmap to access.</param>
+    /// <param name="readOnly">If true, the bitmap is locked for read-only access; otherwise, it's locked for read-write access.</param>
+    /// <exception cref="System.NotSupportedException">Thrown when the bitmap's pixel format doesn't match TPixel.</exception>
+    internal BitmapAccessor(BitmapAccessorOperations operations, bool readOnly)
     {
-        _bitmap = bitmap ?? throw new ArgumentNullException(nameof(bitmap));
+        PixelFormatValidator.Validate(operations.PixelFormat);
+        _operations = operations;
         _readOnly = readOnly;
-        PixelFormatValidator.Validate(bitmap.PixelFormat);
-        var flags = (readOnly ? ImageLockMode.ReadOnly : ImageLockMode.ReadWrite);
-        Rectangle rect = new(ZeroCoordinate, ZeroCoordinate, bitmap.Width, bitmap.Height);
-        _bitmapData = bitmap.LockBits(rect, flags, bitmap.PixelFormat);
-        if (typeof(TPixel) == typeof(Indexed8))
+        _bitmapData = operations.Lock(readOnly ? ImageLockMode.ReadOnly : ImageLockMode.ReadWrite);
+        if (typeof(TPixel) != typeof(Indexed8))
         {
-            CachePalette();
+            return;
+        }
+
+        try
+        {
+            _paletteCache = ReadPalette(operations);
+        }
+        catch
+        {
+            operations.Unlock(_bitmapData);
+            throw;
         }
     }
 
@@ -79,12 +94,17 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
     public PixelFormat PixelFormat => _bitmapData.PixelFormat;
 
     /// <summary>Gets the indexed palette as a mutable span of BGRA colors.</summary>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the accessor is disposed.</exception>
     /// <exception cref="System.NotSupportedException">Thrown when the pixel format is not indexed.</exception>
     public Span<Bgra32> PaletteSpan => CreatePaletteSpan();
 
+    /// <summary>Gets a value indicating whether the accessor is disposed.</summary>
+    private bool IsDisposed => Volatile.Read(ref _disposed) != 0;
+
     /// <summary>Gets a span representing a single row of typed pixel data.</summary>
     /// <param name="y">The zero-based row index.</param>
-    /// <returns>A span of pixels representing the specified row.</returns>
+    /// <returns>A span of pixels representing the specified row. It must not be used after the accessor is disposed.</returns>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the accessor is disposed.</exception>
     /// <exception cref="System.ArgumentOutOfRangeException">Thrown when y is outside the bounds of the bitmap.</exception>
     /// <remarks>
     /// This method correctly handles both top-down and bottom-up bitmaps (negative stride).
@@ -92,6 +112,7 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
     /// </remarks>
     public unsafe Span<TPixel> GetRowSpan(int y)
     {
+        Throw.IfDisposed(IsDisposed, this);
         if (y < 0 || y >= Height)
         {
             throw new ArgumentOutOfRangeException(
@@ -99,20 +120,17 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
                 $"Row index {y} is out of range [0, {Height}).");
         }
 
-        return new(
-            (void*)
-                checked(
-                    unchecked((nuint)(void*)_bitmapData.Scan0)
-                    + unchecked((nuint)checked(y * _bitmapData.Stride))),
-            Width);
+        return new(unchecked((byte*)_bitmapData.Scan0 + ((nint)y * _bitmapData.Stride)), Width);
     }
 
     /// <summary>Processes all rows of the bitmap using the provided action.</summary>
     /// <param name="processRow">An action that processes each row. The action receives the row index and a span of typed pixels.</param>
     /// <exception cref="System.ArgumentNullException">Thrown when processRow is null.</exception>
+    /// <exception cref="System.ObjectDisposedException">Thrown when the accessor is disposed.</exception>
     public void ProcessRows(ProcessRowDelegate<TPixel> processRow)
     {
         Throw.IfNull(processRow);
+        Throw.IfDisposed(IsDisposed, this);
         for (int y = 0; y < Height; y = checked(y + 1))
         {
             var rowSpan = GetRowSpan(y);
@@ -120,23 +138,41 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
         }
     }
 
-    /// <summary>Releases the bitmap lock and frees resources. For indexed formats, applies palette changes back to the bitmap.</summary>
+    /// <summary>
+    /// Releases the bitmap lock and frees resources. For indexed formats, applies palette changes back to the bitmap.
+    /// Only the first call has an effect.
+    /// </summary>
     public void Dispose()
     {
-        ApplyPalette();
-        _bitmap.UnlockBits(_bitmapData);
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            ApplyPalette();
+        }
+        finally
+        {
+            _operations.Unlock(_bitmapData);
+        }
     }
 
-    /// <summary>Caches the bitmap palette for indexed pixel access.</summary>
-    private void CachePalette()
+    /// <summary>Reads the bitmap palette for indexed pixel access.</summary>
+    /// <param name="operations">The operations on the bitmap.</param>
+    /// <returns>The palette colors.</returns>
+    private static Bgra32[] ReadPalette(BitmapAccessorOperations operations)
     {
-        var palette = _bitmap.Palette;
-        _paletteCache = new Bgra32[palette.Entries.Length];
-        for (int i = 0; i < palette.Entries.Length; i = checked(i + 1))
+        var colors = operations.ReadPalette();
+        var palette = new Bgra32[colors.Length];
+        for (int i = 0; i < colors.Length; i = checked(i + 1))
         {
-            var color = palette.Entries[i];
-            _paletteCache[i] = new(color.R, color.G, color.B, color.A);
+            var color = colors[i];
+            palette[i] = new(color.R, color.G, color.B, color.A);
         }
+
+        return palette;
     }
 
     /// <summary>Applies cached palette changes back to the bitmap.</summary>
@@ -147,24 +183,23 @@ public sealed class BitmapAccessor<TPixel> : IDisposable
             return;
         }
 
-        var palette = _bitmap.Palette;
-        for (
-            int i = 0;
-            i < _paletteCache.Length && i < palette.Entries.Length;
-            i = checked(i + 1))
+        var colors = new Color[_paletteCache.Length];
+        for (int i = 0; i < colors.Length; i = checked(i + 1))
         {
             var bgra = _paletteCache[i];
-            palette.Entries[i] = Color.FromArgb(bgra.A, bgra.R, bgra.G, bgra.B);
+            colors[i] = Color.FromArgb(bgra.A, bgra.R, bgra.G, bgra.B);
         }
 
-        _bitmap.Palette = palette;
+        _operations.WritePalette(colors);
     }
 
     /// <summary>Creates a mutable span over the cached indexed palette.</summary>
     /// <returns>A span over the cached palette.</returns>
+    /// <exception cref="ObjectDisposedException">The accessor is disposed.</exception>
     /// <exception cref="NotSupportedException">The pixel format is not supported.</exception>
     private Span<Bgra32> CreatePaletteSpan()
     {
+        Throw.IfDisposed(IsDisposed, this);
         if (typeof(TPixel) != typeof(Indexed8))
         {
             throw new NotSupportedException(
