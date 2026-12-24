@@ -20655,7 +20655,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.EventMask.#ctor",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.EventMask.EventMask()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Enums/EventMask.cs:12",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Enums/EventMask.cs:10",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -23071,7 +23071,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixWinFrameLifecycleEventSource.#ctor(System.Func{CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.EventMask,CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.EventMask},System.Func{System.Nullable{CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.ConnectStates}})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixWinFrameLifecycleEventSource.CitrixWinFrameLifecycleEventSource(System.Func\u003CCP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.EventMask, CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.EventMask\u003E waitSystemEvent, System.Func\u003CCP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.ConnectStates?\u003E querySessionConnectState)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Lifecycle/CitrixWinFrameLifecycleEventSource.cs:42",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Lifecycle/CitrixWinFrameLifecycleEventSource.cs:43",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -23088,7 +23088,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixWinFrameLifecycleEventSource.#ctor",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixWinFrameLifecycleEventSource.CitrixWinFrameLifecycleEventSource()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Lifecycle/CitrixWinFrameLifecycleEventSource.cs:34",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Lifecycle/CitrixWinFrameLifecycleEventSource.cs:35",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -23105,7 +23105,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixWinFrameLifecycleEventSource.ObserveLifecycleEvents",
       "signature": "public System.IObservable\u003CCP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixLifecycleEvent\u003E CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixWinFrameLifecycleEventSource.ObserveLifecycleEvents()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Lifecycle/CitrixWinFrameLifecycleEventSource.cs:71",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Lifecycle/CitrixWinFrameLifecycleEventSource.cs:72",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -23921,7 +23921,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.#ctor",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.SessionTime()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:12",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:13",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -23938,7 +23938,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.Equals(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime)",
       "signature": "public bool CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.Equals(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime other)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:76",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:80",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -23955,7 +23955,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.Equals(System.Object)",
       "signature": "public override bool CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.Equals(object obj)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:73",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:77",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -23972,7 +23972,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.GetHashCode",
       "signature": "public override int CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.GetHashCode()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:85",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:88",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -23989,7 +23989,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.ToString",
       "signature": "public override string CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.ToString()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:93",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:96",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -24006,7 +24006,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.op_Equality(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime,CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime)",
       "signature": "public static bool CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.operator ==(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime left, CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime right)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:64",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:68",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -24023,7 +24023,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.op_Inequality(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime,CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime)",
       "signature": "public static bool CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.operator !=(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime left, CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime right)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:70",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:74",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -24482,7 +24482,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.FlushSystemEvents",
       "signature": "public static void CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.FlushSystemEvents()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:135",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:158",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -24499,7 +24499,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.GetClientIpAddress",
       "signature": "public static string CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.GetClientIpAddress()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:57",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:58",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -24516,7 +24516,24 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.GetClientName",
       "signature": "public static string CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.GetClientName()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:62",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:63",
+      "targets": [
+        "net10.0-windows",
+        "net11.0-windows",
+        "net47",
+        "net471",
+        "net472",
+        "net48",
+        "net481"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows.Integrations",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QueryAppInfo",
+      "signature": "public static CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.AppInfo? CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QueryAppInfo()",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:78",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -24533,7 +24550,24 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QueryClientDisplay",
       "signature": "public static CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientDisplay? CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QueryClientDisplay()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:67",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:68",
+      "targets": [
+        "net10.0-windows",
+        "net11.0-windows",
+        "net47",
+        "net471",
+        "net472",
+        "net48",
+        "net481"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows.Integrations",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QueryClientInfo",
+      "signature": "public static CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientInfo? CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QueryClientInfo()",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:83",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -24550,7 +24584,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QueryClientLatency",
       "signature": "public static CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.ClientLatency? CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QueryClientLatency()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:72",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:73",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -24567,7 +24601,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QueryOsVersion",
       "signature": "public static CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.OsVersionInfo? CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QueryOsVersion()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:77",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:99",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -24584,7 +24618,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QuerySessionConnectState",
       "signature": "public static CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.ConnectStates? CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QuerySessionConnectState()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:81",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:103",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -24601,7 +24635,41 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QuerySessionInformation(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.InfoClasses)",
       "signature": "public static string CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QuerySessionInformation(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.InfoClasses infoClass)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:101",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:123",
+      "targets": [
+        "net10.0-windows",
+        "net11.0-windows",
+        "net47",
+        "net471",
+        "net472",
+        "net48",
+        "net481"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows.Integrations",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QuerySessionTime",
+      "signature": "public static CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime? CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QuerySessionTime()",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:93",
+      "targets": [
+        "net10.0-windows",
+        "net11.0-windows",
+        "net47",
+        "net471",
+        "net472",
+        "net48",
+        "net481"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows.Integrations",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QueryUserInfo",
+      "signature": "public static CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.UserInfo? CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.QueryUserInfo()",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:88",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -24618,7 +24686,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.WaitSystemEvent(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.EventMask)",
       "signature": "public static CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.EventMask CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.WaitSystemEvent(CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.EventMask eventMask)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:122",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:145",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -26641,7 +26709,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixWinFrameLifecycleEventSource.Instance",
       "signature": "public static CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixWinFrameLifecycleEventSource CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixWinFrameLifecycleEventSource.Instance { get; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Lifecycle/CitrixWinFrameLifecycleEventSource.cs:67",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Lifecycle/CitrixWinFrameLifecycleEventSource.cs:68",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -27167,8 +27235,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows.Integrations",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.ConnectTime",
-      "signature": "public double CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.ConnectTime { get; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:45",
+      "signature": "public System.DateTimeOffset? CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.ConnectTime { get; }",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:49",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -27184,8 +27252,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows.Integrations",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.CurrentTime",
-      "signature": "public double CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.CurrentTime { get; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:57",
+      "signature": "public System.DateTimeOffset? CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.CurrentTime { get; }",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:61",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -27201,8 +27269,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows.Integrations",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.DisconnectTime",
-      "signature": "public double CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.DisconnectTime { get; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:48",
+      "signature": "public System.DateTimeOffset? CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.DisconnectTime { get; }",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:52",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -27218,8 +27286,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows.Integrations",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.LastInputTime",
-      "signature": "public double CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.LastInputTime { get; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:51",
+      "signature": "public System.DateTimeOffset? CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.LastInputTime { get; }",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:55",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -27235,8 +27303,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows.Integrations",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.LogonTime",
-      "signature": "public double CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.LogonTime { get; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:54",
+      "signature": "public System.DateTimeOffset? CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs.SessionTime.LogonTime { get; }",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/Structs/SessionTime.cs:58",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -27678,7 +27746,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.IsAvailabe",
       "signature": "public static bool CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.IsAvailabe { get; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:52",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:53",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -27695,7 +27763,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Integrations.Citrix",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.IsAvailable",
       "signature": "public static bool CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame.IsAvailable { get; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:33",
+      "source": "src/CP.ReactiveUI.Primitives.Windows.Integrations/Citrix/WinFrame.cs:34",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32339,7 +32407,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.#ctor(System.Boolean)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.DpiHandler(bool needsListenerWorkaround)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:61",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:68",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32356,7 +32424,24 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.#ctor",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.DpiHandler()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:50",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:53",
+      "targets": [
+        "net10.0-windows",
+        "net11.0-windows",
+        "net47",
+        "net471",
+        "net472",
+        "net48",
+        "net481"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.CreatePerMonitorWindow(System.Action)",
+      "signature": "public void CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.CreatePerMonitorWindow(System.Action createWindow)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:129",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32373,7 +32458,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.Dispose",
       "signature": "public void CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.Dispose()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:284",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:381",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32388,9 +32473,80 @@
     {
       "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.HandleContextMenuMessages(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WindowMessageInfo)",
+      "signature": "public System.IntPtr CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.HandleContextMenuMessages(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WindowMessageInfo windowMessageInfo)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:212",
+      "targets": [
+        "net47",
+        "net471",
+        "net472",
+        "net48",
+        "net481"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.HandleContextMenuMessages(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WindowMessageInfo)",
+      "signature": "public nint CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.HandleContextMenuMessages(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WindowMessageInfo windowMessageInfo)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:212",
+      "targets": [
+        "net10.0-windows",
+        "net11.0-windows"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.HandleWindowMessages(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WindowMessageInfo)",
+      "signature": "public bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.HandleWindowMessages(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WindowMessageInfo windowMessageInfo)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:191",
+      "targets": [
+        "net10.0-windows",
+        "net11.0-windows",
+        "net47",
+        "net471",
+        "net472",
+        "net48",
+        "net481"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.HandleWindowMessages(System.IntPtr,System.Int32,System.IntPtr,System.IntPtr,System.Boolean@)",
+      "signature": "public System.IntPtr CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.HandleWindowMessages(System.IntPtr windowHandle, int msg, System.IntPtr wordParameter, System.IntPtr longParameter, ref bool handled)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:166",
+      "targets": [
+        "net47",
+        "net471",
+        "net472",
+        "net48",
+        "net481"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.HandleWindowMessages(System.IntPtr,System.Int32,System.IntPtr,System.IntPtr,System.Boolean@)",
+      "signature": "public nint CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.HandleWindowMessages(nint windowHandle, int msg, nint wordParameter, nint longParameter, ref bool handled)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:166",
+      "targets": [
+        "net10.0-windows",
+        "net11.0-windows"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ObserveDpiChanges",
       "signature": "public System.IObservable\u003CCP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiChangeInfo\u003E CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ObserveDpiChanges()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:117",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:105",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32407,7 +32563,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint point)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:183",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:280",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32424,7 +32580,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint point, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:190",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:287",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32441,7 +32597,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat point)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:196",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:293",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32458,7 +32614,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat point, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:203",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:300",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32475,7 +32631,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:157",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:254",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32492,7 +32648,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:164",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:261",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32509,7 +32665,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:170",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:267",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32526,7 +32682,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:177",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:274",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32543,7 +32699,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(System.Double)",
       "signature": "public double CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(double someNumber)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:131",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:228",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32560,7 +32716,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(System.Double,System.Func{System.Single,System.Single})",
       "signature": "public double CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(double someNumber, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:138",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:235",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32577,7 +32733,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(System.Int32)",
       "signature": "public int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(int someNumber)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:144",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:241",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32594,7 +32750,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(System.Int32,System.Func{System.Single,System.Single})",
       "signature": "public int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(int someNumber, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:151",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:248",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32611,7 +32767,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.TryEnableNonClientDpiScaling(System.IntPtr)",
       "signature": "public static bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.TryEnableNonClientDpiScaling(System.IntPtr windowHandle)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:94",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:82",
       "targets": [
         "net47",
         "net471",
@@ -32626,7 +32782,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.TryEnableNonClientDpiScaling(System.IntPtr)",
       "signature": "public static bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.TryEnableNonClientDpiScaling(nint windowHandle)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:94",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:82",
       "targets": [
         "net10.0-windows",
         "net11.0-windows"
@@ -32638,7 +32794,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint point)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:261",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:358",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32655,7 +32811,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint point, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:268",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:365",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32672,7 +32828,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat point)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:274",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:371",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32689,7 +32845,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat point, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:281",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:378",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32706,7 +32862,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:235",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:332",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32723,7 +32879,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:242",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:339",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32740,7 +32896,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:248",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:345",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32757,7 +32913,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:255",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:352",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32774,7 +32930,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(System.Double)",
       "signature": "public double CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(double someNumber)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:209",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:306",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32791,7 +32947,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(System.Double,System.Func{System.Single,System.Single})",
       "signature": "public double CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(double someNumber, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:216",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:313",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32808,7 +32964,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(System.Int32)",
       "signature": "public int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(int someNumber)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:222",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:319",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -32825,7 +32981,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(System.Int32,System.Func{System.Single,System.Single})",
       "signature": "public int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(int someNumber, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:229",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:326",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -38759,7 +38915,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ApplicationRestartManager.ObserveEndSessionMessages(System.Func{CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons,System.Boolean})",
       "signature": "public static System.IObservable\u003CCP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage\u003E CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ApplicationRestartManager.ObserveEndSessionMessages(System.Func\u003CCP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons, bool\u003E onQuerySession)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ApplicationRestartManager.cs:131",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ApplicationRestartManager.cs:132",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -38776,7 +38932,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ApplicationRestartManager.ObserveEndSessionMessages(System.Func{CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons,System.Boolean},System.Func{CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons,System.Boolean})",
       "signature": "public static System.IObservable\u003CCP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage\u003E CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ApplicationRestartManager.ObserveEndSessionMessages(System.Func\u003CCP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons, bool\u003E onQuerySession, System.Func\u003CCP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons, bool\u003E onEndSession)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ApplicationRestartManager.cs:150",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ApplicationRestartManager.cs:151",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -38793,7 +38949,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ApplicationRestartManager.ObserveEndSessionMessages",
       "signature": "public static System.IObservable\u003CCP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage\u003E CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ApplicationRestartManager.ObserveEndSessionMessages()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ApplicationRestartManager.cs:119",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ApplicationRestartManager.cs:120",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -38894,144 +39050,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.#ctor(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages,CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons)",
-      "signature": "public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionMessage(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages Msg, CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons EndSessionReason)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.#ctor",
-      "signature": "public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionMessage()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Deconstruct(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages@,CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons@)",
-      "signature": "public void CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Deconstruct(out CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages Msg, out CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons EndSessionReason)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Equals(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage)",
-      "signature": "public bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Equals(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage other)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Equals(System.Object)",
-      "signature": "public override bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Equals(object obj)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.GetHashCode",
-      "signature": "public override int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.GetHashCode()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.ToString",
-      "signature": "public override string CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.ToString()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.op_Equality(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage,CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage)",
-      "signature": "public static bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.operator ==(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage left, CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage right)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.op_Inequality(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage,CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage)",
-      "signature": "public static bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.operator !=(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage left, CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage right)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
+      "signature": "public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionMessage(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages msg, CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons endSessionReason)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:23",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -51098,7 +51118,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.CurrentDpi",
       "signature": "public int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler.CurrentDpi { get; private set; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:83",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:71",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -53256,8 +53276,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionReason",
-      "signature": "public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionReason { get; init; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
+      "signature": "public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionReason { get; }",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:32",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -53273,8 +53293,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Handled",
-      "signature": "public bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Handled { get; init; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:19",
+      "signature": "public bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Handled { get; set; }",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:38",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -53290,8 +53310,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Msg",
-      "signature": "public CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Msg { get; init; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
+      "signature": "public CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Msg { get; }",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:29",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -53307,8 +53327,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows.Reactive",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Result",
-      "signature": "public int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Result { get; init; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:22",
+      "signature": "public int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Result { get; set; }",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:49",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66611,7 +66631,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.#ctor(System.Boolean)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.DpiHandler(bool needsListenerWorkaround)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:61",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:68",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66628,7 +66648,24 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.#ctor",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.DpiHandler()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:50",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:53",
+      "targets": [
+        "net10.0-windows",
+        "net11.0-windows",
+        "net47",
+        "net471",
+        "net472",
+        "net48",
+        "net481"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.CreatePerMonitorWindow(System.Action)",
+      "signature": "public void CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.CreatePerMonitorWindow(System.Action createWindow)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:129",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66645,7 +66682,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.Dispose",
       "signature": "public void CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.Dispose()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:284",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:381",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66660,9 +66697,80 @@
     {
       "package": "CP.ReactiveUI.Primitives.Windows",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.HandleContextMenuMessages(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowMessageInfo)",
+      "signature": "public System.IntPtr CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.HandleContextMenuMessages(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowMessageInfo windowMessageInfo)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:212",
+      "targets": [
+        "net47",
+        "net471",
+        "net472",
+        "net48",
+        "net481"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.HandleContextMenuMessages(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowMessageInfo)",
+      "signature": "public nint CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.HandleContextMenuMessages(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowMessageInfo windowMessageInfo)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:212",
+      "targets": [
+        "net10.0-windows",
+        "net11.0-windows"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.HandleWindowMessages(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowMessageInfo)",
+      "signature": "public bool CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.HandleWindowMessages(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowMessageInfo windowMessageInfo)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:191",
+      "targets": [
+        "net10.0-windows",
+        "net11.0-windows",
+        "net47",
+        "net471",
+        "net472",
+        "net48",
+        "net481"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.HandleWindowMessages(System.IntPtr,System.Int32,System.IntPtr,System.IntPtr,System.Boolean@)",
+      "signature": "public System.IntPtr CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.HandleWindowMessages(System.IntPtr windowHandle, int msg, System.IntPtr wordParameter, System.IntPtr longParameter, ref bool handled)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:166",
+      "targets": [
+        "net47",
+        "net471",
+        "net472",
+        "net48",
+        "net481"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
+      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.HandleWindowMessages(System.IntPtr,System.Int32,System.IntPtr,System.IntPtr,System.Boolean@)",
+      "signature": "public nint CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.HandleWindowMessages(nint windowHandle, int msg, nint wordParameter, nint longParameter, ref bool handled)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:166",
+      "targets": [
+        "net10.0-windows",
+        "net11.0-windows"
+      ],
+      "exampleErrors": []
+    },
+    {
+      "package": "CP.ReactiveUI.Primitives.Windows",
+      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ObserveDpiChanges",
       "signature": "public System.IObservable\u003CCP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiChangeInfo\u003E CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ObserveDpiChanges()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:117",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:105",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66679,7 +66787,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint point)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:183",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:280",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66696,7 +66804,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint point, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:190",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:287",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66713,7 +66821,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat point)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:196",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:293",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66730,7 +66838,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat point, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:203",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:300",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66747,7 +66855,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:157",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:254",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66764,7 +66872,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:164",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:261",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66781,7 +66889,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:170",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:267",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66798,7 +66906,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:177",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:274",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66815,7 +66923,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(System.Double)",
       "signature": "public double CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(double someNumber)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:131",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:228",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66832,7 +66940,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(System.Double,System.Func{System.Single,System.Single})",
       "signature": "public double CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(double someNumber, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:138",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:235",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66849,7 +66957,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(System.Int32)",
       "signature": "public int CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(int someNumber)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:144",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:241",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66866,7 +66974,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(System.Int32,System.Func{System.Single,System.Single})",
       "signature": "public int CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.ScaleWithCurrentDpi(int someNumber, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:151",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:248",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66883,7 +66991,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.TryEnableNonClientDpiScaling(System.IntPtr)",
       "signature": "public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.TryEnableNonClientDpiScaling(System.IntPtr windowHandle)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:94",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:82",
       "targets": [
         "net47",
         "net471",
@@ -66898,7 +67006,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.TryEnableNonClientDpiScaling(System.IntPtr)",
       "signature": "public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.TryEnableNonClientDpiScaling(nint windowHandle)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:94",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:82",
       "targets": [
         "net10.0-windows",
         "net11.0-windows"
@@ -66910,7 +67018,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint point)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:261",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:358",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66927,7 +67035,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePoint point, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:268",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:365",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66944,7 +67052,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat point)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:274",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:371",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66961,7 +67069,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativePointFloat point, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:281",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:378",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66978,7 +67086,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:235",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:332",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -66995,7 +67103,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSize size, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:242",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:339",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -67012,7 +67120,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat)",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:248",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:345",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -67029,7 +67137,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat,System.Func{System.Single,System.Single})",
       "signature": "public CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeSizeFloat size, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:255",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:352",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -67046,7 +67154,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(System.Double)",
       "signature": "public double CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(double someNumber)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:209",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:306",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -67063,7 +67171,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(System.Double,System.Func{System.Single,System.Single})",
       "signature": "public double CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(double someNumber, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:216",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:313",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -67080,7 +67188,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(System.Int32)",
       "signature": "public int CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(int someNumber)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:222",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:319",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -67097,7 +67205,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(System.Int32,System.Func{System.Single,System.Single})",
       "signature": "public int CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.UnscaleWithCurrentDpi(int someNumber, System.Func\u003Cfloat, float\u003E scaleModifier)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:229",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:326",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -73031,7 +73139,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ApplicationRestartManager.ObserveEndSessionMessages(System.Func{CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons,System.Boolean})",
       "signature": "public static System.IObservable\u003CCP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage\u003E CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ApplicationRestartManager.ObserveEndSessionMessages(System.Func\u003CCP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons, bool\u003E onQuerySession)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ApplicationRestartManager.cs:131",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ApplicationRestartManager.cs:132",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -73048,7 +73156,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ApplicationRestartManager.ObserveEndSessionMessages(System.Func{CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons,System.Boolean},System.Func{CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons,System.Boolean})",
       "signature": "public static System.IObservable\u003CCP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage\u003E CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ApplicationRestartManager.ObserveEndSessionMessages(System.Func\u003CCP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons, bool\u003E onQuerySession, System.Func\u003CCP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons, bool\u003E onEndSession)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ApplicationRestartManager.cs:150",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ApplicationRestartManager.cs:151",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -73065,7 +73173,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ApplicationRestartManager.ObserveEndSessionMessages",
       "signature": "public static System.IObservable\u003CCP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage\u003E CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ApplicationRestartManager.ObserveEndSessionMessages()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ApplicationRestartManager.cs:119",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/ApplicationRestartManager.cs:120",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -73166,144 +73274,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
       "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.#ctor(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages,CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons)",
-      "signature": "public CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.EndSessionMessage(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages Msg, CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons EndSessionReason)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.#ctor",
-      "signature": "public CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.EndSessionMessage()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Deconstruct(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages@,CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons@)",
-      "signature": "public void CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Deconstruct(out CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages Msg, out CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons EndSessionReason)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Equals(CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage)",
-      "signature": "public bool CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Equals(CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage other)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Equals(System.Object)",
-      "signature": "public override bool CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Equals(object obj)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.GetHashCode",
-      "signature": "public override int CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.GetHashCode()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.ToString",
-      "signature": "public override string CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.ToString()",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.op_Equality(CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage,CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage)",
-      "signature": "public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.operator ==(CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage left, CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage right)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
-      "targets": [
-        "net10.0-windows",
-        "net11.0-windows",
-        "net47",
-        "net471",
-        "net472",
-        "net48",
-        "net481"
-      ],
-      "exampleErrors": []
-    },
-    {
-      "package": "CP.ReactiveUI.Primitives.Windows",
-      "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
-      "id": "M:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.op_Inequality(CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage,CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage)",
-      "signature": "public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.operator !=(CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage left, CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage right)",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
+      "signature": "public CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.EndSessionMessage(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages msg, CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons endSessionReason)",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:23",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -85370,7 +85342,7 @@
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.CurrentDpi",
       "signature": "public int CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler.CurrentDpi { get; private set; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:83",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Display/Dpi/DpiHandler.cs:71",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -87528,8 +87500,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.EndSessionReason",
-      "signature": "public CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.EndSessionReason { get; init; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
+      "signature": "public CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.EndSessionReason { get; }",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:32",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -87545,8 +87517,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Handled",
-      "signature": "public bool CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Handled { get; init; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:19",
+      "signature": "public bool CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Handled { get; set; }",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:38",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -87562,8 +87534,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Msg",
-      "signature": "public CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Msg { get; init; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16",
+      "signature": "public CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Msg { get; }",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:29",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",
@@ -87579,8 +87551,8 @@
       "package": "CP.ReactiveUI.Primitives.Windows",
       "namespace": "CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle",
       "id": "P:CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Result",
-      "signature": "public int CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Result { get; init; }",
-      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:22",
+      "signature": "public int CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage.Result { get; set; }",
+      "source": "src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:49",
       "targets": [
         "net10.0-windows",
         "net11.0-windows",

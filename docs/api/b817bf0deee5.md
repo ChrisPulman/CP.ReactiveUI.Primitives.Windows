@@ -6,248 +6,48 @@ Package: `CP.ReactiveUI.Primitives.Windows.Reactive`. [API index](../api-referen
 
 ## Callable members
 
-- [M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.#ctor(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages,CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons)](#api-c82667e7e04b)
-- [M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.#ctor](#api-978888ae4918)
-- [M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Deconstruct(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages@,CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons@)](#api-350df53bddfb)
-- [M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Equals(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage)](#api-29202cf4ba63)
-- [M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Equals(System.Object)](#api-08f047a67d89)
-- [M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.GetHashCode](#api-d7f77fd29e9c)
-- [M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.ToString](#api-0ef76ca68322)
-- [M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.op_Equality(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage,CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage)](#api-c4e6dc4b2868)
-- [M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.op_Inequality(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage,CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage)](#api-754432a66bd2)
-- [P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionReason](#api-f68789323aae)
-- [P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Handled](#api-67135d8790ed)
-- [P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Msg](#api-693338940ab5)
-- [P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Result](#api-f720e1476116)
+- [M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.#ctor(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages,CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons)](#api-2d4415ea962d)
+- [P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionReason](#api-2c31885a3207)
+- [P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Handled](#api-3659f0cca4ce)
+- [P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Msg](#api-2e3f5b10451f)
+- [P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Result](#api-f362fbe617d6)
 
-<a id="api-c82667e7e04b"></a>
+<a id="api-2d4415ea962d"></a>
 
 ## `M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.#ctor(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages,CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons)`
 
-Represents a message indicating that a Windows session is ending.
+Describes that a Windows session is about to end or ends, and takes the answer of the application. All observers of a stream get the same object.
 
 ```csharp
-public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionMessage(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages Msg, CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons EndSessionReason)
+public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionMessage(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages msg, CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons endSessionReason)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:23`.
 
-- `Msg` (`CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages`): The Windows message type associated with the session end event.
-- `EndSessionReason` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons`): The reason for the session termination, specifying why the session is ending.
-
-```csharp
-internal static class ApiExample
-{
-    internal static void Call(global::CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages @Msg, global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons @EndSessionReason)
-    {
-        new global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage(@Msg, @EndSessionReason);
-    }
-}
-```
-
-<a id="api-978888ae4918"></a>
-
-## `M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.#ctor`
-
-Creates the default EndSessionMessage value.
-
-```csharp
-public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionMessage()
-```
-
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16`.
+- `msg` (`CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages`): The Windows message, which is WM_QUERYENDSESSION or WM_ENDSESSION.
+- `endSessionReason` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons`): The reason why the session ends.
 
 ```csharp
 internal static class ApiExample
 {
-    internal static void Call()
+    internal static void Call(global::CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages @msg, global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons @endSessionReason)
     {
-        new global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage();
+        new global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage(@msg, @endSessionReason);
     }
 }
 ```
 
-<a id="api-350df53bddfb"></a>
-
-## `M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Deconstruct(CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages@,CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons@)`
-
-Copies the value's components into the corresponding output parameters.
-
-```csharp
-public void CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Deconstruct(out CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages Msg, out CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons EndSessionReason)
-```
-
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16`.
-
-- `Msg` (`CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages`): The Windows message type associated with the session end event.
-- `EndSessionReason` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons`): The reason for the session termination, specifying why the session is ending.
-
-```csharp
-internal static class ApiExample
-{
-    internal static void Call(global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage receiver, out global::CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages @Msg, out global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons @EndSessionReason)
-    {
-        receiver.@Deconstruct(out @Msg, out @EndSessionReason);
-    }
-}
-```
-
-<a id="api-29202cf4ba63"></a>
-
-## `M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Equals(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage)`
-
-Tests equality using the generated value-equality contract for EndSessionMessage.
-
-```csharp
-public bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Equals(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage other)
-```
-
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16`.
-
-- `other` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage`): The other supplied to this call.
-
-```csharp
-internal static class ApiExample
-{
-    internal static global::System.IDisposable Call(global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage receiver, global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage @other, global::System.IObserver<global::System.Boolean> operationObserver)
-    {
-        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => receiver.@Equals(@other)).Select(value => value).Observe().Subscribe(operationObserver);
-    }
-}
-```
-
-<a id="api-08f047a67d89"></a>
-
-## `M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Equals(System.Object)`
-
-Tests equality using the generated value-equality contract for EndSessionMessage.
-
-```csharp
-public override bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Equals(object obj)
-```
-
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16`.
-
-- `obj` (`object`): The obj supplied to this call.
-
-```csharp
-internal static class ApiExample
-{
-    internal static global::System.IDisposable Call(global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage receiver, global::System.Object @obj, global::System.IObserver<global::System.Boolean> operationObserver)
-    {
-        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => receiver.@Equals(@obj)).Select(value => value).Observe().Subscribe(operationObserver);
-    }
-}
-```
-
-<a id="api-d7f77fd29e9c"></a>
-
-## `M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.GetHashCode`
-
-Computes a hash code consistent with the generated value-equality contract for EndSessionMessage.
-
-```csharp
-public override int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.GetHashCode()
-```
-
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16`.
-
-```csharp
-internal static class ApiExample
-{
-    internal static global::System.IDisposable Call(global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage receiver, global::System.IObserver<global::System.Int32> operationObserver)
-    {
-        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => receiver.@GetHashCode()).Select(value => value).Observe().Subscribe(operationObserver);
-    }
-}
-```
-
-<a id="api-0ef76ca68322"></a>
-
-## `M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.ToString`
-
-Formats the value using the generated EndSessionMessage representation.
-
-```csharp
-public override string CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.ToString()
-```
-
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16`.
-
-```csharp
-internal static class ApiExample
-{
-    internal static global::System.IDisposable Call(global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage receiver, global::System.IObserver<global::System.String> operationObserver)
-    {
-        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => receiver.@ToString()).Select(value => value).Observe().Subscribe(operationObserver);
-    }
-}
-```
-
-<a id="api-c4e6dc4b2868"></a>
-
-## `M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.op_Equality(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage,CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage)`
-
-Tests whether both operands have equal component values.
-
-```csharp
-public static bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.operator ==(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage left, CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage right)
-```
-
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16`.
-
-- `left` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage`): The left supplied to this call.
-- `right` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage`): The right supplied to this call.
-
-```csharp
-internal static class ApiExample
-{
-    internal static void Call(global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage @left, global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage @right)
-    {
-        _ = @left == @right;
-    }
-}
-```
-
-<a id="api-754432a66bd2"></a>
-
-## `M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.op_Inequality(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage,CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage)`
-
-Tests whether the operands have different component values.
-
-```csharp
-public static bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.operator !=(CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage left, CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage right)
-```
-
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16`.
-
-- `left` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage`): The left supplied to this call.
-- `right` (`CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage`): The right supplied to this call.
-
-```csharp
-internal static class ApiExample
-{
-    internal static void Call(global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage @left, global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage @right)
-    {
-        _ = @left != @right;
-    }
-}
-```
-
-<a id="api-f68789323aae"></a>
+<a id="api-2c31885a3207"></a>
 
 ## `P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionReason`
 
-Gets or initializes the reason for the session termination, specifying why the session is ending.
+Gets the reason why the session ends.
 
 ```csharp
-public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionReason { get; init; }
+public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.EndSessionReason { get; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16`.
-
-
-Configuration: supply this init-only property in an object initializer when creating the containing instance.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:32`.
 
 ```csharp
 internal static class ApiExample
@@ -259,45 +59,40 @@ internal static class ApiExample
 }
 ```
 
-<a id="api-67135d8790ed"></a>
+<a id="api-3659f0cca4ce"></a>
 
 ## `P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Handled`
 
-Gets a value indicating whether the message has been handled. The system does not see this value.
+Gets or sets a value indicating whether the system gets P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Result as the answer to the message. Without it Windows uses its default answer, which lets the session end. A refused WM_QUERYENDSESSION stays handled.
 
 ```csharp
-public bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Handled { get; init; }
+public bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Handled { get; set; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:19`.
-
-
-Configuration: supply this init-only property in an object initializer when creating the containing instance.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:38`.
 
 ```csharp
 internal static class ApiExample
 {
-    internal static void Call(global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage receiver)
+    internal static void Call(global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage receiver, global::System.Boolean configurableValue)
     {
+        receiver.@Handled = configurableValue;
         _ = receiver.@Handled;
     }
 }
 ```
 
-<a id="api-693338940ab5"></a>
+<a id="api-2e3f5b10451f"></a>
 
 ## `P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Msg`
 
-Gets or initializes the Windows message type associated with the session end event.
+Gets the Windows message.
 
 ```csharp
-public CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Msg { get; init; }
+public CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Msg { get; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:16`.
-
-
-Configuration: supply this init-only property in an object initializer when creating the containing instance.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:29`.
 
 ```csharp
 internal static class ApiExample
@@ -309,26 +104,24 @@ internal static class ApiExample
 }
 ```
 
-<a id="api-f720e1476116"></a>
+<a id="api-f362fbe617d6"></a>
 
 ## `P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Result`
 
-Gets the result that the creator of this value recorded. The system does not see this value.
+Gets or sets the answer, which the system gets only when P:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Handled is true. It starts with the default answer of Windows. For WM_QUERYENDSESSION that is one, which lets the session end. Zero refuses, and one refusal is final: a later value is ignored. For WM_ENDSESSION it is zero, and the system ignores the answer.
 
 ```csharp
-public int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Result { get; init; }
+public int CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage.Result { get; set; }
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:22`.
-
-
-Configuration: supply this init-only property in an object initializer when creating the containing instance.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Lifecycle/EndSessionMessage.cs:49`.
 
 ```csharp
 internal static class ApiExample
 {
-    internal static void Call(global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage receiver)
+    internal static void Call(global::CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage receiver, global::System.Int32 configurableValue)
     {
+        receiver.@Result = configurableValue;
         _ = receiver.@Result;
     }
 }

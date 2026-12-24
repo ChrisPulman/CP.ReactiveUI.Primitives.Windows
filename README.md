@@ -2276,7 +2276,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix
 
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2da8c03a27a6.md) — 11 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.WinFrame](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2da8c03a27a6.md) — 15 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums
 
@@ -2435,7 +2435,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/70ff418d0b62.md) — 18 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiCalculator](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d63207ee80c9.md) — 30 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiChangeInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ad091ecd0cbc.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4b1705fdc824.md) — 31 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.DpiHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4b1705fdc824.md) — 37 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.NativeDpiMethods](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5d5a2933d188.md) — 47 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums
@@ -2537,7 +2537,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ApplicationRestartManager](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a8fb4920b90f.md) — 11 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b817bf0deee5.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b817bf0deee5.md) — 5 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums
 
@@ -2812,7 +2812,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b7e59d391117.md) — 18 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiCalculator](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d2bbce2afcdc.md) — 30 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiChangeInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/23f8279a92aa.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a4810db616a4.md) — 31 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.DpiHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a4810db616a4.md) — 37 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.NativeDpiMethods](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c2f2854905f7.md) — 47 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums
@@ -2914,7 +2914,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ApplicationRestartManager](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0cbab8d99ebf.md) — 11 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5651fdab1d63.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5651fdab1d63.md) — 5 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums
 
