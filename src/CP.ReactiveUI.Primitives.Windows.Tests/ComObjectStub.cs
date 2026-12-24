@@ -24,6 +24,9 @@ internal sealed unsafe class ComObjectStub : IDisposable
     /// <summary>Keeps the native entry points alive.</summary>
     private readonly Delegate[] _methods;
 
+    /// <summary>The objects for the other interfaces.</summary>
+    private readonly Dictionary<Guid, ComObjectStub> _exposed = [];
+
     /// <summary>The native memory, which starts with a pointer to the method table behind it.</summary>
     private readonly IntPtr* _memory;
 
@@ -83,6 +86,12 @@ internal sealed unsafe class ComObjectStub : IDisposable
         GC.KeepAlive(_methods);
     }
 
+    /// <summary>Returns another stub for one more interface. Each request adds a reference to the other stub.</summary>
+    /// <param name="interfaceId">The interface.</param>
+    /// <param name="other">The stub that implements the interface. The caller disposes both stubs.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void Expose(Guid interfaceId, ComObjectStub other) => _exposed[interfaceId] = other;
+
     /// <summary>Returns the object for the interfaces that it implements.</summary>
     /// <param name="self">The object.</param>
     /// <param name="interfaceId">The requested interface.</param>
@@ -90,6 +99,13 @@ internal sealed unsafe class ComObjectStub : IDisposable
     /// <returns>The native status.</returns>
     private int QueryInterface(IntPtr self, Guid* interfaceId, IntPtr* result)
     {
+        if (_exposed.TryGetValue(*interfaceId, out var other))
+        {
+            other.References++;
+            *result = other.Pointer;
+            return 0;
+        }
+
         if (*interfaceId != _interfaceId && *interfaceId != UnknownId)
         {
             *result = IntPtr.Zero;
