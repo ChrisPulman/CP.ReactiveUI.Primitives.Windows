@@ -36,6 +36,31 @@ public class DeviceTests
         TestLogging.Write("More information: {0}", devBroadcastDeviceInterface.UsbDeviceInfoUri);
     }
 
+    /// <summary>Verifies that a device path with a blank type, instance or unique identifier has no registry values.</summary>
+    /// <param name="name">The device path.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(@"\\?\ #VID_05AC#0#{class}")]
+    [Arguments(@"\\?\USB# #0#{class}")]
+    [Arguments(@"\\?\USB#VID_05AC# #{class}")]
+    public async Task DevicePathWithABlankPart_HasNoRegistryValuesAsync(string name)
+    {
+        var device = DevBroadcastDeviceInterface.Test(name);
+
+        await Assert.That(device.DeviceSetupClassGuid).IsNull();
+        await Assert.That(device.FriendlyDeviceName).IsEqualTo(name);
+    }
+
+    /// <summary>Verifies that a setup class which is not a GUID is not returned.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DeviceSetupClassGuid_WithOtherText_IsNullAsync()
+    {
+        using var reader = DevBroadcastDeviceInterface.OverrideRegistryValueReaderForTesting(static (_, _) => "Display");
+
+        await Assert.That(DevBroadcastDeviceInterface.Test("device").DeviceSetupClassGuid).IsNull();
+    }
+
     /// <summary>Tests Device Class Guids.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
