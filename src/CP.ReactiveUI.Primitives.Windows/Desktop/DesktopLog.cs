@@ -119,4 +119,10 @@ internal static partial class DesktopLog
     /// <param name="exception">The reason.</param>
     [LoggerMessage(EventId = 2500, Level = LogLevel.Warning, Message = "The connection of a later start of this application failed")]
     internal static partial void InstanceStartRejected(this ILogger logger, Exception exception);
+
+    /// <summary>Logs a crash dump that could not be written, or an old one that could not be deleted.</summary>
+    /// <param name="logger">The logger to write to.</param>
+    /// <param name="exception">The reason.</param>
+    [LoggerMessage(EventId = 2510, Level = LogLevel.Error, Message = "A crash dump could not be written, or an old one could not be deleted")]
+    internal static partial void CrashDumpFailed(this ILogger logger, Exception exception);
 }

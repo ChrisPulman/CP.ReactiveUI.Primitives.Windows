@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics;
+using System.Text;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Terminal;
@@ -22,6 +24,7 @@ internal static class LifecycleAotChecks
         new("Power request", KeepAwake),
         new("Changes of time and region", SubscribeToTimeAndRegion),
         new("Console signals", SubscribeToConsoleSignals),
+        new("Crash dump", WriteCrashDump),
     ];
 
     /// <summary>Keeps the computer awake for a short time.</summary>
@@ -54,6 +57,35 @@ internal static class LifecycleAotChecks
         using (ConsoleControl.ObserveSignals().Subscribe(static _ => { }, error => errors += error.Message))
         {
             return Expect("No errors.", $"No errors.{errors}");
+        }
+    }
+
+    /// <summary>Writes a dump of a command interpreter that waits for input, and reads the first characters of the file.</summary>
+    /// <returns>The result.</returns>
+    /// <exception cref="InvalidOperationException">The command interpreter did not start.</exception>
+    private static string WriteCrashDump()
+    {
+        const int SignatureLength = 4;
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.dmp");
+        using var child = Process.Start(new ProcessStartInfo
+        {
+            FileName = Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            UseShellExecute = false,
+        }) ?? throw new InvalidOperationException("The command interpreter did not start.");
+        try
+        {
+            // The first output shows that the process has loaded its modules.
+            _ = child.StandardOutput.Read();
+            CrashDump.Write(child.Id, path, CrashDumpKind.Mini);
+            return Expect("MDMP", Encoding.ASCII.GetString(File.ReadAllBytes(path), 0, SignatureLength));
+        }
+        finally
+        {
+            child.Kill();
+            File.Delete(path);
         }
     }
 
