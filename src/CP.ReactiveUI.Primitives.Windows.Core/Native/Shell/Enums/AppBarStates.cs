@@ -4,7 +4,7 @@
 
 namespace CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums;
 
-/// <summary>A value that specifies an edge of the screen.</summary>
+/// <summary>The auto-hide and always-on-top states of the Windows taskbar.</summary>
 [Flags]
 public enum AppBarStates
 {
@@ -15,5 +15,9 @@ public enum AppBarStates
     AutoHide = 1 << 0,
 
     /// <summary>ABS_ALWAYSONTOP - Make sure the AppBar is always on top.</summary>
-    AllwaysOnTop = 1 << 1,
+    AlwaysOnTop = 1 << 1,
+
+    /// <summary>Has the same value as <see cref="AlwaysOnTop" />, which is the correctly spelled name to use.</summary>
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+    AllwaysOnTop = AlwaysOnTop,
 }

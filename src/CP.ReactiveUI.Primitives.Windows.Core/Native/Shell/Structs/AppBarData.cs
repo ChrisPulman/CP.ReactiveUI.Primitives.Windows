@@ -97,7 +97,7 @@ public struct AppBarData : IEquatable<AppBarData>
         CallbackMessageIdentifier = data.CallbackMessageIdentifier;
         AppBarEdge = data.Edge;
         Bounds = data.Bounds;
-        _parameter = data.Parameter;
+        _parameter = unchecked((int)data.Parameter.ToInt64());
     }
 
     /// <summary>Native appbar data layout.</summary>
@@ -121,7 +121,7 @@ public struct AppBarData : IEquatable<AppBarData>
             CallbackMessageIdentifier = callbackMessageIdentifier;
             Edge = edge;
             Bounds = bounds;
-            Parameter = parameter;
+            Parameter = new(parameter);
         }
 
         /// <summary>Gets the size of the structure.</summary>
@@ -140,7 +140,7 @@ public struct AppBarData : IEquatable<AppBarData>
         internal NativeRect Bounds { get; }
 
         /// <summary>Gets the message-specific parameter.</summary>
-        internal int Parameter { get; }
+        internal IntPtr Parameter { get; }
 
         /// <inheritdoc />
         public override bool Equals(object obj) => obj is NativeAppBarData other && Equals(other);

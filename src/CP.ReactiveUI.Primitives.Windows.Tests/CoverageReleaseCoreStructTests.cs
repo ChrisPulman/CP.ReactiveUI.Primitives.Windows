@@ -68,9 +68,9 @@ public sealed class CoverageReleaseCoreStructTests
         var applied = AppBarData.Create();
         applied.Apply(native);
         await Assert.That(applied).IsEqualTo(data);
-        applied.State = AppBarStates.AllwaysOnTop;
+        applied.State = AppBarStates.AlwaysOnTop;
         await Assert.That(applied.AutoHide).IsTrue();
-        await Assert.That(applied.State).IsEqualTo(AppBarStates.AllwaysOnTop);
+        await Assert.That(applied.State).IsEqualTo(AppBarStates.AlwaysOnTop);
     }
 
     /// <summary>Verifies monitor information construction, null-name normalization, and equality branches.</summary>

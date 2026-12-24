@@ -64,7 +64,7 @@ public static class IconHelper
     /// <returns>The icon, or null when no icon is available.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TIcon ExtractAssociatedIcon<TIcon>(string filePath, TIcon iconType)
-        where TIcon : class => ExtractAssociatedIcon(filePath, iconType, 0, useLargeIcon: true);
+        where TIcon : class => ExtractAssociatedIcon(filePath, iconType, DefaultAssociatedIconIndex, useLargeIcon: true);
 
     /// <summary>Extracts an associated icon from an executable or DLL file.</summary>
     /// <typeparam name="TIcon">The icon return type, such as Icon, Bitmap, or BitmapSource.</typeparam>
@@ -106,10 +106,10 @@ public static class IconHelper
 
     /// <summary>Gets the number of icons in the file.</summary>
     /// <param name="location">The executable or DLL location.</param>
-    /// <returns>The number of icons in the file.</returns>
+    /// <returns>The number of icons in the file, or zero when the file cannot be read.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="location" /> is <see langword="null" />.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int CountAssociatedIcons(string location) =>
-        Shell32Api.ExtractIconEx(location, -1, out _, out _, DefaultAssociatedIconIndex);
+    public static int CountAssociatedIcons(string location) => Shell32Api.GetIconCount(location);
 
     /// <summary>Creates a typed icon object from the specified icon handle.</summary>
     /// <typeparam name="TIcon">The icon return type, such as Icon, Bitmap, or BitmapSource.</typeparam>

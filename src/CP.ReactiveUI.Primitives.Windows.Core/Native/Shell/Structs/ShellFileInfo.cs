@@ -10,6 +10,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Native.Shell.Structs;
 [System.Diagnostics.DebuggerDisplay("ShellFileInfo: {IconHandle}")]
 public readonly struct ShellFileInfo : IEquatable<ShellFileInfo>
 {
+    /// <summary>The icon handle value that identifies the icon.</summary>
+    private readonly IntPtr _iconHandleValue;
+
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Native.Shell.Structs.ShellFileInfo" /> struct.</summary>
     /// <param name="iconHandle">The shell icon handle.</param>
     /// <param name="iconIndex">The icon index.</param>
@@ -23,6 +26,7 @@ public readonly struct ShellFileInfo : IEquatable<ShellFileInfo>
         string displayName,
         string typeName)
     {
+        _iconHandleValue = iconHandle;
         IconHandle = new(iconHandle);
         IconIndex = iconIndex;
         Attributes = attributes;
@@ -58,31 +62,25 @@ public readonly struct ShellFileInfo : IEquatable<ShellFileInfo>
     /// <returns><see langword="true" /> when the values are not equal; otherwise, <see langword="false" />.</returns>
     public static bool operator !=(ShellFileInfo left, ShellFileInfo right) => !left.Equals(right);
 
+    /// <summary>Creates a value that requests specific attributes from <see cref="Shell32Api.SHGetFileInfo" />.</summary>
+    /// <param name="attributes">The requested attributes (SFGAO values).</param>
+    /// <returns>A value to pass together with the attribute and attribute-specified flags.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static ShellFileInfo ForAttributes(uint attributes) =>
+        new(IntPtr.Zero, 0, attributes, string.Empty, string.Empty);
+
     /// <inheritdoc />
     public override bool Equals(object obj) => obj is ShellFileInfo other && Equals(other);
 
     /// <inheritdoc />
-    public bool Equals(ShellFileInfo other)
-    {
-        var otherIconHandle = other.IconHandle;
-        return IconHandle.UseNativeHandle(
-                (leftHandle) =>
-                    otherIconHandle.UseNativeHandle((rightHandle) => leftHandle == rightHandle))
-            && IconIndex == other.IconIndex
-            && Attributes == other.Attributes
-            && string.Equals(DisplayName, other.DisplayName, StringComparison.Ordinal)
-            && string.Equals(TypeName, other.TypeName, StringComparison.Ordinal);
-    }
+    public bool Equals(ShellFileInfo other) =>
+        _iconHandleValue == other._iconHandleValue
+        && IconIndex == other.IconIndex
+        && Attributes == other.Attributes
+        && string.Equals(DisplayName, other.DisplayName, StringComparison.Ordinal)
+        && string.Equals(TypeName, other.TypeName, StringComparison.Ordinal);
 
     /// <inheritdoc />
-    public override int GetHashCode()
-    {
-        var iconIndex = IconIndex;
-        var attributes = Attributes;
-        var displayName = DisplayName;
-        var typeName = TypeName;
-        return IconHandle.UseNativeHandle(
-            (iconHandle) =>
-                HashCode.Combine(iconHandle, iconIndex, attributes, displayName, typeName));
-    }
+    public override int GetHashCode() =>
+        HashCode.Combine(_iconHandleValue, IconIndex, Attributes, DisplayName, TypeName);
 }
