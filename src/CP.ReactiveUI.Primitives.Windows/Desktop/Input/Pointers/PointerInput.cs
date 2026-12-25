@@ -29,7 +29,7 @@ public sealed record PointerInput
     /// <summary>Gets the local time of the input.</summary>
     public DateTimeOffset Timestamp { get; init; }
 
-    /// <summary>Gets a value indicating whether the pointer touches the screen.</summary>
+    /// <summary>Gets a value indicating whether the pointer touches the screen. This can also be so for <see cref="PointerAction.CaptureLost"/>.</summary>
     public bool IsInContact { get; init; }
 
     /// <summary>Gets a value indicating whether this is the pointer that Windows also translates to mouse input.</summary>

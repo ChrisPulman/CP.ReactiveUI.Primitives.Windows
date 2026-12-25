@@ -120,6 +120,16 @@ public sealed class PointerDecoderTests
         await Assert.That(HasSensorValue(input)).IsFalse();
     }
 
+    /// <summary>Checks that input without a time stamp has the current time, and not the time when the computer started.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Decode_InformationWithoutTimeStamp_HasTheCurrentTimeAsync()
+    {
+        var input = PointerDecoder.Decode(CreateMessage(WindowsMessages.WM_POINTERUPDATE), CreateOperations(CreateInformation(PointerType.PT_PEN)));
+
+        await Assert.That((TimeProvider.System.GetLocalNow() - input.Timestamp).Duration()).IsLessThan(TimeSpan.FromMinutes(One));
+    }
+
     /// <summary>Checks which messages belong to a pointer.</summary>
     /// <param name="message">The message.</param>
     /// <param name="action">The action.</param>

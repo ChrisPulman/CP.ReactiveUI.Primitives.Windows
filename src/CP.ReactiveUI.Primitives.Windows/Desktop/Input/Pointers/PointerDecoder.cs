@@ -99,9 +99,15 @@ internal static class PointerDecoder
                 Action = action,
                 Device = (PointerDeviceKind)information.pointerType,
                 Position = new(information.ptPixelLocation.X, information.ptPixelLocation.Y),
-                Timestamp = NativeEventTime.GetEventTime(TimeProvider.System, information.dwTime, NativeEventTime.TickCount),
+                Timestamp = GetTime(information.dwTime),
             },
             information.pointerFlags);
+
+    /// <summary>Gets the local time of a time stamp. Windows can report zero instead of the time of the message.</summary>
+    /// <param name="timeStamp">The time stamp of the pointer, or zero.</param>
+    /// <returns>The time of the input, or the current time without a time stamp.</returns>
+    private static DateTimeOffset GetTime(uint timeStamp) =>
+        timeStamp == 0U ? TimeProvider.System.GetLocalNow() : NativeEventTime.GetEventTime(TimeProvider.System, timeStamp, NativeEventTime.TickCount);
 
     /// <summary>Adds the pointer flags.</summary>
     /// <param name="input">The input.</param>
