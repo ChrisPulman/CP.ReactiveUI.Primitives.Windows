@@ -20,6 +20,9 @@ public static class ServiceMonitoring
     /// <summary>The notification SERVICE_NOTIFY_DELETE_PENDING.</summary>
     private const uint DeletePending = 0x200;
 
+    /// <summary>Opens a service of this computer.</summary>
+    private static readonly ServiceStatusSourceFactory OpenService = ServiceStatusSource.Open;
+
     /// <summary>Captures the local service inventory with a bounded provider query.</summary>
     /// <returns>The typed inventory and provider availability.</returns>
     public static ServiceSnapshot Capture() =>
@@ -35,7 +38,7 @@ public static class ServiceMonitoring
     /// and no message loop, and works in services and in console applications.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ServiceStatus? GetStatus(string serviceName) => GetStatus(serviceName, ServiceStatusSource.Open);
+    public static ServiceStatus? GetStatus(string serviceName) => GetStatus(serviceName, OpenService);
 
     /// <summary>Observes local services with a sampler owned by each subscription.</summary>
     /// <param name="interval">The positive polling interval.</param>
@@ -65,7 +68,7 @@ public static class ServiceMonitoring
     public static IObservable<ServiceStatus> ObserveStatus(string serviceName)
     {
         Throw.IfNullOrWhiteSpace(serviceName, nameof(serviceName));
-        return ReactiveSignal.Create<ServiceStatus>(observer => Watch(serviceName, ServiceStatusSource.Open, observer));
+        return ReactiveSignal.Create<ServiceStatus>(observer => Watch(serviceName, OpenService, observer));
     }
 
     /// <summary>Reads the status of one service from a source.</summary>

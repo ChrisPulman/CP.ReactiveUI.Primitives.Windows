@@ -21,6 +21,9 @@ public static class WindowsManagement
     /// <summary>The longest accepted completion timeout in minutes.</summary>
     private const int MaximumTimeoutMinutes = 5;
 
+    /// <summary>Opens a namespace of this computer.</summary>
+    private static readonly Func<string, IWmiConnection> OpenNamespace = WmiConnection.Open;
+
     /// <summary>Runs a query with a ten second completion timeout.</summary>
     /// <param name="namespacePath">A local WMI root namespace.</param>
     /// <param name="wql">The read-only SELECT query.</param>
@@ -37,7 +40,7 @@ public static class WindowsManagement
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>timeout &lt;= TimeSpan.Zero || timeout &gt; TimeSpan.FromMinutes(MaximumTimeoutMinutes)</c>.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static WmiQueryResult Query(string namespacePath, string wql, TimeSpan timeout) =>
-        Query(namespacePath, wql, timeout, WmiConnection.Open);
+        Query(namespacePath, wql, timeout, OpenNamespace);
 
     /// <summary>Observes provider events such as process, service, or device lifecycle changes using an event WQL query.</summary>
     /// <param name="namespacePath">The local provider namespace.</param>
@@ -48,7 +51,7 @@ public static class WindowsManagement
     /// </returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<WmiRow> ObserveChanges(string namespacePath, string wql) =>
-        ObserveChanges(namespacePath, wql, WmiConnection.Open);
+        ObserveChanges(namespacePath, wql, OpenNamespace);
 
     /// <summary>Runs a query through a supplied connection.</summary>
     /// <param name="namespacePath">The local provider namespace.</param>
