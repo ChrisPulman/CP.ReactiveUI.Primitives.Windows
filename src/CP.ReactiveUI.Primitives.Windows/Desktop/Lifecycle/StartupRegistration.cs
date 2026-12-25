@@ -41,9 +41,6 @@ public sealed class StartupRegistration
     /// <summary>The length of the shortest root of a full path, for example <c>C:\</c>. The root of a path without a drive or a directory is shorter.</summary>
     private const int ShortestRoot = 3;
 
-    /// <summary>The Windows error for a key that this process may not open.</summary>
-    private const int AccessDenied = 5;
-
     /// <summary>The path of the key with the command lines.</summary>
     private readonly string _runKey;
 
@@ -163,12 +160,6 @@ public sealed class StartupRegistration
     public IObservable<StartupState> ObserveState() =>
         ReactiveSignal.Defer(() => CurrentUserKeys.ObserveValue(GetState, _runKey, FindExistingKey(_approvedKey)));
 
-    /// <summary>Gets the Windows error of an exception of the registry.</summary>
-    /// <param name="exception">The exception.</param>
-    /// <returns>The error. The exception of .NET for a key that this process may not read has no Windows error, so the result is then 5 (ERROR_ACCESS_DENIED).</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static int GetErrorCode(Exception exception) => exception is System.Security.SecurityException ? AccessDenied : NativeError.ToErrorCode(exception.HResult);
-
     /// <summary>
     /// Finds the key itself or its nearest parent. Windows can only watch keys that exist, and the library must not create a key that
     /// Microsoft does not document. A change of the parent includes the creation of the key.
@@ -208,7 +199,7 @@ public sealed class StartupRegistration
         }
         catch (Exception exception)
         {
-            throw new NativeWin32Exception(GetErrorCode(exception), exception.Message);
+            throw new NativeWin32Exception(NativeError.ToErrorCode(exception), exception.Message);
         }
     }
 

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using System.Security.AccessControl;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Shell;
 #if REACTIVE_TEST_SHIM
@@ -116,6 +117,22 @@ public sealed class FileAssociationsTests
 
         AssociationKeys.Write(type.ExtensionKey, ValueName, "2");
         await Assert.That(await TaskTimeout.WithinAsync(changed.Task, Timeout)).IsEqualTo("2");
+    }
+
+    /// <summary>Verifies a key that this process may not read ends the stream with the documented exception and the Windows error.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveExistingKeys_RefusedAccess_ReportsWindowsErrorAsync()
+    {
+        const int AccessDenied = 5;
+        using var type = new TemporaryFileType();
+        AssociationKeys.Write(type.ExtensionKey, "Number", "1");
+        using var denial = RegistryAccess.Deny(type.ExtensionKey, RegistryRights.ReadKey);
+        var observer = new CoreInteropCoverageTests.RecordingObserver<string?>();
+        using var subscription = FileAssociations.ObserveExistingKeys<string?>(static () => null, [type.ExtensionKey]).Subscribe(observer);
+
+        await Assert.That((observer.Error as NativeWin32Exception)?.NativeErrorCode).IsEqualTo(AccessDenied);
+        await Assert.That(observer.Error!.Message).IsNotEmpty();
     }
 
     /// <summary>Verifies each value is asked for with the options for an extension or a scheme.</summary>

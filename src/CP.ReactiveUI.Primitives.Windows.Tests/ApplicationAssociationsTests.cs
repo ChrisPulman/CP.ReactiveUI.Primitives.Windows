@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using System.Security.AccessControl;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Associations;
@@ -369,6 +370,36 @@ public sealed class ApplicationAssociationsTests
 
         await Assert.That(exception!.NativeErrorCode).IsEqualTo(InvalidParameter);
         await Assert.That(exception.Message).IsNotEmpty();
+    }
+
+    /// <summary>
+    /// Verifies a key that this process may not write, or not even read, is reported as a refused access. .NET has two exceptions for it.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Operations_RefusedAccess_ReportWindowsErrorAsync()
+    {
+        const int AccessDenied = 5;
+        using var root = new TemporaryRoot();
+        var associations = root.CreateAssociations(Program);
+        associations.Register();
+        (RegistryRights Rights, Action Operation)[] operations =
+        [
+            (RegistryRights.SetValue, associations.Register),
+            (RegistryRights.ReadKey, () => associations.IsRegistered()),
+            (RegistryRights.SetValue, associations.Unregister),
+        ];
+        foreach (var (rights, operation) in operations)
+        {
+            using (RegistryAccess.Deny($@"{root.Path}\{RegisteredPlace}", rights))
+            {
+                var failure = await Assert.That(operation).ThrowsExactly<NativeWin32Exception>();
+                await Assert.That(failure!.NativeErrorCode).IsEqualTo(AccessDenied);
+            }
+        }
+
+        associations.Unregister();
+        await Assert.That(root.ReadAll()).IsEmpty();
     }
 
     /// <summary>Verifies Windows and the stream use the values below the real keys of the current user.</summary>

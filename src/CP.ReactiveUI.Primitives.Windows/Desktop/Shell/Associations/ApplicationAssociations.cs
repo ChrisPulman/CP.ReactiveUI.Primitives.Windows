@@ -201,7 +201,7 @@ public sealed class ApplicationAssociations
         }
         catch (Exception exception)
         {
-            throw new NativeWin32Exception(NativeError.ToErrorCode(exception.HResult), exception.Message);
+            throw new NativeWin32Exception(NativeError.ToErrorCode(exception), exception.Message);
         }
     }
 }

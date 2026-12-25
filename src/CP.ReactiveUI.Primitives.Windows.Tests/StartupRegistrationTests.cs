@@ -5,7 +5,6 @@
 #nullable enable
 using System.Collections.Concurrent;
 using System.Security.AccessControl;
-using System.Security.Principal;
 using Microsoft.Win32;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
@@ -185,7 +184,6 @@ public sealed class StartupRegistrationTests
         }
 
         await Assert.That(registration.GetState()).IsEqualTo(StartupState.Enabled);
-        await Assert.That(StartupRegistration.GetErrorCode(new UnauthorizedAccessException())).IsEqualTo(AccessDenied);
     }
 
     /// <summary>Verifies each different state is reported, also when the key of the choice does not exist first, and nothing creates it.</summary>
@@ -292,21 +290,8 @@ public sealed class StartupRegistrationTests
         /// <summary>Refuses this user access to the key with the command lines.</summary>
         /// <param name="rights">The refused rights.</param>
         /// <returns>An object that allows it again.</returns>
-        internal IDisposable DenyAccess(RegistryRights rights)
-        {
-            using var identity = WindowsIdentity.GetCurrent();
-            var rule = new RegistryAccessRule(identity.User!, rights, AccessControlType.Deny);
-            var key = Registry.CurrentUser.OpenSubKey(Run, RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.ChangePermissions | RegistryRights.ReadPermissions)!;
-            var security = key.GetAccessControl(AccessControlSections.Access);
-            security.AddAccessRule(rule);
-            key.SetAccessControl(security);
-            return Scope.Create((Key: key, Security: security, Rule: rule), static access =>
-            {
-                _ = access.Security.RemoveAccessRule(access.Rule);
-                access.Key.SetAccessControl(access.Security);
-                access.Key.Dispose();
-            });
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal IDisposable DenyAccess(RegistryRights rights) => RegistryAccess.Deny(Run, rights);
 
         /// <summary>Checks whether the key of the choice or its parent exists.</summary>
         /// <returns><see langword="true"/> when one exists.</returns>

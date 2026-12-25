@@ -38,7 +38,7 @@ public static class FileAssociations
     /// <param name="name">An extension with its period, for example <c>.pdf</c>, or a URI scheme without the colon, for example <c>https</c>.</param>
     /// <returns>
     /// The current association while <c>Subscribe</c> runs, and then each different one on a thread pool thread. The stream never completes. It
-    /// ends with a <see cref="NativeWin32Exception"/> when Windows cannot watch the registry.
+    /// ends with a <see cref="NativeWin32Exception"/> when this process may not read a key, or when Windows cannot watch it.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="name"/> is neither an extension nor a URI scheme.</exception>
@@ -67,7 +67,23 @@ public static class FileAssociations
     /// <returns>The current value and then each different one.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<T> ObserveExistingKeys<T>(Func<T> read, string[] paths) =>
-        ReactiveSignal.Defer(() => CurrentUserKeys.ObserveValue(read, Array.FindAll(paths, AssociationKeys.Exists)));
+        ReactiveSignal.Defer(() => CurrentUserKeys.ObserveValue(read, FindExistingKeys(paths)));
+
+    /// <summary>Finds the keys that exist.</summary>
+    /// <param name="paths">The paths below <c>HKEY_CURRENT_USER</c>.</param>
+    /// <returns>The paths of the existing keys.</returns>
+    /// <exception cref="NativeWin32Exception">This process may not read a key.</exception>
+    private static string[] FindExistingKeys(string[] paths)
+    {
+        try
+        {
+            return Array.FindAll(paths, AssociationKeys.Exists);
+        }
+        catch (Exception exception)
+        {
+            throw new NativeWin32Exception(NativeError.ToErrorCode(exception), exception.Message);
+        }
+    }
 
     /// <summary>Checks a name.</summary>
     /// <param name="name">The extension or scheme.</param>
