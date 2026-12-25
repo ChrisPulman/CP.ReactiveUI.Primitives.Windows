@@ -169,6 +169,14 @@ jobs:
           if-no-files-found: warn
           retention-days: 3
 
+      - name: Check the .NET Framework references of the packages
+        if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          dotnet pack .\src\CP.ReactiveUI.Primitives.Windows.slnx --configuration Release --no-build --output .\artifacts\packages
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run .\tools\check-package-references.cs -- .\artifacts\packages
+
   native-aot:
     name: Native AOT
     runs-on: windows-latest

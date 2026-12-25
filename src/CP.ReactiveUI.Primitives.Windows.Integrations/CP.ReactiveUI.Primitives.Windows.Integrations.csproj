@@ -17,7 +17,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 
-  <!-- The public members use types of these assemblies. NuGet adds them to the project that uses the package. -->
+  <!-- The compiler needs these assemblies for the public members. NuGet adds them to the project that uses the package. -->
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
