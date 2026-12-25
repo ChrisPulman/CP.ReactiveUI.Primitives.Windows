@@ -169,7 +169,7 @@ IDisposable changes = startup.ObserveState().Subscribe(
 startup.Unregister();
 ```
 
-- It needs no administrator rights. It uses the registry key `Software\Microsoft\Windows\CurrentVersion\Run` of the user that runs the process. An elevated process with another account changes the entry of that account.
+- It needs no administrator rights. It uses the registry key `Software\Microsoft\Windows\CurrentVersion\Run` of the user that runs the process. An elevated process with another account changes the entry of that account. `ObserveState()` creates this key when it does not exist.
 - Choose a unique and stable name without a backslash. Task Manager shows it when the program file has no description.
 - The program needs a full path. `Register` adds the quotation marks. A path that is not full throws an `ArgumentException`, and so does a command line that has more than 260 characters or contains a null character.
 - `Register` writes nothing when the command line is the same. Microsoft advises that a program that Windows started from this key does not write to it.
