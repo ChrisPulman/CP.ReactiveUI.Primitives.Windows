@@ -217,6 +217,7 @@ Console.ReadLine();
 ```
 
 - Listeners with different scopes can run at the same time. Each one reports only the sessions of its own scope.
+- With `SessionListenerScope.AllSessions`, `SharedMessageWindow` gets `WM_WTSSESSION_CHANGE` for all sessions until the last `WindowsSessionListener` of the process ends. Compare `LParam`, which is the session id, when you read this message yourself.
 - The README describes the other members of the listener in [Messaging and session state](../README.md#messaging-and-session-state).
 
 ## Stored credentials

@@ -258,6 +258,7 @@ Some streams use two of these threads:
 - `UserNotificationMonitor` uses the thread of the shared message window and the thread pool.
 - `EventLogMonitoring.ObserveAfter(...)` delivers the stored events on a thread that belongs to the subscription, and the new events on the thread pool.
 - `PowerSettingListener` delivers its values on the thread of the shared message window, but reports a setting that Windows refuses on a thread pool thread.
+- `HotKeys` delivers its values and the error for keys that Windows refuses on the thread of the shared message window. When Windows cannot send the request to that thread, for example because its message queue is full, the error arrives on a thread pool thread.
 - `NotificationIcon.ObserveShown()` also uses the thread that hides or disposes the icon, and the thread of the shared message window when that window ends.
 - `ProcessCommand` delivers the lines on threads that belong to the stream. The end of the program can arrive on a thread pool thread.
 - `ThemeMonitor` and `AccessibilityMonitor` can deliver one more value on a thread pool thread, when the shared message window did not exist before the subscription.
@@ -501,7 +502,7 @@ Console.WriteLine("Press Enter to exit.");
 Console.ReadLine();
 ```
 
-- Each category of a snapshot is a `MonitoringResult<T>`. Check `IsAvailable` before you use `Value`. `Status` and `Error` tell why a value is missing. A category that fails does not affect the others.
+- Each category of a snapshot is a `MonitoringResult<T>`. Check `IsAvailable` before you use `Value`. `Status` and `Error` tell why a value is missing. A category that fails does not affect the others. A category that reads WMI is available also when its query failed, see [Failed WMI queries](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/windows-system-monitoring.md#failed-wmi-queries).
 - Each subscriber has its own sampler and rate history. Samples are read on the thread pool and never overlap. The interval starts when the previous sample was delivered.
 - Rates, such as the CPU load, need two samples. They are missing in the first snapshot.
 - The hardware inventory is read every five minutes, and thermal zones and services every thirty seconds. `RefreshHardwareEvery` and `RefreshThermalsEvery` change the first two.
@@ -664,7 +665,7 @@ An `IInteropWindow` holds a window handle and the values that you read from the 
 | `GetWindowScroller(...)` | Get a `WindowScroller` for the window, or null when it has nothing to scroll. |
 | `WindowsExtensions`, `FormsExtensions` | Use WPF windows and Windows Forms forms with this API. See [UI framework extensions](#shell-dialog-window-and-ui-framework-extensions). |
 
-`GetTopLevelWindows()` also returns the windows of your own application. For such a window, `GetCaption()` waits for the thread of the window, so that thread must process its messages.
+`GetTopLevelWindows()` also returns the windows of your own application. It reads the titles without a message to the windows, so a busy window cannot stop it, and `GetCaption()` then returns that title. In other cases, and with `forceUpdate: true`, `GetCaption()` waits without a limit when the window belongs to another thread of your application, so that thread must process its messages. `User32Api.GetTextFromWindow(window.Handle)` waits at most one second for each of its two messages.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;

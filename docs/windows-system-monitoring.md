@@ -154,7 +154,7 @@ The snapshot for a process id that is not running has an empty `Processes` list.
 
 ### Failed WMI queries
 
-A failed WMI query is not an exception. The stream continues, the category of a `SystemSnapshot` stays `Available`, and the values are missing from the snapshot. The `WmiQueryResult` of the query tells the reason in `Status` and `Error`:
+A failed WMI query is not an exception. The stream continues, the category of a `SystemSnapshot` stays `Available`, and the values of this query are missing from the snapshot or incomplete. The `WmiQueryResult` of the query tells the reason in `Status` and `Error`:
 
 | Information | Result of the query |
 | --- | --- |

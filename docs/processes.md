@@ -287,7 +287,7 @@ A property of `ProcessJobLimits` that you do not set gives no limit:
 | --- | --- |
 | `ProcessStarted` | A process started or was added. Processes that are in the job already arrive after the first subscription. |
 | `ProcessExited` | A process ended with any other exit code than those of `ProcessFailed`. |
-| `ProcessFailed` | A process ended with an exit code of Windows for a failure, such as an access violation or a stack overflow. |
+| `ProcessFailed` | A process ended with an exit code from the list of Windows for abnormal exits, such as an access violation, a stack overflow, or Ctrl+C. |
 | `AllProcessesExited` | The last process ended. `ProcessId` is `null`. |
 | `ActiveProcessLimitReached` | A process was not started or added because of `ActiveProcessCount`. |
 | `ProcessMemoryLimitReached`, `JobMemoryLimitReached` | A process reached `ProcessMemoryBytes`, or made the job reach `JobMemoryBytes`. |
@@ -300,7 +300,7 @@ A property of `ProcessJobLimits` that you do not set gives no limit:
 - A process that ended already, that has more rights than your process, or that runs in another session cannot be added. `Add` then throws a `Win32Exception`.
 - When `Add` throws, the process is not in the job. It can still run without the limits, and it does not end with the job, so decide whether to end it.
 - When the job has `ActiveProcessCount` processes, `Add` throws a `Win32Exception`, and a process in the job cannot start another one. The console host that Windows starts for a console program can count too, so do not set the limit too low.
-- The end of a process gives one event, either `ProcessExited` or `ProcessFailed`, so handle both kinds. Windows reports `ProcessFailed` only for the exit codes in [its list of abnormal exits](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_associate_completion_port#remarks). A program that ends with its own error code, or a .NET program that ends with an unhandled exception, gives `ProcessExited`. The event has no exit code. Use [`ProcessMonitoring.ObserveExit`](#observe-the-start-and-end-of-processes) to get it.
+- The end of a process gives one event, either `ProcessExited` or `ProcessFailed`, so handle both kinds. Windows reports `ProcessFailed` only for the exit codes in [its list of abnormal exits](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_associate_completion_port#remarks). A program that ends with its own error code, or a .NET program that ends with an unhandled exception, usually gives `ProcessExited`. The event has no exit code. Use [`ProcessMonitoring.ObserveExit`](#observe-the-start-and-end-of-processes) to get it.
 - When `SetLimits` throws a `Win32Exception`, some of the new limits can be in force.
 - Windows does not guarantee that each event arrives. After `Terminate` it can report only `AllProcessesExited`, and not the end of each process. Use `GetProcessIds()` or `GetStatistics()` when you must be certain.
 

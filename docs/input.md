@@ -358,7 +358,7 @@ No stream moves its values to your UI thread. The README shows how to [continue 
 
 | Source | Thread of the observer |
 | --- | --- |
-| `HotKeys` | The background thread of the shared message window. Return quickly, because a slow observer delays all streams that use this window. |
+| `HotKeys` | The background thread of the shared message window, also for the error when Windows refuses the keys. Return quickly, because a slow observer delays all streams that use this window. When Windows cannot send the request to that thread, the error arrives on a thread pool thread. |
 | `ObservePointerInput()`, `ObserveAppCommands()` | The UI thread of the control. |
 | `LockKeys`, `KeyboardLayouts`, `ObserveUserActivity(...)`, `ObserveIdleTime(...)`, `GameControllers` | A thread pool thread. |
 

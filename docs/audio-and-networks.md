@@ -206,7 +206,7 @@ Console.ReadLine();
 - `State` is an `AudioSessionState`: `Active` while the session plays or records, `Inactive` when it has no running stream, and `Expired` when it has no streams left. Inactive sessions stay in the list until the application ends them.
 - Most applications have no `DisplayName`. Show the name of the process then. The system sounds have no useful name either: `IsSystemSounds` tells which session they are, and their `ProcessId` is 0.
 - `Level` is relative to the volume of the device. `IsMuted` tells whether the session is muted.
-- `Id` is unique while the session exists. `TrySetSessionVolume` and `TrySetSessionMuted` return `false` when the session has ended or there is no usable device.
+- `Id` is unique while the session exists. `TrySetSessionVolume` and `TrySetSessionMuted` return `false` when there is no usable device, or when the device does not have the session any more.
 - `ObserveSessions` starts with the current sessions, reads them again after each interval, and reports only a different list. One or two seconds are enough. Each subscription reads on its own.
 - Expect only the applications of your own Windows session. A service does not see those of the signed-in user.
 
