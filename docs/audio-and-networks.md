@@ -20,6 +20,7 @@ The namespace `CP.ReactiveUI.Primitives.Windows.Desktop.Media` lists the audio d
 - [Connect to a Wi-Fi network](#connect-to-a-wi-fi-network)
 - [Threads](#threads)
 - [Errors](#errors)
+- [Log events](#log-events)
 - [Limits](#limits)
 
 All features of this guide work on every thread. They need no window and no message loop, and the audio and network features need no special rights. Wi-Fi can need the [permission to use the location](#location-permission).
@@ -164,7 +165,7 @@ Console.ReadLine();
 - The value is the loudest sample of the last few milliseconds. A peak between two readings is not reported.
 - Windows measures before it applies the volume of the device, so the level does not depend on the slider.
 - A microphone usually reports 0 until an application records from it. The library does not record.
-- Each subscription measures on its own and follows the default device.
+- Each subscription measures on its own. A target of a default device follows that device.
 
 ## Sound of single applications
 
@@ -244,7 +245,7 @@ Console.ReadLine();
 | `Ipv4`, `Ipv6`, `Reach` | How far the computer reaches through IPv4 and IPv6, and the better one of both. |
 | `IsConnected` | The computer is connected to a network. |
 | `HasInternet` | The computer reaches the internet. |
-| `Cost` | A `NetworkCostLevel`: `Unrestricted`, `Fixed` (a fixed amount of data), `Variable` (the cost depends on the amount of data), or `Unknown`. |
+| `Cost` | A `NetworkCostLevel`: `Unrestricted`, `Fixed` (a fixed amount of data), `Variable` (the cost depends on the amount of data), or `Unknown` (Windows does not know the cost, or there is no connection). |
 | `IsApproachingDataLimit`, `IsOverDataLimit`, `IsRoaming` | The data plan is almost used up, is used up, or the connection uses the network of another provider. |
 | `IsMetered` | Large downloads should wait, because the connection is not `Unrestricted`, is near or over its limit, or is roaming. The value is `null` when the cost is `Unknown`. |
 
@@ -277,6 +278,7 @@ Console.ReadLine();
 - A `NetworkProfile` has the `Id` that Windows assigned to the network, the `Name`, the `Description`, the `Category`, and the reach through `Ipv4` and `Ipv6`.
 - `NetworkCategory` tells how much Windows trusts the network: `Public`, `Private` (a home or work network), or `Domain` (a network with a domain controller of the domain of this computer). The firewall uses this setting.
 - More than one network is normal with a VPN or a virtual switch.
+- The list leaves out a network that Windows cannot describe, for example because it was removed while the library reads the list. This is not an error. The library writes a [log entry](#log-events).
 - The stream reports a new list when a network is connected or disconnected, gets another name or category, or reaches further or less far.
 
 ## Wi-Fi adapters and networks
@@ -343,6 +345,7 @@ The address `ms-settings:privacy-location` opens this page of the settings.
 - `State` is a `WirelessInterfaceState`: `NotReady` (for example, the radio is off), `Connected`, `Disconnecting`, `Disconnected`, `Associating`, `Discovering`, `Authenticating`, or `AdHocNetworkFormed`.
 - `ConnectionStatus` tells why `Connection` is `null`: `Unavailable` while the adapter is not connected, `AccessDenied` without the location permission, and `Failed` when Windows cannot read the connection, for example because it ended at that moment. It is `Available` when `Connection` has a value.
 - `SignalQuality` is from 0 to 100.
+- `IsSecured` tells whether the network needs a password or an account, or encrypts its traffic. `IsConnectable` tells whether the adapter can connect to it, and `AccessPointCount` is the number of access points in range.
 - `Ssid` of a `WirelessNetwork` is empty when the network is hidden. `ProfileName` is empty when there is no saved profile.
 - A network with several saved profiles is in the list once for each profile.
 - `WirelessSecurity` tells how the network checks its users: `Open`, `EnhancedOpen` (open, but encrypted), `SharedKey` (WEP), `WpaPersonal`, `Wpa2Personal`, `Wpa3Personal` (password), `WpaEnterprise`, `Wpa2Enterprise`, `Wpa3Enterprise`, `Wpa3Enterprise192` (user account), `WpaAdHoc`, or `None` when Windows did not report a method. A method that the enumeration does not know keeps its number.
@@ -418,7 +421,7 @@ A stream reports a failure through `OnError`, so pass an error handler to `Subsc
 | --- | --- |
 | There is no audio device, or the Windows audio service does not run | The lists are empty, the values are `null`, and the commands return `false`. This is not an error. |
 | Windows cannot read or change an audio device | `Win32Exception` |
-| A volume level is not a number from 0 to 1, or an enumeration value is not defined | `ArgumentOutOfRangeException` |
+| A volume level is not a number from 0 to 1, an enumeration value is not defined, or `GetDevices` gets no state | `ArgumentOutOfRangeException` |
 | The id of a device or session, or the name of a profile is empty | `ArgumentException` |
 | The Windows service for the network list is disabled | `CaptureConnectivity()` and `CaptureNetworks()` throw a `Win32Exception`, and the streams end with it. |
 | The Wi-Fi service does not run or is not installed | `Capture()` returns an empty list. `ObserveChanges()` ends with a `NotSupportedException`, and the other methods of `WirelessMonitoring` throw it. |
@@ -432,6 +435,15 @@ What happens when your own observer throws depends on the stream. See also [Exce
 
 - `ObservePeak(interval)`, `ObserveSessions(interval)`, and `WirelessMonitoring.Observe(interval)`: the exception is unhandled and ends the process.
 - All other streams of this guide: only your subscription ends. The exception is [logged](../README.md#logging) with event id 2300 and passed to your `OnError` handler.
+
+## Log events
+
+These events appear when you assign a [logger factory](../README.md#logging):
+
+| Event id | Level | Meaning |
+| --- | --- | --- |
+| 2300 | Error | An observer threw an exception, or did not handle an error of its stream. |
+| 3300 | Debug | `CaptureNetworks()` or `ObserveNetworks()` left out a network, because Windows did not return its values. The entry has the id of the network and the error code of Windows. |
 
 ## Limits
 
