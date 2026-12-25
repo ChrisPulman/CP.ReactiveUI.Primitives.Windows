@@ -32,7 +32,8 @@ public sealed class ShellShortcut
     /// <summary>Initializes a new instance of the <see cref="ShellShortcut"/> class for a file, folder or program.</summary>
     /// <param name="targetPath">
     /// The full path, which Windows limits to 259 characters. It can start with an environment variable, for example
-    /// <c>%SystemRoot%\notepad.exe</c>. The target does not have to exist.
+    /// <c>%SystemRoot%\notepad.exe</c>. The target does not have to exist. Versions before Windows 10 version 1703 replace the spaces in the
+    /// path when its drive does not exist.
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="targetPath"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="targetPath"/> is no full path, or contains a null character.</exception>
