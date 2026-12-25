@@ -13,7 +13,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
 
 /// <summary>
 /// An immutable description of a program to run without a window. Each <c>With</c> method returns a changed copy. Nothing starts before
-/// <see cref="Observe()"/> has a subscriber or <see cref="RunAsync(CancellationToken)"/> is called.
+/// <see cref="Observe()"/> has a subscriber or <see cref="RunAsync()"/> is called.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -126,6 +126,10 @@ public sealed class ProcessCommand
     /// </param>
     /// <returns>The changed command.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="lines"/> is <see langword="null"/>.</exception>
+    /// <remarks>
+    /// The lines have no byte order mark. On .NET Framework, the program gets one before the first line when the console of this application
+    /// uses UTF-8, because .NET Framework writes it when the program starts.
+    /// </remarks>
     public ProcessCommand WithInput(IObservable<string> lines)
     {
         Throw.IfNull(lines, nameof(lines));
@@ -164,6 +168,12 @@ public sealed class ProcessCommand
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<ProcessMessage> Observe() => Observe(ProcessCommandSettings.Default);
+
+    /// <summary>Runs the program and collects its lines. Nothing cancels the run.</summary>
+    /// <returns>The outcome, also for an exit code that means an error.</returns>
+    /// <exception cref="Win32Exception">The program cannot start, for example because its file does not exist.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task<ProcessResult> RunAsync() => RunAsync(CancellationToken.None);
 
     /// <summary>Runs the program and collects its lines.</summary>
     /// <param name="cancellationToken">A token that ends the program and the processes that it started.</param>

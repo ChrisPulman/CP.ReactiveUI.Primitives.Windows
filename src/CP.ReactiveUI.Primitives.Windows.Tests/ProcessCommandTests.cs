@@ -55,7 +55,7 @@ public sealed class ProcessCommandTests
     [Test]
     public async Task RunAsync_RealProgram_CollectsLinesAsync()
     {
-        var result = await Script("echo one& echo two>&2& echo three& exit 3").RunAsync(CancellationToken.None);
+        var result = await Script("echo one& echo two>&2& echo three& exit 3").RunAsync();
 
         await Assert.That(result.ExitCode).IsEqualTo(ExitCode);
         await Assert.That(result.Output).IsEquivalentTo([FirstLine, "three"]);

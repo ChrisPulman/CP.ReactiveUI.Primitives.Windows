@@ -10,7 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
 #endif
 
-/// <summary>Collects the messages of a command for <see cref="ProcessCommand.RunAsync"/>.</summary>
+/// <summary>Collects the messages of a command for <see cref="ProcessCommand.RunAsync(CancellationToken)"/>.</summary>
 /// <param name="cancellationToken">The token that can cancel the outcome.</param>
 internal sealed class ProcessResultCollector(CancellationToken cancellationToken) : IObserver<ProcessMessage>
 {
