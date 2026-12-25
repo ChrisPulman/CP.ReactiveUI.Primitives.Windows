@@ -124,6 +124,7 @@ Console.ReadLine();
 - `LogName` is the name of the log, for example `Application`, `System`, or `Microsoft-Windows-PrintService/Operational`.
 - `Query` is an XPath expression, for example `new EventLogFilter("System", "*[System[EventID=7036]]")`. Windows supports a part of XPath 1.0, and an expression can have about 20 terms.
 - `Query` can also be a structured XML query, which you need for more terms or for several logs. Such a query names its own logs, and Windows then ignores `LogName`.
+- `ForSeverity` and `ForProvider` check their arguments. The constructors do not: Windows checks the log and the query when you read or subscribe.
 
 ### Properties of an event
 
@@ -181,7 +182,7 @@ Console.ReadLine();
 | `LastInputTime` | When the user last used the keyboard or the mouse. |
 | `ClientName`, `ClientAddress`, `ClientWidth`, `ClientHeight` | The computer from which the user connected, its address, and the size of its display in pixels. They have a value only in a remote session. |
 
-- `WindowsSessionState` is `Active` (signed in and connected), `Connected` (connected, but nobody signed in), `Disconnected` (signed in, but not connected), `ConnectQuery`, `Shadow`, `Idle`, `Listening` (waits for new connections), `Reset`, `Down`, or `Initializing`.
+- `WindowsSessionState` is `Active` (signed in and connected), `Connected` (connected, but nobody signed in), `Disconnected` (signed in, but not connected), `ConnectQuery` (a client is connecting), `Shadow` (shows another session), `Idle` (waits for a client), `Listening` (a listener for new connections, not a session of a user), `Reset` (is being reset), `Down` (failed), or `Initializing` (is starting).
 - The list contains session 0 of the services and the listeners. Only an entry with a `UserName` belongs to a person.
 - A property is `null` when Windows has no value for it or does not tell it. This is usual for the details of other users, because they need the permission "Query Information". A standard user can list all sessions.
 - `ClientAddress` is the address that the client reported, often a private one. Do not use it to identify or authenticate a user.
@@ -254,11 +255,11 @@ bool wasRemoved = CredentialStore.Delete(target);
 
 - `TargetName` is the unique name. Start it with your company and product. Case is ignored.
 - `UserName` and `Comment` can be `null`. `LastWritten` is `null` before the credential is stored.
-- The secret is a password or an array of bytes, for example a token: `new StoredCredential(target, null, tokenBytes)`. The constructor copies the array.
-- `Persistence` is a `CredentialPersistence` and tells how long Windows keeps the credential. `LocalMachine` is the default and keeps it on this computer until it is deleted. `Session` keeps it until the user signs out. `Enterprise` also stores it in the roaming profile of the user. Windows does not store a credential with `None`.
+- The secret is a password or an array of bytes, for example a token: `new StoredCredential(target, null, tokenBytes)`. The constructor copies the array. A password is stored as UTF-16, and `GetPassword()` reads the secret as UTF-16. Use `GetSecret()` for all other secrets.
+- `Persistence` is a `CredentialPersistence` and tells how long Windows keeps the credential. `LocalMachine` is the default and keeps it on this computer until it is deleted. `Session` keeps it until the user signs out. `Enterprise` also stores it in the roaming profile of the user. Without such a profile it is the same as `LocalMachine`. Windows does not store a credential with `None`.
 - `Kind` is a `CredentialKind`. The default is `Generic`, for credentials that only applications use. `DomainPassword` is a password that Windows sends to a server. You can write its secret, but you cannot read it: `GetSecret()` then returns an empty array. Windows does not store a credential with the kind `None`.
 - The methods without a `kind` use `Generic`.
-- `GetCredentials()` also returns the credentials of other programs, with their secrets. Prefer a filter. It is the start of the name, followed by `*`.
+- `GetCredentials()` also returns the credentials of other programs, with their secrets. Prefer a filter. It is the start of the name, followed by `*`. The `Kind` of the credential of another program can be a number that `CredentialKind` does not name, for example for a certificate.
 
 ### Secrets in memory
 
@@ -393,6 +394,7 @@ if (PrinterMonitoring.GetDefaultPrinter() is { } name)
 
 ### Lists and queues
 
+- A `PrinterInfo` has the `Name`, `IsDefault`, and `IsNetwork`, which is `true` for a connection to a network printer. The name of such a printer starts with the name of its server.
 - The methods that return a value can block for seconds, for example when a print server is offline. Do not call them on the UI thread. The streams do their work in the background.
 - Both streams start with the current state, join fast changes, and deliver equal states in a row once. A finished job is missing in the next state.
 - Each subscription to `ObserveQueue` has its own thread and its own registration at the print spooler. Share the stream when several observers need it.
@@ -444,7 +446,7 @@ if (PrinterMonitoring.GetDefaultPrinter() is { } printer)
 ```
 
 - The commands are `Pause`, `Resume`, `Restart`, and `Delete`. `Restart` prints the job again from the start, and Windows accepts it only for a job that was printing. `None` is not accepted.
-- A user can control the own jobs. The jobs of other users need the permission to manage documents. Without it, the call throws a `Win32Exception` with the error 5.
+- Users can control their own jobs. The jobs of other users need the permission to manage documents. Without it, the call throws a `Win32Exception` with the error 5.
 
 ## Threads
 
@@ -467,7 +469,7 @@ A stream reports a failure through `OnError`, so pass an error handler to `Subsc
 
 | Situation | Result |
 | --- | --- |
-| A name is `null`, empty, or white space | `ArgumentException` |
+| A name is `null`, empty, or white space, a password or secret is `null`, or a provider name contains a double quote | `ArgumentException` |
 | The service is not installed | `GetStatus` returns `null`. `ObserveStatus` ends with a `Win32Exception` with the error 1060. |
 | The service does not allow you to read its status | `Win32Exception` with the error 5 |
 | The event log does not exist | `EventLogNotFoundException` |
@@ -476,11 +478,12 @@ A stream reports a failure through `OnError`, so pass an error handler to `Subsc
 | Remote Desktop Services do not run | The lists and streams of `SessionMonitoring` fail with a `Win32Exception`. |
 | Windows rejects the registration of a `WindowsSessionListener` | `InvalidOperationException`. The `InnerException` is the `Win32Exception`. |
 | A credential does not exist | `Read` returns `null`, and `Delete` returns `false`. |
-| A credential value is too long, or the account has no loaded profile (error 1312) | `Win32Exception` |
+| A credential value is too long, the filter of `GetCredentials` is not valid, or the account has no loaded profile (error 1312) | `Win32Exception` |
 | The credential dialog cannot be shown, for example in a service | `Win32Exception` |
 | The printer does not exist (error 1801), or the print spooler does not run (error 1722) | `Win32Exception`. The streams of `PrinterMonitoring` end with it. |
 | The print job does not exist, or it belongs to another user (error 5) | `Win32Exception` |
-| A print job id is not positive, or the command is `None` | `ArgumentOutOfRangeException` |
+| Windows does not know the new default printer, or a policy forbids the change | `Win32Exception` |
+| A print job id or the `maximumCount` of `Read` is not positive, the severity of `ForSeverity` or the command of `ControlJob` is `None` or not defined, or the `SessionListenerScope` is not defined | `ArgumentOutOfRangeException` |
 
 `EventLogNotFoundException` and `EventLogException` are in the namespace `System.Diagnostics.Eventing.Reader`.
 
