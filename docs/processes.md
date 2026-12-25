@@ -201,7 +201,7 @@ Console.WriteLine(version.ExitCode == 0 ? version.Output[0] : string.Join(Enviro
 Console.ReadLine();
 ```
 
-The `Kind` of a `ProcessMessage` is `Started`, `Output`, `Error`, or `Exited`. `Line` has a value for `Output` (a line of the standard output) and `Error` (a line of the standard error), and `ExitCode` for `Exited`, which is the last message. A `ProcessResult` has the `ExitCode`, the `Output` lines, and the `Errors` lines.
+The `Kind` of a `ProcessMessage` is `Started`, `Output`, `Error`, or `Exited`. `Line` has a value for `Output` (a line of the standard output) and `Error` (a line of the standard error), and `ExitCode` for `Exited`, which is the last message. No message has the kind `None`. A `ProcessResult` has the `ExitCode`, the `Output` lines, and the `Errors` lines.
 
 Send lines to a program, and end it when it takes too long:
 
@@ -231,10 +231,11 @@ catch (OperationCanceledException)
 - Each argument arrives as one argument, also with spaces and quotation marks. Batch files and `cmd.exe` split a command line by other rules. Never pass text that you do not trust to them, because it can run other commands.
 - A program that cannot start ends the stream, or the task, with a `Win32Exception`. An exit code that means an error is not an exception.
 - A canceled task throws an `OperationCanceledException`. A token that was canceled before the call starts nothing.
-- Without `WithInput`, the program reads an empty input, so a program that asks a question does not wait for ever. Each run subscribes to the lines of `WithInput`. An error of this stream ends the program and the run. Lines that the program does not read yet stay in memory, and lines that it never reads are ignored.
+- Without `WithInput`, the program reads an empty input, so a program that asks a question does not wait for ever. Each run subscribes to the lines of `WithInput`. An error of this stream ends the program and the run. Lines that the program does not read yet stay in memory, and lines that it never reads are ignored. The program gets no byte order mark before the first line, also when the encoding has one.
 - The order of the lines within one stream is kept. The order between the output and the errors is not known.
 - A slow observer slows the program down, because Windows holds only a small amount of output.
-- After a normal end, the programs that the process left running go on. When such a program keeps the output open, the stream ends five seconds after its last line. The programs keep the limits of `WithLimits`.
+- After a normal end, the programs that the process left running go on. Such a program can keep the output open. The stream then ends as soon as no line arrived for five seconds after the end of the process. The programs keep the limits of `WithLimits`.
+- On .NET Framework, the program inherits the three pipes of its input, its output, and its errors, and no other handle of your application. A program that your application starts at the same moment, but not with a `ProcessCommand`, can also keep the output open.
 - `ProcessJobLimits.KillOnDispose` has a smaller meaning in `WithLimits`: it decides only what happens when your application ends.
 
 ## Process jobs
@@ -290,13 +291,15 @@ A property of `ProcessJobLimits` that you do not set gives no limit:
 | `AllProcessesExited` | The last process ended. `ProcessId` is `null`. |
 | `ActiveProcessLimitReached` | A process was not started or added because of `ActiveProcessCount`. |
 | `ProcessMemoryLimitReached`, `JobMemoryLimitReached` | A process reached `ProcessMemoryBytes`, or made the job reach `JobMemoryBytes`. |
+| `None` | No event. The stream does not report it. |
 
 `ProcessJobStatistics` has the processor time (`UserTime`, `KernelTime`), the number of processes (`TotalProcesses`, `ActiveProcesses`, and `TerminatedProcesses`, which Windows ended because of a limit), the bytes that were read and written (`ReadBytes`, `WriteBytes`), and the largest committed memory (`PeakProcessMemoryBytes`, `PeakJobMemoryBytes`).
 
 - Add a process at once after its start. The processes that it starts from then on join the job too. The ones that it started before do not. A process cannot leave a job.
 - `Dispose()` ends the processes. Set `KillOnDispose` to `false` when they must go on. When you add your own process, `Dispose()` ends your application.
 - A process that ended already, that has more rights than your process, or that runs in another session cannot be added. `Add` then throws a `Win32Exception`.
-- When the job has `ActiveProcessCount` processes, Windows ends a process that you add, and `Add` throws a `Win32Exception`. The console host that Windows starts for a console program can count too, so do not set the limit too low.
+- When `Add` throws, the process is not in the job. It can still run without the limits, and it does not end with the job, so decide whether to end it.
+- When the job has `ActiveProcessCount` processes, `Add` throws a `Win32Exception`, and a process in the job cannot start another one. The console host that Windows starts for a console program can count too, so do not set the limit too low.
 - When `SetLimits` throws a `Win32Exception`, some of the new limits can be in force.
 - Windows does not guarantee that each event arrives. After `Terminate` it can report only `AllProcessesExited`, and not the end of each process. Use `GetProcessIds()` or `GetStatistics()` when you must be certain.
 
@@ -310,7 +313,7 @@ A property of `ProcessJobLimits` that you do not set gives no limit:
 | `ProcessMonitoring.ObserveLifetime(interval)` | Report the starts and ends of all processes. |
 | `ProcessMonitoring.ObserveLifetime(interval, processName)` | Report the starts and ends of the processes with this name. |
 | `ProcessLifetimeChange` | One change: `Kind`, `ProcessId`, `ProcessName`, and `StartTimeUtc`. |
-| `ProcessLifetimeKind` | `Running` for a process that ran already when you subscribed, `Started`, or `Exited`. |
+| `ProcessLifetimeKind` | `Running` for a process that ran already when you subscribed, `Started`, or `Exited`. The stream does not report `None`. |
 
 ```csharp
 using System.Diagnostics;
@@ -365,9 +368,9 @@ You can call all methods on every thread. No stream moves its values to your UI 
 
 | Source | Thread of the observer |
 | --- | --- |
-| `ProcessCommand.Observe()` | `Started` arrives while `Subscribe` runs, on the thread that subscribes. All other values arrive on background threads, one at a time. |
+| `ProcessCommand.Observe()` | `Started`, or the error of a program that cannot start, arrives while `Subscribe` runs, on the thread that subscribes. All other values arrive on background threads, one at a time. |
 | `ProcessJob.ObserveEvents()` | A background thread that belongs to the job. The observers run one after another. |
-| `ProcessMonitoring.ObserveExit(...)`, `ObserveLifetime(...)` | A thread pool thread. |
+| `ProcessMonitoring.ObserveExit(...)`, `ObserveLifetime(...)` | A thread pool thread. The error of `ObserveExit` for a process that it cannot open arrives while `Subscribe` runs, on the thread that subscribes. |
 
 `ShellLauncher` and `ShellLaunchBuilder` need a single-threaded apartment (STA). On another thread they start a thread for the call and wait for it.
 
@@ -376,13 +379,14 @@ You can call all methods on every thread. No stream moves its values to your UI 
 | Member | Exceptions |
 | --- | --- |
 | `ShellLauncher`, `ShellLaunchBuilder` | A failed launch is a `ShellLaunchStatus`. `ShowInExplorer` throws a `Win32Exception`. All throw a `Win32Exception` when COM cannot be initialized, and a `PathTooLongException` for a path that is longer than Windows allows. |
-| `ProcessElevation` | `Win32Exception` when the rights cannot be read, or when `TryRestart` cannot start the program. |
-| `ProcessCommand` | `Win32Exception` when the program cannot start, in the error handler or in the task. |
+| `ProcessElevation` | `Win32Exception` when the rights cannot be read, when `TryRestart` cannot start the program, or when it cannot read the path of the program. |
+| `ProcessCommand` | `Win32Exception` when the program cannot start, in the error handler or in the task. An error of the `WithInput` stream arrives there too. `ArgumentException` from `WithEnvironmentVariable` for a name with an equals sign. |
+| `ProcessMonitoring.ObserveExit` | `Win32Exception` in the error handler when the process does not exist (error 87) or does not allow the wait (error 5). |
 | `ProcessJob` | `Win32Exception` when Windows rejects a call or a limit. `InvalidOperationException` from `Add(process)` for a process that has not started. `ObjectDisposedException` after `Dispose()`. |
 | `ProcessJobLimits` | `ArgumentOutOfRangeException` from `Create`, `SetLimits`, and `WithLimits` for a limit that is zero, negative, or too large. |
 | `ProcessMonitoring.ObserveLifetime` | `ArgumentOutOfRangeException` for an interval that is shorter than one millisecond or too long for a timer. |
 
-A `null` argument throws an `ArgumentNullException`. An empty path or name, and a `null` in a list of arguments, throw an `ArgumentException`. `ShellLauncher`, `ShellLaunchBuilder`, and `ProcessCommand` also throw it for a text with a null character, because Windows would cut the text there.
+A `null` argument throws an `ArgumentNullException`. An empty path or name, and a `null` in a list of arguments, throw an `ArgumentException`. `ShellLauncher`, `ShellLaunchBuilder`, `TryRestart`, and `ProcessCommand` also throw it for a text with a null character, because Windows would cut the text there.
 
 Catch exceptions in your own observer. This happens otherwise:
 
@@ -401,4 +405,3 @@ Event id 2300 (error) means that an observer threw an exception, or did not hand
 - On Windows 7, a process can be in one job only, so a process that is already in another job cannot be added. A `ProcessCommand` without limits then runs outside a job, and only the program itself ends with the subscription. A `ProcessCommand` with limits fails with a `Win32Exception`.
 - On Windows 7, `ObserveEvents()` works once for each job. When all observers left and a new one subscribes, the stream ends with a `Win32Exception`.
 - A `ProcessCommand` joins its job directly after its start. A process that the program starts in its very first moments can escape.
-- On .NET Framework, a program with `WithInput` gets a byte order mark before the first line when the console of your application uses UTF-8.
