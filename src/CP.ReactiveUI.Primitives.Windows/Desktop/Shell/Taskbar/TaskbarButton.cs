@@ -201,6 +201,11 @@ public sealed class TaskbarButton : IDisposable
     /// <paramref name="buttons"/> has more than seven buttons, contains <see langword="null"/>, or has an icon that Windows cannot copy.
     /// </exception>
     /// <exception cref="ObjectDisposedException">The object has been disposed.</exception>
+    /// <remarks>
+    /// In an elevated process, the window then accepts <c>WM_COMMAND</c> from every process on the desktop, because Explorer sends the clicks
+    /// this way. Such a process can also start the menu items and native buttons of this window, so ask the user before a dangerous command.
+    /// The window accepts the message until it closes, also after <see cref="Dispose"/>.
+    /// </remarks>
     public bool SetThumbnailButtons(IReadOnlyList<ThumbnailButton> buttons)
     {
         Throw.IfNull(buttons, nameof(buttons));
