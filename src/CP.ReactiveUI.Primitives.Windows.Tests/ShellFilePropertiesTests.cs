@@ -52,6 +52,9 @@ public sealed class ShellFilePropertiesTests
     /// <summary>The name of a property that Windows knows.</summary>
     private const string TitleName = "System.Title";
 
+    /// <summary>The parameter for the name of the property.</summary>
+    private const string NameParameter = "propertyName";
+
     /// <summary>The name of the size.</summary>
     private const string SizeName = "System.Size";
 
@@ -111,6 +114,9 @@ public sealed class ShellFilePropertiesTests
         await Assert.That(static () => ShellFileProperties.GetText(null!, TitleName)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(static () => ShellFileProperties.GetNumber("a\0b", TitleName)).ThrowsExactly<ArgumentException>();
         await Assert.That(static () => ShellFileProperties.GetTime(SystemFile, " ")).ThrowsExactly<ArgumentException>();
+        var cut = await Assert.That(static () => ShellFileProperties.GetText(SystemFile, $"{TitleName}\0x")).ThrowsExactly<ArgumentException>();
+        await Assert.That(cut!.ParamName).IsEqualTo(NameParameter);
+        await Assert.That(static () => ShellPropertyReader.ReadText(@"C:\a<b.txt", default)).ThrowsExactly<NativeWin32Exception>();
         await Assert.That(ShellPropertyReader.CreateNameException(TitleName, "name", Failure)).IsTypeOf<NativeWin32Exception>();
     }
 
@@ -121,7 +127,7 @@ public sealed class ShellFilePropertiesTests
     {
         var exception = await Assert.That(static () => ShellFileProperties.GetText(SystemFile, "No.Such.Property")).ThrowsExactly<ArgumentException>();
 
-        await Assert.That(exception!.ParamName).IsEqualTo("propertyName");
+        await Assert.That(exception!.ParamName).IsEqualTo(NameParameter);
     }
 
     /// <summary>Verifies each native answer for a property without a value gives null.</summary>

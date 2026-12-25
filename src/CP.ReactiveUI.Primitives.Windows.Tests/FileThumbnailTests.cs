@@ -122,6 +122,15 @@ public sealed class FileThumbnailTests
         await Assert.That(static () => FileThumbnail.GetBitmap(MissingFile, SmallSize, Unknown)).ThrowsExactly<ArgumentOutOfRangeException>();
     }
 
+    /// <summary>Verifies a path that no file can have is reported as a Windows error on each version of .NET.</summary>
+    /// <param name="path">The path.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(@"C:\a<b.txt")]
+    [Arguments(@"C:\a:b:c.txt")]
+    public async Task GetBitmap_ImpossiblePath_ThrowsAsync(string path) =>
+        await Assert.That(() => FileThumbnail.GetBitmap(path, SmallSize)).ThrowsExactly<NativeWin32Exception>();
+
     /// <summary>Verifies a failure of Windows is reported, and that the item and the image source are released.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -247,6 +256,9 @@ public sealed class FileThumbnailTests
     /// <summary>An empty temporary file.</summary>
     private sealed class TestFile : IDisposable
     {
+        /// <summary>The longest time to wait until the file can be deleted.</summary>
+        private static readonly TimeSpan DeleteTimeout = TimeSpan.FromSeconds(10);
+
         /// <summary>Initializes a new instance of the <see cref="TestFile"/> class.</summary>
         /// <param name="extension">The extension.</param>
         internal TestFile(string extension)
@@ -258,8 +270,28 @@ public sealed class FileThumbnailTests
         /// <summary>Gets the path.</summary>
         internal string Path { get; }
 
-        /// <inheritdoc />
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Dispose() => File.Delete(Path);
+        /// <summary>Deletes the file. Windows can still have it open for a preview, so a refused deletion is repeated for some seconds.</summary>
+        public void Dispose()
+        {
+            _ = SpinWait.SpinUntil(TryDelete, DeleteTimeout);
+
+            // This does nothing after a deletion, and otherwise it reports why the file stays.
+            File.Delete(Path);
+        }
+
+        /// <summary>Tries to delete the file.</summary>
+        /// <returns><see langword="true"/> when the file does not exist any more.</returns>
+        private bool TryDelete()
+        {
+            try
+            {
+                File.Delete(Path);
+                return true;
+            }
+            catch (IOException)
+            {
+                return false;
+            }
+        }
     }
 }

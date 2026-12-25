@@ -35,7 +35,7 @@ public static class ShellFileProperties
     /// <returns>The text, or <see langword="null"/> when the file does not have the property. Semicolons separate several values.</returns>
     /// <exception cref="ArgumentNullException">A value is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
-    /// <paramref name="path"/> is empty, has only white space, or contains a null character, or Windows does not know <paramref name="propertyName"/>.
+    /// A value is empty, has only white space, or contains a null character, or Windows does not know <paramref name="propertyName"/>.
     /// </exception>
     /// <exception cref="Win32Exception">The file does not exist or cannot be read.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -49,7 +49,7 @@ public static class ShellFileProperties
     /// <returns>The number, or <see langword="null"/> when the file does not have the property.</returns>
     /// <exception cref="ArgumentNullException">A value is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
-    /// <paramref name="path"/> is empty, has only white space, or contains a null character, or Windows does not know <paramref name="propertyName"/>.
+    /// A value is empty, has only white space, or contains a null character, or Windows does not know <paramref name="propertyName"/>.
     /// </exception>
     /// <exception cref="Win32Exception">The file does not exist or cannot be read, or the property is no whole number.</exception>
     /// <exception cref="OverflowException">The number is larger than <see cref="long.MaxValue"/>.</exception>
@@ -62,7 +62,7 @@ public static class ShellFileProperties
     /// <returns>The time in UTC, or <see langword="null"/> when the file does not have the property.</returns>
     /// <exception cref="ArgumentNullException">A value is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
-    /// <paramref name="path"/> is empty, has only white space, or contains a null character, or Windows does not know <paramref name="propertyName"/>.
+    /// A value is empty, has only white space, or contains a null character, or Windows does not know <paramref name="propertyName"/>.
     /// </exception>
     /// <exception cref="Win32Exception">The file does not exist or cannot be read, or the property is no time.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The time is later than the year 9999.</exception>
@@ -80,6 +80,7 @@ public static class ShellFileProperties
         Throw.IfNullOrWhiteSpace(path, nameof(path));
         ShellPath.ThrowIfCut(path, nameof(path));
         Throw.IfNullOrWhiteSpace(propertyName, nameof(propertyName));
+        ShellPath.ThrowIfCut(propertyName, nameof(propertyName));
         return ComApartment.Run(ApartmentState.STA, () => read(path, ShellPropertyReader.GetKey(propertyName, nameof(propertyName))));
     }
 }
