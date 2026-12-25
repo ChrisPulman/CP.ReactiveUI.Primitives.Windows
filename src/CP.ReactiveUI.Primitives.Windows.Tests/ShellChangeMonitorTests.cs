@@ -52,7 +52,7 @@ public sealed class ShellChangeMonitorTests
 
     /// <summary>
     /// Verifies reports to the shell come back, and the ones from a subfolder only for the whole tree. Explorer delivers them, so nothing
-    /// arrives in a session without Explorer. When the tree gets its change, the folder must get its own one too.
+    /// arrives in a session without Explorer. When one of both gets its change, the other one must get its own too.
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -67,8 +67,8 @@ public sealed class ShellChangeMonitorTests
         var nested = Path.Combine(folder.CreateSubdirectory("Nested").FullName, "Nested file.txt");
         try
         {
-            using var items = new RealRegistration(ShellChangeFilter.ForFolder(folder.FullName, Created));
-            using var tree = new RealRegistration(ShellChangeFilter.ForFolderTree(folder.FullName, Created));
+            using var items = new RealRegistration(ShellChangeFilter.ForFolder(folder.FullName, Created), file);
+            using var tree = new RealRegistration(ShellChangeFilter.ForFolderTree(folder.FullName, Created), nested);
             _ = await items.WaitForWindowAsync();
             _ = await tree.WaitForWindowAsync();
             foreach (var path in new[] { nested, file })
@@ -77,10 +77,12 @@ public sealed class ShellChangeMonitorTests
                 ShellChangeMonitor.NotifyChanged(Created, path);
             }
 
-            if (await Task.WhenAny(tree.First, Task.Delay(Timeout)) == tree.First)
+            var noExplorer = Task.Delay(Timeout);
+            if (await Task.WhenAny(tree.Expected, items.Expected, noExplorer) != noExplorer)
             {
-                await Assert.That(Describe(await tree.First)).IsEqualTo("ItemCreated Nested file.txt none");
-                await Assert.That(Describe(await TaskTimeout.WithinAsync(items.First, Timeout))).IsEqualTo("ItemCreated New file.txt none");
+                await Assert.That(Describe(await TaskTimeout.WithinAsync(tree.Expected, Timeout))).IsEqualTo("ItemCreated Nested file.txt none");
+                await Assert.That(Describe(await TaskTimeout.WithinAsync(items.Expected, Timeout))).IsEqualTo("ItemCreated New file.txt none");
+                await Assert.That(items.Others).IsEqualTo(0);
             }
         }
         finally
@@ -513,8 +515,8 @@ public sealed class ShellChangeMonitorTests
         /// <summary>Ends when the window is registered.</summary>
         private readonly TaskCompletionSource<bool> _isRegistered = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        /// <summary>Holds the first change.</summary>
-        private readonly TaskCompletionSource<ShellChange> _first = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        /// <summary>Holds the first change of the expected item.</summary>
+        private readonly TaskCompletionSource<ShellChange> _expected = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <summary>The changes.</summary>
         private readonly Signal<ShellChange> _changes = new();
@@ -525,12 +527,16 @@ public sealed class ShellChangeMonitorTests
         /// <summary>The messages of the window.</summary>
         private readonly IDisposable _messages;
 
+        /// <summary>The number of changes of other items.</summary>
+        private int _others;
+
         /// <summary>Initializes a new instance of the <see cref="RealRegistration"/> class.</summary>
         /// <param name="filter">The requested changes.</param>
-        internal RealRegistration(ShellChangeFilter filter)
+        /// <param name="path">The path of the expected item.</param>
+        internal RealRegistration(ShellChangeFilter filter, string path)
         {
             _registration = new(new WindowsShellChangeApi(), filter);
-            _ = _changes.Subscribe(change => _first.TrySetResult(change), error => _first.TrySetException(error));
+            _ = _changes.Subscribe(change => Add(change, path), error => _expected.TrySetException(error));
             _messages = SharedMessageWindow.ObserveWindowMessages(
                 handle =>
                 {
@@ -541,8 +547,11 @@ public sealed class ShellChangeMonitorTests
                 _ => _registration.Detach()).Subscribe(message => _registration.Receive(message, _changes), error => _isRegistered.TrySetException(error));
         }
 
-        /// <summary>Gets the first change.</summary>
-        internal Task<ShellChange> First => _first.Task;
+        /// <summary>Gets the first change of the expected item.</summary>
+        internal Task<ShellChange> Expected => _expected.Task;
+
+        /// <summary>Gets the number of changes of other items.</summary>
+        internal int Others => Volatile.Read(ref _others);
 
         /// <inheritdoc />
         public void Dispose()
@@ -556,6 +565,20 @@ public sealed class ShellChangeMonitorTests
         /// <returns>The wait, which fails when Windows refused the registration.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal Task<bool> WaitForWindowAsync() => TaskTimeout.WithinAsync(_isRegistered.Task, Timeout);
+
+        /// <summary>Keeps the change of the expected item and counts the other ones.</summary>
+        /// <param name="change">The change.</param>
+        /// <param name="path">The path of the expected item.</param>
+        private void Add(ShellChange change, string path)
+        {
+            if (string.Equals(change.Path, path, StringComparison.OrdinalIgnoreCase))
+            {
+                _ = _expected.TrySetResult(change);
+                return;
+            }
+
+            _ = Interlocked.Increment(ref _others);
+        }
     }
 
     /// <summary>Stands in for the shared message window.</summary>
