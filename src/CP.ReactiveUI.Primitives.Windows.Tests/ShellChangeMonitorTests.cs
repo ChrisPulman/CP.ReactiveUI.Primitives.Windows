@@ -343,6 +343,47 @@ public sealed class ShellChangeMonitorTests
         await Assert.That(shell.Unlocked).IsEquivalentTo([1]);
     }
 
+    /// <summary>
+    /// Verifies the stream of a folder skips an item that is in a subfolder before and after the change, and the stream of the tree does not. The
+    /// documentation of Windows does not say whether such a change arrives.
+    /// </summary>
+    /// <param name="folder">The observed folder.</param>
+    /// <param name="path">The path of the item, or null.</param>
+    /// <param name="previousPath">The path before a rename, or null for a change that is no rename.</param>
+    /// <param name="expected">The number of changes for the stream of the folder.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(@"C:\Folder", @"C:\folder\New.txt", null, 1)]
+    [Arguments(@"C:\Folder", @"C:\Folder", null, 1)]
+    [Arguments(@"C:\Folder", null, null, 1)]
+    [Arguments(@"C:\Folder", @"C:\Folders\Nested\New.txt", null, 1)]
+    [Arguments(@"C:\Folder", @"C:\FOLDER\Nested\New.txt", null, 0)]
+    [Arguments(@"C:\Folder\", @"C:\Folder\Nested\New.txt", null, 0)]
+    [Arguments(@"C:\", @"C:\New.txt", null, 1)]
+    [Arguments(@"C:\", @"C:\Nested\New.txt", null, 0)]
+    [Arguments(@"C:\Folder", @"C:\Folder\Nested\New.txt", @"C:\Folder\New.txt", 1)]
+    [Arguments(@"C:\Folder", @"C:\Folder\New.txt", @"C:\Folder\Nested\New.txt", 1)]
+    [Arguments(@"C:\Folder", @"C:\Folder\Nested\New.txt", @"C:\Folder\Nested\Old.txt", 0)]
+    [Arguments("shell:AppsFolder", @"C:\Folder\Nested\New.txt", null, 1)]
+    public async Task Create_ItemInSubfolder_ArrivesForTreeOnlyAsync(string folder, string? path, string? previousPath, int expected)
+    {
+        using var scope = ShellLauncher.OverrideApiForTesting(new FakeShellLaunchApi());
+        using var shell = new FakeShellChangeApi();
+        using var window = new TestWindow(Window);
+        var items = new CoreInteropCoverageTests.RecordingObserver<ShellChange>();
+        var tree = new CoreInteropCoverageTests.RecordingObserver<ShellChange>();
+        using var itemsSubscription = TestWindow.Observe(shell, ShellChangeFilter.ForFolder(folder, Kinds)).Subscribe(items);
+        using var treeSubscription = TestWindow.Observe(shell, ShellChangeFilter.ForFolderTree(folder, Kinds)).Subscribe(tree);
+        shell.Names[One] = previousPath ?? path ?? string.Empty;
+        shell.Names[Two] = path ?? string.Empty;
+        shell.SetChange((int)(previousPath is null ? ShellChangeKinds.ItemCreated : ShellChangeKinds.ItemRenamed), path is null ? 0 : One, Two);
+
+        shell.Registered.ForEach(registration => window.Send(registration.Message, 0, 0));
+
+        await Assert.That(items.Values.Count).IsEqualTo(expected);
+        await Assert.That(tree.Values.ConvertAll(static change => (change.Path, change.PreviousPath))).IsEquivalentTo([(path, previousPath)]);
+    }
+
     /// <summary>Verifies the end and the failure of the window reach the observer.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

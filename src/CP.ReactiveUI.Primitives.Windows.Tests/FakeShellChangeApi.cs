@@ -62,6 +62,9 @@ internal sealed unsafe class FakeShellChangeApi : IShellChangeApi, IDisposable
     /// <summary>Gets the released locks.</summary>
     internal List<int> Unlocked { get; } = [];
 
+    /// <summary>Gets the names of items. An item without an entry has its number in the name.</summary>
+    internal Dictionary<int, string> Names { get; } = [];
+
     /// <summary>Gets the changes that were reported to the shell.</summary>
     internal List<(SHCNE_ID Change, SHCNF_FLAGS ItemType, string? First, string? Second)> Notifications { get; } = [];
 
@@ -100,7 +103,7 @@ internal sealed unsafe class FakeShellChangeApi : IShellChangeApi, IDisposable
     public HRESULT GetName(IntPtr identifierList, out IntPtr name)
     {
         var isKnown = identifierList.ToInt32() != UnknownItem;
-        name = isKnown ? Marshal.StringToCoTaskMemUni($"Item {identifierList}") : IntPtr.Zero;
+        name = isKnown ? Marshal.StringToCoTaskMemUni(Names.TryGetValue(identifierList.ToInt32(), out var text) ? text : $"Item {identifierList}") : IntPtr.Zero;
         return new(isKnown ? 0 : InvalidArgument);
     }
 

@@ -41,4 +41,30 @@ internal sealed record ShellChangeFilter(string? FolderName, SHCNRF_SOURCE Sourc
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static ShellChangeFilter ForFolderTree(string folderName, ShellChangeKinds kinds) =>
         new(folderName, AllSources | SHCNRF_SOURCE.SHCNRF_RecursiveInterrupt, IsRecursive: true, kinds);
+
+    /// <summary>
+    /// Checks whether a change belongs to the selected items. The documentation of Windows does not say whether a registration for the items directly
+    /// in a folder also gets changes of its subfolders. A change stays when the name of an item does not start with the name of the folder, because the
+    /// shell can have several names for one folder.
+    /// </summary>
+    /// <param name="change">The change.</param>
+    /// <returns><see langword="false"/> when the item is in a subfolder, before and after the change, whose changes do not count.</returns>
+    internal bool Includes(ShellChange change) =>
+        IsRecursive || !IsInSubfolder(change.Path) || (change.PreviousPath is not null && !IsInSubfolder(change.PreviousPath));
+
+    /// <summary>Checks whether an item is in a subfolder of the folder.</summary>
+    /// <param name="path">The path of the item, or null.</param>
+    /// <returns><see langword="true"/> when the path has at least two names below the folder.</returns>
+    private bool IsInSubfolder(string? path)
+    {
+        var folder = FolderName.AsSpan().TrimEnd('\\');
+        var item = path.AsSpan();
+        if (!item.StartsWith(folder, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var names = item.Slice(folder.Length);
+        return !names.IsEmpty && names[0] == '\\' && names.Slice(1).IndexOf('\\') >= 0;
+    }
 }

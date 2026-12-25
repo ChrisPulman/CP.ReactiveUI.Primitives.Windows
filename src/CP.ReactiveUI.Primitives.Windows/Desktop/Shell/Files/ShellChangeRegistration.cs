@@ -99,7 +99,9 @@ internal sealed unsafe class ShellChangeRegistration : IDisposable
             return;
         }
 
-        if (number == Message && ShellChangeReader.Read(_api, message.WordParameter, unchecked((uint)message.LongParameter)) is { } change)
+        if (number == Message
+            && ShellChangeReader.Read(_api, message.WordParameter, unchecked((uint)message.LongParameter)) is { } change
+            && _filter.Includes(change))
         {
             observer.OnNext(change);
         }
