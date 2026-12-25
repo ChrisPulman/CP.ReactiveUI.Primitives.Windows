@@ -341,6 +341,20 @@ public sealed class EventLogMonitoringTests
         await Assert.That(source.WatcherRequests).IsEquivalentTo([((string?)First, false)]);
     }
 
+    /// <summary>Verifies only the first event can be a repetition. The record numbers can be lower than the position when the log started again.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task StartAfter_LowerRecordNumbers_SkipsOnlyTheFirstEventAsync()
+    {
+        var source = new FakeSource(First, Second);
+        var recorder = new SnapshotRecorder<EventLogItem>();
+        using var subscription = EventLogSubscription.StartAfter(source, Filter, Third, recorder);
+
+        await Assert.That(source.WaitForStart()).IsTrue();
+        await Assert.That(Array.ConvertAll(recorder.Values, static item => item.Bookmark)).IsEquivalentTo([Second], CollectionOrdering.Matching);
+        await Assert.That(source.WatcherRequests).IsEquivalentTo([((string?)Second, false)]);
+    }
+
     /// <summary>Verifies an empty log without a position is watched from its first event, so that no event is lost.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
