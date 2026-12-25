@@ -18,6 +18,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
 /// <param name="Kinds">The kinds of changes.</param>
 internal sealed record ShellChangeFilter(string? FolderName, SHCNRF_SOURCE Sources, bool IsRecursive, ShellChangeKinds Kinds)
 {
+    /// <summary>The start of the name of an item that is not in the file system.</summary>
+    private const string IdentifierPrefix = "::";
+
     /// <summary>The changes in the file system and the changes that programs report, both with data in shared memory.</summary>
     private const SHCNRF_SOURCE AllSources = SHCNRF_SOURCE.SHCNRF_InterruptLevel | SHCNRF_SOURCE.SHCNRF_ShellLevel | SHCNRF_SOURCE.SHCNRF_NewDelivery;
 
@@ -44,8 +47,8 @@ internal sealed record ShellChangeFilter(string? FolderName, SHCNRF_SOURCE Sourc
 
     /// <summary>
     /// Checks whether a change belongs to the selected items. The documentation of Windows does not say whether a registration for the items directly
-    /// in a folder also gets changes of its subfolders. A change stays when the name of an item does not start with the name of the folder, because the
-    /// shell can have several names for one folder.
+    /// in a folder also gets changes of its subfolders. A change stays when its name does not show a subfolder: the shell can have several names for one
+    /// folder, and the name of an item directly in a virtual folder can have backslashes.
     /// </summary>
     /// <param name="change">The change.</param>
     /// <returns><see langword="false"/> when the item is in a subfolder, before and after the change, whose changes do not count.</returns>
@@ -54,12 +57,12 @@ internal sealed record ShellChangeFilter(string? FolderName, SHCNRF_SOURCE Sourc
 
     /// <summary>Checks whether an item is in a subfolder of the folder.</summary>
     /// <param name="path">The path of the item, or null.</param>
-    /// <returns><see langword="true"/> when the path has at least two names below the folder.</returns>
+    /// <returns><see langword="true"/> for a path in the file system that has at least two names below the folder.</returns>
     private bool IsInSubfolder(string? path)
     {
         var folder = FolderName.AsSpan().TrimEnd('\\');
         var item = path.AsSpan();
-        if (!item.StartsWith(folder, StringComparison.OrdinalIgnoreCase))
+        if (!item.StartsWith(folder, StringComparison.OrdinalIgnoreCase) || item.StartsWith(IdentifierPrefix.AsSpan(), StringComparison.Ordinal))
         {
             return false;
         }

@@ -345,7 +345,8 @@ public sealed class ShellChangeMonitorTests
 
     /// <summary>
     /// Verifies the stream of a folder skips an item that is in a subfolder before and after the change, and the stream of the tree does not. The
-    /// documentation of Windows does not say whether such a change arrives.
+    /// documentation of Windows does not say whether such a change arrives. The name of an item directly in a virtual folder can have
+    /// backslashes too.
     /// </summary>
     /// <param name="folder">The observed folder.</param>
     /// <param name="path">The path of the item, or null.</param>
@@ -365,6 +366,7 @@ public sealed class ShellChangeMonitorTests
     [Arguments(@"C:\Folder", @"C:\Folder\New.txt", @"C:\Folder\Nested\New.txt", 1)]
     [Arguments(@"C:\Folder", @"C:\Folder\Nested\New.txt", @"C:\Folder\Nested\Old.txt", 0)]
     [Arguments("shell:AppsFolder", @"C:\Folder\Nested\New.txt", null, 1)]
+    [Arguments("::{4234D49B-0245-4DF3-B780-3893943456E1}", @"::{4234D49B-0245-4DF3-B780-3893943456E1}\{6D809377-6AF0-444B-8957-A3773F02200E}\Contoso\Sync.exe", null, 1)]
     public async Task Create_ItemInSubfolder_ArrivesForTreeOnlyAsync(string folder, string? path, string? previousPath, int expected)
     {
         using var scope = ShellLauncher.OverrideApiForTesting(new FakeShellLaunchApi());
