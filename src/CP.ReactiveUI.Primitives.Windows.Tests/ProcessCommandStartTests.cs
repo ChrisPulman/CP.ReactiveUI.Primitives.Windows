@@ -75,6 +75,17 @@ public sealed class ProcessCommandStartTests
     }
 
 #if NETFRAMEWORK
+    /// <summary>Verifies the command line is the one of .NET: the file name has quotation marks once, and nothing follows it without arguments.</summary>
+    /// <param name="fileName">The program.</param>
+    /// <param name="arguments">The arguments.</param>
+    /// <param name="expected">The expected command line without the null character at its end.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments("a b.exe", "", "\"a b.exe\"")]
+    [Arguments(" \"a b.exe\" ", "/c \"d e\"", "\"a b.exe\" /c \"d e\"")]
+    public async Task CreateCommandLine_Values_MatchesDotNetAsync(string fileName, string arguments, string expected) =>
+        await Assert.That(ProcessCommandLauncher.CreateCommandLine(new(fileName, arguments))).IsEqualTo($"{expected}\0");
+
     /// <summary>Verifies the program does not keep a pipe open that belongs to another part of this application.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

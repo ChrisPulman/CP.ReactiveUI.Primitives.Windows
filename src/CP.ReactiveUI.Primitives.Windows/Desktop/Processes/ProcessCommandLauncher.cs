@@ -69,6 +69,17 @@ internal static class ProcessCommandLauncher
         return process;
     }
 
+    /// <summary>Joins the program and its arguments as .NET does.</summary>
+    /// <param name="info">The description of the process.</param>
+    /// <returns>The command line with the null character that ends a native text.</returns>
+    internal static string CreateCommandLine(ProcessStartInfo info)
+    {
+        var fileName = info.FileName.Trim();
+        var quotationMark = fileName[0] == '"' && fileName[fileName.Length - 1] == '"' ? string.Empty : "\"";
+        var arguments = info.Arguments.Length == 0 ? "\0" : $" {info.Arguments}\0";
+        return string.Concat(quotationMark, fileName, quotationMark, arguments);
+    }
+
     /// <summary>Lets the program run, or ends it when its process cannot be opened.</summary>
     /// <param name="program">The handles of the program, which this method closes.</param>
     /// <param name="open">Opens the process by its identifier.</param>
@@ -165,16 +176,6 @@ internal static class ProcessCommandLauncher
     {
         ThrowIfFailed(PInvoke.SetHandleInformation(pipe.ClientSafePipeHandle, (uint)HANDLE_FLAGS.HANDLE_FLAG_INHERIT, HANDLE_FLAGS.HANDLE_FLAG_INHERIT));
         return new(new IntPtr(long.Parse(pipe.GetClientHandleAsString(), CultureInfo.InvariantCulture)));
-    }
-
-    /// <summary>Joins the program and its arguments as .NET does.</summary>
-    /// <param name="info">The description of the process.</param>
-    /// <returns>The command line with the null character that ends a native text.</returns>
-    private static string CreateCommandLine(ProcessStartInfo info)
-    {
-        var fileName = info.FileName.Trim();
-        var quotationMark = fileName[0] == '"' && fileName[fileName.Length - 1] == '"' ? string.Empty : "\"";
-        return string.Concat(quotationMark, fileName, quotationMark, $" {info.Arguments}\0");
     }
 
     /// <summary>Joins the environment variables in the order that Windows asks for.</summary>
