@@ -67,7 +67,7 @@ public sealed class PointerDecoderTests
         POINTER_TOUCH_INFO touch = new()
         {
             touchMask = PInvoke.TOUCH_MASK_PRESSURE | PInvoke.TOUCH_MASK_ORIENTATION | PInvoke.TOUCH_MASK_CONTACTAREA,
-            rcContact = new() { left = One, top = Two, right = Three, bottom = Four },
+            rcContact = new() { left = -Ten, top = Two, right = Three, bottom = Twenty },
             pressure = Pressure,
             orientation = Rotation,
         };
@@ -77,7 +77,9 @@ public sealed class PointerDecoderTests
         await Assert.That(input.Device).IsEqualTo(PointerDeviceKind.Touch);
         await Assert.That(input.Pressure).IsEqualTo(1D);
         await Assert.That(input.Rotation).IsEqualTo(Rotation);
-        await Assert.That(input.ContactArea).IsEqualTo(new NativeRect(One, Two, Three, Four));
+        await Assert.That(input.ContactArea).IsNotNull();
+        var area = input.ContactArea.GetValueOrDefault();
+        await Assert.That((area.Left, area.Top, area.Right, area.Bottom)).IsEqualTo((-Ten, Two, Three, Twenty));
         await Assert.That(input.TiltX).IsNull();
         await Assert.That(input.PenButtons).IsEqualTo(PenButtons.None);
     }
@@ -123,7 +125,7 @@ public sealed class PointerDecoderTests
     {
         const int Rotation = 45;
         uint[] masks = [PInvoke.TOUCH_MASK_PRESSURE, PInvoke.TOUCH_MASK_ORIENTATION, PInvoke.TOUCH_MASK_CONTACTAREA];
-        (double?, int?, NativeRect?)[] expected = [(1D, null, null), (null, Rotation, null), (null, null, new NativeRect(One, Two, Three, Four))];
+        (double?, int?, NativeRect?)[] expected = [(1D, null, null), (null, Rotation, null), (null, null, new NativeRect(One, Two, Two, Two))];
 
         var values = Array.ConvertAll(masks, static mask =>
         {

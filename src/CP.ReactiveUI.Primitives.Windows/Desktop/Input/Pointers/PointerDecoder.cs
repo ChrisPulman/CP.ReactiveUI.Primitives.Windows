@@ -143,7 +143,7 @@ internal static class PointerDecoder
         Pressure = (touch.touchMask & PInvoke.TOUCH_MASK_PRESSURE) != 0 ? touch.pressure / MaximumPressure : null,
         Rotation = (touch.touchMask & PInvoke.TOUCH_MASK_ORIENTATION) != 0 ? (int)touch.orientation : null,
         ContactArea = (touch.touchMask & PInvoke.TOUCH_MASK_CONTACTAREA) != 0
-            ? new NativeRect(touch.rcContact.left, touch.rcContact.top, touch.rcContact.right, touch.rcContact.bottom)
+            ? new NativeRect(new NativePoint(touch.rcContact.left, touch.rcContact.top), new NativePoint(touch.rcContact.right, touch.rcContact.bottom))
             : null,
     };
 }
