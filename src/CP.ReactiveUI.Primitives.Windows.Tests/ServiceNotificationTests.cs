@@ -96,7 +96,11 @@ public sealed class ServiceNotificationTests
     private static int ControlServices(string arguments)
     {
         using var process = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "sc.exe"), arguments) { UseShellExecute = false, CreateNoWindow = true })!;
+#if NET11_0_OR_GREATER
+        return process.WaitForExitStatus().ExitCode;
+#else
         process.WaitForExit();
         return process.ExitCode;
+#endif
     }
 }
