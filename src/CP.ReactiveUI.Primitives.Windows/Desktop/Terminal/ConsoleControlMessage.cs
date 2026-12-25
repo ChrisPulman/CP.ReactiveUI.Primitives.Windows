@@ -24,8 +24,9 @@ public sealed class ConsoleControlMessage(ConsoleControlKind kind)
 
     /// <summary>
     /// Gets or sets a value indicating whether the application handles the signal. The process then goes on after CTRL+C and CTRL+BREAK,
-    /// and no other handler gets the signal, for example <see cref="Console.CancelKeyPress" />. This cannot stop the end of the process
-    /// after <see cref="ConsoleControlKind.Close" />. Once set, it stays set.
+    /// and the handlers that were added earlier do not get the signal. A handler that was added after the first subscription, for example
+    /// with <see cref="Console.CancelKeyPress" />, gets the signal first and can take it. This cannot stop the end of the process after
+    /// <see cref="ConsoleControlKind.Close" />. Once set, it stays set.
     /// </summary>
     public bool Handled
     {

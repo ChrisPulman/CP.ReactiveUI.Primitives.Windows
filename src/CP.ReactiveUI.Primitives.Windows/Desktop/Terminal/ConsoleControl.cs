@@ -46,7 +46,8 @@ public static class ConsoleControl
     /// Windows makes a thread for each signal. The observers run on it, one after another, and Windows waits for them. An observer must not
     /// wait for a thread that ends the subscription, because Windows can let that thread wait until the observers return. A process without a
     /// console gets no signal. Windows forgets the registration when the process attaches to, opens or leaves a console.
-    /// <see cref="ConsoleWindow" /> registers again itself. Subscribe again after other calls that do this.
+    /// <see cref="ConsoleWindow" /> registers again itself. After other calls that do this, dispose all subscriptions and then subscribe
+    /// again. All subscriptions share one registration, so an additional subscription does not register again.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ConsoleControlMessage> ObserveSignals() => Signals;
