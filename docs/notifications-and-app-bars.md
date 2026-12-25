@@ -356,13 +356,15 @@ internal sealed class BuildForm : Form
     protected override async void OnShown(EventArgs e)
     {
         base.OnShown(e);
+        IntPtr window = Handle; // The Handle property throws an exception after the form was closed.
+
         await Task.Delay(TimeSpan.FromSeconds(10)); // The first step.
-        WindowAttention.Flash(Handle, WindowFlashParts.TaskbarButton, count: 3, TimeSpan.Zero);
+        WindowAttention.Flash(window, WindowFlashParts.TaskbarButton, count: 3, TimeSpan.Zero);
 
         await Task.Delay(TimeSpan.FromSeconds(30)); // The long task.
         if (!ContainsFocus)
         {
-            WindowAttention.Request(Handle);
+            WindowAttention.Request(window);
         }
     }
 }
