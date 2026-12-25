@@ -19,6 +19,9 @@ internal sealed unsafe class FakeShellChangeApi : IShellChangeApi, IDisposable
     /// <summary>The number of the list whose name cannot be read.</summary>
     internal const int UnknownItem = 99;
 
+    /// <summary>The lowest address that a program can use.</summary>
+    private const int FirstAddress = 0x10000;
+
     /// <summary>The native result for a list whose name cannot be read.</summary>
     private const int InvalidArgument = unchecked((int)0x80070057);
 
@@ -34,6 +37,9 @@ internal sealed unsafe class FakeShellChangeApi : IShellChangeApi, IDisposable
 
     /// <summary>Gets or sets the answer to a registration.</summary>
     internal uint Registration { get; set; } = 1;
+
+    /// <summary>Gets or sets what runs when a registration ends.</summary>
+    internal Action? Unregistering { get; set; }
 
     /// <summary>Gets or sets the answer to the request for data.</summary>
     internal int LockHandle { get; set; } = 1;
@@ -67,7 +73,9 @@ internal sealed unsafe class FakeShellChangeApi : IShellChangeApi, IDisposable
     public uint Register(IntPtr windowHandle, uint message, IntPtr identifierList, ShellChangeFilter filter)
     {
         Registered.Add((windowHandle.ToInt64(), message, filter));
-        FirstIdentifierSizes.Add(Marshal.ReadInt16(identifierList));
+
+        // A list of the fake launcher is a small number, which is no address.
+        FirstIdentifierSizes.Add(identifierList.ToInt64() < FirstAddress ? 0 : Marshal.ReadInt16(identifierList));
         return Registration;
     }
 
@@ -75,6 +83,7 @@ internal sealed unsafe class FakeShellChangeApi : IShellChangeApi, IDisposable
     public bool Unregister(uint registration)
     {
         Unregistered.Add(registration);
+        Unregistering?.Invoke();
         return true;
     }
 

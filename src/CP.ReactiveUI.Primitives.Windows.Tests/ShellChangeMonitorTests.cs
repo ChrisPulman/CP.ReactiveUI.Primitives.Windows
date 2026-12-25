@@ -51,49 +51,60 @@ public sealed class ShellChangeMonitorTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
     /// <summary>
-    /// Verifies a report to the shell comes back. Explorer delivers it, so nothing arrives in a session without Explorer, and in an elevated
-    /// process when Explorer is not elevated.
+    /// Verifies reports to the shell come back, and the ones from a subfolder only for the whole tree. Explorer delivers them, so nothing
+    /// arrives in a session without Explorer. When the tree gets its change, the folder must get its own one too.
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task ObserveFolderTree_NotifyChanged_ArrivesWhenExplorerCanDeliverItAsync()
+    public async Task ObserveFolder_NotifyChanged_ArrivesWhenExplorerDeliversItAsync()
     {
-        var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), $"Shell changes {Guid.NewGuid():N}"));
+        const ShellChangeKinds Created = ShellChangeKinds.ItemCreated;
+
+        // The path of the temporary folder can have short names, which the shell does not match with the long ones.
+        var parent = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var folder = Directory.CreateDirectory(Path.Combine(parent, $"Shell changes {Guid.NewGuid():N}"));
         var file = Path.Combine(folder.FullName, "New file.txt");
+        var nested = Path.Combine(folder.CreateSubdirectory("Nested").FullName, "Nested file.txt");
         try
         {
-            var received = new TaskCompletionSource<ShellChange>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var isRegistered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            using var changes = ShellChangeMonitor.ObserveFolderTree(folder.FullName, ShellChangeKinds.ItemCreated)
-                .Subscribe(static _ => { }, error => received.TrySetException(error));
-            using var delivered = new Signal<ShellChange>();
-            using var delivery = delivered.Subscribe(change => received.TrySetResult(change), error => received.TrySetException(error));
-            var filter = ShellChangeFilter.ForFolderTree(folder.FullName, ShellChangeKinds.ItemCreated);
-            using var registration = new ShellChangeRegistration(new WindowsShellChangeApi(), filter);
-            using var messages = SharedMessageWindow.ObserveWindowMessages(
-                handle =>
-                {
-                    // The tests can run with administrator rights. The library does not open the window for messages from programs without them.
-                    _ = TaskbarCreatedMessage.Allow((IntPtr)handle, registration.Message);
-                    registration.Attach(handle);
-                    _ = isRegistered.TrySetResult(true);
-                },
-                _ => registration.Detach()).Subscribe(message => registration.Receive(message, delivered), error => isRegistered.TrySetException(error));
-            _ = await TaskTimeout.WithinAsync(isRegistered.Task, Timeout);
-            CreateFile(file);
-            ShellChangeMonitor.NotifyChanged(ShellChangeKinds.ItemCreated, file);
-
-            if (await Task.WhenAny(received.Task, Task.Delay(Timeout)) == received.Task)
+            using var items = new RealRegistration(ShellChangeFilter.ForFolder(folder.FullName, Created));
+            using var tree = new RealRegistration(ShellChangeFilter.ForFolderTree(folder.FullName, Created));
+            _ = await items.WaitForWindowAsync();
+            _ = await tree.WaitForWindowAsync();
+            foreach (var path in new[] { nested, file })
             {
-                var change = await received.Task;
-                await Assert.That(change.Kind).IsEqualTo(ShellChangeKinds.ItemCreated);
-                await Assert.That(Path.GetFileName(change.Path)).IsEqualTo("New file.txt");
-                await Assert.That(change.NewPath).IsNull();
+                CreateFile(path);
+                ShellChangeMonitor.NotifyChanged(Created, path);
+            }
+
+            if (await Task.WhenAny(tree.First, Task.Delay(Timeout)) == tree.First)
+            {
+                await Assert.That(Describe(await tree.First)).IsEqualTo("ItemCreated Nested file.txt none");
+                await Assert.That(Describe(await TaskTimeout.WithinAsync(items.First, Timeout))).IsEqualTo("ItemCreated New file.txt none");
             }
         }
         finally
         {
             folder.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>Verifies the streams of a folder and of its tree register at Windows, and register again after the last observer left.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveFolder_ExistingFolder_RegistersAtWindowsAsync()
+    {
+        var folder = Path.GetTempPath();
+        foreach (var stream in new[] { ShellChangeMonitor.ObserveFolder(folder, Kinds), ShellChangeMonitor.ObserveFolderTree(folder, Kinds) })
+        {
+            for (var count = 0; count < Two; count++)
+            {
+                var hasWindow = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                using var subscription = stream.Subscribe(static _ => { }, error => hasWindow.TrySetException(error));
+                using var handles = SharedMessageWindow.ObserveHandleChanges().Subscribe(handle => _ = handle != 0 && hasWindow.TrySetResult(true));
+
+                await Assert.That(await TaskTimeout.WithinAsync(hasWindow.Task, Timeout)).IsTrue();
+            }
         }
     }
 
@@ -228,6 +239,26 @@ public sealed class ShellChangeMonitorTests
         await Assert.That((tree.Sources, tree.IsRecursive)).IsEqualTo((Sources | SHCNRF_SOURCE.SHCNRF_RecursiveInterrupt, true));
     }
 
+    /// <summary>Verifies the identifier list of the folder is released once, and only after the registration that uses it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Create_Folder_ReleasesIdentifierListAtTheEndAsync()
+    {
+        var launcher = new FakeShellLaunchApi();
+        using var scope = ShellLauncher.OverrideApiForTesting(launcher);
+        using var shell = new FakeShellChangeApi();
+        using var window = new TestWindow(Window);
+        var releasedBefore = -1;
+        shell.Unregistering = () => releasedBefore = launcher.Released.Count;
+        var subscription = TestWindow.Observe(shell, ShellChangeFilter.ForFolder(MissingFile, Kinds)).Subscribe(static _ => { });
+        await Assert.That(launcher.Released).IsEmpty();
+
+        subscription.Dispose();
+
+        await Assert.That(releasedBefore).IsEqualTo(0);
+        await Assert.That(launcher.Released).IsEquivalentTo([1]);
+    }
+
     /// <summary>Verifies a refused registration ends the stream with the documented reason, and nothing is released that does not exist.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -267,6 +298,22 @@ public sealed class ShellChangeMonitorTests
         window.Send(taskbarCreated, 0, 0);
         await Assert.That((observer.Error as NativeWin32Exception)?.NativeErrorCode).IsEqualTo(NotEnoughMemory);
         await Assert.That(shell.Unregistered).IsEquivalentTo([1U, (uint)Two]);
+    }
+
+    /// <summary>Verifies a late message of a window that is gone does not register or unregister again.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Create_TaskbarCreatedAfterWindowEnded_DoesNothingAsync()
+    {
+        using var shell = new FakeShellChangeApi();
+        using var window = new TestWindow(Window);
+        using var subscription = TestWindow.Observe(shell, ShellChangeFilter.ForShell(Kinds)).Subscribe(static _ => { });
+        window.Handles.OnNext(0);
+
+        window.Send(TaskbarCreatedMessage.GetIdentifier(), 0, 0);
+
+        await Assert.That(shell.Registered.Count).IsEqualTo(1);
+        await Assert.That(shell.Unregistered).IsEquivalentTo([1U]);
     }
 
     /// <summary>Verifies only the message of the registration is read, with both parameters, and a message without data is ignored.</summary>
@@ -446,10 +493,70 @@ public sealed class ShellChangeMonitorTests
         await Assert.That(next!.ParamName).IsEqualTo("newPath");
     }
 
+    /// <summary>Describes a change without the folder of its item.</summary>
+    /// <param name="change">The change.</param>
+    /// <returns>The kind, the name and the new name.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string Describe(ShellChange change) => $"{change.Kind} {Path.GetFileName(change.Path)} {change.NewPath ?? "none"}";
+
     /// <summary>Creates an empty file.</summary>
     /// <param name="path">The path.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void CreateFile(string path) => File.Create(path).Dispose();
+
+    /// <summary>
+    /// A registration at Windows. Its window also accepts the messages of Explorer when the tests run with administrator rights. The library
+    /// does not do this, because every program could then send forged messages.
+    /// </summary>
+    private sealed class RealRegistration : IDisposable
+    {
+        /// <summary>Ends when the window is registered.</summary>
+        private readonly TaskCompletionSource<bool> _isRegistered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Holds the first change.</summary>
+        private readonly TaskCompletionSource<ShellChange> _first = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>The changes.</summary>
+        private readonly Signal<ShellChange> _changes = new();
+
+        /// <summary>The registration.</summary>
+        private readonly ShellChangeRegistration _registration;
+
+        /// <summary>The messages of the window.</summary>
+        private readonly IDisposable _messages;
+
+        /// <summary>Initializes a new instance of the <see cref="RealRegistration"/> class.</summary>
+        /// <param name="filter">The requested changes.</param>
+        internal RealRegistration(ShellChangeFilter filter)
+        {
+            _registration = new(new WindowsShellChangeApi(), filter);
+            _ = _changes.Subscribe(change => _first.TrySetResult(change), error => _first.TrySetException(error));
+            _messages = SharedMessageWindow.ObserveWindowMessages(
+                handle =>
+                {
+                    _ = TaskbarCreatedMessage.Allow((IntPtr)handle, _registration.Message);
+                    _registration.Attach(handle);
+                    _ = _isRegistered.TrySetResult(true);
+                },
+                _ => _registration.Detach()).Subscribe(message => _registration.Receive(message, _changes), error => _isRegistered.TrySetException(error));
+        }
+
+        /// <summary>Gets the first change.</summary>
+        internal Task<ShellChange> First => _first.Task;
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            _messages.Dispose();
+            _registration.Dispose();
+            _changes.Dispose();
+        }
+
+        /// <summary>Waits until the window is registered.</summary>
+        /// <returns>The wait, which fails when Windows refused the registration.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal Task<bool> WaitForWindowAsync() => TaskTimeout.WithinAsync(_isRegistered.Task, Timeout);
+    }
 
     /// <summary>Stands in for the shared message window.</summary>
     private sealed class TestWindow : IDisposable
