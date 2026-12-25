@@ -72,17 +72,23 @@ public static class CrashDump
     /// <param name="directory">The directory of the dumps. It is created when it does not exist.</param>
     /// <param name="kind">How much memory the dumps contain.</param>
     /// <param name="maximumFileCount">The number of dumps of this program to keep in the directory. The oldest ones are deleted.</param>
-    /// <returns>An object that stops it.</returns>
+    /// <returns>An object that stops it. Keep it until the process ends, and do not hold it with <c>using</c> in an asynchronous <c>Main</c>.</returns>
     /// <exception cref="ArgumentNullException">The directory is <see langword="null" />.</exception>
     /// <exception cref="ArgumentException">The directory is empty or not allowed.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The kind is unknown, or the number of dumps is less than one.</exception>
     /// <exception cref="IOException">The directory cannot be created.</exception>
     /// <exception cref="UnauthorizedAccessException">The access to the directory is denied.</exception>
     /// <remarks>
+    /// <para>
     /// The files have the name of the process, the time in UTC and the process identifier. The end of the process waits up to one minute
     /// for the dump. It can take longer, because Windows stops all other threads of the process while it writes. A failure is logged and
     /// does not change how the process ends. A stack overflow and <see cref="Environment.FailFast(string)" /> do not cause a dump. Windows
     /// Forms shows its own dialog for an exception on the UI thread, unless the application sets <c>UnhandledExceptionMode.ThrowException</c>.
+    /// </para>
+    /// <para>
+    /// An asynchronous <c>Main</c>, which includes top-level statements with <c>await</c>, disposes its <c>using</c> variables before .NET
+    /// reports the exception as unhandled. Then there is no dump. Store the returned object there in a variable without <c>using</c>.
+    /// </para>
     /// </remarks>
     public static IDisposable WriteOnUnhandledException(string directory, CrashDumpKind kind, int maximumFileCount)
     {
