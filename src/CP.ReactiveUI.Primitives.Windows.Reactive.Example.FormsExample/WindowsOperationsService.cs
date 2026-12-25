@@ -69,12 +69,8 @@ internal sealed class WindowsOperationsService : IDisposable
             Publish("Lifecycle", "Info", "Shared native message window ready: 0x" + handle.ToString("X")), subscriptions);
         Subscribe("Display topology", DisplayTopology.ObserveChanges, displays =>
             Publish("Display", "Info", "Display topology changed; " + displays.Count + " monitor(s) detected."), subscriptions);
-#if NETFRAMEWORK
         Subscribe("Clipboard listener", () => ClipboardNative.ClipboardUpdateEvents, update =>
             Publish("Clipboard", "Info", "Clipboard #" + update.Id + ": " + string.Join(", ", update.Formats)), subscriptions);
-#else
-        Publish("Capability", "Unavailable", "Reactive clipboard notifications are disabled on modern targets because the local source-generated listener entry point is unavailable; clipboard inspection and actions remain active.");
-#endif
         Subscribe("Environment listener", () => EnvironmentMonitor.EnvironmentChangeEvents, change =>
             Publish("Environment", "Info", (change.Area ?? "System settings") + " changed (" + change.SystemParametersInfoAction + ")."), subscriptions);
         Subscribe("Power listener", () => PowerBroadcastListener.PowerBroadcastEvents, powerEvent =>
