@@ -107,7 +107,7 @@ public sealed class ShellLauncherTests
         await Assert.That(result.ProcessId).IsNull();
     }
 
-    /// <summary>Verifies a script runs, and that the path without its extension does not run it, with and without a file at this path.</summary>
+    /// <summary>Verifies a script runs, and that a path without an extension starts neither the script nor the program with this name.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Open_Script_RunsOnlyWithItsOwnPathAsync()
@@ -115,10 +115,10 @@ public sealed class ShellLauncherTests
         const string MarkerName = "done.txt";
         using var folder = ProcessTestFolder.Create();
         var script = folder.Write("tool.cmd", $"@echo done>\"%~dp0{MarkerName}\"\r\n");
-        var missing = ShellLauncher.Open(Path.Combine(folder.FullPath, "tool"));
-        await Task.Delay(Hundred);
+        File.Copy(Path.Combine(Environment.SystemDirectory, "hostname.exe"), Path.Combine(folder.FullPath, "program.exe"));
 
-        await Assert.That(missing.Status).IsEqualTo(ShellLaunchStatus.NotFound);
+        await Assert.That(ShellLauncher.Open(Path.Combine(folder.FullPath, "program")).Status).IsEqualTo(ShellLaunchStatus.NotFound);
+        await Assert.That(ShellLauncher.Open(Path.Combine(folder.FullPath, "tool")).Status).IsEqualTo(ShellLaunchStatus.NotFound);
         await Assert.That(File.Exists(Path.Combine(folder.FullPath, MarkerName))).IsFalse();
         var opened = ShellLauncher.Open(script);
 

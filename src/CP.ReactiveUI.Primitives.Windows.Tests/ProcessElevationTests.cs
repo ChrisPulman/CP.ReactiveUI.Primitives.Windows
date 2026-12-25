@@ -127,6 +127,25 @@ public sealed class ProcessElevationTests
         await Assert.That(token.Reads[token.Reads.Count - 1]).IsEqualTo(token.Failing!.Value);
     }
 
+    /// <summary>Verifies the handles of the process and of its token are closed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Capture_ManyTimes_ClosesHandlesAsync()
+    {
+        const int Captures = 4000;
+        using var process = Process.GetCurrentProcess();
+        var before = process.HandleCount;
+        for (var capture = 0; capture < Captures; capture++)
+        {
+            _ = ProcessElevation.Capture();
+        }
+
+        process.Refresh();
+
+        // Other tests can open some handles at the same time.
+        await Assert.That(process.HandleCount - before).IsLessThan(Captures / Two);
+    }
+
     /// <summary>Verifies a restart starts the file of this process with the verb and the quoted arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

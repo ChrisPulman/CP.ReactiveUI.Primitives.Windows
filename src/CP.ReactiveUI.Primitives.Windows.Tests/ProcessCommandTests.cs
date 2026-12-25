@@ -174,11 +174,12 @@ public sealed class ProcessCommandTests
         StreamRecorder<ProcessMessage> recorder = new();
 
         // The run leaves its input before it reports the error, and at this moment the observer leaves the run.
-        run.Create(Script(WaitingScript).WithInput(new DelegateObservable(observer =>
+        DelegateObservable lines = new(observer =>
         {
             input = observer;
             return run;
-        })).Observe().Subscribe(recorder));
+        });
+        run.Create(ProcessCommandRun.Start(CreateOptions(WaitingScript) with { Input = lines }, ProcessCommandSettings.Default, recorder));
         using var process = Process.GetProcessById(recorder.Values[Zero].ProcessId);
         input!.OnError(new InvalidOperationException("input"));
 
@@ -264,6 +265,20 @@ public sealed class ProcessCommandTests
         process!.Dispose();
     }
 
+    /// <summary>Verifies a program ends with the subscription, although its limits let it go on after the end of its job.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Dispose_LimitsWithoutKill_EndsProgramAsync()
+    {
+        StreamRecorder<ProcessMessage> recorder = new();
+        var run = WaitingProgram().WithLimits(new() { KillOnDispose = false }).Observe().Subscribe(recorder);
+        var processId = recorder.Values[Zero].ProcessId;
+        await Assert.That(IsRunning(processId)).IsTrue();
+        run.Dispose();
+
+        await Assert.That(SpinWait.SpinUntil(() => !IsRunning(processId), TimeSpan.FromSeconds(Ten))).IsTrue();
+    }
+
     /// <summary>Verifies an observer that throws ends the program, and that its exception is logged.</summary>
     /// <param name="kind">The message that the observer does not accept.</param>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -275,7 +290,14 @@ public sealed class ProcessCommandTests
     {
         using var log = new RecordedLog();
         var failure = new InvalidOperationException("observer");
-        var input = kind == ProcessMessageKind.Exited ? new ListObservable() : (IObservable<string>)new ManualObservable<string>();
+        var inputSubscriptions = 0;
+        IObservable<string> input = kind == ProcessMessageKind.Exited
+            ? new ListObservable()
+            : new DelegateObservable(_ =>
+            {
+                inputSubscriptions++;
+                return EmptyDisposable.Instance;
+            });
         TaskCompletionSource<Exception> ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
         var completions = 0;
         Process? process = null;
@@ -295,6 +317,7 @@ public sealed class ProcessCommandTests
         await Assert.That(WaitForExit(process!)).IsTrue();
         await Assert.That(completions).IsEqualTo(Zero);
         await Assert.That(log.ObserverFailures[Zero]).IsSameReferenceAs(failure);
+        await Assert.That(inputSubscriptions).IsEqualTo(kind == ProcessMessageKind.Output ? One : Zero);
         process!.Dispose();
     }
 
@@ -395,17 +418,22 @@ public sealed class ProcessCommandTests
         TaskCompletionSource<bool> left = new(TaskCreationOptions.RunContinuationsAsynchronously);
         IDisposable? run = null;
         List<string?> lines = [];
-        run = Script("echo one& echo two& echo three").Observe(ProcessCommandSettings.Default with { Clock = clock }).Subscribe(message =>
-        {
-            lines.Add(message.Line);
-            if (message.Line is not null)
-            {
-                // The process ended, so the other lines are in the pipe already.
-                _ = SpinWait.SpinUntil(() => clock.TimerCreated.IsCompleted && run is not null, LongTime);
-                run!.Dispose();
-                left.SetResult(true);
-            }
-        });
+        run = ProcessCommandRun.Start(
+            CreateOptions("echo one& echo two& echo three"),
+            ProcessCommandSettings.Default with { Clock = clock },
+            new CallbackObserver(
+                message =>
+                {
+                    lines.Add(message.Line);
+                    if (message.Line == FirstLine)
+                    {
+                        // The process ended, so the other lines are in the pipe already.
+                        _ = SpinWait.SpinUntil(() => clock.TimerCreated.IsCompleted && run is not null, LongTime);
+                        run!.Dispose();
+                        left.SetResult(true);
+                    }
+                },
+                static () => { }));
         _ = await TaskTimeout.WithinAsync(left.Task, LongTime);
         await Task.Delay(Hundred);
 
@@ -437,11 +465,7 @@ public sealed class ProcessCommandTests
         var settings = CreateSettings(api);
         StreamRecorder<ProcessMessage> running = new();
         StreamRecorder<ProcessMessage> finished = new();
-        using var runningRun = ProcessCommand.ForExecutable(Path.Combine(Environment.SystemDirectory, "ping.exe"))
-            .WithArguments("-n", "60", "127.0.0.1")
-            .WithLimits(new())
-            .Observe(settings with { QuietTime = TimeSpan.Zero })
-            .Subscribe(running);
+        using var runningRun = WaitingProgram().WithLimits(new()).Observe(settings with { QuietTime = TimeSpan.Zero }).Subscribe(running);
         using var finishedRun = Script("exit 3").WithLimits(new()).Observe(settings with { QuietTime = LongTime }).Subscribe(finished);
 
         await Assert.That(await running.WaitForEndAsync()).IsTypeOf<NativeWin32Exception>();
@@ -487,7 +511,7 @@ public sealed class ProcessCommandTests
         var completions = 0;
         IDisposable? run = null;
         run = ProcessCommandRun.Start(
-            new(ProcessTestChild.CommandInterpreter) { CommandLine = "/d /c exit" },
+            CreateOptions("exit"),
             CreateSettings(api),
             new CallbackObserver(
                 message =>
@@ -575,6 +599,19 @@ public sealed class ProcessCommandTests
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ProcessCommand Script(string script, params string[] options) =>
         ProcessCommand.ForExecutable(ProcessTestChild.CommandInterpreter).WithArguments([.. options, "/d", "/c", script]);
+
+    /// <summary>Describes a program that runs for a minute, also when its input is closed. It starts no other program.</summary>
+    /// <returns>The command.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ProcessCommand WaitingProgram() =>
+        ProcessCommand.ForExecutable(Path.Combine(Environment.SystemDirectory, "ping.exe")).WithArguments("-n", "60", "127.0.0.1");
+
+    /// <summary>Creates the values of a script. A run that starts with them calls the observer of the test itself.</summary>
+    /// <param name="script">The script, which has no quotation marks.</param>
+    /// <returns>The values.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ProcessCommandOptions CreateOptions(string script) =>
+        new(ProcessTestChild.CommandInterpreter) { CommandLine = $"/d /c \"{script}\"" };
 
     /// <summary>Creates settings with the native functions of a test.</summary>
     /// <param name="api">The native functions.</param>

@@ -248,8 +248,10 @@ public sealed class ProcessJobTests
     public async Task SetLimits_EachLimit_WritesNativeValueAsync()
     {
         const uint AllFlags = 0x2B08;
-        const int ProcessorRate = 1234;
-        const double ProcessorPercent = 12.34;
+
+        // The product of this share and the native scale is a little below the whole number.
+        const int ProcessorRate = 1999;
+        const double ProcessorPercent = 19.99;
         using var api = new FakeProcessJobApi();
         using var job = ProcessJob.Create(new(), api);
         job.SetLimits(new() { AllowBreakaway = true, ActiveProcessCount = Seven, ProcessMemoryBytes = Gibibyte, JobMemoryBytes = Gibibyte + 1, CpuPercent = ProcessorPercent });
@@ -432,6 +434,33 @@ public sealed class ProcessJobTests
         await Assert.That(await first.WaitForEndAsync()).IsNull();
         await Assert.That(second.HasEnded).IsFalse();
         await Assert.That(SpinWait.SpinUntil(() => api.Ports[One].IsClosed, TimeSpan.FromSeconds(Fifty))).IsTrue();
+    }
+
+    /// <summary>Verifies the port stays open while its thread handles an event, although the last observer left.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveEvents_ObserverLeavesDuringEvent_ClosesPortAfterThreadAsync()
+    {
+        using var api = new FakeProcessJobApi();
+        using var job = ProcessJob.Create(new(), api);
+        using var entered = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        List<int?> processes = [];
+        var subscription = job.ObserveEvents().Subscribe(change =>
+        {
+            processes.Add(change.ProcessId);
+            entered.Set();
+            _ = release.Wait(TimeSpan.FromSeconds(Fifty));
+        });
+        api.Send((uint)ProcessJobEventKind.ProcessStarted, One);
+        api.Send((uint)ProcessJobEventKind.ProcessStarted, Two);
+        await Assert.That(entered.Wait(TimeSpan.FromSeconds(Fifty))).IsTrue();
+        subscription.Dispose();
+        await Assert.That(api.Ports[Zero].IsClosed).IsFalse();
+        release.Set();
+
+        await Assert.That(SpinWait.SpinUntil(() => api.Ports[Zero].IsClosed, TimeSpan.FromSeconds(Fifty))).IsTrue();
+        await Assert.That(processes).IsEquivalentTo([(int?)One]);
     }
 
     /// <summary>Verifies a completion port that cannot be created or connected ends the stream and is closed.</summary>
