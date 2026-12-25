@@ -18,7 +18,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
 /// window belongs to another process, so a console application cannot use this class. In a service, every method returns <see langword="false"/>.
 /// </para>
 /// <para>
-/// Create and dispose the object on the thread of the window, and dispose it before the window closes. All other members work on any thread.
+/// Create one object for each window. Create and dispose it on the thread of the window, and dispose it before the window closes. All other
+/// members work on any thread.
 /// </para>
 /// <para>
 /// Windows accepts the settings only after it created the taskbar button, and forgets them when Explorer starts again. The object keeps every

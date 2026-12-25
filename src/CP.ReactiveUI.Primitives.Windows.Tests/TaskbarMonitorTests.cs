@@ -32,7 +32,7 @@ public sealed class TaskbarMonitorTests
         var snapshot = TaskbarMonitor.GetSnapshot();
 
         await Assert.That(snapshot.IsPresent).IsEqualTo(snapshot.Bounds.Width > 0 && snapshot.Bounds.Height > 0);
-        await Assert.That(TaskbarMonitor.GetSnapshot()).IsEqualTo(snapshot);
+        await Assert.That(snapshot.Edge is AppBarEdges.Left or AppBarEdges.Top or AppBarEdges.Right or AppBarEdges.Bottom).IsTrue();
     }
 
     /// <summary>Verifies the answers of Windows are converted, also when there is no taskbar.</summary>

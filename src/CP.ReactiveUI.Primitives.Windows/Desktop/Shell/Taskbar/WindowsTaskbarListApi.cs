@@ -35,12 +35,8 @@ internal sealed unsafe class WindowsTaskbarListApi : ITaskbarListApi
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool SetProgress(IntPtr windowHandle, TaskbarProgressState state, ulong completed, ulong total) => Invoke(TaskbarListClass, list =>
-    {
-        // The value comes first, because it ends the state without a value. TBPFLAG has zero for no progress, and one bit for each other state.
-        _ = list->SetProgressValue((HWND)windowHandle, completed, total);
-        return list->SetProgressState((HWND)windowHandle, (TBPFLAG)((1 << (int)state) >> 1));
-    });
+    public bool SetProgress(IntPtr windowHandle, TaskbarProgressState state, ulong completed, ulong total) =>
+        Invoke(TaskbarListClass, list => SetProgress(list, (HWND)windowHandle, state, completed, total));
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -81,6 +77,19 @@ internal sealed unsafe class WindowsTaskbarListApi : ITaskbarListApi
         RECT rectangle = new(bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
         return list->SetThumbnailClip((HWND)windowHandle, clip.HasValue ? &rectangle : null);
     });
+
+    /// <summary>Sends the value and the state. The value comes first, because it ends the state without a value.</summary>
+    /// <param name="list">The taskbar object.</param>
+    /// <param name="window">The window.</param>
+    /// <param name="state">The state. TBPFLAG has zero for no progress, and one bit for each other state.</param>
+    /// <param name="completed">The completed part.</param>
+    /// <param name="total">The value of <paramref name="completed"/> at the end.</param>
+    /// <returns>The native status of the state.</returns>
+    internal static HRESULT SetProgress(ITaskbarList3* list, HWND window, TaskbarProgressState state, ulong completed, ulong total)
+    {
+        _ = list->SetProgressValue(window, completed, total);
+        return list->SetProgressState(window, (TBPFLAG)((1 << (int)state) >> 1));
+    }
 
     /// <summary>Creates the taskbar object, uses it, and releases it.</summary>
     /// <param name="classId">The class to create. A test passes one that does not exist.</param>

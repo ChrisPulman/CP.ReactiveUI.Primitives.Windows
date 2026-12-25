@@ -214,18 +214,44 @@ public sealed class TaskbarButtonTests
         var copy = api.OverlayIcon;
         messages.OnNext(CreateCreatedMessage(Window));
         var restored = api.OverlayIcon;
+        var isCopyOpen = IsOpen(copy);
         using (var icon = CreateIcon())
         {
             _ = button.SetOverlayIcon(icon, "Two");
         }
 
+        var secondCopy = api.OverlayIcon;
+        var isReplacedOpen = IsOpen(copy);
         _ = button.ClearOverlayIcon();
 
         await Assert.That(copy).IsNotEqualTo(original);
         await Assert.That(restored).IsEqualTo(copy);
+        await Assert.That((isCopyOpen, isReplacedOpen, IsOpen(secondCopy))).IsEqualTo((true, false, false));
         await Assert.That(api.Calls).IsEquivalentTo(
             [AllowCreated, "100 overlay icon 'One'", "100 overlay icon 'One'", "100 overlay icon 'Two'", NoOverlay],
             CollectionOrdering.Matching);
+    }
+
+    /// <summary>Verifies the copies of the thumbnail icons stay open while the taskbar can need them, and no longer.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SetThumbnailButtons_Replaced_ReleasesIconsAsync()
+    {
+        FakeTaskbarListApi api = new();
+        using ManualObservable<WindowMessageInfo> messages = new();
+        using var icon = CreateIcon();
+        var button = TaskbarButton.Create((IntPtr)Window, messages, api);
+        _ = button.SetThumbnailButtons([new(icon, "A")]);
+        var first = (IntPtr)api.Buttons[0].hIcon;
+        var isFirstOpen = IsOpen(first);
+        _ = button.SetThumbnailButtons([new(icon, "B")]);
+        var second = (IntPtr)api.Buttons[0].hIcon;
+        var isReplacedOpen = IsOpen(first);
+        var isSecondOpen = IsOpen(second);
+        button.Dispose();
+
+        await Assert.That((isFirstOpen, isReplacedOpen, isSecondOpen, IsOpen(second))).IsEqualTo((true, false, true, false));
+        await Assert.That(icon.IsClosed).IsFalse();
     }
 
     /// <summary>Verifies removed settings are not sent to a new taskbar button.</summary>
@@ -281,6 +307,36 @@ public sealed class TaskbarButtonTests
         using var button = TaskbarButton.Create((IntPtr)Window, messages, new FakeTaskbarListApi());
 
         await SharedStreamAssertions.ThrowingObserversEndAloneAsync(button.ObserveThumbnailButtonClicks(), () => messages.OnNext(CreateClick(FirstButton)));
+    }
+
+    /// <summary>Verifies an observer can dispose the controller while it gets a click, for example to close the window.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Dispose_InsideClick_CompletesClicksAsync()
+    {
+        FakeTaskbarListApi api = new();
+        using ManualObservable<WindowMessageInfo> messages = new();
+        var button = TaskbarButton.Create((IntPtr)Window, messages, api);
+        _ = button.SetProgress(One);
+        CoreInteropCoverageTests.RecordingObserver<int> other = new();
+        List<int> positions = [];
+        var isCompleted = false;
+        using var first = button.ObserveThumbnailButtonClicks().Subscribe(
+            position =>
+            {
+                positions.Add(position);
+                button.Dispose();
+            },
+            static _ => { },
+            () => isCompleted = true);
+        using var second = button.ObserveThumbnailButtonClicks().Subscribe(other);
+        messages.OnNext(CreateClick(FirstButton));
+        messages.OnNext(CreateClick(FirstButton));
+
+        await Assert.That(positions).IsEquivalentTo([Zero]);
+        await Assert.That(isCompleted && other.Completed).IsTrue();
+        await Assert.That(messages.HasObservers).IsFalse();
+        await Assert.That(api.Calls[api.Calls.Count - 1]).IsEqualTo(NoProgress);
     }
 
     /// <summary>Verifies the settings follow the window when it creates its handle again.</summary>
@@ -428,6 +484,15 @@ public sealed class TaskbarButtonTests
     /// <returns>The icon.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static SafeIconHandle CreateIcon() => Icons.NativeIconMethods.CopyIcon(SystemIcons.Information.Handle);
+
+    /// <summary>Determines whether an icon still exists.</summary>
+    /// <param name="handle">The icon.</param>
+    /// <returns><see langword="true"/> when Windows can copy it.</returns>
+    private static bool IsOpen(IntPtr handle)
+    {
+        using var copy = Icons.NativeIconMethods.CopyIcon(handle);
+        return !copy.IsInvalid;
+    }
 
     /// <summary>Changes every setting, and releases the icon after that.</summary>
     /// <param name="button">The taskbar button.</param>

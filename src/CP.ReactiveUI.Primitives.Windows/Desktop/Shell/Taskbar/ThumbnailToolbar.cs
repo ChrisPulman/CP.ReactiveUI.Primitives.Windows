@@ -34,7 +34,7 @@ internal sealed class ThumbnailToolbar : IDisposable
     /// <summary>The bits of the identifier.</summary>
     private const long IdentifierMask = 0xFFFF;
 
-    /// <summary>The copies of the icons. This object holds a reference to each one, because the native buttons contain the raw handles.</summary>
+    /// <summary>The copies of the icons, which this object owns. The native buttons contain their raw handles.</summary>
     private readonly List<SafeIconHandle> _icons = [];
 
     /// <summary>Gets the native buttons.</summary>
@@ -45,7 +45,6 @@ internal sealed class ThumbnailToolbar : IDisposable
     {
         foreach (var icon in _icons)
         {
-            icon.DangerousRelease();
             icon.Dispose();
         }
     }
@@ -122,8 +121,6 @@ internal sealed class ThumbnailToolbar : IDisposable
 
             var button = buttons[index] ?? throw new ArgumentException("A thumbnail button is null.", nameof(buttons));
             var icon = CopyIcon(button.Icon);
-            var isReferenced = false;
-            icon.DangerousAddRef(ref isReferenced);
             _icons.Add(icon);
             native.dwMask |= THUMBBUTTONMASK.THB_ICON | THUMBBUTTONMASK.THB_TOOLTIP;
             native.hIcon = icon.UseNativeHandle(static handle => (HICON)handle);

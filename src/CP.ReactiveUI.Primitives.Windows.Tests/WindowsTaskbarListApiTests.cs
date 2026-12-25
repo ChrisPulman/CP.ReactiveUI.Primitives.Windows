@@ -5,6 +5,8 @@
 #nullable enable
 using System.Windows.Forms;
 using TUnit.Assertions.Enums;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.Shell;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar;
 #else
@@ -16,11 +18,37 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 /// <summary>Verifies the calls to the taskbar of Windows with real windows, and with a window that does not exist.</summary>
 public sealed class WindowsTaskbarListApiTests
 {
+    /// <summary>The number of slots in the method table of the taskbar object.</summary>
+    private const int SlotCount = 21;
+
+    /// <summary>The slot of the method that sets the value of the progress.</summary>
+    private const int SetValueSlot = 9;
+
+    /// <summary>The slot of the method that sets the state of the progress.</summary>
+    private const int SetStateSlot = 10;
+
     /// <summary>The longest time to wait for the message of Explorer. It never arrives when no Explorer runs.</summary>
     private static readonly TimeSpan CreationTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>The part of the window for the thumbnail.</summary>
     private static readonly NativeRect Clip = new(0, 0, Ten, Ten);
+
+    /// <summary>Sets the value of the progress.</summary>
+    /// <param name="self">The taskbar object.</param>
+    /// <param name="window">The window.</param>
+    /// <param name="completed">The completed part.</param>
+    /// <param name="total">The value at the end.</param>
+    /// <returns>The native status.</returns>
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    private delegate int SetValueCall(IntPtr self, IntPtr window, ulong completed, ulong total);
+
+    /// <summary>Sets the state of the progress.</summary>
+    /// <param name="self">The taskbar object.</param>
+    /// <param name="window">The window.</param>
+    /// <param name="state">The native state.</param>
+    /// <returns>The native status.</returns>
+    [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+    private delegate int SetStateCall(IntPtr self, IntPtr window, int state);
 
     /// <summary>Verifies no call throws for a window that does not exist, and Windows gives the same answers in both apartments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -31,6 +59,39 @@ public sealed class WindowsTaskbarListApiTests
         var multithreaded = await Task.Run(static () => CallEverything(IntPtr.Zero));
 
         await Assert.That(multithreaded).IsEquivalentTo(singleThreaded, CollectionOrdering.Matching);
+    }
+
+    /// <summary>Verifies the value comes before the state, because Windows changes the state with a value, and each state has its native value.</summary>
+    /// <param name="state">The state.</param>
+    /// <param name="flag">The native state.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(TaskbarProgressState.None, 0)]
+    [Arguments(TaskbarProgressState.Indeterminate, One)]
+    [Arguments(TaskbarProgressState.Normal, Two)]
+    [Arguments(TaskbarProgressState.Error, Four)]
+    [Arguments(TaskbarProgressState.Paused, Eight)]
+    public async Task SetProgress_State_FollowsValueAsync(TaskbarProgressState state, int flag)
+    {
+        List<string> calls = [];
+        SetValueCall setValue = (_, window, completed, total) => Record($"{window} value {completed} of {total}");
+        SetStateCall setState = (_, window, native) => Record($"{window} state {native}");
+        using ComObjectStub list = new(ITaskbarList3.IID_Guid, SlotCount, (SetValueSlot, setValue), (SetStateSlot, setState));
+        int status;
+        unsafe
+        {
+            status = WindowsTaskbarListApi.SetProgress((ITaskbarList3*)list.Pointer, (HWND)(IntPtr)Six, state, Five, Ten);
+        }
+
+        await Assert.That(calls).IsEquivalentTo(["6 value 5 of 10", $"6 state {flag}"], CollectionOrdering.Matching);
+        await Assert.That(status).IsEqualTo(Two);
+
+        // The last call has the highest status.
+        int Record(string call)
+        {
+            calls.Add(call);
+            return calls.Count;
+        }
     }
 
     /// <summary>Verifies a class that Windows does not know, which has no taskbar object to use.</summary>
