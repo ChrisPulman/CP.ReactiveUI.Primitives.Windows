@@ -63,6 +63,7 @@ public sealed class SessionMonitoringTests
         await Assert.That(SessionMonitoring.ConsoleSessionId is null or >= 0).IsTrue();
         await Assert.That(SessionMonitoring.IsRemoteSession).IsEqualTo(WindowsSessionReader.IsRemote(new WindowsSessionApi()));
         await Assert.That(new WindowsSessionApi().HasReversedLockFlags).IsEqualTo(Environment.OSVersion.Version is { Major: Six, Minor: One });
+        await Assert.That(new WindowsSessionApi().HasRemoteMetric).IsEqualTo(System.Windows.Forms.SystemInformation.TerminalServerSession);
     }
 
     /// <summary>Verifies the native functions report a missing session and a missing process.</summary>
