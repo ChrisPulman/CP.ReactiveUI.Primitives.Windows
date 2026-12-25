@@ -57,13 +57,14 @@ internal sealed unsafe class ShellShortcutLink(IntPtr link) : IDisposable
 
     /// <summary>Loads a shortcut file. It does not look for the target.</summary>
     /// <param name="path">The full path.</param>
+    /// <param name="isChanged">Whether the values change after this. Then the file must allow it.</param>
     /// <exception cref="Win32Exception">The file cannot be read or is no shortcut.</exception>
-    internal void Load(string path)
+    internal void Load(string path, bool isChanged)
     {
         var file = GetInterface<IPersistFile>();
         try
         {
-            NativeError.ThrowIfFailed(file->Load(path, STGM.STGM_READ));
+            NativeError.ThrowIfFailed(file->Load(path, isChanged ? STGM.STGM_READWRITE : STGM.STGM_READ));
         }
         finally
         {

@@ -268,12 +268,12 @@ public sealed class ShellShortcutTests
         link.Actions.Clear();
         await Assert.That(store.Load(path)).IsEqualTo(data);
         store.Save(path, data with { RunsAsAdministrator = false });
-        await Assert.That(string.Join(",", link.Actions)).IsEqualTo("load Test.lnk,load Test.lnk,Arguments,Working folder,Description,Icon file,save Test.lnk");
+        await Assert.That(string.Join(",", link.Actions)).IsEqualTo("load Test.lnk,load for writing Test.lnk,Arguments,Working folder,Description,Icon file,save Test.lnk");
         await Assert.That(link.Flags).IsEqualTo(OtherFlag);
 
         link.Actions.Clear();
         store.Save(path, new() { TargetPath = Target });
-        await Assert.That(string.Join(",", link.Actions)).IsEqualTo("load Test.lnk,Arguments,Working folder,Description,Icon file,remove Id,commit,save Test.lnk");
+        await Assert.That(string.Join(",", link.Actions)).IsEqualTo("load for writing Test.lnk,Arguments,Working folder,Description,Icon file,remove Id,commit,save Test.lnk");
         await Assert.That(link.References).IsEqualTo(OneReferenceEach);
     }
 
@@ -288,12 +288,12 @@ public sealed class ShellShortcutTests
         var store = new ShellShortcutStore(() => TakeReference(link.Pointer));
         WriteText(path);
         store.Save(path, new());
-        await Assert.That(string.Join(",", link.Actions)).IsEqualTo("load Test.lnk,Arguments,Working folder,Description,Icon file,save Test.lnk");
+        await Assert.That(string.Join(",", link.Actions)).IsEqualTo("load for writing Test.lnk,Arguments,Working folder,Description,Icon file,save Test.lnk");
 
         store.Save(path, new() { TargetPath = Target });
         link.Actions.Clear();
         await Assert.That(() => store.Save(path, new())).ThrowsExactly<InvalidOperationException>();
-        await Assert.That(string.Join(",", link.Actions)).IsEqualTo("load Test.lnk");
+        await Assert.That(string.Join(",", link.Actions)).IsEqualTo("load for writing Test.lnk");
         await Assert.That(link.References).IsEqualTo(OneReferenceEach);
     }
 

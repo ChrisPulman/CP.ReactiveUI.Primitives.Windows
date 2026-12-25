@@ -25,7 +25,7 @@ internal sealed class ShellShortcutStore(Func<IntPtr> createShellLink)
     internal ShellShortcutData Load(string path) => ComApartment.Run(ApartmentState.STA, () =>
     {
         using var link = new ShellShortcutLink(createShellLink());
-        link.Load(path);
+        link.Load(path, isChanged: false);
         return link.Read();
     });
 
@@ -47,7 +47,7 @@ internal sealed class ShellShortcutStore(Func<IntPtr> createShellLink)
             using var link = new ShellShortcutLink(createShellLink());
             if (exists)
             {
-                link.Load(path);
+                link.Load(path, isChanged: true);
             }
 
             link.Write(data);
