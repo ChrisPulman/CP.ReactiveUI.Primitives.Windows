@@ -144,8 +144,9 @@ public sealed class ShellShortcut
             : throw new ArgumentOutOfRangeException(nameof(windowState), windowState, "A shortcut supports only Normal, Maximize and ShowMinNoActivation.");
 
     /// <summary>
-    /// Sets the Application User Model ID. Windows needs a shortcut with this ID in the Start menu before an application without a package can
-    /// show notifications.
+    /// Sets the Application User Model ID, which connects the shortcut with the windows and the jump list of the application. An application
+    /// without a package also needs a shortcut with this ID in the Start menu for toast notifications, unless it uses the Windows App SDK. The
+    /// balloons of <c>NotificationIcon</c> do not need it.
     /// </summary>
     /// <param name="applicationUserModelId">The ID, for example <c>Contoso.Sync</c>.</param>
     /// <returns>A changed copy.</returns>

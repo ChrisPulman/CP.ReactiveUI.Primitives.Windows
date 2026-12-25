@@ -15,7 +15,7 @@ public sealed class JumpListUpdate
 {
     /// <summary>Initializes a new instance of the <see cref="JumpListUpdate" /> class.</summary>
     /// <param name="removedItems">The items that the user removed.</param>
-    /// <param name="areCategoriesShown">Whether Windows accepted all categories.</param>
+    /// <param name="areCategoriesShown">Whether Windows accepted all categories and the documents.</param>
     internal JumpListUpdate(IReadOnlyList<JumpListItem> removedItems, bool areCategoriesShown)
     {
         RemovedItems = removedItems;
@@ -29,9 +29,9 @@ public sealed class JumpListUpdate
     public IReadOnlyList<JumpListItem> RemovedItems { get; }
 
     /// <summary>
-    /// Gets a value indicating whether Windows accepted all categories. The privacy settings of the user can prevent it. Windows shows only
-    /// as many items as fit, and it does not report that it hides the documents, so <see langword="true" /> does not mean that the user
-    /// sees everything.
+    /// Gets a value indicating whether Windows accepted all categories and the documents. The privacy settings of the user can prevent it.
+    /// Windows shows only as many items as fit, and it does not report that it hides the documents, so <see langword="true" /> does not mean
+    /// that the user sees everything.
     /// </summary>
     public bool AreCategoriesShown { get; }
 }
