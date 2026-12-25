@@ -42,6 +42,9 @@ internal sealed unsafe class FakeWirelessApi : IWirelessApi
     /// <summary>Gets the profile names.</summary>
     internal List<string> Profiles { get; } = [];
 
+    /// <summary>Gets or sets the change that Windows still reports while the connection closes, or null.</summary>
+    internal WirelessChangeKind? LastChange { get; set; }
+
     /// <summary>Gets the commands.</summary>
     internal List<string> Commands { get; } = [];
 
@@ -66,6 +69,11 @@ internal sealed unsafe class FakeWirelessApi : IWirelessApi
     /// <inheritdoc />
     public uint Close(IntPtr client)
     {
+        if (LastChange is { } kind)
+        {
+            Notify((int)kind, Guid.Empty);
+        }
+
         _ = Interlocked.Decrement(ref _unreleased);
         return GetError(nameof(Close));
     }

@@ -66,6 +66,27 @@ public sealed class WirelessClientTests
         await Assert.That(api.Unreleased).IsEqualTo(0);
     }
 
+    /// <summary>Verifies the connection is only read in the connected state, because Windows refuses it in every other one.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Capture_EveryState_ReadsConnectionOnlyWhenConnectedAsync()
+    {
+        const int StateCount = 8;
+        var api = CreateApi();
+        api.Interfaces.Clear();
+        for (var state = 0; state < StateCount; state++)
+        {
+            api.Interfaces.Add((Guid.NewGuid(), Adapter, (WLAN_INTERFACE_STATE)state));
+        }
+
+        WirelessInterface[] interfaces = [.. new WirelessClient(api).Capture()];
+
+        await Assert.That(interfaces.Length).IsEqualTo(StateCount);
+        await Assert.That(Array.FindAll(interfaces, static item => item.Connection is not null || item.ConnectionStatus != MonitoringStatus.Unavailable))
+            .IsEquivalentTo(Array.FindAll(interfaces, static item => item.State == WirelessInterfaceState.Connected));
+        await Assert.That(Array.FindAll(interfaces, static item => item.Connection is not null).Length).IsEqualTo(1);
+    }
+
     /// <summary>Verifies the adapter is in the list when its connection cannot be read.</summary>
     /// <param name="error">The Windows error.</param>
     /// <param name="status">The expected status.</param>
@@ -276,7 +297,7 @@ public sealed class WirelessClientTests
                 network->dot11DefaultAuthAlgorithm = DOT11_AUTH_ALGORITHM.DOT11_AUTH_ALGO_RSNA_PSK;
                 network->dwFlags = PInvoke.WLAN_AVAILABLE_NETWORK_CONNECTED | PInvoke.WLAN_AVAILABLE_NETWORK_HAS_PROFILE;
             },
-            static _ => { },
+            static network => network->dwFlags = PInvoke.WLAN_AVAILABLE_NETWORK_HAS_PROFILE,
         },
     };
 }

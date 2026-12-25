@@ -130,6 +130,21 @@ public sealed class WirelessChangesTests
         await Assert.That(observer.Values[0].IsSuccess).IsTrue();
     }
 
+    /// <summary>Verifies a change that Windows reports while the connection closes is ignored. The callback still needs its context then.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Changes_ReportWhileClosing_IsIgnoredAsync()
+    {
+        var api = new FakeWirelessApi { LastChange = WirelessChangeKind.ScanCompleted };
+        var observer = new WaitingObserver<WirelessChange>();
+
+        new WirelessClient(api).Changes.Subscribe(observer).Dispose();
+
+        await Assert.That(api.WaitForRelease()).IsTrue();
+        await Assert.That(observer.Values.Length).IsEqualTo(0);
+        await Assert.That(observer.Error).IsNull();
+    }
+
     /// <summary>Verifies a failed registration ends the stream and closes the connection.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
