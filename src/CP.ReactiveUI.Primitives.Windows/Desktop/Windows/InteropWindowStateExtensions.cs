@@ -34,14 +34,19 @@ public static class InteropWindowStateExtensions
             return (window.GetInfo(forceUpdate: true).ExtendedStyle & ExtendedWindowStyleFlags.WS_EX_TOPMOST) != 0;
         }
 
-        /// <summary>Keeps the window above all normal windows, or ends that. The window is not activated.</summary>
+        /// <summary>
+        /// Keeps the window above all normal windows, or ends that. The window is not activated. Call it when the window is visible, because Windows
+        /// can ignore it for a window that was never shown.
+        /// </summary>
         /// <param name="isTopmost">Whether the window stays above others.</param>
-        /// <returns><see langword="true" /> when Windows changed the position; <see langword="false" /> for a window of a process with higher rights.</returns>
+        /// <returns>
+        /// <see langword="true" /> when the window has the state; <see langword="false" /> when Windows ignored the change, or for a window of a
+        /// process with higher rights.
+        /// </returns>
         public bool SetTopmost(bool isTopmost)
         {
             Throw.IfNull(window);
-            window.Info = null;
-            return User32Api.SetWindowPos(
+            var isAccepted = User32Api.SetWindowPos(
                 window.Handle,
                 (IntPtr)(isTopmost ? TopmostPosition : NotTopmostPosition),
                 0,
@@ -49,6 +54,9 @@ public static class InteropWindowStateExtensions
                 0,
                 0,
                 WindowPos.SWP_NOACTIVATE | WindowPos.SWP_NOMOVE | WindowPos.SWP_NOSIZE);
+
+            // Windows reports success also for a change that it ignores.
+            return window.IsTopmost() == isTopmost && isAccepted;
         }
 
         /// <summary>Determines whether the content of the window is hidden from screen captures.</summary>

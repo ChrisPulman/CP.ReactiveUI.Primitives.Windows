@@ -26,6 +26,20 @@ public sealed class InteropWindowStateExtensionsTests
         await Assert.That(form.Bounds).IsEqualTo(bounds);
     }
 
+    /// <summary>Verifies the result tells when the window keeps its state although Windows accepts the call.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SetTopmost_OrderIsKept_ReturnsWhetherTheStateFitsAsync()
+    {
+        using var form = new FixedOrderForm();
+        form.Show();
+        var window = form.AsInteropWindow();
+
+        await Assert.That(window.SetTopmost(true)).IsFalse();
+        await Assert.That(window.IsTopmost()).IsFalse();
+        await Assert.That(window.SetTopmost(false)).IsTrue();
+    }
+
     /// <summary>Verifies the exclusion is set and removed. Windows accepts it only while it composes the desktop.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -89,6 +103,7 @@ public sealed class InteropWindowStateExtensionsTests
 
         await Assert.That(window.IsTopmost()).IsFalse();
         await Assert.That(window.SetTopmost(true)).IsFalse();
+        await Assert.That(window.SetTopmost(false)).IsFalse();
         await Assert.That(window.IsExcludedFromCapture()).IsFalse();
         await Assert.That(window.SetExcludedFromCapture(true)).IsFalse();
         await Assert.That(window.PrintWindow(PrintWindowFlags.PW_CLIENTONLY)).IsNull();
@@ -114,5 +129,23 @@ public sealed class InteropWindowStateExtensionsTests
         var form = new Form { ShowInTaskbar = false, StartPosition = FormStartPosition.Manual, Left = Hundred, Top = Hundred, Width = ThreeHundred, Height = TwoHundred };
         form.Show();
         return form;
+    }
+
+    /// <summary>A form that keeps its place in the order of the windows. Windows reports success to a caller that changes it.</summary>
+    private sealed class FixedOrderForm : Form
+    {
+        /// <summary>The offset of the flags in WINDOWPOS. Two handles and four numbers come before them.</summary>
+        private static readonly int FlagsOffset = (Two * IntPtr.Size) + (Four * sizeof(int));
+
+        /// <inheritdoc />
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == (int)WindowsMessages.WM_WINDOWPOSCHANGING)
+            {
+                Marshal.WriteInt32(m.LParam, FlagsOffset, Marshal.ReadInt32(m.LParam, FlagsOffset) | (int)WindowPos.SWP_NOZORDER);
+            }
+
+            base.WndProc(ref m);
+        }
     }
 }
