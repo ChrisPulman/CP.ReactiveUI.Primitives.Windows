@@ -155,6 +155,7 @@ Rules:
 - The controller copies the icons. On a display without scaling, they have 32 x 32 pixels.
 - Windows shows fewer buttons when there is no space.
 - Do not use `TaskbarItemInfo` of WPF for the same window, because Windows accepts the thumbnail buttons of only one of them.
+- In an elevated process, the window then accepts `WM_COMMAND` from every process on the desktop, because Explorer sends the clicks this way. Such a process can also start the menu items and native buttons of this window, so ask the user before a dangerous command. The window accepts the message until it closes, also after the disposal of the controller.
 
 ## Progress of a stream
 
@@ -311,7 +312,7 @@ The jump list opens with a right click on the taskbar button. `JumpList` fills i
 | `JumpList.AddRecentDocument(path)` | Add a file to the recent documents of the user and of your application. |
 | `JumpListContent` | The content: `Categories` first, then `Documents`, and `Tasks` at the bottom. `ApplicationId` selects the list of another [identity](#application-identity). Without it, the list belongs to your process. |
 | `JumpListDocuments` | The documents that Windows adds: `None`, `Frequent`, or `Recent`. |
-| `new JumpListItem(title, arguments)`, `new JumpListItem(title, arguments, applicationPath)` | A command with its `Title`, `Arguments`, and `ApplicationPath`. The first one starts your own program. |
+| `new JumpListItem(title, arguments)`, `new JumpListItem(title, arguments, applicationPath)` | A command with its `Title`, `Arguments`, and `ApplicationPath`. The first one starts your own program. The arguments are one text, so build it with `CommandLineArguments.Join(...)` when a value can contain spaces. |
 | `Description`, `WorkingDirectory` | The tooltip of the item, and the folder in which the program starts. |
 | `IconPath`, `IconIndex` | The file with the icon, and the position of the icon in the file. A negative number is the resource identifier of the icon. Without a file, the item has the icon of the program. |
 | `JumpListItem.Separator` | A line between groups of tasks. |
@@ -320,6 +321,7 @@ The jump list opens with a right click on the taskbar button. `JumpList` fills i
 | `JumpListUpdate.AreCategoriesShown` | Whether Windows accepted all categories and the documents. |
 
 ```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
 
 public static class JumpListSample
@@ -331,7 +333,7 @@ public static class JumpListSample
         content.Tasks.Add(new("New window", "/new"));
         content.Tasks.Add(JumpListItem.Separator);
         content.Tasks.Add(new("Compose", "/compose") { Description = "Write a message" });
-        content.Categories.Add(new("Projects", projects.ConvertAll(path => new JumpListItem(path, $"/open \"{path}\""))));
+        content.Categories.Add(new("Projects", projects.ConvertAll(path => new JumpListItem(path, CommandLineArguments.Join("/open", path)))));
 
         JumpListUpdate update = JumpList.Update(content);
         foreach (JumpListItem removed in update.RemovedItems)
@@ -359,7 +361,7 @@ Rules:
 - An application that runs with `dotnet App.dll` must pass its own program path, because its process is `dotnet`.
 - The user can remove the items of your categories, but not the tasks. Windows refuses a category that still has a removed item. So `Update(...)` leaves such items out and returns them once in `RemovedItems`. Forget them until the user opens them again. An item counts as removed when it starts the same program with the same arguments.
 - Give each category its own title. Each item of a category needs arguments, because Windows does not support an item without them. The separator is valid only between tasks.
-- `AreCategoriesShown` is false when Windows refused a category, for example because the user turned off recent items. The tasks are set all the same. True does not mean that the user sees everything, because Windows shows only as many items as fit.
+- `AreCategoriesShown` is false when Windows refused a category, for example because the user turned off recent items. The tasks are set all the same. True does not mean that the user sees everything, because Windows shows only as many items as fit, and it does not report that it hides the documents.
 - Windows shows a document only when your application is registered for its file type, and only while the user allows recent documents. `AddRecentDocument(...)` needs a full path, and does not report whether Windows shows the file.
 - WPF has classes with similar names in `System.Windows.Shell`. A file that uses both namespaces needs an alias: `using JumpList = CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpList;`.
 
@@ -369,11 +371,10 @@ Rules:
 | --- | --- |
 | `TaskbarButton.ObserveThumbnailButtonClicks()` | The UI thread of the window. |
 | `ShowOnTaskbar(...)`, `ShowActivityOnTaskbar(...)` | The thread of the source. |
-| `TaskbarMonitor.ObserveChanges()` | The first value arrives on the thread that subscribes. Later values arrive on the background thread of the shared message window. |
+| `TaskbarMonitor.ObserveChanges()` | The first value arrives on the thread that subscribes. Later values and an error arrive on a thread pool thread, so a busy taskbar does not stop the other streams. |
 | `TaskbarMonitor.ObserveCreated()` | The background thread of the shared message window. |
 
-- When the shared message window does not exist yet, `ObserveChanges()` can deliver one more value on a thread pool thread. This happens when the taskbar changed before the window was ready.
-- Return quickly from an observer on the thread of the shared message window, because all streams that use this window wait for you.
+- Return quickly from an observer of `ObserveCreated()`, because all streams that use the shared message window wait for you.
 - [Threads](../README.md#threads) in the README shows how `ObserveOn` moves the values to the UI thread.
 
 ## Errors
@@ -381,17 +382,17 @@ Rules:
 | Member | On a failure |
 | --- | --- |
 | Methods of `TaskbarButton` | Return false when Windows did not accept the setting. They throw an `ObjectDisposedException` after the disposal. |
-| `SetOverlayIcon(...)`, `SetThumbnailButtons(...)` | Throw a `Win32Exception` when an icon is not valid. `SetThumbnailButtons(...)` throws an `ArgumentException` for more than seven buttons and for a null button. |
+| `SetOverlayIcon(...)`, `SetThumbnailButtons(...)` | Throw an `ArgumentException` for an icon that Windows cannot copy. `SetThumbnailButtons(...)` also throws it for more than seven buttons and for a null button. |
 | `CreateTaskbarButton()` | Throws an `ObjectDisposedException` for a form that was disposed. |
 | `ObserveThumbnailButtonClicks()` | Completes when the controller is disposed or the window is gone. It ends with the error of the messages that you passed to `TaskbarButton.Create(...)`. |
 | `TaskbarMonitor.GetSnapshot()` | Does not fail. `IsPresent` is false when there is no taskbar. |
 | `TaskbarMonitor.ObserveChanges()`, `ObserveCreated()` | End with a `Win32Exception` when Windows cannot create the shared message window. |
 | `AppUserModelId.SetForProcess(...)`, `new WindowAppIdentity(...)` | Throw an `ArgumentException` for an ID that is empty, too long, or has white space. `SetForProcess(...)` throws a `Win32Exception` when Windows refuses the ID. |
-| `AppUserModelId.SetForWindow(...)`, `GetForWindow(...)` | Throw a `Win32Exception` when the window does not exist or Windows does not allow the access. `SetForWindow(...)` also throws it when Windows refuses a value. The window then has none of the values. It throws an `ArgumentException` when only one of `RelaunchCommand` and `RelaunchDisplayName` is set. |
+| `AppUserModelId.SetForWindow(...)`, `GetForWindow(...)` | Throw a `Win32Exception` when the window does not exist or Windows does not allow the access. `SetForWindow(...)` also throws it when Windows refuses a value. The window then has none of the values. It throws an `ArgumentException` when only one of `RelaunchCommand` and `RelaunchDisplayName` is set, and for a relaunch command with a null character. |
 | `JumpList.Update(...)` | Throws a `Win32Exception` when Windows refuses the whole list or the tasks. The earlier list stays. Throws an `ArgumentException` for an ID that is not valid and for a null task or category. |
 | `JumpList.Delete(...)` | Throws a `Win32Exception` when Windows cannot delete the list, and an `ArgumentException` for an ID that is not valid. A missing list is not an error. |
-| `JumpList.AddRecentDocument(...)` | Throws an `ArgumentException` when the path is blank or not a full path. |
-| `new JumpListItem(...)`, `new JumpListCategory(...)` | Throw an `ArgumentException` for an empty title or program path. `JumpListCategory` also throws it for a null item, an item without arguments, and a separator. |
+| `JumpList.AddRecentDocument(...)` | Throws an `ArgumentException` when the path is blank, contains a null character, or is not a full path. |
+| `new JumpListItem(...)`, `new JumpListCategory(...)` | Throw an `ArgumentException` for an empty title or program path. `JumpListItem` also throws it for a text with a null character, and `JumpListCategory` for a null item, an item without arguments, and a separator. |
 
 A null argument throws an `ArgumentNullException`.
 
