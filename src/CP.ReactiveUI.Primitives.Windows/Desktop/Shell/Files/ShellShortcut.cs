@@ -202,7 +202,7 @@ public sealed class ShellShortcut
     {
         Throw.IfNullOrWhiteSpace(targetPath, nameof(targetPath));
         ShellPath.ThrowIfCut(targetPath, nameof(targetPath));
-        if (ShellPath.IsRooted(targetPath))
+        if (ShellPath.IsFullPath(targetPath))
         {
             return ShellPath.GetFullPath(targetPath);
         }

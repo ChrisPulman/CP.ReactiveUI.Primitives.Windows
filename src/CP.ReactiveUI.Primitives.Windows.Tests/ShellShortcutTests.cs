@@ -200,6 +200,8 @@ public sealed class ShellShortcutTests
         [
             (TargetParameter, static () => _ = new ShellShortcut("notepad.exe")),
             (TargetParameter, static () => _ = new ShellShortcut(" ")),
+            (TargetParameter, static () => _ = new ShellShortcut("C:Sync.exe")),
+            (TargetParameter, () => shortcut.WithTarget(@"\Contoso\Sync.exe")),
             (TargetParameter, () => shortcut.WithTarget(Cut)),
             ("arguments", () => shortcut.WithArguments(Cut)),
             ("directory", () => shortcut.WithWorkingDirectory(Cut)),
