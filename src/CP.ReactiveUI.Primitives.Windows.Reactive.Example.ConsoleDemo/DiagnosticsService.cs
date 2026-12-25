@@ -8,8 +8,11 @@ using System.Reactive.Threading.Tasks;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Citrix;
 using CP.ReactiveUI.Primitives.Windows.Native;
 using CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 using ReactiveWindowsEnumerator = CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsEnumerator;
 
@@ -35,6 +38,9 @@ internal static class DiagnosticsService
 
     /// <summary>The text appended to a shortened preview.</summary>
     private const string Ellipsis = "...";
+
+    /// <summary>The text for a value that Windows does not know.</summary>
+    private const string Unknown = "unknown";
 
     /// <summary>Captures a dashboard snapshot without blocking the command-loop thread.</summary>
     /// <param name="cancellationToken">Cancels the capture.</param>
@@ -113,7 +119,7 @@ internal static class DiagnosticsService
     internal static string GetCitrixDescription() =>
         !WinFrame.IsAvailable
             ? "Citrix WFAPI is not available (normal outside a Citrix session)."
-            : $"Citrix state: {WinFrame.QuerySessionConnectState()}; client: {WinFrame.GetClientName() ?? "unknown"}; address: {WinFrame.QueryClientAddress()?.ToIPAddress()?.ToString() ?? "unknown"}";
+            : $"Citrix state: {WinFrame.QuerySessionConnectState()}; client: {WinFrame.GetClientName() ?? Unknown}; address: {WinFrame.QueryClientAddress()?.ToIPAddress()?.ToString() ?? Unknown}";
 
     /// <summary>Formats a byte count for dashboard output.</summary>
     /// <param name="bytes">The byte count.</param>
@@ -156,6 +162,9 @@ internal static class DiagnosticsService
                 Cursor = $"X={cursor.X}, Y={cursor.Y}",
                 ForegroundWindow = foreground,
                 Clipboard = GetClipboardDescription(includePreview: false),
+                Theme = DescribeTheme(),
+                Internet = DescribeInternetAccess(),
+                Documents = DescribeDocumentsFolder(),
                 ProcessUptime = TimeProvider.System.GetLocalNow().DateTime - currentProcess.StartTime,
             };
         }
@@ -165,6 +174,47 @@ internal static class DiagnosticsService
             {
                 process.Dispose();
             }
+        }
+    }
+
+    /// <summary>Describes the colors that the user selected.</summary>
+    /// <returns>The modes and the accent color, or a note about the contrast theme.</returns>
+    private static string DescribeTheme()
+    {
+        var theme = ThemeMonitor.GetSnapshot();
+        var accent = theme.Accent.Accent;
+        return theme.IsHighContrast
+            ? "contrast theme"
+            : $"apps {theme.AppMode}, Windows {theme.SystemMode}, accent #{accent.R:X2}{accent.G:X2}{accent.B:X2}";
+    }
+
+    /// <summary>Describes whether Windows reaches the Internet.</summary>
+    /// <returns>The access and the cost, or the reason why Windows does not know them.</returns>
+    private static string DescribeInternetAccess()
+    {
+        try
+        {
+            var network = NetworkMonitoring.CaptureConnectivity();
+            return $"{(network.HasInternet ? "available" : "not available")}, metered {network.IsMetered switch { true => "yes", false => "no", _ => Unknown }}";
+        }
+        catch (System.ComponentModel.Win32Exception exception)
+        {
+            return $"{Unknown} ({exception.Message})";
+        }
+    }
+
+    /// <summary>Describes the space for new files in the Documents folder, which the user or OneDrive can move to another drive.</summary>
+    /// <returns>The free space and the path, or the reason why Windows cannot read them.</returns>
+    private static string DescribeDocumentsFolder()
+    {
+        try
+        {
+            var space = StorageMonitoring.CaptureSpace(KnownFolderPaths.GetPath(KnownFolder.Documents));
+            return $"{FormatBytes(space.AvailableBytes)} free of {FormatBytes(space.TotalBytes)} in {space.Directory}";
+        }
+        catch (System.ComponentModel.Win32Exception exception)
+        {
+            return $"{Unknown} ({exception.Message})";
         }
     }
 

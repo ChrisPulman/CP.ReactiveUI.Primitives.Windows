@@ -529,6 +529,9 @@ internal sealed class ConsoleDashboard : IDisposable
         WriteKeyValue("Cursor", snapshot.Cursor);
         WriteKeyValue("Foreground", snapshot.ForegroundWindow);
         WriteKeyValue("Clipboard", snapshot.Clipboard);
+        WriteKeyValue("Theme", snapshot.Theme);
+        WriteKeyValue("Internet", snapshot.Internet);
+        WriteKeyValue("Documents", snapshot.Documents);
         WriteKeyValue("Native events", _viewModel.NativeEventCount.ToString(CultureInfo.InvariantCulture));
     }
 
