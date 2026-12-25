@@ -38,6 +38,7 @@ internal static class NotificationsAotChecks
         using var subscription = icon.ObserveShown().Subscribe(isShown => (isShown ? shown : current).Set());
         Wait(current, "state of the notification icon");
         icon.SetToolTip("Native AOT");
+        icon.SetMenu([new("&Close") { IsChecked = true }, NotificationMenuItem.Separator]);
         icon.ShowBalloon(new("Native AOT", "The icon works.") { IsSilent = true });
         icon.Show();
         var wasShown = shown.Wait(NotificationTimeout);

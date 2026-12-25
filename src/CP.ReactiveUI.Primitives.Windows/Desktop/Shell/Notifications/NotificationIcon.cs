@@ -64,6 +64,9 @@ public sealed class NotificationIcon : IDisposable
     /// <summary>The stream of the actions of the user.</summary>
     private readonly NotificationIconStream<NotificationIconEvent> _events = new();
 
+    /// <summary>The stream of the chosen menu items.</summary>
+    private readonly NotificationIconStream<NotificationMenuItem> _menuSelections = new();
+
     /// <summary>Reports that <see cref="IsShown"/> can have a new value.</summary>
     private readonly NotificationIconStream<RxVoid> _shownChanges = new();
 
@@ -93,6 +96,9 @@ public sealed class NotificationIcon : IDisposable
 
     /// <summary>The tooltip.</summary>
     private string _toolTip = string.Empty;
+
+    /// <summary>The items of the menu, which are none without a menu.</summary>
+    private NotificationMenuItem[] _menu = [];
 
     /// <summary>The connection to the shared window while the icon should be shown, or null.</summary>
     private Connection? _connection;
@@ -215,6 +221,36 @@ public sealed class NotificationIcon : IDisposable
     }
 
     /// <summary>
+    /// Sets a simple menu that opens at the icon when the user asks for the context menu. The menu runs on the thread of the shared window
+    /// with its own message loop, so it needs no window and no message loop of the application. While it is open, the shared window still
+    /// receives messages, and only the observers that are called after this icon wait for the message that opened the menu. An application
+    /// with Windows Forms or WPF can show its own menu for <see cref="ObserveContextMenuRequests"/> on its own thread instead, and then
+    /// does not call this method.
+    /// </summary>
+    /// <param name="items">
+    /// The items from top to bottom, or an empty list for no menu. The list is copied. The properties of the items are read when the menu
+    /// opens, so a later change of an item is visible the next time.
+    /// </param>
+    /// <exception cref="ArgumentNullException">The list is null.</exception>
+    /// <exception cref="ArgumentException">An item is null.</exception>
+    /// <exception cref="ObjectDisposedException">The icon was disposed.</exception>
+    public void SetMenu(IReadOnlyList<NotificationMenuItem> items)
+    {
+        Throw.IfNull(items, nameof(items));
+        NotificationMenuItem[] menu = [.. items];
+        if (Array.IndexOf(menu, null) >= 0)
+        {
+            throw new ArgumentException("An item of the menu is null.", nameof(items));
+        }
+
+        lock (_gate)
+        {
+            Throw.IfDisposed(_isDisposed, this);
+            _menu = menu;
+        }
+    }
+
+    /// <summary>
     /// Shows a balloon, which Windows 10 and later show as a banner. While the taskbar does not have the icon, the last balloon waits for it.
     /// A real-time balloon does not wait and is dropped.
     /// </summary>
@@ -310,11 +346,19 @@ public sealed class NotificationIcon : IDisposable
     public IObservable<NotificationIconEvent> ObserveSelections() =>
         _events.Where(static action => action.Kind is NotificationIconEventKind.Select or NotificationIconEventKind.KeySelect);
 
-    /// <summary>Observes the requests for a context menu by mouse or keyboard. The application shows its menu at the position of the event.</summary>
+    /// <summary>
+    /// Observes the requests for a context menu by mouse or keyboard. An application with its own menu shows it at the position of the event.
+    /// The menu of <see cref="SetMenu"/> opens after the observers returned, so they can still change its items.
+    /// </summary>
     /// <returns>The requests from now on. The stream ends like <see cref="ObserveEvents"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<NotificationIconEvent> ObserveContextMenuRequests() =>
         _events.Where(static action => action.Kind is NotificationIconEventKind.ContextMenu);
+
+    /// <summary>Observes the items that the user chooses in the menu of <see cref="SetMenu"/>.</summary>
+    /// <returns>The chosen items from now on, on the thread of the shared window. The stream ends like <see cref="ObserveEvents"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public IObservable<NotificationMenuItem> ObserveMenuSelections() => _menuSelections;
 
     /// <summary>Removes the icon from the taskbar and completes the streams. Further calls do nothing.</summary>
     public void Dispose()
@@ -333,6 +377,7 @@ public sealed class NotificationIcon : IDisposable
         _icon.Dispose();
         _balloonIcon.Dispose();
         _events.Close();
+        _menuSelections.Close();
         _shownChanges.Close();
     }
 
@@ -410,10 +455,13 @@ public sealed class NotificationIcon : IDisposable
 
         connection.Dispose();
         _shownChanges.Publish(RxVoid.Default);
-        if (error is not null)
+        if (error is null)
         {
-            _events.Fail(error);
+            return;
         }
+
+        _events.Fail(error);
+        _menuSelections.Fail(error);
     }
 
     /// <summary>
@@ -470,7 +518,54 @@ public sealed class NotificationIcon : IDisposable
         }
         else if (Kinds.TryGetValue(action, out var kind))
         {
-            _events.Publish(new(kind, new(unchecked((short)message.WParam), unchecked((short)(message.WParam >> HighWordShift)))));
+            Report(new(kind, new(unchecked((short)message.WParam), unchecked((short)(message.WParam >> HighWordShift)))));
+        }
+    }
+
+    /// <summary>Reports an action of the user, and then opens the menu when the user asked for it.</summary>
+    /// <param name="action">The action.</param>
+    private void Report(NotificationIconEvent action)
+    {
+        _events.Publish(action);
+        if (action.Kind is NotificationIconEventKind.ContextMenu)
+        {
+            OpenMenu(action.Position);
+        }
+    }
+
+    /// <summary>
+    /// Shows the menu and reports the choice. The menu has its own message loop on this thread, so the other messages of the window are
+    /// still delivered while it is open. An observer of the raw messages that subscribed after this icon gets the message that opened the
+    /// menu when the menu is closed.
+    /// </summary>
+    /// <param name="position">The position on the screen.</param>
+    private void OpenMenu(NativePoint position)
+    {
+        NotificationMenuItem[] items;
+        IntPtr window;
+        lock (_gate)
+        {
+            items = _menu;
+            window = _window;
+        }
+
+        if (items.Length == 0 || window == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var alignment = NotificationMenuConverter.GetAlignment(User32Api.GetSystemMetrics(SystemMetric.SM_MENUDROPALIGNMENT));
+        var choice = _operations.ShowMenu(window, NotificationMenuConverter.ToLines(items), alignment, position);
+        if (choice > 0)
+        {
+            _menuSelections.Publish(items[choice - 1]);
+            return;
+        }
+
+        // An icon that was hidden while the menu was open must not move the focus.
+        lock (_gate)
+        {
+            _ = _window != IntPtr.Zero && Notify(NotificationIconNative.SetFocus, false);
         }
     }
 

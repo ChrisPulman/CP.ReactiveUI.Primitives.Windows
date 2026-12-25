@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using Windows.Win32.UI.WindowsAndMessaging;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications;
 #else
@@ -34,6 +35,9 @@ internal sealed class FakeTaskbar : IDisposable
 
     /// <summary>The recorded name of a changed message filter.</summary>
     internal const string Allow = nameof(Allow);
+
+    /// <summary>The recorded name of a menu.</summary>
+    internal const string Menu = nameof(Menu);
 
     /// <summary>The names of the NIM operations by their number.</summary>
     private static readonly string[] Names = [Add, Modify, Delete, SetFocus, SetVersion];
@@ -82,11 +86,17 @@ internal sealed class FakeTaskbar : IDisposable
     /// <summary>Gets or sets a method that gets the name of each operation while the icon calls the taskbar.</summary>
     internal Action<string>? Notified { get; set; }
 
+    /// <summary>Gets the lines and the position of the menus that were opened.</summary>
+    internal List<(IReadOnlyList<(MENU_ITEM_FLAGS Flags, string Text)> Lines, NativePoint Position)> Menus { get; } = [];
+
+    /// <summary>Gets or sets the choice of the user in a menu, which is the one-based number of a line or zero.</summary>
+    internal Func<int> Choose { get; set; } = static () => Zero;
+
     /// <summary>Gets the last request.</summary>
     internal NotificationIconRequest Last => Requests[Requests.Count - One];
 
     /// <summary>Gets the operations for an icon.</summary>
-    internal NotificationIconOperations Operations => new(Notify, GetBounds, AllowMessage, PostMessage);
+    internal NotificationIconOperations Operations => new(Notify, GetBounds, AllowMessage, PostMessage, ShowMenu);
 
     /// <inheritdoc />
     public void Dispose()
@@ -173,6 +183,19 @@ internal sealed class FakeTaskbar : IDisposable
         Calls.Add(Allow);
         AllowedMessages.Add(message);
         return window == (IntPtr)WindowHandle;
+    }
+
+    /// <summary>Records a menu and answers like the user.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="lines">The lines.</param>
+    /// <param name="alignment">The side of the menu at the position.</param>
+    /// <param name="position">The position.</param>
+    /// <returns>The choice.</returns>
+    private int ShowMenu(IntPtr window, IReadOnlyList<(MENU_ITEM_FLAGS Flags, string Text)> lines, uint alignment, NativePoint position)
+    {
+        Calls.Add(Menu);
+        Menus.Add((lines, position));
+        return Choose();
     }
 
     /// <summary>Remembers a posted message.</summary>

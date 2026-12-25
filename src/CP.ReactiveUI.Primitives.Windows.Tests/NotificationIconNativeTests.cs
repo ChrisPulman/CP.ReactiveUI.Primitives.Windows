@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using Windows.Win32.UI.WindowsAndMessaging;
 #if REACTIVE_TEST_SHIM
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications;
 #else
@@ -16,6 +17,9 @@ public sealed class NotificationIconNativeTests
 {
     /// <summary>A handle that belongs to no window.</summary>
     private const int MissingWindow = 0x7FFFFFF0;
+
+    /// <summary>The time in milliseconds after which a menu that Windows shows by mistake fails the test.</summary>
+    private const int MenuTimeout = 10_000;
 
     /// <summary>Verifies the taskbar refuses to change an icon that does not exist.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -51,6 +55,24 @@ public sealed class NotificationIconNativeTests
         await Assert.That(operations.GetBounds).IsEqualTo(NotificationIconNative.GetBounds);
         await Assert.That(operations.AllowMessage).IsEqualTo(TaskbarCreatedMessage.Allow);
         await Assert.That(operations.PostMessage).IsEqualTo(NotificationIconNative.PostMessage);
+        await Assert.That(operations.ShowMenu).IsEqualTo(NotificationIconNative.ShowMenu);
+    }
+
+    /// <summary>Verifies a menu without a window is built and closed, but never shown.</summary>
+    /// <param name="cancellationToken">Ends the test after the timeout.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Timeout(MenuTimeout)]
+    public async Task ShowMenu_MissingWindow_ReturnsNoChoiceAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var choice = NotificationIconNative.ShowMenu(
+            IntPtr.Zero,
+            [(MENU_ITEM_FLAGS.MF_STRING, "&Open"), (MENU_ITEM_FLAGS.MF_SEPARATOR, string.Empty)],
+            Zero,
+            NativePoint.Empty);
+
+        await Assert.That(choice).IsEqualTo(Zero);
     }
 
     /// <summary>Creates a request for an icon that does not exist.</summary>

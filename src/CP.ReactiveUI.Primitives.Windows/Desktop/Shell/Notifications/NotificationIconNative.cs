@@ -5,6 +5,7 @@
 #nullable enable
 using Windows.Win32;
 using Windows.Win32.Foundation;
+using Windows.Win32.UI.WindowsAndMessaging;
 
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications;
@@ -33,6 +34,9 @@ internal static unsafe partial class NotificationIconNative
 
     /// <summary>NIM_SETVERSION, which selects the behavior and is needed after every <see cref="Add"/>.</summary>
     internal const uint SetVersion = 4;
+
+    /// <summary>TPM_RETURNCMD, TPM_NONOTIFY and TPM_RIGHTBUTTON: the menu returns the choice, sends no messages and accepts both mouse buttons.</summary>
+    private const uint TrackFlags = 0x0182;
 
     /// <summary>Sends a request to the taskbar.</summary>
     /// <param name="operation">The NIM operation.</param>
@@ -67,6 +71,37 @@ internal static unsafe partial class NotificationIconNative
     /// <param name="longParam">The long parameter.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void PostMessage(IntPtr window, uint message, int longParam) => _ = PInvoke.PostMessage((HWND)window, message, 0, longParam);
+
+    /// <summary>Shows a menu, and returns after the user closed it. The window must belong to the calling thread.</summary>
+    /// <param name="window">The window that owns the menu.</param>
+    /// <param name="lines">The flags and texts of the lines.</param>
+    /// <param name="alignment">The TPM flag for the side of the menu that is at the position.</param>
+    /// <param name="position">The position on the screen.</param>
+    /// <returns>The one-based number of the chosen line, or zero when the user chose none.</returns>
+    internal static int ShowMenu(
+        IntPtr window,
+        IReadOnlyList<(MENU_ITEM_FLAGS Flags, string Text)> lines,
+        uint alignment,
+        NativePoint position)
+    {
+        var menu = PInvoke.CreatePopupMenu();
+        for (var index = 0; index < lines.Count; index++)
+        {
+            fixed (char* text = lines[index].Text.AsSpan())
+            {
+                _ = PInvoke.AppendMenu(menu, lines[index].Flags, (nuint)(index + 1), text);
+            }
+        }
+
+        // Without a foreground window, a click outside the menu does not close it.
+        _ = User32Api.SetForegroundWindow(window);
+        var choice = PInvoke.TrackPopupMenuEx(menu, alignment | TrackFlags, position.X, position.Y, (HWND)window, null);
+
+        // The next menu would close at once without this message, see the remarks of TrackPopupMenu.
+        PostMessage(window, (uint)WindowsMessages.WM_NULL, 0);
+        _ = PInvoke.DestroyMenu(menu);
+        return choice;
+    }
 
     /// <summary>Contains the native entry points.</summary>
 #if NETFRAMEWORK

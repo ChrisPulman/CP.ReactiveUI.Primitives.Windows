@@ -522,6 +522,8 @@ public sealed class NotificationIconTests
         var selections = new CoreInteropCoverageTests.RecordingObserver<NotificationIconEvent>();
         using var eventSubscription = icon.ObserveEvents().Subscribe(events);
         using var selectionSubscription = icon.ObserveSelections().Subscribe(selections);
+        var menuSelections = new CoreInteropCoverageTests.RecordingObserver<NotificationMenuItem>();
+        using var menuSubscription = icon.ObserveMenuSelections().Subscribe(menuSelections);
         using (SharedMessageWindow.OverrideStreamsForTesting(messages, taskbar.Handles, FakeTaskbar.WindowHandle))
         {
             icon.Show();
@@ -531,6 +533,7 @@ public sealed class NotificationIconTests
 
         await Assert.That(events.Error).IsSameReferenceAs(failure);
         await Assert.That(selections.Error).IsSameReferenceAs(failure);
+        await Assert.That(menuSelections.Error).IsSameReferenceAs(failure);
         await Assert.That(messages.Detachments).IsEqualTo(One);
 
         var laterEvents = new CoreInteropCoverageTests.RecordingObserver<NotificationIconEvent>();
@@ -645,6 +648,7 @@ public sealed class NotificationIconTests
         using var subscription = icon.ObserveShown().Where(static isShown => isShown).Subscribe(isShown => shown.TrySetResult(isShown));
 
         icon.SetToolTip("CP.ReactiveUI.Primitives.Windows");
+        icon.SetMenu([new("&Close")]);
         icon.Show();
         identified.Show();
         _ = await Task.WhenAny(shown.Task, Task.Delay(Timeout));
