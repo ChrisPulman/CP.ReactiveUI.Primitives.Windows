@@ -114,6 +114,26 @@ public sealed class WindowsTaskbarListApiTests
         await Assert.That(isCalled).IsFalse();
     }
 
+    /// <summary>Verifies the status of the call decides the answer, with the real taskbar object of Windows.</summary>
+    /// <param name="status">The native status.</param>
+    /// <param name="expected">The expected answer.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0, true)]
+    [Arguments(One, true)]
+    [Arguments(unchecked((int)0x80004005), false)]
+    public async Task Invoke_Status_DecidesAnswerAsync(int status, bool expected)
+    {
+        Guid taskbarList = new("56FDF344-FD6D-11D0-958A-006097C9A090");
+        bool isAccepted;
+        unsafe
+        {
+            isAccepted = WindowsTaskbarListApi.Invoke(taskbarList, _ => new(status));
+        }
+
+        await Assert.That(isAccepted).IsEqualTo(expected);
+    }
+
     /// <summary>
     /// Verifies every setting on a visible form. Windows reports the taskbar button only when Explorer runs, so the test sends the same
     /// message too. The window procedure of the form reports the clicks, also after the form created its handle again.
