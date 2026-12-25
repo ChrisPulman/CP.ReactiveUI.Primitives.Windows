@@ -23,6 +23,9 @@ public sealed class ServiceNotificationTests
     /// <summary>The access right READ_CONTROL, which does not allow to read the status.</summary>
     private const uint ReadControl = 0x20000;
 
+    /// <summary>The longest wait.</summary>
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+
     /// <summary>Verifies the stream of a running service starts with its status on a thread pool thread.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -69,7 +72,9 @@ public sealed class ServiceNotificationTests
             await Assert.That(ControlServices($"delete {name}")).IsEqualTo(0);
             await recorder.WaitForEndAsync();
             await Assert.That(recorder.IsCompleted).IsTrue();
-            await Assert.That(ServiceMonitoring.GetStatus(name)).IsNull();
+
+            // Windows removes the service with the last handle, and another program can have one for a moment.
+            await Assert.That(SpinWait.SpinUntil(() => ServiceMonitoring.GetStatus(name) is null, Timeout)).IsTrue();
         }
         finally
         {

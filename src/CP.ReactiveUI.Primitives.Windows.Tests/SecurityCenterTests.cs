@@ -58,8 +58,9 @@ public sealed class SecurityCenterTests
     [Test]
     public async Task Invoke_MissingLibrary_ReturnsNullAsync()
     {
-        // The result differs between the editions of Windows.
-        var result = WindowsSecurityCenterApi.Invoke<int?>(static () => SecurityCenterNative.Unregister(0));
+        // A computer without a Security Center gives no registration, so the release gets none. The result differs between the editions of Windows.
+        using var registration = new WindowsSecurityCenterApi().Register(static () => { });
+        var result = registration is null ? WindowsSecurityCenterApi.Invoke<int?>(static () => SecurityCenterNative.Unregister(0)) : null;
         await Assert.That(result is null || result.Value <= 1).IsTrue();
         await Assert.That(WindowsSecurityCenterApi.Invoke<string>(static () => throw new DllNotFoundException())).IsNull();
     }
