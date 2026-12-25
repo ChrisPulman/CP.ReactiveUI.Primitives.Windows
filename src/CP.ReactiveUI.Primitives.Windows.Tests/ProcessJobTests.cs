@@ -158,10 +158,13 @@ public sealed class ProcessJobTests
         }
     }
 
-    /// <summary>Verifies Windows ends a process that is added above the limit.</summary>
+    /// <summary>
+    /// Verifies Windows refuses a process above the limit. Its documentation says that this process ends, but Windows Server 2025 lets it run, so
+    /// the test does not check that.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Add_AboveActiveProcessCount_EndsProcessAsync()
+    public async Task Add_AboveActiveProcessCount_ThrowsAsync()
     {
         using var first = ProcessTestChild.Start();
         using var second = ProcessTestChild.Start();
@@ -169,8 +172,8 @@ public sealed class ProcessJobTests
         job.Add(first.Id);
 
         await Assert.That(() => job.Add(second.Id)).ThrowsExactly<NativeWin32Exception>();
-        await Assert.That(second.WaitForExit()).IsTrue();
-        await Assert.That(first.Process.HasExited).IsFalse();
+        await Assert.That(job.GetProcessIds()).Contains(first.Id).And.DoesNotContain(second.Id);
+        await Assert.That(first.StillRuns()).IsTrue();
     }
 
     /// <summary>Verifies Windows accepts limits for memory, and that it keeps them for a running process.</summary>

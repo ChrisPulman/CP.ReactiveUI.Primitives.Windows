@@ -93,9 +93,13 @@ public sealed class ProcessJob : IDisposable
     /// <exception cref="InvalidOperationException"><paramref name="process"/> has not started.</exception>
     /// <exception cref="ObjectDisposedException">The job is disposed.</exception>
     /// <exception cref="Win32Exception">
-    /// The process ended, has more rights than this one, or runs in another session. On Windows 7 a process can be in one job only. When the
-    /// job has <see cref="ProcessJobLimits.ActiveProcessCount"/> processes, Windows ends the new process and this method throws.
+    /// The process ended, has more rights than this one, or runs in another session. On Windows 7 a process can be in one job only. The job can
+    /// also have <see cref="ProcessJobLimits.ActiveProcessCount"/> processes already.
     /// </exception>
+    /// <remarks>
+    /// When this method throws, the process did not join the job. It can still run without the limits and does not end with the job, so decide
+    /// whether to end it.
+    /// </remarks>
     public void Add(Process process)
     {
         Throw.IfNull(process, nameof(process));
@@ -109,9 +113,13 @@ public sealed class ProcessJob : IDisposable
     /// <param name="processId">The process identifier. When you add this process, <see cref="Dispose"/> ends this application.</param>
     /// <exception cref="ObjectDisposedException">The job is disposed.</exception>
     /// <exception cref="Win32Exception">
-    /// The process does not exist, has more rights than this one, or runs in another session. On Windows 7 a process can be in one job only.
-    /// When the job has <see cref="ProcessJobLimits.ActiveProcessCount"/> processes, Windows ends the new process and this method throws.
+    /// The process does not exist, has more rights than this one, or runs in another session. On Windows 7 a process can be in one job only. The
+    /// job can also have <see cref="ProcessJobLimits.ActiveProcessCount"/> processes already.
     /// </exception>
+    /// <remarks>
+    /// When this method throws, the process did not join the job. It can still run without the limits and does not end with the job, so decide
+    /// whether to end it.
+    /// </remarks>
     public void Add(int processId)
     {
         lock (_gate)
