@@ -190,9 +190,10 @@ jobs:
         working-directory: ${{ env.solutionFolder }}
         run: dotnet workload restore ${{ env.solutionFile }} --from-previous-sdk --skip-manifest-update
 
+      # All references to reactiveui/actions-common name the same commit. Change them together.
       - name: Stamp version with MinVer
         id: minver
-        uses: reactiveui/actions-common/.github/actions/minver@main
+        uses: reactiveui/actions-common/.github/actions/minver@75bc3e559b41df23ac55da3326c833c979f12e1a # main, 2026-12-24
         with:
           tag-prefix: v
           minimum-major-minor: ${{ env.minMajorMinorVersion }}
@@ -204,7 +205,7 @@ jobs:
         uses: microsoft/setup-msbuild@v3
 
       - name: Build
-        uses: reactiveui/actions-common/.github/actions/dotnet-build@main
+        uses: reactiveui/actions-common/.github/actions/dotnet-build@75bc3e559b41df23ac55da3326c833c979f12e1a # main, 2026-12-24
         env:
           MinVerVersionOverride: ${{ steps.minver.outputs.SemVer2 }}
         with:
@@ -349,7 +350,7 @@ jobs:
       contents: write # create the release and its tag
       id-token: write # sign the attestations
       attestations: write # store the attestations of the packages on nuget.org
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-create-release.yml@75bc3e559b41df23ac55da3326c833c979f12e1a # main, 2026-12-24
     with:
       version: ${{ needs.release.outputs.semver2 }}
       tag: ${{ needs.release.outputs.tag }}
