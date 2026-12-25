@@ -184,6 +184,23 @@ public sealed class HotKeysTests
         await Assert.That(host.Observer.Values).IsEquivalentTo([ControlAltF5], CollectionOrdering.Matching);
     }
 
+    /// <summary>Checks that keys that the user pressed before the release are no value for a subscription that ended.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task HotKeyMessage_BetweenTheEndAndTheRelease_IsNoValueAsync()
+    {
+        using var host = new Host();
+        var subscription = host.CreateSource().Subscribe(host.Observer);
+        host.Handles.OnNext(Window);
+        host.Pump();
+
+        subscription.Dispose();
+        host.Send((uint)WindowsMessages.WM_HOTKEY);
+
+        await Assert.That(host.Messages.HasObservers).IsTrue();
+        await Assert.That(host.Observer.Values).IsEmpty();
+    }
+
     /// <summary>Checks that a window without a message queue ends the stream on another thread, because the window publishes its handle under a lock.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

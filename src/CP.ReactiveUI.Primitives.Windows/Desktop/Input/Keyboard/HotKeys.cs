@@ -19,7 +19,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 /// <para>
 /// All observers of the same hot key share one registration. The first observer registers it, and the last one releases it. Windows
 /// gives each combination to one owner. <c>Subscribe</c> returns before Windows answered. When another application owns the keys, the
-/// stream then ends with a <see cref="NativeWin32Exception"/> with the error code 1409. You can subscribe again after an error.
+/// stream then ends with a <see cref="NativeWin32Exception"/> with the error code 1409. You can subscribe again after an error. The
+/// stream completes only when something else destroys the shared window.
 /// </para>
 /// <para>
 /// Microsoft reserves F12 for debuggers, and the combinations with the Windows key for Windows. This class does not reject them.

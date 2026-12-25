@@ -105,7 +105,7 @@ public sealed class HotKeyTests
     [Test]
     public async Task Parse_TextWithoutHotKey_ThrowsAsync()
     {
-        await Assert.That(static () => HotKey.Parse(null!)).Throws<ArgumentNullException>();
+        await Assert.That(static () => HotKey.Parse(null!)).Throws<ArgumentNullException>().WithParameterName("text");
         await Assert.That(static () => HotKey.Parse("Ctrl+")).Throws<FormatException>();
     }
 

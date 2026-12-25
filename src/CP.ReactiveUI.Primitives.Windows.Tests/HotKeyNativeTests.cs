@@ -63,7 +63,7 @@ public sealed class HotKeyNativeTests
     [Test]
     public async Task Post_NeedsAWindowAsync()
     {
-        const nint NoWindow = 1;
+        const nint NoWindow = int.MaxValue;
         using var window = SharedMessageWindow.ObserveWindowMessages().Subscribe(static _ => { });
         var hasWindow = SpinWait.SpinUntil(static () => SharedMessageWindow.Handle != 0, TimeSpan.FromSeconds(Thirty));
 

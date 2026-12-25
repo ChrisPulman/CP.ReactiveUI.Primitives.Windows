@@ -60,7 +60,7 @@ public readonly record struct HotKey(HotKeyModifiers Modifiers, VirtualKeyCode K
     /// <exception cref="FormatException">The text is no valid hot key.</exception>
     public static HotKey Parse(string text)
     {
-        Throw.IfNull(text);
+        Throw.IfNull(text, nameof(text));
         return TryParse(text, out var hotKey) ? hotKey : throw new FormatException($"'{text}' is not a valid hot key.");
     }
 
