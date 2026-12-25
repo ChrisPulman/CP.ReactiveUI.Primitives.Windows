@@ -98,7 +98,8 @@ public sealed class ProcessJob : IDisposable
     /// </exception>
     /// <remarks>
     /// When this method throws, the process did not join the job. It can still run without the limits and does not end with the job, so decide
-    /// whether to end it.
+    /// whether to end it. The documentation of Windows says that a process above <see cref="ProcessJobLimits.ActiveProcessCount"/> ends, but Windows
+    /// Server 2025 lets it run.
     /// </remarks>
     public void Add(Process process)
     {
@@ -118,7 +119,8 @@ public sealed class ProcessJob : IDisposable
     /// </exception>
     /// <remarks>
     /// When this method throws, the process did not join the job. It can still run without the limits and does not end with the job, so decide
-    /// whether to end it.
+    /// whether to end it. The documentation of Windows says that a process above <see cref="ProcessJobLimits.ActiveProcessCount"/> ends, but Windows
+    /// Server 2025 lets it run.
     /// </remarks>
     public void Add(int processId)
     {
