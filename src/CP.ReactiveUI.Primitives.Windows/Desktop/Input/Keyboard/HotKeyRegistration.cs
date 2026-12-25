@@ -132,7 +132,8 @@ internal sealed class HotKeyRegistration(HotKeyRequest request, IObserver<HotKey
             error = new(Marshal.GetLastWin32Error());
         }
 
-        // The window publishes its handle under a lock, which an observer must not hold.
+        // The window publishes its handle under a lock, which an observer must not hold. The thread of the window cannot report the error,
+        // because the message that would tell it to do so is the one that Windows refused.
         _ = ThreadPool.UnsafeQueueUserWorkItem(_ => OnError(error), null);
     }
 

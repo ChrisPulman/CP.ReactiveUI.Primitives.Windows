@@ -201,7 +201,7 @@ public sealed class HotKeysTests
         await Assert.That(host.Observer.Values).IsEmpty();
     }
 
-    /// <summary>Checks that a window without a message queue ends the stream on another thread, because the window publishes its handle under a lock.</summary>
+    /// <summary>Checks that a window without a message queue ends the stream on a thread pool thread, because the window publishes its handle under a lock.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Post_FailsForANewWindow_EndsWithAnErrorAsync()
@@ -212,7 +212,7 @@ public sealed class HotKeysTests
         using var subscription = host.Stream.Subscribe(static _ => { }, error =>
         {
             var isPublished = publishing.Wait(TimeSpan.FromSeconds(TimeoutSeconds));
-            _ = ended.TrySetResult(isPublished ? error : new TimeoutException());
+            _ = ended.TrySetResult(isPublished && Thread.CurrentThread.IsThreadPoolThread ? error : new InvalidOperationException());
         });
 
         host.Handles.OnNext(Window);
@@ -246,7 +246,12 @@ public sealed class HotKeysTests
     public async Task Register_Fails_EndsWithAnErrorAndCanBeRepeatedAsync()
     {
         using var host = new Host { CanRegister = false };
-        using var subscription = host.SubscribeRegistered();
+        var pumpThread = Environment.CurrentManagedThreadId;
+        var errorThread = 0;
+        using var subscription = host.Stream.Subscribe(static _ => { }, _ => errorThread = Environment.CurrentManagedThreadId);
+        using var recorded = host.SubscribeRegistered();
+
+        await Assert.That(errorThread).IsEqualTo(pumpThread);
 
         var failure = await Assert.That(host.Observer.Error).IsTypeOf<NativeWin32Exception>();
 #if !NETFRAMEWORK

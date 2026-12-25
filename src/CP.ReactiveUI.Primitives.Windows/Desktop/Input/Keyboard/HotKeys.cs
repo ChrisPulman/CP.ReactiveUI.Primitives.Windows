@@ -23,6 +23,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 /// stream completes only when something else destroys the shared window.
 /// </para>
 /// <para>
+/// The error for keys that Windows refuses arrives on the thread of the shared window, as the values do. When Windows cannot send the
+/// request to that thread, for example because its message queue is full, the error arrives on a thread pool thread.
+/// </para>
+/// <para>
 /// Microsoft reserves F12 for debuggers, and the combinations with the Windows key for Windows. This class does not reject them.
 /// Use <see cref="KeyboardHook"/> to see or suppress all keys.
 /// </para>
