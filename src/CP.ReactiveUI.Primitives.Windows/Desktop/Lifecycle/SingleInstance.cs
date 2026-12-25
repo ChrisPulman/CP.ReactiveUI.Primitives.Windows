@@ -17,7 +17,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 /// <summary>Keeps one instance of an application running and gives it the arguments of later starts.</summary>
 /// <remarks>
 /// Call <c>TryAcquire</c> at the start of <c>Main</c>, before the first window. It works in every process and needs no message loop.
-/// The running instance gets data from every process of the same user, also from one with fewer rights. So treat an
+/// The running instance gets data from every process of the same user on this computer, also from one with fewer rights. So treat an
 /// <see cref="InstanceActivation" /> as untrusted input. An application that restarts itself, for example as an administrator, must
 /// dispose this object first. Otherwise the new process only forwards its arguments and ends.
 /// </remarks>
@@ -79,6 +79,7 @@ public sealed class SingleInstance : IDisposable
     /// <exception cref="ArgumentException">The name is not allowed, an argument is <see langword="null" />, or the arguments are longer than one MiB.</exception>
     /// <exception cref="TimeoutException">The running instance did not answer in time.</exception>
     /// <exception cref="UnauthorizedAccessException">Another user holds the name.</exception>
+    /// <exception cref="NativeWin32Exception">Windows cannot create the pipe.</exception>
     /// <remarks>It waits up to ten seconds for the answer of the running instance.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryAcquire(string applicationId, IReadOnlyList<string> arguments, [NotNullWhen(true)] out SingleInstance? instance) =>
@@ -99,6 +100,7 @@ public sealed class SingleInstance : IDisposable
     /// <exception cref="ArgumentOutOfRangeException">The scope is unknown, or the timeout is negative or longer than 24 days.</exception>
     /// <exception cref="TimeoutException">The running instance did not answer in time.</exception>
     /// <exception cref="UnauthorizedAccessException">Another user holds the name.</exception>
+    /// <exception cref="NativeWin32Exception">Windows cannot create the pipe.</exception>
     public static bool TryAcquire(
         string applicationId,
         IReadOnlyList<string> arguments,

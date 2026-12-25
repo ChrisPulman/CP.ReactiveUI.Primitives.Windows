@@ -32,6 +32,7 @@ DisplayConfigGetDeviceInfo
 DwmExtendFrameIntoClientArea
 EnumerableObjectCollection
 FILEOPERATION_FLAGS
+FILE_FLAGS_AND_ATTRIBUTES
 FLASHWINFO
 FileOperation
 FlashWindowEx
@@ -91,6 +92,7 @@ JOBOBJECT_BASIC_PROCESS_ID_LIST
 JOBOBJECT_CPU_RATE_CONTROL_INFORMATION
 JOBOBJECT_EXTENDED_LIMIT_INFORMATION
 MMDeviceEnumerator
+NAMED_PIPE_MODE
 NLM_CONNECTION_COST
 NLM_NETWORK_PROPERTY_CHANGE
 NetworkListManager
@@ -132,6 +134,7 @@ RegisterPowerSettingNotification
 RoActivateInstance
 RoInitialize
 RoUninitialize
+SECURITY_ATTRIBUTES
 SHARD
 SHAddToRecentDocs
 SHChangeNotification_Lock

@@ -5,12 +5,20 @@
 #nullable enable
 using System.Collections.Concurrent;
 using System.IO.Pipes;
+using System.Security.AccessControl;
 using System.Security.Principal;
+using Microsoft.Win32.SafeHandles;
+using Windows.Win32.Storage.FileSystem;
+using Windows.Win32.System.Pipes;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
 
 /// <summary>Verifies the single instance of an application with real pipes, in one process.</summary>
+#if NETFRAMEWORK
 public sealed class SingleInstanceTests
+#else
+public sealed partial class SingleInstanceTests
+#endif
 {
     /// <summary>The number of starts that wait for an observer.</summary>
     private const int MaximumWaiting = 100;
@@ -122,6 +130,46 @@ public sealed class SingleInstanceTests
         await Assert.That(InstancePipe.CreateName("Contoso.Editor", SingleInstanceScope.User, "S-1-5-18", Three)).IsEqualTo("CP.SingleInstance.Contoso.Editor.S-1-5-18");
     }
 
+    /// <summary>Verifies the user owns the pipe, and only this user has access to it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TryCreate_Security_AllowsOnlyTheUserAsync()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var user = identity.User!;
+        var security = Inspect(InstancePipe.TryCreate(CreateId(), user), static pipe => pipe.GetAccessControl());
+        var rules = security.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier));
+
+        await Assert.That(security.GetOwner(typeof(SecurityIdentifier))).IsEqualTo(user);
+        await Assert.That(rules.Count).IsEqualTo(One);
+        var rule = (PipeAccessRule)rules[0]!;
+        await Assert.That(rule.IdentityReference).IsEqualTo(user);
+        await Assert.That(rule.PipeAccessRights).IsEqualTo(PipeAccessRights.FullControl);
+        await Assert.That(rule.AccessControlType).IsEqualTo(AccessControlType.Allow);
+    }
+
+    /// <summary>Verifies the pipe is asynchronous, transmits bytes, has its buffers and exists only once.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TryCreate_Settings_ReachWindowsAsync()
+    {
+        const int InputBufferSize = 4096;
+        const int OutputBufferSize = 64;
+        var name = CreateId();
+        using var identity = WindowsIdentity.GetCurrent();
+        var user = identity.User!;
+        var (isAsync, isConnected, mode, input, output) = Inspect(
+            InstancePipe.TryCreate(name, user),
+            static pipe => (pipe.IsAsync, pipe.IsConnected, pipe.TransmissionMode, pipe.InBufferSize, pipe.OutBufferSize));
+
+        await Assert.That((isAsync, isConnected, mode)).IsEqualTo((true, false, PipeTransmissionMode.Byte));
+
+        // Windows may round a size up.
+        await Assert.That(input).IsGreaterThanOrEqualTo(InputBufferSize);
+        await Assert.That(output).IsGreaterThanOrEqualTo(OutputBufferSize);
+        await Assert.That(Inspect(InstancePipe.TryCreate(name, user), _ => InstancePipe.TryCreate(name, user))).IsNull();
+    }
+
     /// <summary>Verifies the arguments go only to a pipe of the same user.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -157,21 +205,60 @@ public sealed class SingleInstanceTests
         }
     }
 
-    /// <summary>Verifies only the errors for an existing pipe lead to a connection, and others reach the caller.</summary>
+    /// <summary>Verifies the pipe is for both directions, asynchronous, the first one of its name, and closed for other computers.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task IsNameInUse_OnlyForExistingPipesAsync()
+    public async Task CreateRequest_Modes_RefuseRemoteClientsAsync()
     {
-        const int PipeBusy = unchecked((int)0x800700E7);
+        const FILE_FLAGS_AND_ATTRIBUTES openMode =
+            FILE_FLAGS_AND_ATTRIBUTES.PIPE_ACCESS_DUPLEX | FILE_FLAGS_AND_ATTRIBUTES.FILE_FLAG_OVERLAPPED | FILE_FLAGS_AND_ATTRIBUTES.FILE_FLAG_FIRST_PIPE_INSTANCE;
         using var identity = WindowsIdentity.GetCurrent();
-        var user = identity.User!;
+        var request = InstancePipe.CreateRequest("CP.Tests", identity.User!);
 
-        await Assert.That(InstancePipe.IsNameInUse(new IOException("busy", PipeBusy))).IsTrue();
-        await Assert.That(InstancePipe.IsNameInUse(new UnauthorizedAccessException())).IsTrue();
-        await Assert.That(InstancePipe.IsNameInUse(new IOException("other"))).IsFalse();
-        await Assert.That(InstancePipe.IsNameInUse(new InvalidOperationException())).IsFalse();
-        await Assert.That(() => InstancePipe.TryCreate(string.Empty, user)).Throws<ArgumentException>();
+        await Assert.That(request.Path).IsEqualTo(@"\\.\pipe\CP.Tests");
+        await Assert.That(request.OpenMode).IsEqualTo(openMode);
+        await Assert.That(request.PipeMode).IsEqualTo(NAMED_PIPE_MODE.PIPE_REJECT_REMOTE_CLIENTS);
     }
+
+    /// <summary>
+    /// Verifies Windows knows that the pipe refuses clients of other computers. A test of Microsoft reads the option in the same way:
+    /// https://learn.microsoft.com/windows-hardware/test/hlk/testref/e3bcbd3f-3e9c-484a-a587-3c081cb28f7a.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TryCreate_Pipe_RefusesRemoteClientsAsync()
+    {
+        const uint RejectRemoteClients = 8;
+        using var identity = WindowsIdentity.GetCurrent();
+        var (flags, instances) = Inspect(InstancePipe.TryCreate(CreateId(), identity.User!), ReadInformation);
+
+        await Assert.That(instances).IsEqualTo(1U);
+        await Assert.That(flags & RejectRemoteClients).IsEqualTo(RejectRemoteClients);
+    }
+
+    /// <summary>Verifies Windows gets the modes of the request, and an error that has nothing to do with the name reaches the caller.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TryCreate_Request_ReachesWindowsAsync()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var request = InstancePipe.CreateRequest(CreateId(), identity.User!);
+        var message = request with { PipeMode = request.PipeMode | NAMED_PIPE_MODE.PIPE_TYPE_MESSAGE };
+
+        await Assert.That(Inspect(InstancePipe.TryCreate(message), static pipe => pipe.TransmissionMode)).IsEqualTo(PipeTransmissionMode.Message);
+        var failure = await Assert.That(() => InstancePipe.TryCreate(request with { OpenMode = default })).ThrowsExactly<Win32Exception>();
+        await Assert.That(failure!.NativeErrorCode).IsNotEqualTo(0);
+    }
+
+    /// <summary>Verifies only the errors for an existing pipe lead to a connection.</summary>
+    /// <param name="error">The Windows error of the creation.</param>
+    /// <param name="isNameInUse">The expected answer.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(5, true)]
+    [Arguments(231, true)]
+    [Arguments(87, false)]
+    public async Task IsNameInUse_OnlyForExistingPipesAsync(int error, bool isNameInUse) => await Assert.That(InstancePipe.IsNameInUse(error)).IsEqualTo(isNameInUse);
 
     /// <summary>Verifies which failures of a connection lead to another attempt.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -441,6 +528,26 @@ public sealed class SingleInstanceTests
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static SingleInstanceSettings CreateSettings(TimeSpan timeout) => new(timeout, WaitTime, TimeProvider.System, static _ => true);
 
+    /// <summary>Reads something from a new pipe and closes it.</summary>
+    /// <typeparam name="T">The type of the result.</typeparam>
+    /// <param name="pipe">The new pipe.</param>
+    /// <param name="read">Reads from the pipe.</param>
+    /// <returns>The result.</returns>
+    private static T Inspect<T>(NamedPipeServerStream? pipe, Func<NamedPipeServerStream, T> read)
+    {
+        using (pipe)
+        {
+            return read(pipe!);
+        }
+    }
+
+    /// <summary>Reads what Windows knows about a pipe.</summary>
+    /// <param name="pipe">The pipe.</param>
+    /// <returns>The flags and the largest number of instances.</returns>
+    /// <exception cref="Win32Exception">Windows cannot read the pipe.</exception>
+    private static (uint Flags, uint Instances) ReadInformation(NamedPipeServerStream pipe) =>
+        NativeMethods.GetNamedPipeInfo(pipe.SafePipeHandle, out var flags, IntPtr.Zero, IntPtr.Zero, out var instances) ? (flags, instances) : throw new Win32Exception();
+
     /// <summary>Creates a pipe that does not exist any more.</summary>
     /// <param name="user">The user of this process.</param>
     /// <returns>The pipe.</returns>
@@ -483,6 +590,33 @@ public sealed class SingleInstanceTests
                 _ = server.ReadByte();
             }
         }
+    }
+
+    /// <summary>The native functions of the tests.</summary>
+#if NETFRAMEWORK
+    private static class NativeMethods
+#else
+    private static partial class NativeMethods
+#endif
+    {
+        /// <summary>Reads the properties of a pipe.</summary>
+        /// <param name="pipe">The pipe.</param>
+        /// <param name="flags">Receives the PIPE values.</param>
+        /// <param name="outputBufferSize">Receives the size of the output buffer unless it is zero.</param>
+        /// <param name="inputBufferSize">Receives the size of the input buffer unless it is zero.</param>
+        /// <param name="maximumInstances">Receives the largest number of instances.</param>
+        /// <returns><see langword="true" /> on success.</returns>
+#if NETFRAMEWORK
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetNamedPipeInfo(SafePipeHandle pipe, out uint flags, IntPtr outputBufferSize, IntPtr inputBufferSize, out uint maximumInstances);
+#else
+        [LibraryImport("kernel32.dll", SetLastError = true)]
+        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static partial bool GetNamedPipeInfo(SafePipeHandle pipe, out uint flags, IntPtr outputBufferSize, IntPtr inputBufferSize, out uint maximumInstances);
+#endif
     }
 
     /// <summary>A client that follows the messages only as far as a test wants.</summary>
