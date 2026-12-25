@@ -77,8 +77,9 @@ public sealed class PrinterMonitoringTests
             settings.OnNext(EnvironmentChangedEventArgs.Create(SystemParametersInfoActions.SPI_NONE, "Windows"));
             _ = await recorder.WaitForValuesAsync(Two);
 
-            api.Printers = [new(Printer, true, false)];
+            // Only a window causes a read, and not its end.
             handles.OnNext(0);
+            api.Printers = [new(Printer, true, false)];
             handles.OnNext(1);
             _ = await recorder.WaitForValuesAsync(Three);
 

@@ -17,7 +17,7 @@ internal static class SessionNative
 
     /// <summary>Lists the sessions of this computer. After a failure, Windows gives no memory and no entries, so the list is empty.</summary>
     /// <param name="sessions">Receives the sessions.</param>
-    /// <param name="error">Receives the Windows error, which has a meaning only after a failure.</param>
+    /// <param name="error">Receives the Windows error, which has a meaning only after a failure. It is never zero, so that no failure looks like a success.</param>
     /// <returns>Whether the call succeeded.</returns>
     internal static unsafe bool Enumerate(out SessionListEntry[] sessions, out int error)
     {
@@ -25,7 +25,7 @@ internal static class SessionNative
         WTS_SESSION_INFO_1W* first = null;
         uint count = 0;
         bool succeeded = PInvoke.WTSEnumerateSessionsEx(default, &level, 0, &first, &count);
-        error = Marshal.GetLastWin32Error();
+        error = Math.Max(Marshal.GetLastWin32Error(), 1);
         sessions = new SessionListEntry[count];
         for (var index = 0; index < sessions.Length; index++)
         {

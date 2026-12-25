@@ -42,8 +42,10 @@ public sealed class SessionRegistrationTableTests
 
         await Assert.That(table.Register(Window, AllSessions)).IsTrue();
         await Assert.That(table.Register(Window, ThisSession)).IsTrue();
+        await Assert.That(table.Register(Window, AllSessions)).IsTrue();
         await Assert.That(native.Calls).IsEquivalentTo([RegisterThis, Release, RegisterAll], CollectionOrdering.Matching);
 
+        await Assert.That(table.Unregister(Window)).IsTrue();
         await Assert.That(table.Unregister(Window)).IsTrue();
         await Assert.That(table.Unregister(Window)).IsTrue();
         await Assert.That(table.Unregister(Window)).IsTrue();
