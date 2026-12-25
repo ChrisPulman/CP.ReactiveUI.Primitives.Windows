@@ -54,20 +54,23 @@ public sealed class CrashDumpTests
     [Test]
     public async Task Write_WithException_WritesDumpAsync()
     {
-        // An empty EXCEPTION_POINTERS structure, with space for its EXCEPTION_RECORD and its CONTEXT.
+        // An EXCEPTION_POINTERS structure, with space for its EXCEPTION_RECORD, which starts with the code, and its CONTEXT.
+        const int Code = 0x12345678;
         const int RecordOffset = 64;
         const int ContextOffset = 512;
         const int Size = 8192;
         using var directory = new TemporaryDirectory();
         using var child = new ChildProcess();
         var path = Path.Combine(directory.Path, "child.dmp");
+        var threadId = child.Process.Threads[0].Id;
         var memory = Marshal.AllocHGlobal(Size);
         try
         {
             Marshal.Copy(new byte[Size], 0, memory, Size);
             Marshal.WriteIntPtr(memory, memory + RecordOffset);
             Marshal.WriteIntPtr(memory, IntPtr.Size, memory + ContextOffset);
-            CrashDump.Write(new(child.Process.Id, path, MiniFlags, (uint)child.Process.Threads[0].Id, memory.ToInt64()));
+            Marshal.WriteInt32(memory, RecordOffset, Code);
+            CrashDump.Write(new(child.Process.Id, path, MiniFlags, (uint)threadId, memory.ToInt64()));
         }
         finally
         {
@@ -75,6 +78,7 @@ public sealed class CrashDumpTests
         }
 
         await Assert.That(ReadSignature(path)).IsEqualTo(Signature);
+        await Assert.That(ReadException(path)).IsEqualTo((threadId, Code));
     }
 
     /// <summary>Verifies a process that does not exist and a path that cannot be a file are reported.</summary>
@@ -249,6 +253,34 @@ public sealed class CrashDumpTests
     {
         using var reader = new BinaryReader(File.OpenRead(path));
         return Encoding.ASCII.GetString(reader.ReadBytes(Signature.Length));
+    }
+
+    /// <summary>Reads the exception of a dump.</summary>
+    /// <param name="path">The path of the file.</param>
+    /// <returns>The thread and the code of the exception.</returns>
+    /// <exception cref="InvalidDataException">The dump has no exception.</exception>
+    private static (int ThreadId, int Code) ReadException(string path)
+    {
+        // The offsets in MINIDUMP_HEADER, MINIDUMP_DIRECTORY and MINIDUMP_EXCEPTION_STREAM.
+        const int StreamCount = 8;
+        const int EntrySize = 12;
+        const int Position = 8;
+        const int ExceptionCode = 8;
+        const int ExceptionStream = 6;
+        var data = File.ReadAllBytes(path);
+        var entry = BitConverter.ToInt32(data, StreamCount + sizeof(int));
+        for (var remaining = BitConverter.ToInt32(data, StreamCount); remaining > 0; remaining--)
+        {
+            if (BitConverter.ToInt32(data, entry) == ExceptionStream)
+            {
+                var stream = BitConverter.ToInt32(data, entry + Position);
+                return (BitConverter.ToInt32(data, stream), BitConverter.ToInt32(data, stream + ExceptionCode));
+            }
+
+            entry += EntrySize;
+        }
+
+        throw new InvalidDataException("The dump has no exception.");
     }
 
     /// <summary>Takes the place of the native function.</summary>

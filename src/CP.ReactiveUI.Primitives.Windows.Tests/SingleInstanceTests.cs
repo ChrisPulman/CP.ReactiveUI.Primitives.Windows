@@ -135,6 +135,28 @@ public sealed class SingleInstanceTests
         await Assert.That(() => InstancePipe.VerifyOwner(null, user)).ThrowsExactly<UnauthorizedAccessException>();
     }
 
+    /// <summary>Verifies a client reads the owner of the pipe before it sends its arguments.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TryForward_PipeOfOtherUser_IsRefusedAsync()
+    {
+        var name = CreateId();
+        using var identity = WindowsIdentity.GetCurrent();
+        var user = identity.User!;
+        var other = new SecurityIdentifier(WellKnownSidType.WorldSid, null);
+        await Assert.That(SingleInstance.TryAcquire(name, [], user, CreateSettings(WaitTime), out var instance)).IsTrue();
+        using (instance)
+        {
+            using var received = new Received();
+            using var subscription = instance!.ObserveActivations().Subscribe(received);
+            await Assert.That(() => InstanceClient.TryForward(name, InstanceMessage.Create(["secret"], "dir", One), other, static _ => true, CancellationToken.None))
+                .ThrowsExactly<UnauthorizedAccessException>();
+
+            await Assert.That(SingleInstance.TryAcquire(name, ["next"], user, CreateSettings(WaitTime), out _)).IsFalse();
+            await Assert.That(received.Take().Arguments[0]).IsEqualTo("next");
+        }
+    }
+
     /// <summary>Verifies only the errors for an existing pipe lead to a connection, and others reach the caller.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

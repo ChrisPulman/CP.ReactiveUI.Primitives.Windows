@@ -56,10 +56,28 @@ public sealed class StartupRegistrationTests
         await Assert.That(registration.GetCommandLine()).IsEqualTo("\"C:\\Program Files\\Contoso\\Editor.exe\" --open \"a b\"");
         await Assert.That(registration.GetState()).IsEqualTo(StartupState.Enabled);
 
+        registration.Register(@"C:\Editor.exe");
+        await Assert.That(registration.GetCommandLine()).IsEqualTo("\"C:\\Editor.exe\"");
+
         registration.Unregister();
         registration.Unregister();
         await Assert.That(registration.GetCommandLine()).IsNull();
         await Assert.That(registration.GetState()).IsEqualTo(StartupState.NotRegistered);
+    }
+
+    /// <summary>Verifies the same command line is not written again, because Microsoft advises programs that start at sign-in not to write to the key.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Register_SameCommandLine_IsNotWrittenAsync()
+    {
+        using var keys = new TemporaryKeys();
+        var registration = keys.CreateRegistration();
+        registration.Register(ProgramPath);
+        using (keys.DenyAccess(RegistryRights.SetValue))
+        {
+            registration.Register(ProgramPath);
+            await Assert.That(() => registration.Register(ProgramPath, "--new")).ThrowsExactly<NativeWin32Exception>();
+        }
     }
 
     /// <summary>Verifies the choice of the user, which is read and never written.</summary>
@@ -150,7 +168,7 @@ public sealed class StartupRegistrationTests
         using var keys = new TemporaryKeys();
         var registration = keys.CreateRegistration();
         registration.Register(ProgramPath);
-        using (keys.DenyAccess())
+        using (keys.DenyAccess(RegistryRights.ReadKey | RegistryRights.SetValue))
         {
             Action[] operations = [() => registration.GetCommandLine(), () => registration.GetState(), () => registration.Register(ProgramPath), registration.Unregister];
             foreach (var operation in operations)
@@ -269,12 +287,13 @@ public sealed class StartupRegistrationTests
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal StartupRegistration CreateRegistration() => new(EntryName, Run, Approved);
 
-        /// <summary>Refuses this user each access to the key with the command lines.</summary>
+        /// <summary>Refuses this user access to the key with the command lines.</summary>
+        /// <param name="rights">The refused rights.</param>
         /// <returns>An object that allows it again.</returns>
-        internal IDisposable DenyAccess()
+        internal IDisposable DenyAccess(RegistryRights rights)
         {
             using var identity = WindowsIdentity.GetCurrent();
-            var rule = new RegistryAccessRule(identity.User!, RegistryRights.ReadKey | RegistryRights.SetValue, AccessControlType.Deny);
+            var rule = new RegistryAccessRule(identity.User!, rights, AccessControlType.Deny);
             var key = Registry.CurrentUser.OpenSubKey(Run, RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.ChangePermissions | RegistryRights.ReadPermissions)!;
             var security = key.GetAccessControl(AccessControlSections.Access);
             security.AddAccessRule(rule);

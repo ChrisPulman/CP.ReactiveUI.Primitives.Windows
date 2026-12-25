@@ -117,6 +117,25 @@ public sealed class ConsoleWindowTests
         await Assert.That(input).IsEqualTo('x');
     }
 
+    /// <summary>Verifies a later console still uses the file for the output when only the output was redirected at the start.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TryAttachToParent_OnlyOutputRedirected_KeepsItForLaterConsolesAsync()
+    {
+        const uint DiskFile = 1;
+        const uint Unknown = 0;
+        using var api = new FakeApi { OutputType = DiskFile };
+        var connector = new ConsoleConnector(api);
+
+        _ = connector.TryAttachToParent(out var first);
+        first!.Dispose();
+        api.OutputType = Unknown;
+        _ = connector.TryAttachToParent(out var second);
+        second!.Dispose();
+
+        await Assert.That(api.Calls).IsEqualTo("output attach input error free attach input error free");
+    }
+
     /// <summary>Verifies a new window gets its title, and UTF-8 text has no mark at the start.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

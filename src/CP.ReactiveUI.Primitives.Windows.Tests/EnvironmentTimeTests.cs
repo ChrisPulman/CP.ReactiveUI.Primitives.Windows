@@ -101,6 +101,20 @@ public sealed class EnvironmentTimeTests
         }
     }
 
+    /// <summary>Verifies the current settings are read again. .NET otherwise keeps the time zone and the formats from their first use.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Readers_ForgetCachedValuesAsync()
+    {
+        var zone = TimeZoneInfo.Local;
+        var culture = CultureInfo.CurrentCulture;
+
+        _ = EnvironmentMonitor.ReadTime();
+
+        await Assert.That(TimeZoneInfo.Local).IsNotSameReferenceAs(zone);
+        await Assert.That(EnvironmentMonitor.ReadCulture()).IsNotSameReferenceAs(culture);
+    }
+
     /// <summary>Verifies a failed shared window ends both streams with its error.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
