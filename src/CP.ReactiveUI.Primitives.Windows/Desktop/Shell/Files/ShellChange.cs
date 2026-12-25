@@ -11,7 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
 #endif
 
 /// <summary>Describes a change that the Windows shell reported.</summary>
-[DebuggerDisplay("{Kind}: {Path}")]
+[DebuggerDisplay("{Kind}: {Path,nq}")]
 public sealed class ShellChange
 {
     /// <summary>Initializes a new instance of the <see cref="ShellChange"/> class.</summary>
@@ -23,12 +23,12 @@ public sealed class ShellChange
     public ShellChangeKinds Kind { get; internal init; }
 
     /// <summary>
-    /// Gets the item: a path, or a name that starts with <c>::</c> for an item that is not in the file system. After a rename it is the previous
-    /// path. It is <see langword="null"/> when Windows names no item, which is always so for <see cref="ShellChangeKinds.ImageChanged"/>,
+    /// Gets the item: a path, or a name that starts with <c>::</c> for an item that is not in the file system. After a rename it is the new path. It is
+    /// <see langword="null"/> when Windows names no item, which is always so for <see cref="ShellChangeKinds.ImageChanged"/>,
     /// <see cref="ShellChangeKinds.FreeSpaceChanged"/> and <see cref="ShellChangeKinds.AssociationsChanged"/>.
     /// </summary>
     public string? Path { get; internal init; }
 
-    /// <summary>Gets the new path after a rename. Otherwise it is <see langword="null"/>.</summary>
-    public string? NewPath { get; internal init; }
+    /// <summary>Gets the path before a rename; otherwise <see langword="null"/>.</summary>
+    public string? PreviousPath { get; internal init; }
 }

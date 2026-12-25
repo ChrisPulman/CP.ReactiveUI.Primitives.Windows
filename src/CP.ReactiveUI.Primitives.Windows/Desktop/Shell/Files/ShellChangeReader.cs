@@ -55,9 +55,15 @@ internal static unsafe class ShellChangeReader
             return null;
         }
 
-        return (kind & KindsWithoutItem) != ShellChangeKinds.None
-            ? new() { Kind = kind }
-            : new() { Kind = kind, Path = GetName(api, items[0]), NewPath = (kind & Renames) == ShellChangeKinds.None ? null : GetName(api, items[1]) };
+        if ((kind & KindsWithoutItem) != ShellChangeKinds.None)
+        {
+            return new() { Kind = kind };
+        }
+
+        // A rename names the item before the change first.
+        return (kind & Renames) == ShellChangeKinds.None
+            ? new() { Kind = kind, Path = GetName(api, items[0]) }
+            : new() { Kind = kind, Path = GetName(api, items[1]), PreviousPath = GetName(api, items[0]) };
     }
 
     /// <summary>Gets the name of an item.</summary>

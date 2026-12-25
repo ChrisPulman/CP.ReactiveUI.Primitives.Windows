@@ -381,8 +381,8 @@ public sealed class ShellChangeMonitorTests
     [Test]
     [Arguments(0x2, 1, 2, "ItemCreated|Item 1|")]
     [Arguments(0x2 | InterruptFlag, 1, 0, "ItemCreated|Item 1|")]
-    [Arguments(0x1, 1, 2, "ItemRenamed|Item 1|Item 2")]
-    [Arguments(0x20000, 1, 0, "FolderRenamed|Item 1|")]
+    [Arguments(0x1, 1, 2, "ItemRenamed|Item 2|Item 1")]
+    [Arguments(0x20000, 1, 0, "FolderRenamed||Item 1")]
     [Arguments(0x1000, 0, 0, "FolderContentChanged||")]
     [Arguments(0x4000, FakeShellChangeApi.UnknownItem, 0, "ServerDisconnected||")]
     [Arguments(0x8000, 1, 2, "ImageChanged||")]
@@ -396,7 +396,7 @@ public sealed class ShellChangeMonitorTests
         shell.SetChange(kinds, first, second);
         var change = ShellChangeReader.Read(shell, IntPtr.Zero, 0);
 
-        await Assert.That(change is null ? null : $"{change.Kind}|{change.Path}|{change.NewPath}").IsEqualTo(expected);
+        await Assert.That(change is null ? null : $"{change.Kind}|{change.Path}|{change.PreviousPath}").IsEqualTo(expected);
         await Assert.That(shell.Unlocked).IsEquivalentTo([1]);
     }
 
@@ -497,9 +497,9 @@ public sealed class ShellChangeMonitorTests
 
     /// <summary>Describes a change without the folder of its item.</summary>
     /// <param name="change">The change.</param>
-    /// <returns>The kind, the name and the new name.</returns>
+    /// <returns>The kind, the name and the previous path.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string Describe(ShellChange change) => $"{change.Kind} {Path.GetFileName(change.Path)} {change.NewPath ?? "none"}";
+    private static string Describe(ShellChange change) => $"{change.Kind} {Path.GetFileName(change.Path)} {change.PreviousPath ?? "none"}";
 
     /// <summary>Creates an empty file.</summary>
     /// <param name="path">The path.</param>
