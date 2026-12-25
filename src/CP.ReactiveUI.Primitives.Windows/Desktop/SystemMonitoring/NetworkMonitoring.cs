@@ -70,7 +70,7 @@ public static class NetworkMonitoring
     public static IObservable<NetworkConnectivity> ObserveConnectivity() => NetworkList.ObserveConnectivity();
 
     /// <summary>Reads the networks that the computer is connected to. More than one is normal with a VPN or a virtual switch.</summary>
-    /// <returns>The connected networks, or an empty list when there are none.</returns>
+    /// <returns>The connected networks, or an empty list when there are none. A network that Windows removes during the call is left out.</returns>
     /// <exception cref="NativeWin32Exception">Windows cannot read the network list, for example because its service is disabled.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IReadOnlyList<NetworkProfile> CaptureNetworks() => WindowsNetworkListApi.Instance.ReadNetworks();

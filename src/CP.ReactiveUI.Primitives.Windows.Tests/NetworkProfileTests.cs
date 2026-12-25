@@ -21,6 +21,12 @@ public sealed class NetworkProfileTests
     /// <summary>The status for a denied access.</summary>
     private const int AccessDenied = unchecked((int)0x80070005);
 
+    /// <summary>The status for something that does not exist any more.</summary>
+    private const int NotFound = unchecked((int)0x80070490);
+
+    /// <summary>The status that COM methods use for an unexpected state.</summary>
+    private const int Unexpected = unchecked((int)0x8000FFFF);
+
     /// <summary>Verifies the networks of this computer have different identifiers, or Windows reports an error.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -79,23 +85,87 @@ public sealed class NetworkProfileTests
         await Assert.That(native.IsReleased).IsTrue();
     }
 
-    /// <summary>Verifies a failure of the list, of the enumerator and of a network is reported, and all references are released.</summary>
+    /// <summary>Verifies a failure of the list, of the enumerator and of an identifier is reported, and all references are released.</summary>
     /// <param name="method">The method that fails.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments(nameof(INetworkListManager.GetNetworks))]
     [Arguments(nameof(IEnumNetworks.Next))]
-    [Arguments(nameof(INetwork.GetCategory))]
+    [Arguments(nameof(INetwork.GetNetworkId))]
     public async Task ReadNetworks_Fails_ThrowsAsync(string method)
     {
         using var native = new NetworkListStub();
         native.Failures[method] = AccessDenied;
-        native.Networks.Add(new(NetworkName) { CategoryStatus = AccessDenied });
+        native.Networks.Add(new(NetworkName));
+        native.Networks[0].Failures[method] = AccessDenied;
 
         var error = await Assert.That(() => new WindowsNetworkListApi(native.Create).ReadNetworks()).ThrowsExactly<NativeWin32Exception>();
 
         await Assert.That(error!.NativeErrorCode).IsEqualTo(Five);
         await Assert.That(native.IsReleased).IsTrue();
+    }
+
+    /// <summary>Verifies a network that Windows removed during the read is left out, and the networks before and after it are read.</summary>
+    /// <param name="method">The first method that fails for the removed network.</param>
+    /// <param name="status">The native status.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(nameof(INetwork.GetCategory), NotFound)]
+    [Arguments(nameof(INetwork.GetConnectivity), NotFound)]
+    [Arguments(nameof(INetwork.GetName), NotFound)]
+    [Arguments(nameof(INetwork.GetDescription), NotFound)]
+    [Arguments(nameof(INetwork.GetCategory), Unexpected)]
+    public async Task ReadNetworks_NetworkRemoved_LeavesItOutAsync(string method, int status)
+    {
+        using var native = new NetworkListStub();
+        native.Networks.Add(new("First"));
+        native.Networks.Add(new(NetworkName));
+        native.Networks.Add(new("Last"));
+        native.Networks[1].Failures[method] = status;
+
+        var networks = new WindowsNetworkListApi(native.Create).ReadNetworks();
+
+        await Assert.That(networks.Count).IsEqualTo(Two);
+        await Assert.That(networks[0].Id).IsEqualTo(native.Networks[0].Id);
+        await Assert.That(networks[1].Id).IsEqualTo(native.Networks[Two].Id);
+        await Assert.That(native.IsReleased).IsTrue();
+    }
+
+    /// <summary>Verifies the failure of the service of the network list is reported, and not an empty list, when no network can be read.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ReadNetworks_ManagerFailsToo_ThrowsAsync()
+    {
+        using var native = new NetworkListStub();
+        native.Networks.Add(new(NetworkName));
+        native.Networks[0].Failures[nameof(INetwork.GetCategory)] = Unexpected;
+        native.Failures[nameof(INetworkListManager.GetConnectivity)] = AccessDenied;
+
+        var error = await Assert.That(() => new WindowsNetworkListApi(native.Create).ReadNetworks()).ThrowsExactly<NativeWin32Exception>();
+
+        await Assert.That(error!.NativeErrorCode).IsEqualTo(Five);
+        await Assert.That(native.IsReleased).IsTrue();
+    }
+
+    /// <summary>Verifies the stream continues with the other networks when one is removed while the list is read.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveNetworks_NetworkRemoved_ContinuesAsync()
+    {
+        using var native = new NetworkListStub();
+        native.Networks.Add(new(NetworkName));
+        native.Networks.Add(new("Removed"));
+        var lists = new WaitingObserver<IReadOnlyList<NetworkProfile>>();
+        using (new NetworkListStreams(new WindowsNetworkListApi(native.Create)).ObserveNetworks().Subscribe(lists))
+        {
+            native.Networks[1].Failures[nameof(INetwork.GetName)] = NotFound;
+            ReportRemoval(native.Points[NetworkListStub.NetworkEvents].Callback, native.Networks[1].Id);
+            _ = lists.WaitForValues(Two);
+        }
+
+        await Assert.That(lists.Error).IsNull();
+        await Assert.That(Array.ConvertAll(lists.Values, static list => list.Count)).IsEquivalentTo([Two, 1], CollectionOrdering.Matching);
+        await Assert.That(lists.Values[1][0].Id).IsEqualTo(native.Networks[0].Id);
     }
 
     /// <summary>Verifies the list is published after a change of the networks, a change of the cost does not read it, and both streams share one registration.</summary>
@@ -126,5 +196,14 @@ public sealed class NetworkProfileTests
         await Assert.That(lists.Values[0].Count).IsEqualTo(0);
         await Assert.That(lists.Values[1]).IsEquivalentTo([network]);
         await Assert.That($"{network.Name} {network.Description} {network.Category} {network.Ipv4} {network.Ipv6}").IsEqualTo($"{NetworkName}  Private Internet None");
+    }
+
+    /// <summary>Calls NetworkDeleted of the registered callback, as Windows does.</summary>
+    /// <param name="callback">The callback for the changes of the networks.</param>
+    /// <param name="networkId">The identifier of the removed network.</param>
+    private static unsafe void ReportRemoval(IntPtr callback, Guid networkId)
+    {
+        var method = (delegate* unmanaged[Stdcall]<IntPtr, Guid, int>)(*(IntPtr**)callback)[Four];
+        Marshal.ThrowExceptionForHR(method(callback, networkId));
     }
 }

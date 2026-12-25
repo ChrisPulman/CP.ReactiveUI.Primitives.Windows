@@ -83,8 +83,8 @@ internal sealed unsafe class NetworkStub : IDisposable
     /// <summary>Gets or sets the category.</summary>
     internal NLM_NETWORK_CATEGORY Category { get; set; }
 
-    /// <summary>Gets or sets the status of the category.</summary>
-    internal int CategoryStatus { get; set; }
+    /// <summary>Gets the failures by the name of the method.</summary>
+    internal Dictionary<string, int> Failures { get; } = [];
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -96,8 +96,9 @@ internal sealed unsafe class NetworkStub : IDisposable
     /// <returns>The native status.</returns>
     private int GetName(IntPtr self, IntPtr* result)
     {
-        *result = Marshal.StringToBSTR(_name);
-        return 0;
+        var status = GetStatus(nameof(INetwork.GetName));
+        *result = status == 0 ? Marshal.StringToBSTR(_name) : IntPtr.Zero;
+        return status;
     }
 
     /// <summary>Reads the description.</summary>
@@ -106,8 +107,9 @@ internal sealed unsafe class NetworkStub : IDisposable
     /// <returns>The native status.</returns>
     private int GetDescription(IntPtr self, IntPtr* result)
     {
-        *result = Marshal.StringToBSTR($"Description {_name}");
-        return 0;
+        var status = GetStatus(nameof(INetwork.GetDescription));
+        *result = status == 0 ? Marshal.StringToBSTR($"Description {_name}") : IntPtr.Zero;
+        return status;
     }
 
     /// <summary>Reads the identifier.</summary>
@@ -117,7 +119,7 @@ internal sealed unsafe class NetworkStub : IDisposable
     private int GetId(IntPtr self, Guid* result)
     {
         *result = Id;
-        return 0;
+        return GetStatus(nameof(INetwork.GetNetworkId));
     }
 
     /// <summary>Reads the reach.</summary>
@@ -127,7 +129,7 @@ internal sealed unsafe class NetworkStub : IDisposable
     private int GetConnectivity(IntPtr self, int* result)
     {
         *result = (int)Connectivity;
-        return 0;
+        return GetStatus(nameof(INetwork.GetConnectivity));
     }
 
     /// <summary>Reads the category.</summary>
@@ -137,6 +139,12 @@ internal sealed unsafe class NetworkStub : IDisposable
     private int GetCategory(IntPtr self, int* result)
     {
         *result = (int)Category;
-        return CategoryStatus;
+        return GetStatus(nameof(INetwork.GetCategory));
     }
+
+    /// <summary>Gets the result of a method.</summary>
+    /// <param name="method">The name of the method.</param>
+    /// <returns>The native status.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private int GetStatus(string method) => Failures.TryGetValue(method, out var status) ? status : 0;
 }
