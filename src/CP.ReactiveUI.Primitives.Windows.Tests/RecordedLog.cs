@@ -10,18 +10,33 @@ internal sealed class RecordedLog : IDisposable
     /// <summary>The event id for an exception of an observer of Windows events.</summary>
     private const int ObserverFailedEventId = 2300;
 
+    /// <summary>Synchronizes the entries, because the library also logs on other threads.</summary>
+    private readonly Lock _gate = new();
+
+    /// <summary>The logged entries.</summary>
+    private readonly List<LoggedEntry> _entries = [];
+
     /// <summary>The logger factory that records the entries.</summary>
     private readonly RecordingLoggerFactory _factory;
 
     /// <summary>Initializes a new instance of the <see cref="RecordedLog"/> class and connects it to the library.</summary>
     internal RecordedLog()
     {
-        _factory = new(Entries.Add);
+        _factory = new(Add);
         WindowsLogging.LoggerFactory = _factory;
     }
 
-    /// <summary>Gets the logged entries.</summary>
-    internal List<LoggedEntry> Entries { get; } = [];
+    /// <summary>Gets a copy of the logged entries.</summary>
+    internal List<LoggedEntry> Entries
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return [.. _entries];
+            }
+        }
+    }
 
     /// <summary>Gets the logged exceptions of observers.</summary>
     internal List<Exception> ObserverFailures => Entries
@@ -33,5 +48,15 @@ internal sealed class RecordedLog : IDisposable
     {
         TestLogging.UseConsoleLogger();
         _factory.Dispose();
+    }
+
+    /// <summary>Records an entry.</summary>
+    /// <param name="entry">The entry.</param>
+    private void Add(LoggedEntry entry)
+    {
+        lock (_gate)
+        {
+            _entries.Add(entry);
+        }
     }
 }
