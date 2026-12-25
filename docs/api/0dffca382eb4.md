@@ -1,5 +1,13 @@
 <!-- GENERATED PUBLIC API REFERENCE: tools/generate-api-reference.cs -->
 
+<a href="../../README.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../assets/branding/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="../../assets/branding/logo-light.svg">
+    <img alt="CP.ReactiveUI.Primitives.Windows" src="../../assets/branding/logo-light.svg" height="64">
+  </picture>
+</a>
+
 # CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions
 
 Package: `CP.ReactiveUI.Primitives.Windows`. [API index](../api-reference-generated.md).
@@ -12,6 +20,7 @@ Package: `CP.ReactiveUI.Primitives.Windows`. [API index](../api-reference-genera
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.BlockMove(System.Windows.Window,System.Func{System.Boolean})](#api-e7c4b6aacf44)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.BlockMoveAndResize(System.Windows.Window)](#api-51642864a97d)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.BlockMoveAndResize(System.Windows.Window,System.Func{System.Boolean})](#api-c60b49cd37a1)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.RestorePlacement(System.Windows.Window,CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.WindowPlacement)](#api-b703ebe4cee6)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.RetrievePlacement(System.Windows.Window)](#api-858b3f9d17b5)
 - [P:CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.Handle(System.Windows.Window)](#api-f28c247328c8)
 - [P:CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.Handle(System.Windows.Window)](#api-c7394889801f)
@@ -169,6 +178,32 @@ internal static class ApiExample
 }
 ```
 
+<a id="api-b703ebe4cee6"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.RestorePlacement(System.Windows.Window,CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.WindowPlacement)`
+
+Applies a placement of an earlier session, and moves the window when the user could not reach its title bar. Call it after the event SourceInitialized.
+
+```csharp
+public static CP.ReactiveUI.Primitives.Windows.Desktop.Windows.InteropWindow CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.RestorePlacement(System.Windows.Window window, CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.WindowPlacement windowPlacement)
+```
+
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:79`.
+
+- `window` (`System.Windows.Window`): The window to adapt.
+- `windowPlacement` (`CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.WindowPlacement`): The saved placement.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.Windows.Window @window, global::CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.WindowPlacement @windowPlacement, global::System.IObserver<global::CP.ReactiveUI.Primitives.Windows.Desktop.Windows.InteropWindow> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => @window.@RestorePlacement(@windowPlacement)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
 <a id="api-858b3f9d17b5"></a>
 
 ## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.RetrievePlacement(System.Windows.Window)`
@@ -179,7 +214,7 @@ Returns the WindowPlacement.
 public static CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs.WindowPlacement CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions.RetrievePlacement(System.Windows.Window window)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:79`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Extensions/WindowsExtensions.cs:89`.
 
 - `window` (`System.Windows.Window`): The window to adapt.
 

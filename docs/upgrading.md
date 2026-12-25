@@ -6,14 +6,19 @@
   </picture>
 </a>
 
-# Upgrading From 2.0.0
+# Upgrading
 
-This guide lists the changes since version 2.0.0 that an application can notice, and says what to do about each of them.
+This guide lists the changes that an application can notice, and says what to do about each of them.
 
-Start with [Steps for every application](#steps-for-every-application). Then read the sections of the features you use. Each section lists first what stops your code from compiling, then what gives a different result, then what throws an exception that 2.0.0 did not throw. A section leaves out the parts that have no entries.
+Version 3.0.0 only adds features. It removes nothing from 2.1.0 and changes no existing signature. The new major version stands for the size of the release, and not for a break with 2.1.0.
+
+- You use 2.1.0: read [From 2.1.0](#from-210). The rest of this guide describes changes that you already have.
+- You use 2.0.0: read [From 2.1.0](#from-210) and [From 2.0.0](#from-200).
 
 `CP.ReactiveUI.Primitives.Windows.Reactive` changed in the same way as `CP.ReactiveUI.Primitives.Windows`. Its namespaces start with `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop` in place of `CP.ReactiveUI.Primitives.Windows.Desktop`.
 
+- [From 2.1.0](#from-210)
+- [From 2.0.0](#from-200)
 - [Steps for every application](#steps-for-every-application)
 - [Logging](#logging)
 - [Trimming and Native AOT](#trimming-and-native-aot)
@@ -40,10 +45,33 @@ Start with [Steps for every application](#steps-for-every-application). Then rea
 - [Citrix and Internet Explorer](#citrix-and-internet-explorer)
 - [New members](#new-members)
 
+## From 2.1.0
+
+Update all packages of the family together. Version 3.0.0 needs the same version of `ReactiveUI.Primitives` as 2.1.0. These members behave slightly differently:
+
+| Member | Change | What to do |
+| --- | --- | --- |
+| `RegistryMonitor.ObserveChanges` | Reports a change that happens while your observer runs, after your observer returned. 2.1.0 could lose it. Calls of your observer never overlap. | Nothing in most cases. An observer that writes to the watched key gets another report for its own change, so compare the value before you write it. |
+| `RegistryMonitor.ObserveChanges` without a `registrationScheduler` | Watches the key before `Subscribe` returns. 2.1.0 started later when you subscribed inside work of `Sequencer.CurrentThread`. | Nothing. |
+| `WindowsSessionListener` | Reports only the events of the session of your process, also when the shared message window gets the events of other sessions. | Nothing. Pass `SessionListenerScope.AllSessions` for the events of [all users](system-and-security.md#session-events-of-all-users). |
+| `SharedMessageWindow` | Gets `WM_WTSSESSION_CHANGE` for the sessions of all users when a listener with `SessionListenerScope.AllSessions` starts, until the last `WindowsSessionListener` of the process ends. | Compare `LParam`, which is the session id, when you read this message yourself. |
+| `PowerSettingListener` | Reports a setting that Windows refuses on a thread pool thread. 2.1.0 called your error handler on the thread of the shared message window or on the thread that subscribes. | Nothing in most cases. Use `ObserveOn` when your error handler needs the UI thread. |
+| `IsTopLevel`, `GetTopLevelWindows`, `GetLinkedWindows`, `ObserveCaptionChanges` | Read the title that Windows stores, without a message to the window. 2.1.0 waited without a limit when another thread of your process owned the window and was busy. | Nothing in most cases. A window that answers `WM_GETTEXT` itself and stores no title counts as a window without a title. |
+| Members that need a text, such as `RestartManager.JoinSession`, `ServiceTarget.ForName`, and `WindowsManagement.Query`, on .NET Framework | A `null` text throws an `ArgumentNullException`, as on .NET 10 and later. 2.1.0 threw an `ArgumentException`. An empty text still throws an `ArgumentException`. | Nothing in most cases, because a `catch` of `ArgumentException` also catches the new one. |
+| The packages on .NET Framework | NuGet adds references to the .NET Framework assemblies that the public members need. The desktop packages add `PresentationCore`, `PresentationFramework`, `System.Drawing`, `System.Windows.Forms`, `System.Xaml`, and `WindowsBase`. With 2.1.0, a Windows Forms project got the error CS0012 for members such as `AsInteropWindow()`, which exist for a form and for a WPF window. | Nothing. You can remove references that you added for this reason. |
+
+The new types and extension methods can have the same names as your own, for example `HotKey` or `ServiceStatus`. When the compiler reports an ambiguous type (CS0104), add an alias such as `using HotKey = Contoso.Input.HotKey;`. When it reports an ambiguous extension method (CS0121), call the method through its class. For the method of this library, this is for example `InteropWindowStateExtensions.SetTopmost(window, true)`. For your own method, use your own class.
+
+[New members](#new-members) links to the guides of the new features.
+
+## From 2.0.0
+
+The rest of this guide lists the changes since version 2.0.0. Start with [Steps for every application](#steps-for-every-application). Then read the sections of the features you use. Each section lists first what stops your code from compiling, then what gives a different result, then what throws an exception that 2.0.0 did not throw. A section leaves out the parts that have no entries.
+
 ## Steps For Every Application
 
 1. **Update all packages of the family together.** Do not mix 2.0.0 with a later version of another package.
-2. **Update `ReactiveUI.Primitives` to 11.2.0 or later** when your project references it directly. For the `.Reactive` package, this applies to `ReactiveUI.Primitives.Reactive`. Version 2.0.0 used 10.4.1; a direct reference to an older version than the packages need makes the restore fail with a package downgrade error.
+2. **Update `ReactiveUI.Primitives` to 11.2.0 or later** when your project references it directly. For the `.Reactive` package, this applies to `ReactiveUI.Primitives.Reactive`. Version 2.0.0 used 10.4.1; a direct reference to an older version than the packages need makes the restore fail with a package downgrade error. An application that uses `ReactiveUI.WinForms` 28.1.0 also needs a change in its forms, see [Windows Forms With ReactiveUI](../README.md#windows-forms-with-reactiveui).
 3. **Add your own references to log4net and System.Management** if your code uses them. The packages do not install them any more. See [Logging](#logging) and [System monitoring and WMI](#system-monitoring-and-wmi).
 4. **Rebuild every assembly that was compiled against 2.0.0**, including your own libraries and plug-ins. The compiler copies enumeration values into the calling assembly, and the values in the table below are different.
 5. **Fix the compile errors.** Two public signatures changed on [`IOleCommandTarget`](#com-contracts), [`EndSessionMessage`](#restart-and-end-of-session) is a class now, and the properties of the Citrix [`SessionTime`](#citrix-and-internet-explorer) have another type. Trimmed and Native AOT applications can also get [new warnings](#trimming-and-native-aot).
@@ -766,6 +794,22 @@ List<SoftwareDetails> programs = InstallationInformation.InstalledSoftware()
 ## New Members
 
 You do not have to change code for these.
+
+### Since 2.1.0
+
+| Area | What is new | Guide |
+| --- | --- | --- |
+| Appearance and windows | Theme, accent color, accessibility settings, title bar and Mica, foreground window, safe restore of a placement, virtual desktops, topmost windows, and screen captures | [Appearance, accessibility and windows](appearance-and-windows.md) |
+| Notifications | Notification icon with menu and balloons, flashing windows, and app bars | [Notifications, window attention and app bars](notifications-and-app-bars.md) |
+| Taskbar | Progress, small icons, thumbnail buttons, jump lists, and application identity | [Taskbar and jump lists](taskbar-and-jump-lists.md) |
+| Application lifecycle | Single instance, start at sign-in, crash dumps, power requests, more power settings, time and region changes, and consoles | [Application lifecycle](application-lifecycle.md) |
+| Processes | Opening files and web pages, commands, process jobs, elevation, and the start and end of processes | [Processes](processes.md) |
+| Input | Global hot keys, lock keys, keyboard layouts, user activity, touch, pen, application commands, and game controllers | [Input](input.md) |
+| Files and shell | Watching folders, file operations, Recycle Bin, known folders, free space, shortcuts, file types, file properties, and previews | [Files and shell](files-and-shell.md) |
+| Audio and networks | Audio devices, volume, sound of single applications, internet access, connected networks, and Wi-Fi | [Audio and networks](audio-and-networks.md) |
+| System and security | Status of one service, event logs, sessions, credentials, Security Center, and printers | [System and security](system-and-security.md) |
+
+### Since 2.0.0
 
 | Area | Members |
 | --- | --- |

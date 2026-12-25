@@ -1,5 +1,13 @@
 <!-- GENERATED PUBLIC API REFERENCE: tools/generate-api-reference.cs -->
 
+<a href="../../README.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../assets/branding/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="../../assets/branding/logo-light.svg">
+    <img alt="CP.ReactiveUI.Primitives.Windows" src="../../assets/branding/logo-light.svg" height="64">
+  </picture>
+</a>
+
 # CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsManagement
 
 Package: `CP.ReactiveUI.Primitives.Windows.Reactive`. [API index](../api-reference-generated.md).
@@ -20,7 +28,7 @@ Observes provider events such as process, service, or device lifecycle changes u
 public static System.IObservable<CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WmiRow> CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsManagement.ObserveChanges(string namespacePath, string wql)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WindowsManagement.cs:50`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WindowsManagement.cs:53`.
 
 - `namespacePath` (`string`): The local provider namespace.
 - `wql` (`string`): An event SELECT query, including WITHIN when required by its event class.
@@ -45,7 +53,7 @@ Runs a query with a ten second completion timeout.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WmiQueryResult CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsManagement.Query(string namespacePath, string wql)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WindowsManagement.cs:29`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WindowsManagement.cs:32`.
 
 - `namespacePath` (`string`): A local WMI root namespace.
 - `wql` (`string`): The read-only SELECT query.
@@ -70,7 +78,7 @@ Runs a query and cancels its enumeration when its completion timeout expires.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WmiQueryResult CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsManagement.Query(string namespacePath, string wql, System.TimeSpan timeout)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WindowsManagement.cs:39`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/WindowsManagement.cs:42`.
 
 - `namespacePath` (`string`): A local WMI namespace, such as root\\cimv2.
 - `wql` (`string`): The SELECT query. Methods and provider writes are not invoked.

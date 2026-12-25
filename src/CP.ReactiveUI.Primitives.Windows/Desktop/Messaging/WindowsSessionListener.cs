@@ -8,21 +8,24 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 #endif
 /// <summary>
-/// A listener for Windows session change notifications. The current session is registered while a stream has subscribers
+/// A listener for Windows session change notifications. The sessions are registered while a stream has subscribers
 /// or the listener is started. A failed registration ends the streams with an error; the next subscription or
 /// <see cref="Start"/> registers again.
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("Disposed = {_isDisposed}, Paused = {_isPaused}")]
 public class WindowsSessionListener : IDisposable
 {
-    /// <summary>The flag that registers only the current session.</summary>
-    private const int NotifyForThisSession = 0;
+    /// <summary>Shares one native registration for each window, because all listeners of a process use the same window.</summary>
+    private static readonly SessionRegistrationTable Registrations = new(
+        WindowsSessionListenerNativeMethods.WtsRegisterSessionNotification,
+        WindowsSessionListenerNativeMethods.WtsUnRegisterSessionNotification);
 
     /// <summary>Session listener operations used by listeners that use the default constructor.</summary>
     private static SessionListenerOperations _operations = new(
         SharedMessageWindow.ObserveWindowMessages,
-        WindowsSessionListenerNativeMethods.WtsRegisterSessionNotification,
-        WindowsSessionListenerNativeMethods.WtsUnRegisterSessionNotification);
+        Registrations.Register,
+        Registrations.Unregister,
+        static sessionId => sessionId == SessionMonitoring.CurrentSessionId);
 
     /// <summary>Synchronizes listener state changes.</summary>
 #if NET9_0_OR_GREATER
@@ -36,6 +39,9 @@ public class WindowsSessionListener : IDisposable
 
     /// <summary>The composed message and registration operations for this listener.</summary>
     private readonly SessionListenerOperations _listenerOperations;
+
+    /// <summary>The sessions to observe.</summary>
+    private readonly SessionListenerScope _scope;
 
     /// <summary>The subscription that keeps the session registered while the listener is started.</summary>
     private KeepAliveSubscription<SessionChangeEventArgs> _subscription;
@@ -51,7 +57,21 @@ public class WindowsSessionListener : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="T:CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowsSessionListener" /> class.</summary>
     public WindowsSessionListener()
+        : this(SessionListenerScope.CurrentSession)
     {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="WindowsSessionListener" /> class for the given sessions.</summary>
+    /// <param name="scope">The sessions to observe. The parameterless constructor uses <see cref="SessionListenerScope.CurrentSession"/>.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The scope is not defined.</exception>
+    public WindowsSessionListener(SessionListenerScope scope)
+    {
+        if (scope is not (SessionListenerScope.CurrentSession or SessionListenerScope.AllSessions))
+        {
+            throw new ArgumentOutOfRangeException(nameof(scope));
+        }
+
+        _scope = scope;
         _listenerOperations = _operations;
         _sessionChanges = new(CreateSessionChanges());
     }
@@ -69,7 +89,7 @@ public class WindowsSessionListener : IDisposable
         Throw.IfNull(messageSource);
         Throw.IfNull(register);
         Throw.IfNull(unregister);
-        _listenerOperations = new(messageSource, register, unregister);
+        _listenerOperations = new(messageSource, register, unregister, static _ => true);
         _sessionChanges = new(CreateSessionChanges());
     }
 
@@ -141,21 +161,35 @@ public class WindowsSessionListener : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    /// <summary>Overrides session-listener operations for deterministic tests.</summary>
+    /// <summary>Overrides session-listener operations for deterministic tests. Every session counts as the session of this process.</summary>
     /// <param name="messageSource">The message source operation.</param>
     /// <param name="register">The registration operation.</param>
     /// <param name="unregister">The unregistration operation.</param>
     /// <returns>A scope that restores the previous operations.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal static IDisposable OverrideOperationsForTesting(
         SessionMessageSource messageSource,
         SessionRegistrationOperation register,
-        SessionUnregistrationOperation unregister)
+        SessionUnregistrationOperation unregister) => OverrideOperationsForTesting(messageSource, register, unregister, static _ => true);
+
+    /// <summary>Overrides session-listener operations for deterministic tests.</summary>
+    /// <param name="messageSource">The message source operation.</param>
+    /// <param name="register">The registration operation.</param>
+    /// <param name="unregister">The unregistration operation.</param>
+    /// <param name="isCurrentSession">Whether a session is the session of this process.</param>
+    /// <returns>A scope that restores the previous operations.</returns>
+    internal static IDisposable OverrideOperationsForTesting(
+        SessionMessageSource messageSource,
+        SessionRegistrationOperation register,
+        SessionUnregistrationOperation unregister,
+        Func<int, bool> isCurrentSession)
     {
         Throw.IfNull(messageSource);
         Throw.IfNull(register);
         Throw.IfNull(unregister);
+        Throw.IfNull(isCurrentSession);
         var operations = _operations;
-        _operations = new(messageSource, register, unregister);
+        _operations = new(messageSource, register, unregister, isCurrentSession);
         return Scope.Create(operations, static previous =>
         {
             _operations = previous;
@@ -180,7 +214,7 @@ public class WindowsSessionListener : IDisposable
     private IObservable<SessionChangeEventArgs> CreateSessionChanges() => from message in _listenerOperations.Listen(
         hwnd =>
             {
-                if (!_listenerOperations.Register((nint)hwnd, NotifyForThisSession))
+                if (!_listenerOperations.Register((nint)hwnd, (int)_scope))
                 {
                     throw new InvalidOperationException("Failed to register for session notifications", new Win32Exception(Marshal.GetLastWin32Error()));
                 }
@@ -190,16 +224,24 @@ public class WindowsSessionListener : IDisposable
                 _ = _listenerOperations.Unregister((nint)hwnd);
             })
                                                                                   where message.Msg == WindowsMessages.WM_WTSSESSION_CHANGE && !_isPaused && !_isStopped
+                                                                                      && IsObserved(unchecked((int)message.LParam))
                                                                                   select unchecked(new SessionChangeEventArgs((WtsSessionChangeEvents)message.WParam, (int)message.LParam));
+
+    /// <summary>Determines whether a session belongs to the scope. Another listener can widen the registration of the shared window.</summary>
+    /// <param name="sessionId">The session of a notification.</param>
+    /// <returns><c>true</c> when the observers of this listener get the notification.</returns>
+    private bool IsObserved(int sessionId) => _scope == SessionListenerScope.AllSessions || _listenerOperations.IsCurrentSession(sessionId);
 
     /// <summary>Composes session-listener operations.</summary>
     /// <param name="listen">The message source operation.</param>
     /// <param name="register">The registration operation.</param>
     /// <param name="unregister">The unregistration operation.</param>
+    /// <param name="isCurrentSession">Whether a session is the session of this process.</param>
     private sealed class SessionListenerOperations(
         SessionMessageSource listen,
         SessionRegistrationOperation register,
-        SessionUnregistrationOperation unregister)
+        SessionUnregistrationOperation unregister,
+        Func<int, bool> isCurrentSession)
     {
         /// <summary>Creates a session-message stream.</summary>
         /// <param name="onSetup">The setup callback.</param>
@@ -221,5 +263,11 @@ public class WindowsSessionListener : IDisposable
         /// <returns><c>true</c> when unregistration succeeds; otherwise <c>false</c>.</returns>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public bool Unregister(IntPtr windowHandle) => unregister(windowHandle);
+
+        /// <summary>Determines whether a session is the session of this process.</summary>
+        /// <param name="sessionId">The session.</param>
+        /// <returns><c>true</c> for the session of this process.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public bool IsCurrentSession(int sessionId) => isCurrentSession(sessionId);
     }
 }

@@ -12,7 +12,10 @@ Composable Windows desktop primitives for .NET, built on `ReactiveUI.Primitives`
 
 The packages expose Windows state, callbacks, and commands through ordinary C#. One-shot native calls are normal methods. Anything that changes over time, is raised by a window message, or reports progress is an `IObservable<T>`. The packages support Native AOT and trimming on .NET 10 and later, and also run on .NET Framework 4.7 to 4.8.1.
 
+They cover the clipboard, windows and displays, the theme and the accessibility settings, input and hot keys, the notification area and the taskbar, files and Explorer, processes, audio, networks and Wi-Fi, credentials, printers, power, the application lifecycle, and system monitoring. [Features](#features) lists everything with links.
+
 - [Install](#install)
+- [Features](#features)
 - [Quick start](#quick-start)
 - [Reactive conventions](#reactive-conventions)
 - [Lifecycle, threading, and errors](#lifecycle-threading-and-errors)
@@ -23,6 +26,7 @@ The packages expose Windows state, callbacks, and commands through ordinary C#. 
 - [Windows system monitoring](#windows-system-monitoring-and-task-manager-applications)
 - [Package API](#package-api)
 - [Reactive package variant](#reactive-package-variant)
+- [What the library leaves out](#what-the-library-leaves-out)
 - [Quality gates for contributors](#quality-gates-for-contributors)
 - [Public callable API reference](#public-callable-api-reference)
 
@@ -42,7 +46,7 @@ dotnet add package CP.ReactiveUI.Primitives.Windows.Reactive
 
 | Package | Use when | Main namespaces |
 | --- | --- | --- |
-| [`CP.ReactiveUI.Primitives.Windows`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows) | You need desktop features: clipboard, devices, DPI, dialogs, icons, input, messages, windows, display, power, lifecycle, multimedia, or system monitoring. Installs Core. | `CP.ReactiveUI.Primitives.Windows.Desktop` |
+| [`CP.ReactiveUI.Primitives.Windows`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows) | You need desktop features: clipboard, windows, displays, DPI, theme, accessibility, input, hot keys, devices, notifications, taskbar, dialogs, icons, files, shell, processes, audio, networks, power, lifecycle, multimedia, credentials, printers, messages, or system monitoring. Installs Core. | `CP.ReactiveUI.Primitives.Windows.Desktop` |
 | [`CP.ReactiveUI.Primitives.Windows.Reactive`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows.Reactive) | You want the same desktop features for System.Reactive. Installs Core. | `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop` |
 | [`CP.ReactiveUI.Primitives.Windows.Core`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows.Core) | You only need native value types, safe handles, COM contracts, registry monitoring, GDI, Kernel32, Shell32, or User32 helpers. | `CP.ReactiveUI.Primitives.Windows.Native`, `CP.ReactiveUI.Primitives.Windows.Interop` |
 | [`CP.ReactiveUI.Primitives.Windows.Integrations`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows.Integrations) | You need the optional Citrix WFAPI helpers or the legacy WinForms `WebBrowser` integration. Installs Core. | `CP.ReactiveUI.Primitives.Windows.Integrations` |
@@ -51,7 +55,7 @@ Reference only one of the two desktop packages in a project. They contain the sa
 
 ### Requirements
 
-- Windows.
+- Windows. Some features need a newer version, and their descriptions name it.
 - One of the target frameworks `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0-windows`, or `net11.0-windows`.
 - On .NET 10 and later, the [.NET Desktop Runtime](https://dotnet.microsoft.com/download/dotnet), because some features accept WPF and Windows Forms types. A self-contained or Native AOT application includes what it needs.
 
@@ -72,7 +76,63 @@ A project file for a console application or service looks like this. A WPF or Wi
 </Project>
 ```
 
-Replace `*` with the version you installed. For .NET Framework, set `TargetFramework` to a value such as `net48` and add `<LangVersion>latest</LangVersion>`, because the samples on this page use current C#.
+Replace `*` with the version you installed. For .NET Framework, set `TargetFramework` to a value such as `net48` and add `<LangVersion>latest</LangVersion>`, because the samples on this page use current C#. Two samples use methods that .NET Framework does not have: `File.ReadAllTextAsync`, and `HttpClient.GetStringAsync` with a cancellation token.
+
+### Windows Forms With ReactiveUI
+
+`ReactiveUI.WinForms` 28.1.0 and `ReactiveUI.WinForms.Reactive` 28.1.0 were built for version 10 of `ReactiveUI.Primitives`. The packages on this page need version 11.2.0 or later. A project with both compiles, but `this.WhenActivated(...)` in a form or a control throws a `TypeLoadException` for the type `KeepSignal<T>`. This happens on .NET Framework and on .NET 10 and later. Do not go back to version 10 of `ReactiveUI.Primitives`, because the packages on this page need version 11.
+
+Only `WhenActivated` of a view is affected. Bindings, commands, and `WhenAnyValue` work. `ReactiveUI.WPF` is not affected.
+
+Use one of these ways:
+
+- Do the work of `WhenActivated` yourself. Create the bindings in `OnHandleCreated`, and dispose them in `OnHandleDestroyed`. When the view model has its own `WhenActivated` block, call `ViewModel.Activator.Activate()` in `OnHandleCreated`, and dispose the result in `OnHandleDestroyed`. The bindings then also stay active while the form is hidden. `WhenActivated` ends them when the form is hidden and creates them again when it is shown. The [Windows Forms example](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/src/CP.ReactiveUI.Primitives.Windows.Example.FormsExample/OperationsCenterForm.cs) connects its bindings this way.
+- Keep `WhenActivated`, and register your own `IActivationForViewFetcher` when your application starts. Return a number above 10 from `GetAffinityForView` for your controls, so that ReactiveUI takes your class. Return a stream from `GetActivationForView` that reports `true` in the event `HandleCreated`, the value of `Visible` in the event `VisibleChanged`, and `false` in the event `HandleDestroyed`. Report a value only when it is different from the last one.
+
+## Features
+
+The packages cover these areas of a Windows application. Each link leads to a section of this page or to a guide.
+
+| Area | What you can do | Main types | Details |
+| --- | --- | --- | --- |
+| Clipboard | Read, write, and observe text, files, images, and your own formats | `ClipboardNative` | [Clipboard](#clipboard) |
+| Windows of any application | Find, read, move, scroll, and copy windows, and observe them | `InteropWindowQueryExtensions`, `IInteropWindow`, `WinEventHook` | [Desktop Windows](#desktop-windows) |
+| Your own windows | Save and restore the placement, keep a window on top, hide it from screen captures, move it to another virtual desktop | `WindowsExtensions`, `FormsExtensions`, `InteropWindowStateExtensions`, `VirtualDesktopExtensions` | [Windows guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/appearance-and-windows.md) |
+| Theme and accessibility | Follow the light and dark mode, the accent color, contrast themes, the text size, and the animation setting | `ThemeMonitor`, `AccessibilityMonitor` | [Appearance](#appearance-and-accessibility) |
+| Title bar and material | Set a dark title bar, your own colors, round corners, Mica, and live thumbnails | `DwmApi` | [Desktop Composition](#desktop-composition) |
+| Displays and DPI | Read the monitors, observe changes, and scale windows and images | `DisplayTopology`, `DpiHandler`, `BitmapScaleHandler` | [Display And DPI](#display-and-dpi) |
+| Icons, cursors, and previews | Extract and write icons, capture the cursor, and get the preview of a file | `IconHelper`, `CursorHelper`, `FileThumbnail` | [Icons](#icons-cursors-and-shell-images) |
+| File and folder dialogs | Let the user select files and folders | `FileDialog`, `FileOpenDialogBuilder` | [Shell Dialogs](#shell-dialogs) |
+| Notification area | Show an icon with a menu and balloons, and check whether the user can see a notification | `NotificationIcon`, `UserNotificationMonitor` | [Notifications](#notifications-and-app-bars) |
+| Attention and app bars | Flash a window, and dock a window to an edge of the screen | `WindowAttention`, `AppBarExtensions` | [App bars](#notifications-and-app-bars) |
+| Taskbar | Show progress, a small icon, and thumbnail buttons, fill the jump list, and group windows | `TaskbarButton`, `JumpList`, `AppUserModelId`, `TaskbarMonitor` | [Taskbar](#taskbar-and-jump-lists) |
+| Keyboard and mouse | Observe and suppress the input of all applications, detect key combinations, and send input | `KeyboardHook`, `MouseHook`, `KeyboardInputGenerator`, `MouseInputGenerator` | [Hooks](#keyboard-and-mouse-hooks) |
+| Hot keys and user activity | Register global hot keys, and observe the lock keys, the keyboard layout, and the time without input | `HotKeys`, `LockKeys`, `KeyboardLayouts`, `NativeInput` | [Hot keys](#hot-keys-touch-pen-and-controllers) |
+| Touch, pen, and media keys | Get touch, pen, and media keys in Windows Forms | `PointerInputFormsExtensions`, `AppCommandFormsExtensions` | [Touch and pen](#hot-keys-touch-pen-and-controllers) |
+| Game controllers | Read and observe the buttons, sticks, and battery of a controller, and let it vibrate | `GameControllers` | [Controllers](#hot-keys-touch-pen-and-controllers) |
+| Devices and raw input | Observe devices and volumes, and tell several keyboards and mice apart | `DeviceNotification`, `RawInputMonitor` | [Devices](#devices-and-raw-input) |
+| Start of the application | Keep a single instance, and start at sign-in | `SingleInstance`, `StartupRegistration` | [Application lifecycle](#application-lifecycle-and-console) |
+| Crash and shutdown | Write crash dumps, restart after a crash or an update, and save data before the session ends | `CrashDump`, `ApplicationRestartManager`, `ShutdownBlockReason` | [Restart](#application-restart-and-end-session), [crash dumps](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/application-lifecycle.md#write-crash-dumps) |
+| Console | Handle Ctrl+C and the end of the window, and give an application with windows a console | `ConsoleControl`, `ConsoleWindow` | [Console](#application-lifecycle-and-console) |
+| Power | Observe suspend, resume, the battery, and the display, keep the computer awake, and start power commands | `PowerBroadcastListener`, `PowerSettingListener`, `PowerRequest`, `PowerManagementApi` | [Power](#power-timers-and-multimedia) |
+| Timers and sounds | Use timers that wake the computer, and play sounds | `WaitableTimer`, `WinMm` | [Timers](#power-timers-and-multimedia) |
+| Processes | Open files and web pages, run commands and get their output, limit processes, and ask for administrator rights | `ShellLauncher`, `ProcessCommand`, `ProcessJob`, `ProcessElevation` | [Processes](#processes) |
+| Files | Watch folders, wait for complete files, copy and delete like Explorer, and find known folders | `FileSystemMonitor`, `ShellFileOperationBuilder`, `RecycleBin`, `KnownFolderPaths` | [Files](#files-and-shell) |
+| Explorer | Write shortcuts, register file types, read file properties, and observe changes of the shell | `ShellShortcut`, `ApplicationAssociations`, `FileAssociations`, `ShellFileProperties`, `ShellChangeMonitor` | [Shell](#files-and-shell) |
+| Audio | List devices, observe and change the volume, and mute single applications | `AudioDevices`, `AudioTarget` | [Audio](#audio-networks-and-wi-fi) |
+| Networks and Wi-Fi | Observe the internet access, its cost, and the connected networks, and scan for Wi-Fi networks | `NetworkMonitoring`, `WirelessMonitoring` | [Networks](#audio-networks-and-wi-fi) |
+| System monitoring | Read CPU, memory, processes, disks, GPU, temperatures, battery, and brightness | `WindowsSystem`, `CpuMonitoring`, `ProcessMonitoring` | [Monitoring](#windows-system-monitoring-and-task-manager-applications) |
+| WMI and performance counters | Run WMI queries, observe WMI events, and read counters | `WindowsManagement`, `PerformanceCounterQuery` | [Monitoring guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/windows-system-monitoring.md) |
+| Services and event logs | Observe and control services, and read and follow event logs | `ServiceMonitoring`, `EventLogMonitoring` | [Services](#services-event-logs-sessions-credentials-and-printers) |
+| Sessions | Observe lock, sign-in, and Remote Desktop, for your own session or for all | `SessionMonitoring`, `WindowsSessionListener` | [Sessions](#services-event-logs-sessions-credentials-and-printers) |
+| Credentials and protection | Store passwords, show the credential dialog, and read the state of the antivirus and the firewall | `CredentialStore`, `CredentialPrompt`, `SecurityCenter` | [Credentials](#services-event-logs-sessions-credentials-and-printers) |
+| Printers | List printers, and follow the queue and its print jobs | `PrinterMonitoring` | [Printers](#services-event-logs-sessions-credentials-and-printers) |
+| Installed software | List installed programs, and find the windows of Store apps | `InstallationInformation`, `AppQueryExtensions` | [Software](#software-inventory), [Store apps](#store-app-visibility) |
+| Window messages | Get window messages without a window, and answer them | `SharedMessageWindow`, `MessageLoop` | [Messaging](#messaging-and-session-state) |
+| Registry, locked files, and native values | Observe registry keys, find the applications that use a file, and use geometry, pixels, and safe handles | `RegistryMonitor`, `RestartManager`, `NativeRect`, `BitmapAccessor<TPixel>` | [Core](#core-native-primitives) |
+| Citrix and web browser control | Read Citrix sessions, and host the `WebBrowser` control | `WinFrame`, `ExtendedWebBrowser` | [Integrations](#optional-integrations) |
+
+Some features need a newer version of Windows. The sections and the guides name the version, and what happens on an earlier one. [What The Library Leaves Out](#what-the-library-leaves-out) names related features of Windows that the packages do not have.
 
 ## Quick start
 
@@ -115,15 +175,29 @@ Each feature has its own namespace below `CP.ReactiveUI.Primitives.Windows.Deskt
 | [Clipboard](#clipboard) | `.Clipboard` |
 | [Devices and raw input](#devices-and-raw-input) | `.Devices`, `.Input` |
 | [Keyboard and mouse hooks](#keyboard-and-mouse-hooks) | `.Input.Keyboard`, `.Input.Mouse`, `.Input.Enums` |
+| [Hot keys, touch, pen, and controllers](#hot-keys-touch-pen-and-controllers) | `.Input`, `.Input.Keyboard`, `.Input.Pointers`, `.Input.Controllers` |
 | [Display and DPI](#display-and-dpi) | `.Display`, `.Display.Dpi` |
+| [Theme and accessibility](#appearance-and-accessibility) | `.Appearance` |
 | [Windows and WinEvents](#desktop-windows) | `.Windows` |
 | [WPF windows and Windows Forms forms](#shell-dialog-window-and-ui-framework-extensions) | `.Windows` |
 | [Window messages and sessions](#messaging-and-session-state) | `.Messaging` |
+| [Notification icon](#notifications-and-app-bars) | `.Shell.Notifications` |
+| [Window attention and app bars](#notifications-and-app-bars) | `.Shell.Taskbar` |
+| [Taskbar and jump lists](#taskbar-and-jump-lists) | `.Shell.Taskbar` |
 | [Dialogs](#shell-dialogs) | `.Shell.Dialogs` |
 | [Icons and cursors](#icons-cursors-and-shell-images) | `.Shell.Icons` |
+| [Files and shell](#files-and-shell) | `.Shell.Files`, `.Shell.Associations` |
+| [Processes](#processes) | `.Processes` |
 | [Power, timers, and multimedia](#power-timers-and-multimedia) | `.Power`, `.Media` |
+| [Audio](#audio-networks-and-wi-fi) | `.Media` |
 | [Restart and end session](#application-restart-and-end-session) | `.Lifecycle` |
+| [Single instance, start at sign-in, and crash dumps](#application-lifecycle-and-console) | `.Lifecycle` |
+| [Console](#application-lifecycle-and-console) | `.Terminal` |
 | [System monitoring](#windows-system-monitoring-and-task-manager-applications) | `.SystemMonitoring` |
+| [Networks and Wi-Fi](#audio-networks-and-wi-fi) | `.SystemMonitoring` |
+| [Services, event logs, and sessions](#services-event-logs-sessions-credentials-and-printers) | `.SystemMonitoring` |
+| [Credentials and Security Center](#services-event-logs-sessions-credentials-and-printers) | `.Security` |
+| [Printers](#services-event-logs-sessions-credentials-and-printers) | `.Printing` |
 | [Store apps](#store-app-visibility) | `.Apps` |
 | [Desktop composition](#desktop-composition) | `.Composition` |
 | [Installed software](#software-inventory) | `.Software` |
@@ -166,14 +240,30 @@ No stream moves its events to your UI thread. The source decides on which thread
 
 | Source | Thread of the observer |
 | --- | --- |
-| Window messages: `SharedMessageWindow`, clipboard, devices, raw input, power, sessions, end of session, environment and display changes | The background thread of the shared message window. Return quickly, because a slow observer delays all of these streams. |
-| `KeyboardHook`, `MouseHook`, `WinEventHook` | The thread of the first subscriber. It must run a message loop. |
-| `ObserveWindowMessages()` of a Windows Forms control or a WPF window | The UI thread of the control or window. |
-| `Observe(interval)`, `WindowsSystem.Monitor()`, `RegistryMonitor`, `WaitableTimer.ObserveSignals()` | A thread pool thread. |
-| `WindowsManagement.ObserveChanges(...)` | A thread that belongs to the subscription. |
+| Window messages: `SharedMessageWindow`, clipboard, devices, raw input, power, `WindowsSessionListener`, end of session, environment and display changes | The background thread of the shared message window. Return quickly, because a slow observer delays all of these streams. |
+| `ThemeMonitor`, `AccessibilityMonitor`, `HotKeys`, `TaskbarMonitor.ObserveCreated()`, `ShellChangeMonitor`, and the events and menu of a `NotificationIcon` | The same background thread. |
+| `KeyboardHook`, `MouseHook`, `WinEventHook`, and `ObservePlacementChanges()`, `ObserveCloakedChanges()`, and the other streams of an `IInteropWindow` | The thread of the first subscriber. It must run a message loop. |
+| Streams of a Windows Forms control or a WPF window: `ObserveWindowMessages()`, `ObserveDpiChanges()`, `ObservePointerInput()`, `ObserveAppCommands()`, `DockToEdge(...)`, `ObserveThumbnailButtonClicks()` | The UI thread of the control or window. |
+| Every stream that takes an interval, `WindowsSystem.Monitor()`, `LockKeys`, `KeyboardLayouts`, `ObserveUserActivity(...)`, `GameControllers` | A thread pool thread. |
+| `RegistryMonitor`, `WaitableTimer`, `SingleInstance`, `StartupRegistration`, `ProcessMonitoring.ObserveExit(...)`, `FileSystemMonitor`, `KnownFolderPaths`, `FileAssociations`, `ServiceMonitoring.ObserveStatus(...)`, `EventLogMonitoring`, `SessionMonitoring`, `PrinterMonitoring`, `SecurityCenter`, `TaskbarMonitor.ObserveChanges()`, `NotificationIcon.ObserveShown()`, `WindowsEnumerator` | A thread pool thread. |
+| `WindowsManagement.ObserveChanges(...)`, `AudioDevices`, `AudioTarget.ObserveDevice()` and `ObserveVolume()`, `NetworkMonitoring.ObserveConnectivity()` and `ObserveNetworks()`, `WirelessMonitoring.ObserveChanges()`, `ProcessCommand`, `ProcessJob`, `ShellFileOperationBuilder` | A background thread that belongs to the stream. |
 | `NetworkMonitoring.ObserveAddressChanges()`, `ObserveAvailabilityChanges()` | The thread on which .NET reports network changes. |
+| `ConsoleControl.ObserveSignals()` | A thread that Windows makes for each signal. Windows waits for your observer. |
+| `KeepSystemAwake(...)`, `KeepDisplayOn(...)`, `ShowOnTaskbar(...)`, `ShowActivityOnTaskbar(...)` on your own stream | The thread of your stream. |
 
-A stream that starts with the current value can deliver that value while `Subscribe` runs, on the thread that subscribes. `DisplayTopology.ObserveChanges()` and `SharedMessageWindow.ObserveHandleChanges()` always do so, and `ClipboardUpdateEvents` does so when the shared message window already exists.
+[Optional Integrations](#optional-integrations) names the threads of the Citrix streams.
+
+Some streams use two of these threads:
+
+- `UserNotificationMonitor` uses the thread of the shared message window and the thread pool.
+- `EventLogMonitoring.ObserveAfter(...)` delivers the stored events on a thread that belongs to the subscription, and the new events on the thread pool.
+- `PowerSettingListener` delivers its values on the thread of the shared message window, but reports a setting that Windows refuses on a thread pool thread.
+- `HotKeys` delivers its values and the error for keys that Windows refuses on the thread of the shared message window. When Windows cannot send the request to that thread, for example because its message queue is full, the error arrives on a thread pool thread.
+- `NotificationIcon.ObserveShown()` also uses the thread that hides or disposes the icon, and the thread of the shared message window when that window ends.
+- `ProcessCommand` delivers the lines on threads that belong to the stream. The end of the program can arrive on a thread pool thread.
+- `ThemeMonitor` and `AccessibilityMonitor` can deliver one more value on a thread pool thread, when the shared message window did not exist before the subscription.
+
+A stream that starts with the current value can deliver that value while `Subscribe` runs, on the thread that subscribes. `DisplayTopology.ObserveChanges()`, `SharedMessageWindow.ObserveHandleChanges()`, `ThemeMonitor`, `AccessibilityMonitor`, `TaskbarMonitor.ObserveChanges()`, `ObserveForegroundWindow()`, `DockToEdge(...)`, `StartupRegistration`, `KnownFolderPaths`, `FileAssociations`, `UserNotificationMonitor`, `NotificationIcon.ObserveShown()`, and the streams for the audio devices, the volume, the connectivity, and the networks always do so. `ProcessCommand` reports the start of the program in the same way. `ClipboardUpdateEvents` does so when the shared message window already exists, and `DpiHandler.ObserveDpiChanges()` when the handler already knows the DPI. `RestartManager` closes or restarts the applications and delivers its progress while `Subscribe` runs.
 
 Use `ObserveOn` to continue on the UI thread:
 
@@ -206,12 +296,15 @@ Catch exceptions inside your observer. `OnError` is meant for failures of the so
 
 | Stream | When your observer throws |
 | --- | --- |
-| Streams of Windows events: `SharedMessageWindow`, `EnvironmentMonitor`, `DeviceNotification`, `DisplayTopology.ObserveChanges()`, `WindowsSessionListener`, `ObserveEndSessionMessages()`, `PowerBroadcastListener`, `PowerSettingListener`, `WaitableTimer`, the clipboard streams, `RawInputMonitor`, `RawInputDeviceMonitor`, `KeyboardHook`, `MouseHook`, `WinEventHook`, and the change streams of `NetworkMonitoring` | Only your subscription ends. The exception is [logged](#logging) with event id 2300 and passed to your `OnError` handler. |
-| `Observe(interval)`, `WindowsSystem.Monitor()`, `WindowsManagement.ObserveChanges(...)`, `RegistryMonitor` | The exception is unhandled and ends the process. |
+| Streams of Windows events, such as window messages, hooks, input, the clipboard, devices, displays, power, timers, sessions, the theme, the taskbar, notification icons, folders, file types, audio, networks, services, event logs, printers, the end of a process, and later starts of your application | Only your subscription ends. The exception is [logged](#logging) with event id 2300 and passed to your `OnError` handler. |
+| `ProcessCommand.Observe()`, `ShellFileOperationBuilder.Observe()`, `DockToEdge(...)` | The same. The end of the subscription also ends the program, cancels the file operation, or gives the area of the screen back. |
+| Streams that read a value again and again: every stream that takes an interval, `WindowsSystem.Monitor()`, `LockKeys`, `KeyboardLayouts`, `ObserveUserActivity(...)`, `GameControllers` | The exception is unhandled and ends the process. `UserNotificationMonitor.ObserveState(interval)` belongs to the first row. |
+| `WindowsManagement.ObserveChanges(...)`, `RegistryMonitor` | The exception is unhandled and ends the process. |
+| `KeepSystemAwake(...)`, `KeepDisplayOn(...)`, `ShowOnTaskbar(...)`, `ShowActivityOnTaskbar(...)` on your own stream | The subscription ends, and the exception reaches the code that produced the value. |
 | `WindowsEnumerator` | The enumeration stops, and the exception is passed to your `OnError` handler. |
-| `ObserveWindowMessages()` of a control or window | The exception reaches the UI thread, like one in an event handler. |
+| `ObserveWindowMessages()` of a control or window, `DpiHandler.ObserveDpiChanges()` | The exception reaches the UI thread, like one in an event handler. |
 
-An operator such as `Where` ends the subscription first, and then your `OnError` handler does not get the exception. Some streams contain an operator themselves, for example `SystemSuspendingEvents`. The log always has the exception.
+An operator such as `Where` ends the subscription first, and then your `OnError` handler does not get the exception. Some streams contain an operator themselves, for example `SystemSuspendingEvents`, `ObserveForegroundWindow()`, and `NotificationIcon.ObserveSelections()`. The log always has the exception.
 
 After a stream ended, subscribe to the same observable again. For `ObserveWindowMessages()` of a control or window, call the method again.
 
@@ -244,15 +337,30 @@ WindowsLogging.LoggerFactory = host.Services.GetRequiredService<ILoggerFactory>(
 
 The logger category is the full name of the type that wrote the entry, so filters on `CP.ReactiveUI.Primitives.Windows` cover every package. A factory that you assign later applies to all later messages. Assign `null` to turn logging off again. A message is lost when a provider cannot write it, for example after the host was disposed.
 
-These entries report events or exceptions that your code does not see in another way:
+These are all entries of the packages:
 
 | Event id | Level | Meaning |
 | --- | --- | --- |
+| 1000 | Debug | `SafeCurrentInputDesktopHandle` switched the thread to another desktop, or back to the earlier one. |
+| 1001 | Error | `SafeCurrentInputDesktopHandle` could not switch the thread to a desktop. |
+| 1002 | Error | `SafeCurrentInputDesktopHandle` could not open the desktop that gets the input. |
+| 1003 | Error | A blur operation of `GdiPlusApi` failed. |
+| 1004 | Error | A blur function of GDI+ is not available. `GdiPlusApi` does not try it again in this process. |
 | 1005 | Warning | The device context of a `Graphics` object could not be released, or the object could not be disposed with it. |
+| 2001 | Error | Windows refused to copy a window, and `PrintWindow(...)` returned null. |
+| 2002, 2003 | Debug | The scroll information of a window, or the reason why Windows did not return it. |
+| 2004 | Warning | A registry value of the installed software could not be read or converted and was left out. |
 | 2005 | Warning | A registry key of the installed software could not be read and was skipped. |
+| 2100 to 2110 | Debug | The DPI messages, the DPI changes, and the DPI awareness that the library handled. |
+| 2200 | Warning | Windows did not release the registration for raw input. |
 | 2202 | Warning | Windows did not return a raw input record, and the event was skipped. |
 | 2300 | Error | An observer of Windows events [threw an exception](#exceptions-in-your-observer), or did not handle an error of its stream. |
 | 2400 | Warning | A clipboard update was skipped because another application had the clipboard open. |
+| 2500 | Warning | The connection of a later start of a [single-instance application](#application-lifecycle-and-console) failed. |
+| 2510 | Error | A crash dump could not be written, or an old one could not be deleted. |
+| 3000 | Warning | `WinFrame.IsAvailable` returned `false`, because the Citrix API could not be used. This is normal on a computer without Citrix. |
+| 3100 | Warning | A folder that `FileSystemMonitor` watches is no longer available. The monitor tries again. |
+| 3300 | Debug | A connected network was left out of the list, because Windows could not describe it. This is normal when the network was removed at that moment. |
 
 ## Native AOT And Trimming
 
@@ -280,7 +388,9 @@ Some members need features that a trimmed or Native AOT application does not hav
 
 ## Upgrading
 
-The [upgrading guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/upgrading.md) lists the changes since version 2.0.0 by feature, with the code to change. Update all packages of the family together, and rebuild every assembly that was compiled against 2.0.0, because some enumeration values changed.
+Version 3.0.0 only adds features and removes nothing from 2.1.0. The new major version stands for the size of the release. A few members behave slightly differently. For example, `RegistryMonitor` also reports a change that happens while your observer runs. The [upgrading guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/upgrading.md#from-210) lists them.
+
+The rest of this section is for an upgrade from version 2.0.0. The [upgrading guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/upgrading.md) lists the changes since that version by feature, with the code to change. Update all packages of the family together, and rebuild every assembly that was compiled against 2.0.0, because some enumeration values changed.
 
 Two dependencies were replaced to support Native AOT:
 
@@ -392,11 +502,13 @@ Console.WriteLine("Press Enter to exit.");
 Console.ReadLine();
 ```
 
-- Each category of a snapshot is a `MonitoringResult<T>`. Check `IsAvailable` before you use `Value`. `Status` and `Error` tell why a value is missing. A category that fails does not affect the others.
+- Each category of a snapshot is a `MonitoringResult<T>`. Check `IsAvailable` before you use `Value`. `Status` and `Error` tell why a value is missing. A category that fails does not affect the others. A category that reads WMI is available also when its query failed, see [Failed WMI queries](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/windows-system-monitoring.md#failed-wmi-queries).
 - Each subscriber has its own sampler and rate history. Samples are read on the thread pool and never overlap. The interval starts when the previous sample was delivered.
 - Rates, such as the CPU load, need two samples. They are missing in the first snapshot.
 - The hardware inventory is read every five minutes, and thermal zones and services every thirty seconds. `RefreshHardwareEvery` and `RefreshThermalsEvery` change the first two.
 - An exception in your observer is unhandled and ends the process, so catch it there.
+
+The same namespace has streams for [one service, event logs, and sessions](#services-event-logs-sessions-credentials-and-printers), for the [internet access, networks, and Wi-Fi](#audio-networks-and-wi-fi), for the [free space of a folder](#files-and-shell), and for the [start and end of processes](#processes).
 
 Each category can also be read alone, for example with `MemoryMonitoring.Capture()` or `CpuMonitoring.Observe(interval)`. `CpuTopologyMonitoring.Capture()` returns the CPU sets of Windows 10 and later: processor group, logical processor, core, cache and NUMA indices, efficiency class, and parking state. On older systems its status is `Unavailable`.
 
@@ -472,7 +584,7 @@ using BitmapAccessor<Bgra32> accessor = new(bitmap);
 accessor.ProcessRows(static (_, row) => row.Fill(new Bgra32(r: 255, g: 0, b: 0)));
 ```
 
-`RegistryMonitor.ObserveChanges(...)` reports that something changed in a key or in one of its subkeys. It does not say which value changed, so read the values again. The changes arrive on a thread-pool thread. The stream ends with a `Win32Exception` when the key cannot be opened. Its `NativeErrorCode` is 2 when the key does not exist.
+`RegistryMonitor.ObserveChanges(...)` reports that something changed in a key or in one of its subkeys. It does not say which value changed, so read the values again. The changes arrive on a thread-pool thread. The next change is watched before your observer runs. A change that happens while your observer runs is reported after it returns, and calls of your observer never overlap. The stream ends with a `Win32Exception` when the key cannot be opened. Its `NativeErrorCode` is 2 when the key does not exist.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Native.Security;
@@ -508,7 +620,7 @@ foreach (RmProcessInfo application in session.GetProcessesUsingResources())
 // session.Restart();
 ```
 
-Read the position and the state of the taskbar:
+Read the position and the state of the taskbar. To observe them, use [`TaskbarMonitor`](#taskbar-and-jump-lists):
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Native.Shell;
@@ -533,21 +645,27 @@ An `IInteropWindow` holds a window handle and the values that you read from the 
 | `InteropWindowQueryExtensions.GetForegroundWindow()`, `GetDesktopWindow()` | Get the active window or the desktop window. |
 | `InteropWindowQueryExtensions.GetTopLevelWindows()` | Visible windows with a caption, without tool windows, minimized windows, and known system windows. |
 | `InteropWindowQueryExtensions.GetTopWindows()`, `GetWindowsForProcess(processId)` | All top windows in their display order, or the windows of one process. `GetWindowsForProcess` throws an `ArgumentException` when the process does not exist. |
-| `Fill()`, `GetCaption()`, `GetText()`, `GetClassname()`, `GetInfo()`, `GetPlacement()`, `GetProcessId()`, `GetParentWindow()`, `GetChildren()` | Read a window. Each value is cached in the window object. Pass `forceUpdate: true` to read it again. |
+| `Fill()`, `GetCaption()`, `GetText()`, `GetClassname()`, `GetInfo()`, `GetPlacement()`, `GetProcessId()`, `GetParentWindow()`, `GetChildren()` | Read a window. Each value is cached in the window object. Pass `forceUpdate: true` to read it again. `GetText()` returns `null` when the window has no text or does not answer within one second. |
 | `GetRegion()` | Get the region of a window with a special shape, or null. Dispose the region. |
 | `Exists()`, `IsVisible()`, `IsMinimized()`, `IsMaximized()`, `IsTopLevel()` | Test a window. `IsVisible()` is false for a cloaked window. |
 | `MoveTo(...)`, `Maximize()`, `Minimize()`, `Restore()`, `SetPlacement(...)`, `SetStyle(...)`, `SetExtendedStyle(...)` | Change a window. Each method returns the window, so calls can be chained. |
 | `ToForegroundAsync()` | Restore the window if it is minimized and ask Windows to activate it. |
-| `PrintWindow()` | Copy the window, with its borders, to a new `Bitmap`, or return null. Dispose the bitmap. |
+| `RestorePlacement(placement)`, `ObservePlacementChanges()` | Restore a saved placement where the user can reach the window, also after a display was removed. Observe the placement to save it. |
+| `IsTopmost()`, `SetTopmost(isTopmost)` | Ask or change whether the window stays above all normal windows. The result is `false` when Windows ignored the change, for example for a window that was never shown. |
+| `PrintWindow()`, `PrintWindow(flags)` | Copy the window, with its borders, to a new `Bitmap`, or return null. Dispose the bitmap. The flag `PW_RENDERFULLCONTENT` includes the content that the graphics card draws. |
+| `IsExcludedFromCapture()`, `SetExcludedFromCapture(isExcluded)` | Hide a window of your process from screenshots and screen sharing. |
+| `TryIsOnCurrentVirtualDesktop(...)`, `TryGetVirtualDesktopId(...)`, `TryMoveToVirtualDesktop(...)`, `ObserveCloakedChanges()` | Find the virtual desktop of a window, move a window of your process to another one, and observe whether Windows hides the window. |
 | `ObserveCaptionChanges()`, `ObserveBoundsChanges()` | Observe one window. The current value is not reported first. |
 | `WindowsEnumerator.EnumerateWindowHandles(...)`, `EnumerateWindows(...)` | List top-level windows, or all descendants of a parent window, with an optional filter. |
 | `WindowsEnumerator.ObserveWindowHandles(...)`, `ObserveWindows(...)` | Enumerate the windows on a thread-pool thread as `IObservable<T>`. The stream completes after the last window. |
 | `WinEventHook.ObserveWinEvents(...)`, `ObserveWindowTitleChanges()`, `ObserveWindowLifecycleEvents()` | Observe WinEvents of all processes, or of one process or thread. |
+| `WinEventHook.ObserveForegroundWindow()` | Observe the window that the user works with. The stream starts with the current one. |
 | `EnvironmentMonitor.EnvironmentChangeEvents` | Observe `WM_SETTINGCHANGE`: environment variables and system parameters. |
+| `EnvironmentMonitor.ObserveSystemTimeChanges()`, `ObserveRegionChanges()` | Observe changes of the clock, the time zone, and the regional formats. .NET has the new values when your observer runs. |
 | `GetWindowScroller(...)` | Get a `WindowScroller` for the window, or null when it has nothing to scroll. |
 | `WindowsExtensions`, `FormsExtensions` | Use WPF windows and Windows Forms forms with this API. See [UI framework extensions](#shell-dialog-window-and-ui-framework-extensions). |
 
-`GetTopLevelWindows()` also returns the windows of your own application. For such a window, `GetCaption()` waits for the thread of the window, so that thread must process its messages.
+`GetTopLevelWindows()` also returns the windows of your own application. It reads the titles without a message to the windows, so a busy window cannot stop it, and `GetCaption()` then returns that title. In other cases, and with `forceUpdate: true`, `GetCaption()` waits without a limit when the window belongs to another thread of your application, so that thread must process its messages. `User32Api.GetTextFromWindow(window.Handle)` waits at most one second for each of its two messages.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
@@ -623,6 +741,8 @@ if (scroller is not null && scroller.Start())
     scroller.Reset();
 }
 ```
+
+The [windows guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/appearance-and-windows.md) describes the foreground window, the placement, virtual desktops, topmost windows, and screen captures. The [lifecycle guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/application-lifecycle.md#react-to-time-and-region-changes) describes the changes of the time and the region.
 
 ### Store App Visibility
 
@@ -812,6 +932,140 @@ internal sealed class OverlayWindow : NativeWindow
 - Another overload is an `HwndSourceHook`. Set it as `HwndSourceParameters.HwndSourceHook`, or call `source.AddHook(dpi.HandleWindowMessages)`. WPF then does not scale the content of the `HwndSource` itself, so scale it when `ObserveDpiChanges()` reports a change.
 - For the window procedure of a context menu, use `HandleContextMenuMessages`, and pass every message to the default window procedure.
 
+### Appearance And Accessibility
+
+Follow the colors and the accessibility settings of the user. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Appearance`
+
+| API | Purpose |
+| --- | --- |
+| `ThemeMonitor.GetSnapshot()`, `ObserveChanges()` | Read or observe a `ThemeSnapshot`: the light or dark mode, the accent color with its shades, transparency, and contrast themes. |
+| `AccessibilityMonitor.GetSnapshot()`, `ObserveChanges()` | Read or observe an `AccessibilitySnapshot`: animations, text size, contrast theme, screen reader, focus border, caret, and how long a message stays visible. |
+
+Both streams start with the current values. They need no window and no message loop.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Appearance;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Composition;
+using ReactiveUI.Primitives;
+
+IntPtr window = myForm.Handle;
+
+IDisposable theme = ThemeMonitor.ObserveChanges().Subscribe(
+    colors =>
+    {
+        bool isDark = colors.AppMode == WindowsColorMode.Dark && !colors.IsHighContrast;
+        DwmApi.SetImmersiveDarkMode(window, isDark);
+        Console.WriteLine($"Dark: {isDark}, accent color: {colors.Accent.Accent}");
+    },
+    error => Console.Error.WriteLine(error.Message));
+
+IDisposable accessibility = AccessibilityMonitor.ObserveChanges().Subscribe(
+    settings => Console.WriteLine($"Animations: {settings.AreAnimationsEnabled}, text size: {settings.TextScaleFactor:P0}"),
+    error => Console.Error.WriteLine(error.Message));
+```
+
+The [appearance guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/appearance-and-windows.md) describes all values, a complete form that follows the theme, the title bar and its materials, and the members for the placement, the virtual desktop, and the capture of a window.
+
+### Notifications And App Bars
+
+Show an icon with a menu and balloons in the notification area, ask for attention, and dock a window to an edge of the screen.
+
+Namespaces:
+
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications`
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar` for window attention and app bars
+
+| API | Purpose |
+| --- | --- |
+| `NotificationIcon` | An icon in the notification area with a tooltip, balloons, and a menu. It needs no window and no message loop. |
+| `ObserveSelections()`, `ObserveMenuSelections()`, `ObserveEvents()` of the icon | Observe what the user does with the icon, its menu, and its balloon. |
+| `UserNotificationMonitor.GetState()`, `ObserveState()` | Whether the user can see a notification at the moment, for example not during a presentation. |
+| `WindowAttention.Request(handle)`, `Flash(...)`, `Stop(handle)` | Flash the window and its taskbar button. |
+| `form.DockToEdge(edge, thickness)`, `window.DockToEdge(edge, thickness)` | Keep an edge of the screen for a window, like the taskbar does. |
+
+```csharp
+using System.Drawing;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications;
+using CP.ReactiveUI.Primitives.Windows.Native.Shell.SafeHandles;
+using ReactiveUI.Primitives;
+
+using Bitmap picture = new("mail.png"); // 32 x 32 pixels
+using SafeIconHandle mailIcon = new(picture);
+using NotificationIcon icon = new(mailIcon);
+
+NotificationMenuItem open = new("Open");
+NotificationMenuItem exit = new("Exit");
+icon.SetToolTip("Mail: 3 unread");
+icon.SetMenu([open, NotificationMenuItem.Separator, exit]);
+
+using ManualResetEventSlim done = new();
+using IDisposable menu = icon.ObserveMenuSelections().Subscribe(
+    item =>
+    {
+        Console.WriteLine(item.Text);
+        if (item == exit)
+        {
+            done.Set();
+        }
+    },
+    error => Console.Error.WriteLine(error.Message));
+
+icon.Show();
+icon.ShowBalloon(new("Mail", "You have a new message.") { Icon = NotificationBalloonIcon.Information });
+done.Wait(); // The icon stays until it is disposed.
+```
+
+Subscribe to `DockToEdge(...)` on the UI thread to dock a window. Windows then moves the maximized windows out of the way. Dispose the subscription to give the area back:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
+using CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums;
+using ReactiveUI.Primitives;
+
+IDisposable docked = myForm.DockToEdge(AppBarEdges.Top, thickness: 40).Subscribe(
+    placement => Console.WriteLine($"{placement.Bounds}, full screen: {placement.IsFullScreenAppOpen}"),
+    error => Console.Error.WriteLine(error.Message));
+
+// Flash the taskbar button until the user activates the window.
+IDisposable attention = WindowAttention.Request(myForm.Handle);
+```
+
+The [notification guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/notifications-and-app-bars.md) describes all events of the icon, your own menu, the content of a balloon, and app bars with Windows Forms and WPF.
+
+### Taskbar And Jump Lists
+
+Use the taskbar button of a window, follow the taskbar, and fill the jump list. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar`
+
+| API | Purpose |
+| --- | --- |
+| `form.CreateTaskbarButton()`, `window.CreateTaskbarButton()` | Create a `TaskbarButton` for a form or a WPF window. |
+| `SetProgress(...)`, `SetOverlayIcon(...)`, `SetThumbnailButtons(...)`, `ObserveThumbnailButtonClicks()` of the button | Show progress, a small icon, and up to seven buttons below the thumbnail of the window. In an elevated process, the window then accepts `WM_COMMAND` from every process on the desktop, so ask the user before a dangerous command. |
+| `source.ShowOnTaskbar(button)`, `ShowActivityOnTaskbar(button)` | Show the progress of a stream until it ends. |
+| `TaskbarMonitor.GetSnapshot()`, `ObserveChanges()`, `ObserveCreated()` | Read or observe the position of the taskbar and whether it hides itself, or observe each new start of Explorer. |
+| `JumpList.Update(content)`, `Delete(id)`, `AddRecentDocument(path)` | Set the tasks, categories, and documents of the jump list. |
+| `AppUserModelId.SetForProcess(id)`, `SetForWindow(...)` | Set the identity by which the taskbar groups windows. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
+
+// Call this at the start of the application, before its first window.
+AppUserModelId.SetForProcess("Contoso.Studio.Desktop");
+
+JumpListContent content = new() { Documents = JumpListDocuments.Recent };
+content.Tasks.Add(new("New window", "/new"));
+JumpList.Update(content);
+
+// Create the button on the UI thread. You can change it on every thread.
+TaskbarButton button = myForm.CreateTaskbarButton();
+button.SetProgress(0.4);
+button.SetProgress(TaskbarProgressState.Error, 1);
+
+// Dispose the button on the UI thread, before the window closes.
+button.Dispose();
+```
+
+The [taskbar guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/taskbar-and-jump-lists.md) describes thumbnail buttons, the progress of a stream, the identity of windows and processes, and your own categories of the jump list.
+
 ### Messaging And Session State
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Messaging`
@@ -826,7 +1080,7 @@ Receive window messages without a window of your own, listen to the messages of 
 | `Window.ObserveWindowMessages()`, `HwndSource.ObserveWindowMessages()`, `Control.ObserveWindowMessages()` | Observe the messages of a WPF window or a Windows Forms control as `WindowMessageInfo` values. The stream completes when the window or control is gone. |
 | `WinProcHandler.Instance`, `WinProcHandlerHook` | Add an `HwndSourceHook` to a hidden WPF message window. `Subscribe(hook)` returns an `IDisposable` that removes it. |
 | `WinProcListener` | Add an `HwndSourceHook` to a Windows Forms control. Dispose the listener to remove it. |
-| `WindowsSessionListener` | Observe lock and unlock, logon and logoff, and other session changes. |
+| `WindowsSessionListener` | Observe lock and unlock, logon and logoff, and other changes of your session. Pass `SessionListenerScope.AllSessions` for the sessions of all users. |
 | `WindowsMessage.RegisterWindowsMessage(name)`, `GetWindowsMessage(id)` | Register a message name and get its id, or get the name of an id. `GetWindowsMessage` returns the number as text for a system message without a name, and `null` for a registered id (`0xC000` and higher) that does not exist. |
 | `MessageLoop.ProcessMessages(cancellationToken)` | Run a message loop on the calling thread until you cancel the token, on any thread or in a callback. Other overloads run until the thread gets `WM_QUIT` or your handler returns `false`. A console application needs a loop for [hooks](#keyboard-and-mouse-hooks). |
 
@@ -867,6 +1121,7 @@ Console.ReadLine();
 - `Pause()` drops events until `Resume()`. `Stop()` drops events until `Start()`. The subscribers stay connected. `Start()` also keeps the session registered while there is no subscriber.
 - `Dispose()` completes the streams. After that, `Start()` and the `ObserveSession...` methods throw an `ObjectDisposedException`.
 - When Windows rejects the registration, subscribers get an `InvalidOperationException` whose `InnerException` is the `Win32Exception`.
+- To read who uses the computer and the state of each session, use [`SessionMonitoring`](#services-event-logs-sessions-credentials-and-printers).
 
 ### Clipboard
 
@@ -1096,7 +1351,7 @@ Namespaces:
 - `CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse`
 - `CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums` for the key and button names
 
-See keyboard and mouse input of all applications, suppress it, react to key combinations, and generate input.
+See keyboard and mouse input of all applications, suppress it, react to key combinations, and generate input. For a few key combinations, use [`HotKeys`](#hot-keys-touch-pen-and-controllers), which needs no message loop.
 
 | API | Purpose |
 | --- | --- |
@@ -1189,6 +1444,66 @@ KeyboardInputGenerator.KeyCombinationPress(VirtualKeyCode.Control, VirtualKeyCod
 - `IsInjectedByProcess` tells whether a program generated the event.
 - The generators return the number of input events that Windows accepted. Windows ignores generated input for a window of an application with higher rights, and the number does not tell you that.
 - A hook that Windows rejects ends the stream with a `Win32Exception`.
+
+### Hot Keys, Touch, Pen, And Controllers
+
+React to global hot keys, touch, pen, media keys, and game controllers, and know when the user is away.
+
+Namespaces:
+
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Input` and `.Input.Enums`
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard` for hot keys, lock keys, and keyboard layouts
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers` for touch and pen
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers` for game controllers
+
+| API | Purpose |
+| --- | --- |
+| `HotKeys.Observe(hotKey)` | Observe a key combination in all applications. It needs no window and no message loop. |
+| `HotKey.Parse(text)`, `ToString()`, `ToDisplayText()` | Read a hot key from your settings, store it, and show it with the key names of the user's keyboard. |
+| `LockKeys.Observe()`, `KeyboardLayouts.ObserveActive()` | Observe Caps Lock, Num Lock, and Scroll Lock, or the active keyboard layout. |
+| `NativeInput.ObserveUserActivity(idleAfter)`, `ObserveIdleTime(interval)` | Observe when the user leaves and comes back, or the time since the last input. |
+| `control.ObservePointerInput()` | Observe touch and pen on a Windows Forms control, with pressure and tilt. |
+| `control.ObserveAppCommands()` | Observe media keys, and the back and forward buttons of a mouse, in Windows Forms. |
+| `GameControllers.Observe(index)`, `GetState(index)`, `TrySetVibration(...)` | Observe or read one of four controllers, and let it vibrate. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
+using ReactiveUI.Primitives;
+
+HotKey show = HotKey.Parse("Ctrl+Alt+F5");
+
+// The stream ends with a Win32Exception when another application has the keys.
+using IDisposable hotKey = HotKeys.Observe(show).Subscribe(
+    pressed => Console.WriteLine($"{pressed.ToDisplayText()} pressed"),
+    error => Console.Error.WriteLine($"{show.ToDisplayText()} is not available: {error.Message}"));
+
+using IDisposable activity = NativeInput.ObserveUserActivity(idleAfter: TimeSpan.FromMinutes(5)).Subscribe(
+    state => Console.WriteLine(state == UserActivityState.Idle ? "The user is away" : "The user is active"),
+    error => Console.Error.WriteLine(error.Message));
+
+Console.WriteLine("Press Enter to release the keys.");
+Console.ReadLine();
+```
+
+Touch, pen, and media keys belong to a control. Subscribe on its UI thread. Both streams complete when the control is disposed:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers;
+using ReactiveUI.Primitives;
+
+IDisposable pointers = myForm.ObservePointerInput().Subscribe(
+    input => Console.WriteLine($"{input.Device} {input.PointerId}: {input.Action} at {input.Position}, pressure {input.Pressure}"),
+    error => Console.Error.WriteLine(error.Message));
+
+IDisposable commands = myForm.ObserveAppCommands().Subscribe(
+    input => Console.WriteLine($"{input.Command} from {input.Source}"),
+    error => Console.Error.WriteLine(error.Message));
+```
+
+The [input guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/input.md) describes a control in which the user chooses a hot key, a signature control, all commands, and game controllers.
 
 ### Shell Dialogs
 
@@ -1298,6 +1613,7 @@ Many methods have a type parameter for the result: `Icon`, `Bitmap`, or WPF `Bit
 | `IconFileWriter.WriteIconFile(...)`, `IconHelper.WriteIcon(...)` | Create `.ico` files from images. |
 | `IconFileWriter.WriteCursorFile(...)` | Create `.cur` files from images and their hot spots. |
 | `icon.ToBitmapSource()` | Convert an `Icon` to a WPF image. |
+| `FileThumbnail.GetBitmap(path, size)`, `GetBitmapSource(path, size)` | Get the preview that Explorer shows for a file, or its icon. See [Previews of files](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/files-and-shell.md#previews-of-files). |
 | `CursorHelper.TryGetCurrentCursor(...)` | Capture the current cursor. Returns false when the cursor is hidden. |
 | `CursorHelper.DrawCursorOnGraphics(...)`, `DrawCursorOnBitmap(...)` | Draw a captured cursor. |
 
@@ -1363,11 +1679,13 @@ screenshot.Save("screenshot-with-cursor.png");
 
 ### Desktop Composition
 
-`DwmApi` wraps Desktop Window Manager (DWM) calls for thumbnails, window attributes, blur, and corner preferences. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Composition`
+`DwmApi` wraps Desktop Window Manager (DWM) calls for the title bar, the material behind a window, thumbnails, window attributes, blur, and corner preferences. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Composition`
 
 | API | Purpose |
 | --- | --- |
 | `DwmApi.SetWindowCornerPreference(...)`, `GetWindowCornerPreference(...)` | Rounded or square window corners. `SetWindowCornerPreference(...)` returns false before Windows 11. |
+| `DwmApi.SetImmersiveDarkMode(...)`, `SetCaptionColor(...)`, `SetCaptionTextColor(...)`, `SetBorderColor(...)` | Dark title bar, and your own colors for the title bar and the border. They return false before Windows 11. |
+| `DwmApi.SetSystemBackdrop(...)`, `GetSystemBackdrop(...)`, `ExtendFrameIntoClientArea(...)` | Mica or acrylic behind the window, and how far it reaches into the client area. The material needs Windows 11 version 22H2. |
 | `DwmApi.GetExtendedFrameBounds(...)` | Visible bounds of a window, without its invisible resize borders. Returns false when DWM cannot read them. |
 | `DwmApi.IsWindowCloaked(...)` | Whether a window is hidden by DWM, such as a window on another virtual desktop. |
 | `DwmApi.ColorizationColor`, `ColorizationDrawingColor` | Accent color of the window frames as a WPF or `System.Drawing` color. |
@@ -1386,6 +1704,8 @@ bool applied = DwmApi.SetWindowCornerPreference(
     myForm.Handle,
     DwmWindowCornerPreference.Round);
 ```
+
+The [appearance guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/appearance-and-windows.md#title-bar-border-and-material) shows a window with Mica and its own colors.
 
 Show a live thumbnail of another window. Both windows must be top-level windows. The destination rectangle uses the client coordinates of your window.
 
@@ -1417,7 +1737,7 @@ if (DwmApi.DwmRegisterThumbnail(myForm.Handle, source.Handle, out IntPtr thumbna
 Namespaces:
 
 - `CP.ReactiveUI.Primitives.Windows.Desktop.Power`
-- `CP.ReactiveUI.Primitives.Windows.Desktop.Media`
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Media`, which also has the types for [audio devices](#audio-networks-and-wi-fi)
 
 Observe the power state, start power commands, keep the system awake, wait for timers that can wake the system, and play sounds.
 
@@ -1426,6 +1746,8 @@ Observe the power state, start power commands, keep the system awake, wait for t
 | `PowerBroadcastListener.PowerBroadcastEvents` | Observe all `WM_POWERBROADCAST` events. |
 | `SystemSuspendingEvents`, `SystemResumedFromSuspendEvents`, `SystemAutomaticResumeEvents`, `PowerStatusChanges` | Observe one kind of these events. |
 | `PowerSettingListener.Observe()` | Observe the power source, battery percentage, and battery saver. The current values arrive first. |
+| `PowerSettingListener.Observe(settings)` | Observe the settings that you select, for example the display, energy saver, the lid, and whether the user is present. |
+| `PowerRequest.KeepSystemAwake(reason)`, `KeepDisplayOn(reason)` | Keep the system or the display awake until you dispose the result, on any thread. Both also exist as methods of a stream. |
 | `PowerManagementApi.Sleep(...)`, `Hibernate(...)`, `Shutdown(...)`, `Restart(...)`, `LogOff(...)` | Start a power command. They return `false` when Windows rejects it. |
 | `PowerManagementApi.SetSuspendState(...)`, `ExitWindowsEx(...)`, `EnableShutdownPrivilege()` | The native calls with all their options, and the privilege they need. |
 | `SystemStateApi.PreventSleep()`, `PreventSystemSleep()`, `AllowSleep()` | Keep the system and the display awake, only the system, or neither. |
@@ -1479,7 +1801,18 @@ if (!PowerManagementApi.Restart(force: false))
 
 `Sleep`, `Hibernate`, `Shutdown`, and `Restart` enable the shutdown privilege first. Call `EnableShutdownPrivilege()` yourself before `SetSuspendState(...)` and before a shutdown or restart with `ExitWindowsEx(...)`. It returns `false` when the account does not hold the privilege. `force` closes applications without giving them time to save.
 
-Keep the system awake while a task runs. The state belongs to the thread, so call `AllowSleep()` on the thread that called `PreventSystemSleep()`:
+Keep the system awake while a task runs. A `PowerRequest` belongs to the object and not to a thread, so you can use it around an `await`:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
+
+using (PowerRequest.KeepSystemAwake("Copying files"))
+{
+    await Task.Delay(TimeSpan.FromMinutes(1)); // Your task.
+}
+```
+
+The state of `SystemStateApi` belongs to the thread, so call `AllowSleep()` on the thread that called `PreventSystemSleep()`:
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
@@ -1494,6 +1827,8 @@ finally
     SystemStateApi.AllowSleep();
 }
 ```
+
+The [lifecycle guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/application-lifecycle.md#keep-the-computer-awake) describes power requests, and how to react to the display and to the presence of the user.
 
 #### Waitable timers
 
@@ -1566,6 +1901,8 @@ Let Windows restart your application after a crash or an update, and save your d
 | `GetRestartCommandLineArgs()` | Get the command-line arguments without the executable. |
 | `ObserveEndSessionMessages(...)` | Answer or observe `WM_QUERYENDSESSION` and `WM_ENDSESSION`. |
 | `ShutdownBlockReason.Create(...)`, `Query(...)` | Set or read the reason that Windows shows to the user while your application refuses the end of the session. |
+
+The same namespace has `SingleInstance`, `StartupRegistration`, and `CrashDump`. See [Application Lifecycle And Console](#application-lifecycle-and-console).
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
@@ -1664,6 +2001,314 @@ void OnDocumentsSaved()
 - The reason belongs to the handle of the window. Windows Forms creates a new handle when you change some properties, such as `ShowInTaskbar`. Set the reason again after that.
 - Keep the text short, because the user reads it in a hurry. Windows cuts off a long text.
 
+### Application Lifecycle And Console
+
+Control how your application starts, runs, and ends.
+
+Namespaces:
+
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle`
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Terminal` for consoles
+
+| API | Purpose |
+| --- | --- |
+| `SingleInstance.TryAcquire(...)`, `ObserveActivations()` | Keep one instance running, and get the arguments of each later start. |
+| `StartupRegistration.ForCurrentUser(name)` | Start the application at sign-in, and see when the user turns this off. |
+| `CrashDump.WriteOnUnhandledException(...)`, `Write(...)` | Write a dump of the process when it crashes, or at any time. |
+| `ConsoleControl.ObserveSignals()` | React to Ctrl+C, Ctrl+Break, and the end of the console window. |
+| `ConsoleWindow.TryAttachToParent(...)`, `Create(title)` | Give an application with windows a console. |
+
+```csharp
+using System.IO;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
+using ReactiveUI.Primitives;
+
+internal static class Program
+{
+    private static int Main(string[] args)
+    {
+        if (!SingleInstance.TryAcquire("Contoso.Editor", args, out SingleInstance instance))
+        {
+            return 0; // The running instance has the arguments.
+        }
+
+        // A dump contains the memory of the process, so ask the user before you send it.
+        string dumps = Path.Combine(Path.GetTempPath(), "Contoso.Editor");
+        using IDisposable crashDumps = CrashDump.WriteOnUnhandledException(dumps, CrashDumpKind.Heap, maximumFileCount: 5);
+
+        using (instance)
+        using (instance.ObserveActivations().Subscribe(
+            start => Console.WriteLine($"{start.WorkingDirectory}: {string.Join(" ", start.Arguments)}"),
+            error => Console.Error.WriteLine(error.Message)))
+        {
+            Console.ReadLine(); // Run the application here.
+        }
+
+        return 0;
+    }
+}
+```
+
+A console application saves its work before it ends. Set `Handled` before your observer returns:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Terminal;
+using ReactiveUI.Primitives;
+
+using ManualResetEventSlim stop = new();
+using IDisposable signals = ConsoleControl.ObserveSignals().Subscribe(
+    message =>
+    {
+        SaveDocuments();
+        message.Handled = true; // Without this, Windows ends the process after Ctrl+C.
+        stop.Set();
+    },
+    error => Console.Error.WriteLine(error.Message));
+
+stop.Wait();
+```
+
+The [lifecycle guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/application-lifecycle.md) describes these features, how to bring the running instance to the front, how to keep the computer awake, and how to react to the display, the presence of the user, and changes of the time and the region.
+
+### Processes
+
+Open files and web pages, run commands, keep processes together, and work with administrator rights. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Processes`. The streams of `ProcessMonitoring` are in `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring`.
+
+| API | Purpose |
+| --- | --- |
+| `ShellLauncher.Open(path)`, `OpenWebPage(address)`, `ShowInExplorer(path)` | Open a file, folder, or web page with its default application, or select a file in Explorer. |
+| `ShellLaunchBuilder` | Open a target with another action, such as `print`, or with arguments and an owner window. |
+| `ProcessCommand` | Run a program without a window, and get its output line by line or as one result. |
+| `ProcessJob` | Keep processes together, limit their number, their memory, and their share of the processors, and end them with your application. |
+| `ProcessElevation.IsElevated`, `TryRestart(...)`, `ShellLauncher.RunAsAdministrator(...)` | Check for administrator rights, and start a program with them. |
+| `ProcessMonitoring.ObserveExit(processId)`, `ObserveLifetime(interval)` | Observe the end of one process, or the start and end of all. |
+| `CommandLineArguments.Join(arguments)` | Build one command line from separate arguments. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
+using ReactiveUI.Primitives;
+
+ShellLaunchResult opened = ShellLauncher.Open(@"C:\Reports\June.pdf");
+if (opened.Status == ShellLaunchStatus.NoAssociation)
+{
+    Console.WriteLine("Install a PDF reader first.");
+}
+
+ProcessCommand build = ProcessCommand.ForExecutable("dotnet").WithArguments("build", "--nologo");
+
+// The program ends when you dispose the subscription.
+using IDisposable running = build.Observe().Subscribe(
+    message => Console.WriteLine(message.Kind switch
+    {
+        ProcessMessageKind.Started => $"Process {message.ProcessId} started.",
+        ProcessMessageKind.Exited => $"Exit code: {message.ExitCode}",
+        _ => message.Line,
+    }),
+    error => Console.Error.WriteLine(error.Message));
+
+ProcessResult version = await ProcessCommand.ForExecutable("dotnet").WithArguments("--version").RunAsync();
+Console.WriteLine(version.Output[0]);
+
+Console.ReadLine();
+```
+
+`CommandLineArguments.Join(...)` adds quotes and backslashes where they are necessary, so the program gets the same arguments again. Use it for `ProcessStartInfo.Arguments` on .NET Framework, and for shortcuts and other places that keep a command line as one text:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
+
+string arguments = CommandLineArguments.Join("--open", @"C:\My files\", "say \"hi\"");
+Console.WriteLine(arguments); // --open "C:\My files\\" "say \"hi\""
+```
+
+`cmd.exe` and batch files (`.bat`, `.cmd`) split a command line by other rules. Do not pass text that you do not trust to them.
+
+The [process guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/processes.md) describes the results of a launch, input and limits of a command, process jobs with their events, and the levels of rights.
+
+### Files And Shell
+
+Watch folders, copy and delete files like Explorer, find the folders of the user, and register your application in the shell.
+
+Namespaces:
+
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files`
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations` for file types and URI schemes
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons` for previews of files
+- `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring` for the free space of a folder
+
+| API | Purpose |
+| --- | --- |
+| `FileSystemMonitor.ObserveChanges(...)` | Observe the files of a folder. The stream goes on after lost changes and after an outage of a network drive. |
+| `FileSystemMonitor.ObserveReadyFiles(...)` | Observe files that another program has finished writing. |
+| `ShellFileOperationBuilder` | Copy, move, rename, and delete files with progress, the Recycle Bin, and the dialogs of Windows. |
+| `RecycleBin.GetInfo()`, `ObserveInfo(interval)`, `Empty(options)` | Read, observe, and empty the Recycle Bin. |
+| `KnownFolderPaths.GetPath(folder)`, `ObservePath(folder)` | Find folders such as Downloads and OneDrive, also after the user moved them. |
+| `StorageMonitoring.CaptureSpace(directory)`, `ObserveLowSpace(...)` | Read the free space for a folder, and get a warning before the drive is full. |
+| `ShellShortcut` | Write and read shortcut files (`.lnk`). |
+| `ApplicationAssociations`, `FileAssociations` | Register the file types and URI schemes of your application, and read or observe the default application of a type. |
+| `ShellChangeMonitor` | Observe drives, shares, and other changes in Explorer, and tell Explorer about your own changes. |
+| `ShellFileProperties`, `FileThumbnail` | Read a property such as the length of a video, and get the preview of a file. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
+using ReactiveUI.Primitives;
+
+string downloads = KnownFolderPaths.GetPath(KnownFolder.Downloads);
+
+// Report each complete CSV file, also the files that are already there.
+using IDisposable import = FileSystemMonitor.ObserveReadyFiles(downloads, "*.csv").Subscribe(
+    path => Console.WriteLine($"Complete: {path}"),
+    error => Console.Error.WriteLine(error.Message));
+
+// The copy starts with the subscription. Dispose the subscription to cancel it.
+using IDisposable copy = new ShellFileOperationBuilder()
+    .Copy(@"C:\Reports\June.pdf", @"D:\Backup")
+    .WithoutUserInterface()
+    .Observe()
+    .Subscribe(
+        progress => Console.WriteLine($"{progress.Fraction:P0}"),
+        error => Console.Error.WriteLine(error.Message),
+        () => Console.WriteLine("Done"));
+
+Console.WriteLine("Press Enter to stop.");
+Console.ReadLine();
+```
+
+Register a file type and write a shortcut. Both need no administrator rights:
+
+```csharp
+using System.IO;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
+
+const string Program = @"C:\Contoso\Editor.exe";
+
+ApplicationAssociations
+    .ForCurrentUser("Contoso Editor", "Edits Contoso documents.", Program)
+    .WithFileType(new(".contoso", "Contoso.Document.1", "Contoso Document"))
+    .Register();
+
+string desktop = KnownFolderPaths.GetPath(KnownFolder.Desktop);
+new ShellShortcut(Program)
+    .WithDescription("Edits Contoso documents")
+    .Save(Path.Combine(desktop, "Contoso Editor.lnk"));
+```
+
+The [file guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/files-and-shell.md) describes the options and results of all these members, and the changes that Explorer reports.
+
+### Audio, Networks And Wi-Fi
+
+Observe and change the volume, and react to the network of the user.
+
+Namespaces:
+
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Media` for audio
+- `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring` for networks and Wi-Fi
+
+| API | Purpose |
+| --- | --- |
+| `AudioDevices.GetDevices()`, `ObserveDevices()`, `ObserveChanges()` | List the playback and recording devices, and observe their changes. |
+| `AudioTarget.DefaultOutput`, `DefaultInput`, `ForDevice(deviceId)` | Select a device. The default targets follow the selection of the user. |
+| `ObserveVolume()`, `TrySetVolume(level)`, `TrySetMuted(isMuted)` of the target | Observe and change the volume. |
+| `ObservePeak(interval)`, `GetSessions()`, `TrySetSessionMuted(...)` of the target | Measure the sound level, and list or mute the sound of single applications. |
+| `NetworkMonitoring.ObserveConnectivity()`, `ObserveNetworks()` | Observe the internet access and its cost, and the names and categories of the connected networks. |
+| `WirelessMonitoring.Capture()`, `Scan(...)`, `GetNetworks(...)`, `Connect(...)` | Read the Wi-Fi adapters, scan for networks, and connect with a saved profile. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Media;
+using ReactiveUI.Primitives;
+
+AudioTarget speaker = AudioTarget.DefaultOutput;
+
+using IDisposable volume = speaker.ObserveVolume().Subscribe(
+    value => Console.WriteLine(value is { } current ? $"{current.Percent} %, muted: {current.IsMuted}" : "No sound device"),
+    error => Console.Error.WriteLine(error.Message));
+
+speaker.TrySetVolume(0.4f);
+
+Console.WriteLine("Press Enter to stop.");
+Console.ReadLine();
+```
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
+using ReactiveUI.Primitives;
+
+using IDisposable connectivity = NetworkMonitoring.ObserveConnectivity().Subscribe(
+    network => Console.WriteLine(network switch
+    {
+        { HasInternet: false } => "Offline: changes are saved locally",
+        { IsMetered: true } => "Metered connection: large downloads wait",
+        _ => "Online",
+    }),
+    error => Console.Error.WriteLine(error.Message));
+
+Console.WriteLine("Press Enter to stop.");
+Console.ReadLine();
+```
+
+The [audio and network guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/audio-and-networks.md) describes the devices and their roles, the sound of single applications, the cost of a connection, and the location permission that a Wi-Fi scan needs.
+
+### Services, Event Logs, Sessions, Credentials, And Printers
+
+Follow the state of Windows, and store the passwords of the user.
+
+Namespaces:
+
+- `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring` for services, event logs, and sessions
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Security` for credentials and the Security Center
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Printing` for printers
+
+| API | Purpose |
+| --- | --- |
+| `ServiceMonitoring.GetStatus(name)`, `ObserveStatus(name)` | Read or observe one service. `ObserveStatus` needs Windows 8 or later. |
+| `EventLogMonitoring.Read(...)`, `Observe(filter)`, `ObserveAfter(filter, bookmark)` | Read an event log, observe new events, or continue after a stored position. |
+| `SessionMonitoring.GetSessions()`, `ObserveCurrentSession()` | Read who uses the computer, and observe lock, sign-in, and Remote Desktop. |
+| `CredentialStore.Write(...)`, `Read(...)`, `Delete(...)` | Keep passwords and tokens in Windows Credential Manager. |
+| `CredentialPrompt.Show(options)` | Show the dialog of Windows for a user name and a password. |
+| `SecurityCenter.Capture()`, `Observe()` | Read or observe the state of the antivirus, the firewall, and other protection. |
+| `PrinterMonitoring.GetPrinters()`, `ObserveQueue(name)`, `ControlJob(...)` | List printers, observe a queue, and control print jobs. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
+using ReactiveUI.Primitives;
+
+using IDisposable service = ServiceMonitoring.ObserveStatus("Spooler").Subscribe(
+    status => Console.WriteLine($"{status.ServiceName}: {status.State}"),
+    error => Console.Error.WriteLine(error.Message));
+
+EventLogFilter errors = EventLogFilter.ForSeverity("Application", EventLogSeverity.Error);
+using IDisposable events = EventLogMonitoring.Observe(errors).Subscribe(
+    item => Console.WriteLine($"{item.ProviderName} {item.EventId}: {item.Message}"),
+    error => Console.Error.WriteLine(error.Message));
+
+using IDisposable session = SessionMonitoring.ObserveCurrentSession().Subscribe(
+    current => Console.WriteLine($"{current.State}, locked: {current.IsLocked}, remote: {current.IsRemote}"),
+    error => Console.Error.WriteLine(error.Message));
+
+Console.WriteLine("Press Enter to stop.");
+Console.ReadLine();
+```
+
+Store a password. Windows encrypts it for the user, but every program of the same user can read it:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Security;
+
+const string Target = "Contoso.OrderClient/api";
+CredentialStore.Write(new StoredCredential(Target, "ada", "correct horse"));
+
+if (CredentialStore.Read(Target) is { } credential)
+{
+    string password = credential.GetPassword();
+    Console.WriteLine($"{credential.UserName}: {password.Length} characters");
+}
+
+CredentialStore.Delete(Target);
+```
+
+The [system and security guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/system-and-security.md) describes the filters of event logs, the values of a session, the safe use of secrets, the Security Center, and print jobs.
+
 ### Software Inventory
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Software`
@@ -1691,9 +2336,12 @@ Use your own Windows Forms forms and WPF windows with the window API. Namespace:
 | --- | --- |
 | `AsInteropWindow()` | Get an `IInteropWindow` for the form or WPF window. |
 | `RetrievePlacement()`, `ApplyPlacement(WindowPlacement)` | Save and restore the position, the size, and the minimized or maximized state. |
+| `RestorePlacement(WindowPlacement)` | The same as `ApplyPlacement`, but the window always opens where the user can reach it. Use it for a placement that you saved earlier. |
 | `BlockMove(...)`, `BlockMoveAndResize(...)` | Stop the user from moving or resizing the window while a subscription is active. |
 | `window.Handle` | Native handle of a WPF window. It is zero until the native window exists. |
 | `bitmap.ToBitmapSource()` | Convert a `Bitmap` or `Image` to a WPF `BitmapSource`. |
+
+Other features add methods to a form or a window: [`DockToEdge(...)`](#notifications-and-app-bars), [`CreateTaskbarButton()`](#taskbar-and-jump-lists), and in Windows Forms [`ObservePointerInput()` and `ObserveAppCommands()`](#hot-keys-touch-pen-and-controllers).
 
 WinForms:
 
@@ -1835,7 +2483,7 @@ IDisposable notifications = CitrixHostSessionManagement
 
 #### Citrix Monitor telemetry
 
-You supply the transport that sends the request and returns the JSON text. Each subscription sends its first request at once and then one per `CitrixMonitorTelemetryOptions.PollingInterval`, which is one minute by default. A failed request ends the stream with that error. Disposing the subscription cancels the request in progress. A snapshot is one page. Citrix returns at most 1000 records and an `@odata.nextLink` for the next ones. Limit the result with the query options, such as `SessionsQuery`, or follow the link in your transport.
+You supply the transport that sends the request and returns the JSON text. Each subscription sends its first request at once and then one per `CitrixMonitorTelemetryOptions.PollingInterval`, which is one minute by default. The snapshots arrive on the thread on which your transport ends, normally a thread pool thread. A failed request ends the stream with that error. Disposing the subscription cancels the request in progress. A snapshot is one page. Citrix returns at most 1000 records and an `@odata.nextLink` for the next ones. Limit the result with the query options, such as `SessionsQuery`, or follow the link in your transport.
 
 ```csharp
 using System.Net.Http;
@@ -1954,6 +2602,20 @@ if (!timer.SetOnce(TimeSpan.FromSeconds(1)))
 await Task.Delay(TimeSpan.FromSeconds(2));
 ```
 
+## What The Library Leaves Out
+
+These features of Windows are near the ones on this page, but the packages do not have them. The table names the way to use them.
+
+| Feature | Reason | What you can do |
+| --- | --- | --- |
+| Toast notifications | They need the [Windows App SDK](https://learn.microsoft.com/windows/apps/develop/notifications/app-notifications/app-notifications-quickstart), or a shortcut in the Start menu, and a COM server for clicks after your application ended. An installer must register them. | Show a balloon with [`NotificationIcon`](#notifications-and-app-bars) for a title, a text, and a picture. Add the package `Microsoft.WindowsAppSDK` for buttons, input fields, and progress in a notification. |
+| Creating and switching virtual desktops | Windows has no documented interface for this. The internal one changes between versions of Windows. | Move your own window with [`TryMoveToVirtualDesktop(...)`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/appearance-and-windows.md#virtual-desktops). The user switches the desktops. |
+| Changing the default application of the user | Windows allows this only in its Settings. | Register your application with [`ApplicationAssociations`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/files-and-shell.md#register-your-application-for-file-types), and open the page of Settings with its method `OpenSettings()`. |
+| Bluetooth, location, and other devices of the Windows Runtime (WinRT) | The Windows SDK already has .NET types for them. | On .NET 10 and later, set a target framework with a version of Windows, such as `net10.0-windows10.0.19041.0`. On .NET Framework, add the package `Microsoft.Windows.SDK.Contracts`. Then use the types in `Windows.Devices.Bluetooth` or `Windows.Devices.Geolocation`. Microsoft describes both ways in [Call Windows Runtime APIs in desktop apps](https://learn.microsoft.com/windows/apps/desktop/modernize/desktop-to-uwp-enhance). |
+| Drag and drop | WPF and Windows Forms have it. | Set `AllowDrop` on the control, and handle its event `Drop` (WPF) or `DragDrop` (Windows Forms). In Windows Forms, also set `Effect` in the event `DragEnter`. Without this, `DragDrop` never occurs. |
+
+The Windows App SDK shows no notifications of an application that runs with administrator rights.
+
 ## Quality Gates For Contributors
 
 The solution is `src\CP.ReactiveUI.Primitives.Windows.slnx`. You need the .NET 11 SDK. The solution builds on Windows, Linux, and macOS. The tests need Windows, the .NET 10 runtime, and .NET Framework 4.8.1.
@@ -1970,7 +2632,7 @@ dotnet build .\src\CP.ReactiveUI.Primitives.Windows.slnx -c Release
 
 ### What CI Runs
 
-The workflow [`BuildOnly.yml`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/.github/workflows/BuildOnly.yml) runs for every push to a branch other than `main`. It compiles the solution, and then runs the tests, checks the coverage, tests Native AOT, and signs a test package. The [signing guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/.github/workflows/README.md) describes how the release workflow signs the packages.
+The workflow [`BuildOnly.yml`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/.github/workflows/BuildOnly.yml) runs for every push to a branch other than `main`. It compiles the solution, and then runs the tests, checks the coverage and the .NET Framework references of the packages, tests Native AOT, and signs a test package. The [signing guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/.github/workflows/README.md) describes how the release workflow signs the packages.
 
 The tests run five times. The Reactive runs compile the test sources against the `.Reactive` package.
 
@@ -2039,6 +2701,7 @@ foreach ($framework in 'net10.0-windows', 'net11.0-windows') {
 - Write tests with TUnit, and use only TUnit assertions.
 - Core generates its internal [CsWin32](https://github.com/microsoft/CsWin32) bindings from `src/CP.ReactiveUI.Primitives.Windows.Core/NativeMethods.txt`. Add native functions to that list, and keep the generated types behind the managed API of the library.
 - Package versions are in `Directory.Packages.props`.
+- Add a `Reference` item to the project when a public member uses a type of another .NET Framework assembly. NuGet writes it into the package. CI packs the libraries and checks this with `dotnet run ./tools/check-package-references.cs -- <packages folder>`.
 - Run `pwsh ./tools/Update-ApiReference.ps1` after a change to the public API. It writes the API reference again and compiles its examples.
 
 <!-- BEGIN GENERATED API REFERENCE -->
@@ -2396,6 +3059,15 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ## CP.ReactiveUI.Primitives.Windows.Reactive
 
+### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance
+
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance.AccentPalette](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0e6ba6bc9b40.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance.AccessibilityMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4f3c732eee42.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance.AccessibilitySnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a4ad7e8dae12.md) — 19 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance.ThemeMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/03f9a1c44ac5.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance.ThemeSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d0d84743701b.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance.WindowsColorMode](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3b9219c9d1a6.md) — 1 callable members.
+
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Apps
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Apps.AppQueryExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e4930b2b1e7f.md) — 12 callable members.
@@ -2419,12 +3091,13 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.DwmApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/856edf7d040e.md) — 38 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.DwmApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/856edf7d040e.md) — 52 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmBlurBehindFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/de17838084c0.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmSetIconicLivePreviewFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/aedaf8c43b2b.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmSystemBackdropType](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e49768a352e1.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmThumbnailPropertyFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/aa823da67670.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmWindowAttributes](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8597aff539bd.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmWindowCornerPreference](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f12c47781124.md) — 1 callable members.
@@ -2432,6 +3105,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Structs
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Structs.DwmBlurBehind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e1a61dd8f6c6.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Structs.DwmMargins](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9d4869780209.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Structs.DwmThumbnailProperties](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7105877ca428.md) — 11 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices
@@ -2493,9 +3167,10 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input
 
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.AppCommandFormsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/823c31d774b4.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.InputOperationExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/35b05363b6ac.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.InputOperations](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/48c4e32ef542.md) — 24 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.NativeInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f3ef2b2697de.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.NativeInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f3ef2b2697de.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.RawInputApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/860b37aa8ebb.md) — 20 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.RawInputDeviceChangeEventArgs](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9063c8851607.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.RawInputDeviceInformation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7516ed275831.md) — 6 callable members.
@@ -2503,8 +3178,20 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.RawInputEventArgs](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/06334e316492.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.RawInputMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8a15035a49e6.md) — 1 callable members.
 
+### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers
+
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerBattery](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e77c8f2327fd.md) — 11 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerBatteryLevel](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/63fc89f1a145.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerBatteryType](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fddafdfdea72.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerButtons](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c3b5b18897ae.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllers](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9be391c13eb9.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0b305448eebb.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerStick](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/698c829a112a.md) — 11 callable members.
+
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums
 
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.AppCommand](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/823ea576dbf5.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.AppCommandSource](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/60f8b8f443d3.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.ExtendedKeyFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7e93eb421431.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.ExtendedMouseFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0ef0195e156e.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.HidUsagePages](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0897d48fde3c.md) — 1 callable members.
@@ -2523,20 +3210,26 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawInputDevices](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8798ba436180.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawInputDeviceTypes](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d04a566826d9.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawKeyboardFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c70c5d1c6d29.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.UserActivityState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f1b043379c7f.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d92eb45b66ac.md) — 1 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard
 
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.HotKey](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1a50bea64afe.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.HotKeyModifiers](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/76acb6de4e30.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.HotKeys](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/06d34a75a6af.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.IKeyboardHookEventHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/56b304b61f95.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardHandlerExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ab0e6175f8ed.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardHook](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7207b6ffe22e.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardHookEventArgs](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8c34c449ba20.md) — 30 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardHookExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3264882ce1c3.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardInputGenerator](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2a79521b6478.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardLayouts](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/52b924989cd7.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyCombinationHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/579816142837.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyHelper](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0311dd9e0f2b.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyOrCombinationHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f7263cf9d240.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeySequenceHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/600dc15505b2.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.LockKeys](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/71b9d5a9cdc0.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.VirtualKeyCodeExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6dbcc84ce006.md) — 1 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Mouse
@@ -2545,14 +3238,25 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Mouse.MouseHookEventArgs](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e4b355c71d6b.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Mouse.MouseInputGenerator](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f9f36c89c67b.md) — 17 callable members.
 
+### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers
+
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PenButtons](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/edb156a6c20b.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PointerAction](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/75cef96589e6.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PointerDeviceKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9ffa82f2d40d.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PointerInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/387a518feb96.md) — 22 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PointerInputFormsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/13febfd2d4bb.md) — 1 callable members.
+
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs
 
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.AppCommandInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/113354015e84.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.HardwareInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/172ac1893651.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.Input](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/afb3513499e4.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.InputUnion](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c349a75e2174.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6bcfb8a34abe.md) — 17 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardLayout](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4bcd7afe7f08.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.KeyboardLowLevelHookStruct](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6a7333e9fe24.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.LastInputInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/333243d3edf9.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.LockKeyState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a1f1daa7d1c7.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.MouseInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/475e6fa6a5b0.md) — 26 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.MouseLowLevelHookStruct](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2b988d18b13e.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs.RawDevice](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7843b8787876.md) — 10 callable members.
@@ -2571,8 +3275,15 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ApplicationRestartManager](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a8fb4920b90f.md) — 11 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.CrashDump](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ec4ebab253bf.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.CrashDumpKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/bdda34720829.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b817bf0deee5.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.InstanceActivation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9f55d87c4253.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ShutdownBlockReason](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fcb3af055464.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.SingleInstance](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/728349d15909.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.SingleInstanceScope](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0a3531bbfcad.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.StartupRegistration](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/176eef5724a2.md) — 8 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.StartupState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fc1a14786797.md) — 1 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums
 
@@ -2581,6 +3292,18 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media
 
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDevice](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e92208dd9aa8.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDeviceChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/72d119cb8a9a.md) — 14 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDeviceChangeKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f118c1abed2f.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDeviceKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/50cafb8c0aff.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDevices](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/89ee9c6c3b7a.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDeviceStates](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a3b07d78819b.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioFormFactor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a64383d3ad36.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioRole](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a4a51fd1ef14.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioSession](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/93de9c205cee.md) — 16 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioSessionState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/483b49c4bcd9.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioTarget](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d50868084b56.md) — 17 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioVolume](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a4ba5ad3c435.md) — 13 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.WinMm](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3624e0399f44.md) — 12 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.Enums
@@ -2593,10 +3316,11 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.MessageLoop](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9ac2b31b98b5.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.MessageLoop.MessageProc](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/125a7b207f15.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.SessionChangeEventArgs](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/52abcaf3c48a.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.SessionListenerScope](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/edd1338b270e.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.SharedMessageWindow](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d945639a635a.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WindowMessageInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/06f7a95e3bda.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WindowsMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/788d22585fac.md) — 2 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WindowsSessionListener](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b3a8a0d0caca.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WindowsSessionListener](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b3a8a0d0caca.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WinProcFormsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/29a7eb327fec.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WinProcHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9897d01f4c8e.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WinProcHandlerHook](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/56e6fb80ccf8.md) — 3 callable members.
@@ -2605,12 +3329,17 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power
 
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.DisplayPowerState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/78e54cd2ace2.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.EnergySaverMode](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/def8826800e5.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerBroadcastListener](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ea4df67468df.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerManagementApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c2de32f97108.md) — 14 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerSettingChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/abb8917ee435.md) — 5 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerSettingListener](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c2156a87d107.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerRequest](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0f0ed72c332d.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerRequestExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a5d7b1ae541c.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerSettingChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/abb8917ee435.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerSettingListener](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c2156a87d107.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerSource](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/be8ab357e9f0.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.SystemStateApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3d2092853b12.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.UserPresence](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a096a8dfee01.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.WaitableTimer](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d7ae510fb59d.md) — 21 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums
@@ -2618,6 +3347,58 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums.ExitWindowsFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/44611dbe08d2.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums.PowerBroadcastEvent](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a7d72860ca16.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums.ThreadExecutionStateFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/742c79d6dd38.md) — 27 callable members.
+
+### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing
+
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrinterConditions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a4579f132207.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrinterInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/cd28642da750.md) — 11 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrinterMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e6a6fa121848.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrintJobCommand](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b4a43222018b.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrintJobConditions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b800b298ab80.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrintJobInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2b9dda5ca95f.md) — 18 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrintQueueSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b238f59feb99.md) — 4 callable members.
+
+### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes
+
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.CommandLineArguments](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/480d0c0cd1f2.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessCommand](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/285ed8f5a305.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessElevation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/259f6acdda70.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessElevationKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/af436e769df3.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessElevationState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fc06333e8349.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessIntegrityLevel](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2e6dd44a09a0.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessJob](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2dc89a24b06c.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessJobEvent](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6441dc5972fe.md) — 11 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessJobEventKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1364f642bd32.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessJobLimits](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9bce907a15d8.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessJobStatistics](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/32f8475ea077.md) — 18 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/919db0805d62.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessMessageKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b14e0b06ab0a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/dd6e9389be30.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ShellLaunchBuilder](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/aade94a27e33.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ShellLauncher](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7ac075ab8ed6.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ShellLaunchResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2f6e64cec34c.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ShellLaunchStatus](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/06999b42103e.md) — 1 callable members.
+
+### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security
+
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5a82a13430f3.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialPersistence](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/86835dedcd76.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialPrompt](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e033f104325e.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialPromptOptions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/109b71521f6f.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialPromptResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1f835e43f468.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialStore](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/678c3376f9ad.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.SecurityCenter](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fd94bd9325c2.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.SecurityCenterStatus](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f151b866bfd9.md) — 14 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.SecurityHealth](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c5cbef503d17.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.StoredCredential](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2cb5dbc7d68d.md) — 11 callable members.
+
+### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Associations
+
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Associations.ApplicationAssociations](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2d9285e58f44.md) — 8 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Associations.FileAssociation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1cbe6e20ff27.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Associations.FileAssociations](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7f4178400413.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Associations.FileTypeAssociation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b54fc4ab7a6b.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Associations.UriSchemeAssociation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6ce01c4908ac.md) — 6 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Dialogs
 
@@ -2628,11 +3409,40 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Dialogs.FileSaveDialogBuilder](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/bac92a04f64a.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Dialogs.FolderPickerBuilder](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6b22d1edf130.md) — 6 callable members.
 
+### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files
+
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ExistingFiles](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3dae3dc2e690.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.FileSystemChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e54562511849.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.FileSystemChangeKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/59d35d7206fe.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.FileSystemMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4eb7a7d1c7b3.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.FileSystemMonitorOptions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c4afc759fab1.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.KnownFolder](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/aaadd68452ee.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.KnownFolderOptions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/57d08d918d85.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.KnownFolderPaths](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ff03c1228ee4.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.RecycleBin](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f1c02bf7199c.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.RecycleBinEmptyOptions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/52a5f1e8d029.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.RecycleBinInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fa1c1c328eed.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/beccab86423c.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellChangeKinds](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/67e82088fc27.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellChangeMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3e22381fc497.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellDeleteMode](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/754e946cd4bc.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileAction](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e0b3713b3cec.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileItemResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a50f9b1ad7db.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileOperationBuilder](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fc0f9ed3d6cf.md) — 14 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileOperationOptions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/690b7b8d8eb1.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileOperationProgress](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/11e825d0082d.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileOperationProgressKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3504463dd4c2.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileOperationResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/53b07adc0def.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileProperties](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a216d7f7f6d2.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellShortcut](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8ec78149d737.md) — 20 callable members.
+
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.BitmapIconExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f75e7d3fbb1f.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.CapturedCursor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b473c69dca04.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.CursorHelper](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0187fea7601f.md) — 14 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.FileImageKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d9f58afb3686.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.FileThumbnail](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/626bd1c36139.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.IconExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/bf04dcb116c7.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.IconFileWriter](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/53f2d26e0db5.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.IconHelper](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/746e182e6dc2.md) — 26 callable members.
@@ -2658,6 +3468,40 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Structs.IconInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/337a250de39e.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Structs.IconInfoEx](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/463312b37630.md) — 18 callable members.
 
+### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications
+
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationBalloon](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/312d7a2dabbf.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationBalloonIcon](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b5957ced2bcf.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationIcon](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/15feb7dfacf1.md) — 18 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationIconEvent](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5d23a4818f66.md) — 11 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationIconEventKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/947b667fb2df.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationMenuItem](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4d935f090e3b.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.UserNotificationMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7b03f2f44d43.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.UserNotificationState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/92c0b62f9542.md) — 1 callable members.
+
+### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar
+
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.AppBarExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2e396fc8785c.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.AppBarPlacement](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b47030137410.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.AppUserModelId](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e570c3465d88.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.JumpList](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/50d89af05d27.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.JumpListCategory](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6fe1c55f9c77.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.JumpListContent](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/aec6dff6b34c.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.JumpListDocuments](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1dd522e5ef12.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.JumpListItem](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9771f1bbec79.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.JumpListUpdate](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/84cc85f503bc.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarButton](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/936a8a6bafd9.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarButtonFormsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3f695d8e3373.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarButtonWindowsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fc877d9a869a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f6e9404f1703.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarProgressExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8c374fe97700.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarProgressState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/42c960676dfa.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2e6d1ef9defa.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.ThumbnailButton](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9219d990097d.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.WindowAppIdentity](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/34bdf45eb367.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.WindowAttention](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/54dc8b259d66.md) — 8 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.WindowFlashParts](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/882318b90e66.md) — 1 callable members.
+
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Software
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Software.InstallationInformation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5412044e292a.md) — 1 callable members.
@@ -2677,6 +3521,10 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuTopologyMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/81212f215855.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuTopologySnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ea9c7e681ab8.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuUtilization](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8a2c65ccb0b1.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.EventLogFilter](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/bc62fd671598.md) — 14 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.EventLogItem](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2a042cb16496.md) — 14 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.EventLogMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fc273d78cb43.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.EventLogSeverity](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/938b3c2ba3d3.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.GraphicsAdapter](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/92094b180928.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.GraphicsEngineSample](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/12f305072fa5.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.GraphicsMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/aecdc5881dde.md) — 2 callable members.
@@ -2701,10 +3549,15 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.MonitoringResult<T>](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/09d6da1a588d.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.MonitoringSections](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/148e7863fa8c.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.MonitoringStatus](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b4a9115cdf47.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkCategory](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4d7af2de7d50.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkConnectionsSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6f2b22dabcb2.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkConnectivity](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d430b9f22508.md) — 18 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkCostLevel](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/659834687636.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkInterfaceSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7f19058c0595.md) — 27 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7018932c354a.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7018932c354a.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkProfile](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ad0acf548f66.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkProtocolStatistics](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/76cdbacc7a70.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkReach](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c54c4eba028e.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3e44349c1b64.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkTcpConnection](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/20031da81541.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NvidiaSensorProvider](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4ae749e31872.md) — 3 callable members.
@@ -2718,20 +3571,27 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PowerPlans](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/992325b866ff.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PowerSample](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/941e238abff4.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PowerSettings](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/41884d0cf64e.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessExit](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c7529c727ed5.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/670f117db9b6.md) — 26 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/469dd46d3170.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessLifetimeChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/aad5ebee97e9.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessLifetimeKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d5514accad9e.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/469dd46d3170.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ef7995ac35a0.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ae6c3de7f6c0.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceControlResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fe349a513dcf.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e9f1fb5ec930.md) — 12 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e2cf13c919f7.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e2cf13c919f7.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/bb784f8198e0.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceStartMode](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a5887080a11b.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e1cab0592f18.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceStatus](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1bd856bcfe30.md) — 15 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceTarget](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4ca383f8027f.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.SessionMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/30b23811c3a1.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.StorageDiskSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/070ffe6f596b.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.StorageDriveSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b1057afbaf84.md) — 10 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.StorageMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/efdfb7843eef.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.StorageMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/efdfb7843eef.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.StorageSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/00b29de45223.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.StorageSpace](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4623784b0dd5.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.SystemMonitorBuilder](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4a0530204a60.md) — 23 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.SystemSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ee973004876c.md) — 13 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ThermalMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/47b19004cb6f.md) — 4 callable members.
@@ -2739,31 +3599,52 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ThermalSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d73f26709a8b.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsManagement](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f8ad7bd3faef.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsManagementException](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2edb32fa9938.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsSession](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4076c719033a.md) — 22 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsSessionState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4219f2dab28c.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsSystem](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/416f45ef28b3.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/19d2c5a4adf6.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessChangeKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f327679953c6.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessConnection](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a05daf3dfbf6.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessInterface](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c088f67d721f.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessInterfaceState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6748d72cf7ed.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b4bcb0cc4293.md) — 8 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessNetwork](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/af62de6e1e62.md) — 16 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessSecurity](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c1456d2ebc07.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WmiQueryResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fa2cd19589df.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WmiQueryStatus](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d8d572bcbfff.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WmiRow](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fcd77033adcf.md) — 2 callable members.
+
+### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Terminal
+
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Terminal.ConsoleControl](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/384a472e99ba.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Terminal.ConsoleControlKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f32baab2afa1.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Terminal.ConsoleControlMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f2743061260b.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Terminal.ConsoleWindow](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/33656da70437.md) — 2 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.BitmapExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/695004bc172e.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.EnvironmentChangedEventArgs](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b321f2f05ac7.md) — 6 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.EnvironmentMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/624540f3b3ca.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.FormsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3c6b451e9019.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.EnvironmentMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/624540f3b3ca.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.FormsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3c6b451e9019.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.IInteropWindow](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2ea25f9be999.md) — 25 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.InteropWindow](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2a772169f548.md) — 29 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.InteropWindowExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/74b7e19be511.md) — 54 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.InteropWindowExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/74b7e19be511.md) — 55 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.InteropWindowFactory](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2cb7e4721871.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.InteropWindowObservationExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2d2906768d3c.md) — 8 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.InteropWindowPlacementExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d10fd8e96ae6.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.InteropWindowQueryExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6eeaa5194e41.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.InteropWindowStateExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ac8188b933fd.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.SafeNativeWindowHandle](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d373c8c6949c.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.SafeWinEventHookHandle](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0ab93d942b08.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.SystemTimeChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/80530ce4ac1c.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.VirtualDesktopExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/72c423edcde7.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowScroller](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/265ca526a033.md) — 22 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsEnumerator](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fdb3d181f0f4.md) — 16 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/04321bdfc7e2.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/04321bdfc7e2.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMove](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fce9c9d9cdd0.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMoveBlockMode](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e5c2433927be.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WinEventHook](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/104051b9cbdd.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WinEventHook](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/104051b9cbdd.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WinEventInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/29bb4b069de6.md) — 11 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.Enums
@@ -2773,6 +3654,15 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.Enums.WinEvents](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6f2895a417f3.md) — 1 callable members.
 
 ## CP.ReactiveUI.Primitives.Windows
+
+### CP.ReactiveUI.Primitives.Windows.Desktop.Appearance
+
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Appearance.AccentPalette](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8d9520ead4ac.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Appearance.AccessibilityMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7726f2dd2c74.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Appearance.AccessibilitySnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c2c49bee323c.md) — 19 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Appearance.ThemeMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/631b6ded660b.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Appearance.ThemeSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f648d82be3fe.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Appearance.WindowsColorMode](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ec8537693cbb.md) — 1 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Apps
 
@@ -2797,12 +3687,13 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Composition
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d19bf56e4cdf.md) — 38 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d19bf56e4cdf.md) — 52 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmBlurBehindFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9fc69ffdba4e.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSetIconicLivePreviewFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b12c21a2deb9.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f99b180d0f11.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmThumbnailPropertyFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f6d6b1ccfd7d.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmWindowAttributes](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/80ef324cbcac.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmWindowCornerPreference](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e6137e274aba.md) — 1 callable members.
@@ -2810,6 +3701,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmBlurBehind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3cdf82bf79ca.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmMargins](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/09a2b3fde511.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmThumbnailProperties](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/108b0561b55b.md) — 11 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Devices
@@ -2871,9 +3763,10 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Input
 
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.AppCommandFormsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c03fcbd884b5.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperationExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9c1bc93f4010.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a769aa9cb7ef.md) — 24 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.NativeInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1a6b9f812fcb.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.NativeInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1a6b9f812fcb.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.RawInputApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d435165faf94.md) — 20 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.RawInputDeviceChangeEventArgs](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c8c661a343ac.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.RawInputDeviceInformation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3048e8faf071.md) — 6 callable members.
@@ -2881,8 +3774,20 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.RawInputEventArgs](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ed44fd1008b4.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.RawInputMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0ad80cf6193d.md) — 1 callable members.
 
+### CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers
+
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerBattery](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f6d712325d46.md) — 11 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerBatteryLevel](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a6457685559c.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerBatteryType](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a4c8e4adc2bc.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerButtons](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/50a68954bad2.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllers](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d8c500b5b4c3.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b265f898b0c1.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerStick](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f35139551b2a.md) — 11 callable members.
+
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums
 
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.AppCommand](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2c65fd4674b7.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.AppCommandSource](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/33358a9317b9.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.ExtendedKeyFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/538cafa70e90.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.ExtendedMouseFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7a67129c5252.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.HidUsagePages](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0e9c19b60926.md) — 1 callable members.
@@ -2901,20 +3806,26 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawInputDevices](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/add68c6d4696.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawInputDeviceTypes](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b43863226566.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawKeyboardFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/30c480e9b456.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.UserActivityState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e7e0dd3bf17a.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1810ba78d5d2.md) — 1 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard
 
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.HotKey](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e3d66e2a7471.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.HotKeyModifiers](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3d79dc6557e6.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.HotKeys](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8a4f357c6c26.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.IKeyboardHookEventHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/cfb67567e8eb.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardHandlerExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/12c9af82ed8a.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardHook](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1b111112e33d.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardHookEventArgs](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0efe4adfeda9.md) — 30 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardHookExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4072fdea3a1a.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardInputGenerator](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/570373e9d6a4.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardLayouts](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3b70dc4e90da.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyCombinationHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ca178d42481e.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyHelper](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/654af6dc4d60.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyOrCombinationHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8e927ac0e440.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeySequenceHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b50778b88629.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.LockKeys](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/72d94b09495d.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.VirtualKeyCodeExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c70fc86868aa.md) — 1 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse
@@ -2923,14 +3834,25 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse.MouseHookEventArgs](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c7f0cafa99f8.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse.MouseInputGenerator](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4d743dc992ab.md) — 17 callable members.
 
+### CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers
+
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PenButtons](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1ca05b627d3b.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PointerAction](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c25e35aa392c.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PointerDeviceKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d2a71afffdb5.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PointerInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0cab8f8cec8e.md) — 22 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PointerInputFormsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c5d790f6efa2.md) — 1 callable members.
+
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs
 
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.AppCommandInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0c2cc88df3c0.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.HardwareInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f71a16d2f03b.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.Input](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/206b79b935ba.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.InputUnion](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c54ef6644a83.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.KeyboardInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/43c0aedabca9.md) — 17 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.KeyboardLayout](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/eb980e871153.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.KeyboardLowLevelHookStruct](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9291f1ff4fef.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.LastInputInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/eb64fba03161.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.LockKeyState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f4071d04b00e.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseInput](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a61dacb8c6e0.md) — 26 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.MouseLowLevelHookStruct](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c8d927bf6f19.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs.RawDevice](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/962d05637871.md) — 10 callable members.
@@ -2949,8 +3871,15 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ApplicationRestartManager](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0cbab8d99ebf.md) — 11 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.CrashDump](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e78872a255c6.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.CrashDumpKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/965923107677.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5651fdab1d63.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.InstanceActivation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/94626b0ffd6b.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ShutdownBlockReason](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1b3ad32da9ae.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.SingleInstance](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e0821e937b01.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.SingleInstanceScope](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/968553355d49.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.StartupRegistration](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/50a707fd515d.md) — 8 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.StartupState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d807a1c3d8be.md) — 1 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums
 
@@ -2959,6 +3888,18 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Media
 
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDevice](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/cf1456f9941f.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDeviceChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a3057818b6fe.md) — 14 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDeviceChangeKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/69a4445ac89d.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDeviceKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ca26f437e162.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDevices](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3af9ebf57339.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDeviceStates](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3dc32100bdb0.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioFormFactor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/84709fc7da32.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioRole](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b4eb39d30b10.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioSession](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/847048480d4b.md) — 16 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioSessionState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/03b30b5b11a9.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioTarget](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/347a739b3699.md) — 17 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioVolume](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5576d8da29ae.md) — 13 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Media.WinMm](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b436329080b9.md) — 12 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Media.Enums
@@ -2971,10 +3912,11 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.MessageLoop](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fcb36746e826.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.MessageLoop.MessageProc](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/dd5db9325eee.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.SessionChangeEventArgs](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/af7d9d3b47ae.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.SessionListenerScope](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/49facf2b82d3.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.SharedMessageWindow](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/51512b94fb1a.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowMessageInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6ed54e685b85.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowsMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ecd541e5914e.md) — 2 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowsSessionListener](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/78d384b36ef2.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowsSessionListener](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/78d384b36ef2.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WinProcFormsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/83e98fc7139a.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WinProcHandler](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1debbd1583e7.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WinProcHandlerHook](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/eed464a6e4de.md) — 3 callable members.
@@ -2983,12 +3925,17 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Power
 
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.DisplayPowerState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1dd7df1b60bb.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.EnergySaverMode](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d507367acb27.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerBroadcastListener](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/bd1d55e2045e.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerManagementApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7c65f00d0989.md) — 14 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerSettingChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7984e347f481.md) — 5 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerSettingListener](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e8de01943b57.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerRequest](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1843f5e636b2.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerRequestExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8fe7be8e21f9.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerSettingChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7984e347f481.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerSettingListener](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e8de01943b57.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerSource](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2177a19b6da8.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.SystemStateApi](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/17e82683d24a.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.UserPresence](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/87735800d932.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e0cfdd7ec1aa.md) — 21 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums
@@ -2996,6 +3943,58 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums.ExitWindowsFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f8f598f8b22b.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums.PowerBroadcastEvent](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5d0dc7c112aa.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums.ThreadExecutionStateFlags](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/72b817cde3fa.md) — 27 callable members.
+
+### CP.ReactiveUI.Primitives.Windows.Desktop.Printing
+
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrinterConditions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/de92cdab787a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrinterInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5bb361d58485.md) — 11 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrinterMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fa1ac2052218.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrintJobCommand](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/bae325bf5a6b.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrintJobConditions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/199c1383228e.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrintJobInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f3fff691ef7e.md) — 18 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrintQueueSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1c26bcf465c1.md) — 4 callable members.
+
+### CP.ReactiveUI.Primitives.Windows.Desktop.Processes
+
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.CommandLineArguments](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5b14f993eb85.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessCommand](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/08d109fd7134.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessElevation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/32dc1eaeaf53.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessElevationKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ef87441aad68.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessElevationState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/40e4e9056ef7.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessIntegrityLevel](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d4ff2bff0883.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessJob](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/40e8d99b21f2.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessJobEvent](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a7cd6e151a97.md) — 11 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessJobEventKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c7cbfe92e67a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessJobLimits](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9ab4ae160114.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessJobStatistics](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/78fb2038a395.md) — 18 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/17c6f2d9f488.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessMessageKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3baa4a60f247.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/eae91d694ce3.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ShellLaunchBuilder](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2802f7b773e6.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ShellLauncher](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/92d7d4a85ba2.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ShellLaunchResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/af51dc2ce08a.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ShellLaunchStatus](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0d88515b9d63.md) — 1 callable members.
+
+### CP.ReactiveUI.Primitives.Windows.Desktop.Security
+
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/dd3f4fd6759a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialPersistence](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/aa97012ae438.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialPrompt](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/dc4cbb39d31f.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialPromptOptions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/423ea0acc1bc.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialPromptResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1486b5ea1d9f.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialStore](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/22246e651744.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.SecurityCenter](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/64d6d2a979ae.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.SecurityCenterStatus](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/03b5005851d2.md) — 14 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.SecurityHealth](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a5c18704c035.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.StoredCredential](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6abfb3710ade.md) — 11 callable members.
+
+### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations
+
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations.ApplicationAssociations](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d82ae374c891.md) — 8 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations.FileAssociation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e01f7fa9c391.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations.FileAssociations](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0afdeb6b2653.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations.FileTypeAssociation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/29b8499499ff.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations.UriSchemeAssociation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0150a36ac773.md) — 6 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs
 
@@ -3006,11 +4005,40 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FileSaveDialogBuilder](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/345175dcc950.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Dialogs.FolderPickerBuilder](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c0d0069e1d9d.md) — 6 callable members.
 
+### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files
+
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ExistingFiles](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9c4122e9e874.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.FileSystemChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5ba5e1d62ba0.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.FileSystemChangeKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7df6f0750c70.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.FileSystemMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/64d67383b41c.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.FileSystemMonitorOptions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7d998204243f.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.KnownFolder](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/81fdd24564f4.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.KnownFolderOptions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6be42f343541.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.KnownFolderPaths](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/774d1d0cfa88.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.RecycleBin](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c158e02a7431.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.RecycleBinEmptyOptions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/506b58ad7d41.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.RecycleBinInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/cfa39866e277.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7e0f2170c42d.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellChangeKinds](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c67b59accc17.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellChangeMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2e9e1680b1c8.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellDeleteMode](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/309168768966.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileAction](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2812778cf2e4.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileItemResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/27be8e480bb9.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileOperationBuilder](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/dcd66b3ebfdb.md) — 14 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileOperationOptions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ce1f631b3b25.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileOperationProgress](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7ef77426e1a8.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileOperationProgressKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/07c3a0135ba5.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileOperationResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8ad6abb30029.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileProperties](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/065403ee71fa.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellShortcut](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d210b0b56094.md) — 20 callable members.
+
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.BitmapIconExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/28efb5befbdb.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.CapturedCursor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9f45c2e15358.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.CursorHelper](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8887ce04c5fd.md) — 14 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.FileImageKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2f0db3447dd0.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.FileThumbnail](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/af657bcff9a1.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.IconExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6ce189e5a59b.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.IconFileWriter](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/91836a046b02.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.IconHelper](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fd73ddd1c6ae.md) — 26 callable members.
@@ -3036,6 +4064,40 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs.IconInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0e0026d6c95d.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs.IconInfoEx](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8aaec6105676.md) — 18 callable members.
 
+### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications
+
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationBalloon](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3d7322caad60.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationBalloonIcon](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fb7f1ee1d262.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationIcon](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/59f4640c07f9.md) — 18 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationIconEvent](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9569ed6f3760.md) — 11 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationIconEventKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a1ebd7256f71.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationMenuItem](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e2fcdbf03c9a.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.UserNotificationMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ee8be4fca4ac.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.UserNotificationState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/39c72444d5f6.md) — 1 callable members.
+
+### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar
+
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.AppBarExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/49888a84e6e7.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.AppBarPlacement](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/dd462efaf4ba.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.AppUserModelId](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/99111697077d.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpList](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a45e35c1829e.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpListCategory](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f3d2fff4c470.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpListContent](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/196624299bce.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpListDocuments](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/cfc425a0c33a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpListItem](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c9ce57564816.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpListUpdate](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6b2d7371969d.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarButton](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2c66bff39142.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarButtonFormsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/af94bd52c139.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarButtonWindowsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/98ae9dbfd8e4.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/657adc80ea36.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarProgressExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/27812e41cdd3.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarProgressState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b44ee5c6cb31.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6f73a6297efa.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.ThumbnailButton](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d1de814845c2.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.WindowAppIdentity](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/79027ee2fa62.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.WindowAttention](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fc1d1172de6d.md) — 8 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.WindowFlashParts](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a251ae50fc9d.md) — 1 callable members.
+
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Software
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Software.InstallationInformation](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/bb9577972ecc.md) — 1 callable members.
@@ -3055,6 +4117,10 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuTopologyMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ceeb96ce467f.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuTopologySnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ac648e4844de.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuUtilization](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/06f8abf6079b.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.EventLogFilter](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/df9a846a1fae.md) — 14 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.EventLogItem](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/55363276ccb6.md) — 14 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.EventLogMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6cd1a798882e.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.EventLogSeverity](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5e420351cf3d.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.GraphicsAdapter](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2bb419565cf7.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.GraphicsEngineSample](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1c6bcd7a5275.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.GraphicsMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e62b5e2cfd51.md) — 2 callable members.
@@ -3079,10 +4145,15 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringResult<T>](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5a7d1aa32461.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringSections](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5e263ff56fed.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringStatus](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/cd15af85a04e.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkCategory](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/049a4fd8d6b7.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkConnectionsSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1d459ae4116d.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkConnectivity](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ab71b29a7646.md) — 18 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkCostLevel](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d6f451087a82.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2d8dfbc2efd7.md) — 27 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/207c8ed4b2df.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/207c8ed4b2df.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkProfile](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c1aa72e73d95.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkProtocolStatistics](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/35659947a38a.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkReach](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5ad445a9fd4b.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2d5f4cd1d68d.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkTcpConnection](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/884b5f4fb16c.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NvidiaSensorProvider](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1a28f5b0bd6f.md) — 3 callable members.
@@ -3096,20 +4167,27 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlans](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1e39b7893ba8.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerSample](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1e609403c5ff.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerSettings](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a17fa8273e5b.md) — 10 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessExit](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ed6bfb4f0483.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/40bf72f9a5ca.md) — 26 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/40b12f0ea559.md) — 6 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessLifetimeChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2bda4647dce6.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessLifetimeKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e8ee273967ff.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/40b12f0ea559.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8ac0ec4cbdaa.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3a73701fef83.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceControlResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/abc688eb4e68.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/620d08370219.md) — 12 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/add01a13d70e.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/add01a13d70e.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7f253375eedf.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceStartMode](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9a07194413c6.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c250bb720332.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceStatus](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4f6e126c13ea.md) — 15 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceTarget](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3faa56d05e72.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.SessionMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/eebe60b3be99.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.StorageDiskSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9442da77856c.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.StorageDriveSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d4d988669aa4.md) — 10 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.StorageMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7ffbae2abd90.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.StorageMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7ffbae2abd90.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.StorageSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d4a0f5f56949.md) — 4 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.StorageSpace](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ea574e19efbf.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.SystemMonitorBuilder](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b397292f92a4.md) — 23 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.SystemSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3ce4fe1b5552.md) — 13 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ThermalMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8a5d20b3cc2f.md) — 4 callable members.
@@ -3117,31 +4195,52 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ThermalSnapshot](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3e3df4efa1cc.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WindowsManagement](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5ea07c0192ce.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WindowsManagementException](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/85418b6ffc42.md) — 5 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WindowsSession](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b5ac436775ff.md) — 22 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WindowsSessionState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b316b2a92a30.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WindowsSystem](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b995515601c3.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/89d1aef4420f.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessChangeKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3f17a1b22fcc.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessConnection](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/187fd74356aa.md) — 15 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessInterface](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/a5b71c9e852d.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessInterfaceState](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1b4f7944727d.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessMonitoring](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/3be12928f69a.md) — 8 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessNetwork](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4ca3da14435f.md) — 16 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessSecurity](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/2a70360773e2.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiQueryResult](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/fd7c53a6cc9a.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiQueryStatus](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6f65bd489142.md) — 1 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiRow](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/57f1748508d9.md) — 2 callable members.
+
+### CP.ReactiveUI.Primitives.Windows.Desktop.Terminal
+
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Terminal.ConsoleControl](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/93deb1dc336d.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Terminal.ConsoleControlKind](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6315a1aa0e54.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Terminal.ConsoleControlMessage](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/c07211583556.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Terminal.ConsoleWindow](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/ef7218ebcd90.md) — 2 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Windows
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.BitmapExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/47d062ac404d.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.EnvironmentChangedEventArgs](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b4efbfcd9fc0.md) — 6 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.EnvironmentMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d56bec0b0b37.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.FormsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e2a81596fd7b.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.EnvironmentMonitor](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/d56bec0b0b37.md) — 3 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.FormsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/e2a81596fd7b.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.IInteropWindow](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/b154fd9efc97.md) — 25 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.InteropWindow](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/7a076401f9aa.md) — 29 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.InteropWindowExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f9fd17d527c2.md) — 54 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.InteropWindowExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/f9fd17d527c2.md) — 55 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.InteropWindowFactory](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0c6f767a69bf.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.InteropWindowObservationExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5fba84ae21f4.md) — 8 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.InteropWindowPlacementExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/59a53dd58b0b.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.InteropWindowQueryExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/4638b93c7b60.md) — 13 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.InteropWindowStateExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5af2503bd802.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.SafeNativeWindowHandle](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1f822191f93e.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.SafeWinEventHookHandle](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/082c70f7c77d.md) — 2 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.SystemTimeChange](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/8eeb0e8e50aa.md) — 12 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.VirtualDesktopExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9dbc91795954.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowScroller](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/5279081a13ea.md) — 22 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsEnumerator](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9d317935b8aa.md) — 16 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0dffca382eb4.md) — 9 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/0dffca382eb4.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsMove](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1fc51f6c18b4.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsMoveBlockMode](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/9c1dca44a146.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WinEventHook](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6252b0d5d6c1.md) — 7 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WinEventHook](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/6252b0d5d6c1.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WinEventInfo](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/api/1293277fd9dc.md) — 11 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Windows.Enums

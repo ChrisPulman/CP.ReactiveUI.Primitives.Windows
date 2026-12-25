@@ -35,6 +35,7 @@ public static class BrightnessMonitoring
     /// <summary>Observes brightness with an independent sampler per subscription.</summary>
     /// <param name="interval">The positive polling interval.</param>
     /// <returns>The brightness stream.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<BrightnessSnapshot> Observe(TimeSpan interval) => SystemPolling.Observe(static () => new BrightnessSampler(), interval);
 

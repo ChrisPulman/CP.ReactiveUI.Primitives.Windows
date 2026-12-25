@@ -6,6 +6,12 @@ using System;
 
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Example.FormsExample;
 
+internal enum WindowRequest
+{
+    Show,
+    Close,
+}
+
 internal sealed class WindowSnapshot
 {
     public WindowSnapshot(long handle, int processId, string processName, string caption, string className, string bounds, bool visible, bool minimized, bool maximized)

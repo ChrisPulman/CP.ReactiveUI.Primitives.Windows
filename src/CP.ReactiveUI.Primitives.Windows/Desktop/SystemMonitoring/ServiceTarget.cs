@@ -47,6 +47,7 @@ public sealed class ServiceTarget
     /// <summary>Creates a target using the service key name, rather than its display name.</summary>
     /// <param name="name">The local service name.</param>
     /// <returns>The target, without modifying the service.</returns>
+    /// <exception cref="ArgumentException">The name is null, empty or white space, or contains a control character.</exception>
     public static ServiceTarget ForName(string name) =>
         new(name, static (service, method, startMode) => InvokeProvider(service, method, startMode, WmiConnection.Open));
 

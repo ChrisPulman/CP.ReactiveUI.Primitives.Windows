@@ -43,6 +43,15 @@ internal sealed class DiagnosticSnapshot
     /// <summary>Gets or sets the clipboard description.</summary>
     public string Clipboard { get; set; }
 
+    /// <summary>Gets or sets the colors that the user selected for Windows and for apps.</summary>
+    public string Theme { get; set; }
+
+    /// <summary>Gets or sets the Internet access and the cost of the connection.</summary>
+    public string Internet { get; set; }
+
+    /// <summary>Gets or sets the free space of the Documents folder.</summary>
+    public string Documents { get; set; }
+
     /// <summary>Gets or sets the process uptime.</summary>
     public TimeSpan ProcessUptime { get; set; }
 }

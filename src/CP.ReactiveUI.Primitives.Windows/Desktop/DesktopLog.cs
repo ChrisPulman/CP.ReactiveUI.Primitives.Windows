@@ -113,4 +113,16 @@ internal static partial class DesktopLog
     /// <param name="awareness">The DPI awareness.</param>
     [LoggerMessage(EventId = 2110, Level = LogLevel.Debug, Message = "Process {Process} has DPI awareness {Awareness}")]
     internal static partial void DpiAwarenessRead(this ILogger logger, string process, DpiAwareness awareness);
+
+    /// <summary>Logs a later start of a single-instance application that did not deliver its arguments.</summary>
+    /// <param name="logger">The logger to write to.</param>
+    /// <param name="exception">The reason.</param>
+    [LoggerMessage(EventId = 2500, Level = LogLevel.Warning, Message = "The connection of a later start of this application failed")]
+    internal static partial void InstanceStartRejected(this ILogger logger, Exception exception);
+
+    /// <summary>Logs a crash dump that could not be written, or an old one that could not be deleted.</summary>
+    /// <param name="logger">The logger to write to.</param>
+    /// <param name="exception">The reason.</param>
+    [LoggerMessage(EventId = 2510, Level = LogLevel.Error, Message = "A crash dump could not be written, or an old one could not be deleted")]
+    internal static partial void CrashDumpFailed(this ILogger logger, Exception exception);
 }

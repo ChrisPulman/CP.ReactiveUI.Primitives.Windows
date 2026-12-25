@@ -1,5 +1,13 @@
 <!-- GENERATED PUBLIC API REFERENCE: tools/generate-api-reference.cs -->
 
+<a href="../../README.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../assets/branding/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="../../assets/branding/logo-light.svg">
+    <img alt="CP.ReactiveUI.Primitives.Windows" src="../../assets/branding/logo-light.svg" height="64">
+  </picture>
+</a>
+
 # CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor
 
 Package: `CP.ReactiveUI.Primitives.Windows.Core`. [API index](../api-reference-generated.md).
@@ -21,7 +29,7 @@ Create an observable to monitor for registry changes.
 public static System.IObservable<ReactiveUI.Primitives.RxVoid> CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor.ObserveChanges(Microsoft.Win32.RegistryHive hive, string subKey)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:29`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:30`.
 
 - `hive` (`Microsoft.Win32.RegistryHive`): RegistryHive
 - `subKey` (`string`): string
@@ -46,7 +54,7 @@ Create an observable to monitor for registry changes.
 public static System.IObservable<ReactiveUI.Primitives.RxVoid> CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor.ObserveChanges(Microsoft.Win32.RegistryHive hive, string subKey, CP.ReactiveUI.Primitives.Windows.Native.Security.Enums.RegistryNotifyFilter filter)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:49`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:50`.
 
 - `hive` (`Microsoft.Win32.RegistryHive`): RegistryHive
 - `subKey` (`string`): string
@@ -72,11 +80,11 @@ Create an observable to monitor for registry changes.
 public static System.IObservable<ReactiveUI.Primitives.RxVoid> CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor.ObserveChanges(Microsoft.Win32.RegistryHive hive, string subKey, ReactiveUI.Primitives.Concurrency.ISequencer registrationScheduler)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:38`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:39`.
 
 - `hive` (`Microsoft.Win32.RegistryHive`): RegistryHive
 - `subKey` (`string`): string
-- `registrationScheduler` (`ReactiveUI.Primitives.Concurrency.ISequencer`): Scheduler used to register the native wait callback.
+- `registrationScheduler` (`ReactiveUI.Primitives.Concurrency.ISequencer`): Scheduler that runs the first registration, or null to watch the key before the subscription returns.
 
 ```csharp
 internal static class ApiExample
@@ -98,11 +106,11 @@ Create an observable to monitor for registry changes.
 public static System.IObservable<ReactiveUI.Primitives.RxVoid> CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor.ObserveChanges(Microsoft.Win32.RegistryHive hive, string subKey, ReactiveUI.Primitives.Concurrency.ISequencer registrationScheduler, CP.ReactiveUI.Primitives.Windows.Native.Security.Enums.RegistryNotifyFilter filter)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:61`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows.Core/Native/Security/RegistryMonitor.cs:62`.
 
 - `hive` (`Microsoft.Win32.RegistryHive`): RegistryHive
 - `subKey` (`string`): string
-- `registrationScheduler` (`ReactiveUI.Primitives.Concurrency.ISequencer`): Scheduler used to register the native wait callback.
+- `registrationScheduler` (`ReactiveUI.Primitives.Concurrency.ISequencer`): Scheduler that runs the first registration, or null to watch the key before the subscription returns.
 - `filter` (`CP.ReactiveUI.Primitives.Windows.Native.Security.Enums.RegistryNotifyFilter`): Registry change filter.
 
 ```csharp

@@ -40,6 +40,7 @@ public static class HardwareMonitoring
     /// <summary>Observes inventory changes. Use intervals of several minutes for these provider queries.</summary>
     /// <param name="interval">The positive polling interval.</param>
     /// <returns>An observable that owns its sampler for each subscription.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<HardwareSnapshot> Observe(TimeSpan interval) =>
         SystemPolling.Observe(static () => new HardwareSampler(), interval);

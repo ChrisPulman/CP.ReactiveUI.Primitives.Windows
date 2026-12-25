@@ -16,6 +16,7 @@ CoUninitialize
 CreateIoCompletionPort
 CreateJobObject
 CreatePopupMenu
+CreateProcess
 CredDelete
 CredEnumerate
 CredFree
@@ -26,12 +27,14 @@ CredUnPackAuthenticationBuffer
 CredWrite
 DISPLAYCONFIG_SOURCE_DEVICE_NAME
 DISPLAYCONFIG_TARGET_DEVICE_NAME
+DeleteProcThreadAttributeList
 DestinationList
 DestroyMenu
 DisplayConfigGetDeviceInfo
 DwmExtendFrameIntoClientArea
 EnumerableObjectCollection
 FILEOPERATION_FLAGS
+FILE_FLAGS_AND_ATTRIBUTES
 FLASHWINFO
 FileOperation
 FlashWindowEx
@@ -85,13 +88,15 @@ IWbemCallResult
 IWbemClassObject
 IWbemLocator
 IWbemServices
+InitializeProcThreadAttributeList
+InternalGetWindowText
 JOBOBJECT_ASSOCIATE_COMPLETION_PORT
 JOBOBJECT_BASIC_AND_IO_ACCOUNTING_INFORMATION
 JOBOBJECT_BASIC_PROCESS_ID_LIST
 JOBOBJECT_CPU_RATE_CONTROL_INFORMATION
 JOBOBJECT_EXTENDED_LIMIT_INFORMATION
-LocalFree
 MMDeviceEnumerator
+NAMED_PIPE_MODE
 NLM_CONNECTION_COST
 NLM_NETWORK_PROPERTY_CHANGE
 NetworkListManager
@@ -113,6 +118,7 @@ POINTER_PEN_INFO
 POINTER_TOUCH_INFO
 POWERBROADCAST_SETTING
 POWER_REQUEST_CONTEXT_VERSION
+PROC_THREAD_ATTRIBUTE_HANDLE_LIST
 PROPERTYKEY
 PSGetPropertyKeyFromName
 PostMessage
@@ -130,9 +136,11 @@ RO_INIT_TYPE
 RegisterApplicationRestart
 RegisterHotKey
 RegisterPowerSettingNotification
+ResumeThread
 RoActivateInstance
 RoInitialize
 RoUninitialize
+SECURITY_ATTRIBUTES
 SHARD
 SHAddToRecentDocs
 SHChangeNotification_Lock
@@ -149,6 +157,7 @@ SHGetPropertyStoreForWindow
 SHOpenFolderAndSelectItems
 SHParseDisplayName
 SHQueryUserNotificationState
+STARTUPINFOEXW
 SYSTEM_CPU_SET_INFORMATION
 SYSTEM_PARAMETERS_INFO_ACTION
 SafeArrayAccessData
@@ -157,6 +166,7 @@ SafeArrayGetUBound
 SafeArrayUnaccessData
 SetConsoleCtrlHandler
 SetCurrentProcessExplicitAppUserModelID
+SetHandleInformation
 SetInformationJobObject
 ShellLink
 ShutdownBlockReasonCreate
@@ -174,6 +184,7 @@ TrackPopupMenuEx
 UnregisterApplicationRestart
 UnregisterHotKey
 UnregisterPowerSettingNotification
+UpdateProcThreadAttribute
 VARENUM
 VariantClear
 WBEMSTATUS

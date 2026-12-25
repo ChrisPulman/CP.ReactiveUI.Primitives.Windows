@@ -9,6 +9,12 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
 /// <summary>A dashboard snapshot with independently classified provider results.</summary>
+/// <remarks>
+/// A category that reads WMI is <see cref="MonitoringStatus.Available"/> also when its WMI query failed, for example because access was
+/// denied. The values of that query are then missing or incomplete, and a property of the category value has the reason:
+/// <see cref="HardwareSnapshot.Queries"/>, <see cref="ServiceSnapshot.Query"/>, <see cref="ThermalSnapshot.ThermalZones"/>,
+/// <see cref="GraphicsSnapshot.Inventory"/> or <see cref="ProcessSnapshot.ExtendedIdentityResult"/>.
+/// </remarks>
 [System.Diagnostics.DebuggerDisplay("SystemSnapshot: {Sequence}")]
 public sealed class SystemSnapshot
 {

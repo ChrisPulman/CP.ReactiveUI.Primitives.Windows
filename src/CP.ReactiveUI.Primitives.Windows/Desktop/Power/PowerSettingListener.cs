@@ -26,28 +26,84 @@ public static class PowerSettingListener
     /// <summary>The battery saver status setting, delivered on systems supporting this setting.</summary>
     public static readonly Guid BatterySaverSetting = new("E00958C0-C213-4ACE-AC77-FECCED2EEEA5");
 
+    /// <summary>The energy saver mode of Windows 11, version 24H2 and later, which also exists without a battery.</summary>
+    /// <remarks>
+    /// An older version can refuse the registration, which ends the stream, or never send a value. Observe this setting in a stream of
+    /// its own when your application also runs there.
+    /// </remarks>
+    public static readonly Guid EnergySaverSetting = new("550E8400-E29B-41D4-A716-446655440000");
+
+    /// <summary>The display of the session of this process. Services do not get it.</summary>
+    public static readonly Guid SessionDisplaySetting = new("2B84C20E-AD23-4DDF-93DB-05FFBD7EFCA5");
+
+    /// <summary>The display of the computer.</summary>
+    public static readonly Guid ConsoleDisplaySetting = new("6FE69556-704A-47A0-8F24-C28D936FDA47");
+
+    /// <summary>The presence of the user in the session of this process. Services do not get it.</summary>
+    public static readonly Guid SessionUserPresenceSetting = new("3C0F4548-C03F-4C4D-B9F2-237EDE686376");
+
+    /// <summary>The presence of a user in any session. Only services get it.</summary>
+    public static readonly Guid GlobalUserPresenceSetting = new("786E8A1D-B427-4344-9207-09E70BDCBEA9");
+
+    /// <summary>The lid of a laptop. A computer without a lid does not send a value.</summary>
+    public static readonly Guid LidSetting = new("BA3E0F4D-B817-4094-A2D1-D56379E6A0F3");
+
+    /// <summary>The settings of the method without parameters.</summary>
+    private static readonly Guid[] DefaultSettings = [PowerSourceSetting, BatteryPercentageSetting, BatterySaverSetting];
+
     /// <summary>Registers for source, battery percentage and battery saver notifications.</summary>
     /// <returns>A per-subscription stream of owned setting values.</returns>
     /// <remarks>Windows provides initial values after registration. Battery saver availability depends on the OS.
     /// Unsubscribing releases every native registration before releasing the message window.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IObservable<PowerSettingChange> Observe() => ObserveCore(
+    public static IObservable<PowerSettingChange> Observe() => Observe(DefaultSettings);
+
+    /// <summary>Registers for the selected settings, for example the display, the presence of the user, or energy saver.</summary>
+    /// <param name="settings">The settings, such as <see cref="EnergySaverSetting"/>. Each setting of Windows with a DWORD value works.</param>
+    /// <returns>
+    /// A stream of the values. Each subscription has its own registrations. Windows sends the current value of each setting first. The
+    /// values arrive on the thread of the shared message window. The stream ends with a <see cref="NativeWin32Exception"/> when Windows
+    /// refuses a registration. This error arrives on a thread pool thread.
+    /// </returns>
+    /// <exception cref="ArgumentNullException">The list is null.</exception>
+    /// <exception cref="ArgumentException">The list is empty.</exception>
+    /// <remarks>
+    /// The same value can arrive more than once. For example, all subscriptions of a process use one window, so each of them also gets the
+    /// value that Windows sends when another one starts to observe the same setting.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservable<PowerSettingChange> Observe(params Guid[] settings) => ObserveCore(
         SharedMessageWindow.ObserveWindowMessages(),
         SharedMessageWindow.ObserveHandleChanges(),
         PowerSettingNative.Register,
-        PowerSettingNative.Unregister);
+        PowerSettingNative.Unregister,
+        settings);
 
-    /// <summary>Creates an injectable registration stream.</summary>
+    /// <summary>Creates an injectable registration stream for the selected settings.</summary>
     /// <param name="messages">The synchronous message stream.</param>
     /// <param name="handles">The current and subsequent window handles.</param>
     /// <param name="register">The registration operation.</param>
     /// <param name="unregister">The cleanup operation.</param>
+    /// <param name="settings">The settings. The stream keeps a copy with each setting once.</param>
     /// <returns>The setting stream.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IObservable<PowerSettingChange> ObserveCore(IObservable<WindowMessage> messages, IObservable<long> handles, Func<nint, Guid, nint> register, Action<nint> unregister) =>
-        ReactiveSignal.Create<PowerSettingChange>(observer =>
+    /// <exception cref="ArgumentException">The list is empty.</exception>
+    internal static IObservable<PowerSettingChange> ObserveCore(
+        IObservable<WindowMessage> messages,
+        IObservable<long> handles,
+        Func<nint, Guid, nint> register,
+        Action<nint> unregister,
+        Guid[] settings)
+    {
+        Throw.IfNull(settings, nameof(settings));
+        if (settings.Length == 0)
         {
-            var state = new Subscription(observer, register, unregister);
+            throw new ArgumentException("The list of settings is empty.", nameof(settings));
+        }
+
+        Guid[] selected = [.. new HashSet<Guid>(settings)];
+        return ReactiveSignal.Create<PowerSettingChange>(observer =>
+        {
+            var state = new Subscription(observer, register, unregister, selected);
             try
             {
                 // Ignore replayed raw messages until registrations belong to a live window.
@@ -61,16 +117,15 @@ public static class PowerSettingListener
                 throw;
             }
         });
+    }
 
     /// <summary>Owns registrations, their window and synchronous payload decoding.</summary>
     /// <param name="observer">The notification recipient.</param>
     /// <param name="register">The native registration operation.</param>
     /// <param name="unregister">The native cleanup operation.</param>
-    private sealed class Subscription(IObserver<PowerSettingChange> observer, Func<nint, Guid, nint> register, Action<nint> unregister) : IObserver<WindowMessage>, IDisposable
+    /// <param name="settings">The settings registered for each live window.</param>
+    private sealed class Subscription(IObserver<PowerSettingChange> observer, Func<nint, Guid, nint> register, Action<nint> unregister, Guid[] settings) : IObserver<WindowMessage>, IDisposable
     {
-        /// <summary>The settings registered for each live window.</summary>
-        private static readonly Guid[] Settings = [PowerSourceSetting, BatteryPercentageSetting, BatterySaverSetting];
-
         /// <summary>Serializes registration, delivery and cleanup.</summary>
         private readonly Lock _gate = new();
 
@@ -110,7 +165,7 @@ public static class PowerSettingListener
 
                 try
                 {
-                    foreach (var setting in Settings)
+                    foreach (var setting in settings)
                     {
                         var registration = register(checked((nint)window), setting);
                         if (registration == 0)
@@ -131,7 +186,8 @@ public static class PowerSettingListener
 
             if (failure is not null)
             {
-                OnError(failure);
+                // The window publishes its handle under a lock, which an observer must not hold.
+                _ = ThreadPool.UnsafeQueueUserWorkItem(_ => OnError(failure), null);
             }
         }
 
@@ -148,7 +204,7 @@ public static class PowerSettingListener
                 }
 
                 if (!PowerSettingNative.TryReadValue(checked((nint)value.LParam), out var setting, out var data)
-                    || Array.IndexOf(Settings, setting) < 0)
+                    || Array.IndexOf(settings, setting) < 0)
                 {
                     return;
                 }
@@ -162,13 +218,13 @@ public static class PowerSettingListener
             }
         }
 
-        /// <summary>Ends the stream and releases native resources.</summary>
+        /// <summary>Ends the stream and releases native resources. An exception of the error handler is logged, because no caller can handle it.</summary>
         /// <param name="error">The terminal error.</param>
         public void OnError(Exception error)
         {
             if (TryDispose())
             {
-                observer.OnError(error);
+                GuardedDelivery.Error(observer, error);
             }
         }
 

@@ -4,8 +4,14 @@
 using System;
 using System.Drawing;
 using System.Linq;
+using System.Reactive.Disposables;
 using System.Reactive.Linq;
+using System.Threading;
 using System.Windows.Forms;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 using ReactiveUI;
 using ReactiveUI.Binding.Reactive;
 using ReactiveUI.Reactive;
@@ -55,6 +61,7 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
     internal DataGridView CapabilitiesGrid { get; } = CreateGrid();
     internal DataGridView EventsGrid { get; } = CreateGrid();
 
+    private readonly TaskbarButton _taskbarButton;
     private IDisposable _activation;
 
     public OperationsCenterForm(OperationsCenterViewModel viewModel)
@@ -68,6 +75,7 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         Size = new Size(1_420, 900);
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
+        _taskbarButton = this.CreateTaskbarButton();
 
         ConfigureGrids();
         Controls.Add(CreateShell());
@@ -87,10 +95,26 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         if (disposing)
         {
             _activation?.Dispose();
+            _taskbarButton?.Dispose();
         }
 
         base.Dispose(disposing);
     }
+
+    // The bindings and the view model are active while the window exists. WhenActivated also ends them while the form is hidden, but this form never hides.
+    // It is not used here, because in ReactiveUI.WinForms 28.1.0 it needs a type of ReactiveUI.Primitives 10 that version 11 does not have.
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        _activation = ConnectViewModel();
+    }
+
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        _activation?.Dispose();
+        base.OnHandleDestroyed(e);
+    }
+
     private static Button CreateButton(string text, Color backColor)
     {
         return new Button
@@ -246,6 +270,19 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         });
     }
 
+    private void ApplyTheme(ThemeSnapshot theme)
+    {
+        if (theme is null)
+        {
+            return;
+        }
+
+        // The colors of the client area belong to the dark design of this application. Only the title bar and the accents follow Windows.
+        _ = DwmApi.SetImmersiveDarkMode(Handle, theme.AppMode == WindowsColorMode.Dark && !theme.IsHighContrast);
+        StatusLabel.ForeColor = theme.IsHighContrast ? Accent : theme.Accent.Light2;
+        RefreshAllButton.BackColor = theme.IsHighContrast ? AccentBlue : theme.Accent.Dark1;
+    }
+
     private void ConfigureBindings()
     {
         WindowsGrid.DataSource = ViewModel.Windows;
@@ -254,45 +291,50 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         CapabilitiesGrid.DataSource = ViewModel.Capabilities;
         EventsGrid.DataSource = ViewModel.FilteredEvents;
         EventCategoryComboBox.DataSource = ViewModel.EventCategories;
+    }
 
-        _activation = this.WhenActivated((Action<Action<IDisposable>>)(dispose =>
-        {
-            dispose(ViewModel.Activate());
+    private IDisposable ConnectViewModel()
+    {
+        var activation = new CompositeDisposable();
+        activation.Add(ViewModel.Activate());
 
-            dispose(this.Bind(ViewModel, viewModel => viewModel.EventSearch, view => view.EventSearchTextBox.Text));
-            dispose(this.Bind(ViewModel, viewModel => viewModel.EventCategory, view => view.EventCategoryComboBox.Text));
-            dispose(this.Bind(ViewModel, viewModel => viewModel.ClipboardDraft, view => view.ClipboardDraftTextBox.Text));
-            dispose(this.Bind(ViewModel, viewModel => viewModel.InputCaptureEnabled, view => view.InputCaptureCheckBox.Checked));
-            dispose(this.Bind(ViewModel, viewModel => viewModel.EventCapturePaused, view => view.PauseEventsCheckBox.Checked));
-            dispose(this.Bind(ViewModel, viewModel => viewModel.KeepAwake, view => view.KeepAwakeCheckBox.Checked));
+        activation.Add(this.Bind(ViewModel, viewModel => viewModel.EventSearch, view => view.EventSearchTextBox.Text));
+        activation.Add(this.Bind(ViewModel, viewModel => viewModel.EventCategory, view => view.EventCategoryComboBox.Text));
+        activation.Add(this.Bind(ViewModel, viewModel => viewModel.ClipboardDraft, view => view.ClipboardDraftTextBox.Text));
+        activation.Add(this.Bind(ViewModel, viewModel => viewModel.InputCaptureEnabled, view => view.InputCaptureCheckBox.Checked));
+        activation.Add(this.Bind(ViewModel, viewModel => viewModel.EventCapturePaused, view => view.PauseEventsCheckBox.Checked));
+        activation.Add(this.Bind(ViewModel, viewModel => viewModel.KeepAwake, view => view.KeepAwakeCheckBox.Checked));
 
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshAllCommand, view => view.RefreshAllButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshWindowsCommand, view => view.RefreshWindowsButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshProcessesCommand, view => view.RefreshProcessesButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshDisplaysCommand, view => view.RefreshDisplaysButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RefreshClipboardCommand, view => view.RefreshClipboardButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.BringToFrontCommand, view => view.BringToFrontButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.RestoreWindowCommand, view => view.RestoreWindowButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.WriteClipboardCommand, view => view.WriteClipboardButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.CopyReportCommand, view => view.CopyReportButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.ClearEventsCommand, view => view.ClearEventsButton));
-            dispose(this.BindCommand(ViewModel, viewModel => viewModel.PlayNotificationCommand, view => view.PlaySoundButton));
+        activation.Add(this.BindCommand(ViewModel, viewModel => viewModel.RefreshAllCommand, view => view.RefreshAllButton));
+        activation.Add(this.BindCommand(ViewModel, viewModel => viewModel.RefreshWindowsCommand, view => view.RefreshWindowsButton));
+        activation.Add(this.BindCommand(ViewModel, viewModel => viewModel.RefreshProcessesCommand, view => view.RefreshProcessesButton));
+        activation.Add(this.BindCommand(ViewModel, viewModel => viewModel.RefreshDisplaysCommand, view => view.RefreshDisplaysButton));
+        activation.Add(this.BindCommand(ViewModel, viewModel => viewModel.RefreshClipboardCommand, view => view.RefreshClipboardButton));
+        activation.Add(this.BindCommand(ViewModel, viewModel => viewModel.BringToFrontCommand, view => view.BringToFrontButton));
+        activation.Add(this.BindCommand(ViewModel, viewModel => viewModel.RestoreWindowCommand, view => view.RestoreWindowButton));
+        activation.Add(this.BindCommand(ViewModel, viewModel => viewModel.WriteClipboardCommand, view => view.WriteClipboardButton));
+        activation.Add(this.BindCommand(ViewModel, viewModel => viewModel.CopyReportCommand, view => view.CopyReportButton));
+        activation.Add(this.BindCommand(ViewModel, viewModel => viewModel.ClearEventsCommand, view => view.ClearEventsButton));
+        activation.Add(this.BindCommand(ViewModel, viewModel => viewModel.PlayNotificationCommand, view => view.PlaySoundButton));
 
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.Status).Subscribe(value => StatusLabel.Text = value));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.LastRefresh).Subscribe(value => LastRefreshLabel.Text = value));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.WindowCount).Subscribe(value => WindowCountLabel.Text = value.ToString("N0")));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.ProcessCount).Subscribe(value => ProcessCountLabel.Text = value.ToString("N0")));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.DisplayCount).Subscribe(value => DisplayCountLabel.Text = value.ToString("N0")));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.EventCount).Subscribe(value => EventCountLabel.Text = value.ToString("N0")));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.InputIdle).Subscribe(value => InputIdleLabel.Text = value));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.ClipboardSummary).Subscribe(value => ClipboardSummaryLabel.Text = value));
-            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.SelectedWindow).Subscribe(UpdateWindowDetails));
+        activation.Add(ViewModel.WhenAnyValue(viewModel => viewModel.Status).Subscribe(value => StatusLabel.Text = value));
+        activation.Add(ViewModel.WhenAnyValue(viewModel => viewModel.LastRefresh).Subscribe(value => LastRefreshLabel.Text = value));
+        activation.Add(ViewModel.WhenAnyValue(viewModel => viewModel.WindowCount).Subscribe(value => WindowCountLabel.Text = value.ToString("N0")));
+        activation.Add(ViewModel.WhenAnyValue(viewModel => viewModel.ProcessCount).Subscribe(value => ProcessCountLabel.Text = value.ToString("N0")));
+        activation.Add(ViewModel.WhenAnyValue(viewModel => viewModel.DisplayCount).Subscribe(value => DisplayCountLabel.Text = value.ToString("N0")));
+        activation.Add(ViewModel.WhenAnyValue(viewModel => viewModel.EventCount).Subscribe(value => EventCountLabel.Text = value.ToString("N0")));
+        activation.Add(ViewModel.WhenAnyValue(viewModel => viewModel.InputIdle).Subscribe(value => InputIdleLabel.Text = value));
+        activation.Add(ViewModel.WhenAnyValue(viewModel => viewModel.ClipboardSummary).Subscribe(value => ClipboardSummaryLabel.Text = value));
+        activation.Add(ViewModel.WhenAnyValue(viewModel => viewModel.SelectedWindow).Subscribe(UpdateWindowDetails));
+        activation.Add(ViewModel.WhenAnyValue(viewModel => viewModel.RefreshProgress).Subscribe(ShowRefreshProgress));
+        activation.Add(ViewModel.WhenAnyValue(viewModel => viewModel.Theme).Subscribe(ApplyTheme));
+        activation.Add(ViewModel.WindowRequests.ObserveOn(SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext()).Subscribe(HandleWindowRequest));
 
-            dispose(Observable.FromEventPattern<EventHandler, EventArgs>(
-                    handler => WindowsGrid.SelectionChanged += handler,
-                    handler => WindowsGrid.SelectionChanged -= handler)
-                .Subscribe(_ => ViewModel.SelectedWindow = WindowsGrid.CurrentRow?.DataBoundItem as WindowSnapshot));
-        }));
+        activation.Add(Observable.FromEventPattern<EventHandler, EventArgs>(
+                handler => WindowsGrid.SelectionChanged += handler,
+                handler => WindowsGrid.SelectionChanged -= handler)
+            .Subscribe(_ => ViewModel.SelectedWindow = WindowsGrid.CurrentRow?.DataBoundItem as WindowSnapshot));
+        return activation;
     }
 
     private void ConfigureGrids()
@@ -371,7 +413,9 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
             + "• PowerBroadcastListener" + Environment.NewLine
             + "• WindowsSessionListener" + Environment.NewLine
             + "• KeyboardHook / MouseHook (explicit opt-in)" + Environment.NewLine
-            + "• SharedMessageWindow handle lifecycle",
+            + "• SharedMessageWindow handle lifecycle" + Environment.NewLine
+            + "• ThemeMonitor for the title bar and the accents" + Environment.NewLine
+            + "• HotKeys and NotificationIcon to open this window",
             10F,
             FontStyle.Regular,
             PrimaryText);
@@ -386,7 +430,8 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
             + "• Clipboard access-token reads/writes" + Environment.NewLine
             + "• SystemStateApi temporary sleep policy" + Environment.NewLine
             + "• WinMm system notification" + Environment.NewLine
-            + "• InternetExplorerVersion integration probe",
+            + "• InternetExplorerVersion integration probe" + Environment.NewLine
+            + "• TaskbarButton progress of REFRESH ALL",
             10F,
             FontStyle.Regular,
             PrimaryText);
@@ -612,6 +657,25 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         layout.Controls.Add(split, 0, 1);
         return layout;
     }
+
+    private void HandleWindowRequest(WindowRequest request)
+    {
+        if (request == WindowRequest.Close)
+        {
+            Close();
+            return;
+        }
+
+        if (WindowState == FormWindowState.Minimized)
+        {
+            _ = this.AsInteropWindow().Restore();
+        }
+
+        Activate();
+    }
+
+    private void ShowRefreshProgress(double? progress) =>
+        _ = progress.HasValue ? _taskbarButton.SetProgress(progress.Value) : _taskbarButton.ClearProgress();
 
     private void UpdateWindowDetails(WindowSnapshot window)
     {

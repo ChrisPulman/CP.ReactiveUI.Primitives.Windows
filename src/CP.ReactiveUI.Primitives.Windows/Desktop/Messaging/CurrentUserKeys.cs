@@ -50,7 +50,7 @@ internal static class CurrentUserKeys
             }
             catch (Exception exception)
             {
-                observer.OnError(new NativeWin32Exception(NativeError.ToErrorCode(exception.HResult), exception.Message));
+                observer.OnError(new NativeWin32Exception(NativeError.ToErrorCode(exception), exception.Message));
             }
 
             return registrations;

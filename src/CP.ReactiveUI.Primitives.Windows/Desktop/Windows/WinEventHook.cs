@@ -107,6 +107,38 @@ public static partial class WinEventHook
     public static IObservable<WinEventInfo> ObserveWindowLifecycleEvents() =>
         ObserveWindowObjects(ObserveWinEvents(WinEvents.EVENT_OBJECT_CREATE, WinEvents.EVENT_OBJECT_DESTROY));
 
+    /// <summary>
+    /// Observes the window that the user works with, beginning with the current one. Subscribe and dispose on the same thread with a running
+    /// message pump.
+    /// </summary>
+    /// <returns>The foreground windows. Moments without a foreground window are left out.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservable<IInteropWindow> ObserveForegroundWindow() =>
+        ObserveForegroundWindow(ObserveWinEvents(WinEvents.EVENT_SYSTEM_FOREGROUND), User32Api.GetForegroundWindow);
+
+    /// <summary>Observes foreground windows of an event source.</summary>
+    /// <param name="events">The foreground events. The current window follows after the subscription, so no change is lost.</param>
+    /// <param name="getForegroundWindow">Gets the current foreground window.</param>
+    /// <returns>The foreground windows.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservable<IInteropWindow> ObserveForegroundWindow(IObservable<WinEventInfo> events, Func<IntPtr> getForegroundWindow) =>
+        ReactiveSignal.Create<IntPtr>(observer =>
+            {
+                var subscription = events.Subscribe(info => observer.OnNext(info.Window.Handle), observer.OnError, observer.OnCompleted);
+
+                // An observer that received the error of a rejected hook ignores the window.
+                if (GuardedDelivery.TryNext(observer, getForegroundWindow()))
+                {
+                    return subscription;
+                }
+
+                subscription.Dispose();
+                return Scope.Empty;
+            })
+            .Where(static handle => handle != IntPtr.Zero)
+            .DistinctUntilChanged()
+            .Select(static handle => (IInteropWindow)InteropWindowFactory.CreateFor(handle));
+
     /// <summary>Filters a supplied event stream to window-object events.</summary>
     /// <param name="events">The source event stream.</param>
     /// <returns>The window-only event stream.</returns>

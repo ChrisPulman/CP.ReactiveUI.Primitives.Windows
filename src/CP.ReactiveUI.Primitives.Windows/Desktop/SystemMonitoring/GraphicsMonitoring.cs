@@ -25,6 +25,7 @@ public static class GraphicsMonitoring
     /// <summary>Observes GPU counters, keeping rate history and caching adapter inventory for five minutes.</summary>
     /// <param name="interval">The positive sampling interval.</param>
     /// <returns>A stream with independent native query ownership per subscription.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<GraphicsSnapshot> Observe(TimeSpan interval) =>
         SystemPolling.Observe(static () => new GraphicsSampler(), interval);

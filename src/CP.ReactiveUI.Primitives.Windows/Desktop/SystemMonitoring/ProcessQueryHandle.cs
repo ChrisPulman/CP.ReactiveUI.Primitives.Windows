@@ -17,14 +17,32 @@ internal static class ProcessQueryHandle
     /// <param name="processId">The process identifier.</param>
     /// <returns>An owned process handle.</returns>
     /// <exception cref="NativeWin32Exception">Thrown when <c>handle == IntPtr.Zero</c>.</exception>
-    internal static SafeProcessHandle Open(int processId)
-    {
-        var handle = Kernel32Api.OpenProcess(ProcessAccessRights.QueryLimitedInformation, false, processId);
-        if (handle == IntPtr.Zero)
-        {
-            throw new NativeWin32Exception(Marshal.GetLastWin32Error());
-        }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static SafeProcessHandle Open(int processId) => new(Open(processId, ProcessAccessRights.QueryLimitedInformation), ownsHandle: true);
 
-        return new(handle, ownsHandle: true);
+    /// <summary>Opens a process to wait for its end and to read its exit code.</summary>
+    /// <param name="processId">The process identifier.</param>
+    /// <returns>An owned process handle, which is signaled after the end of the process.</returns>
+    /// <exception cref="NativeWin32Exception">The process does not exist or does not allow the access.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static SafeWaitHandle OpenForWait(int processId) =>
+        new(Open(processId, ProcessAccessRights.QueryLimitedInformation | ProcessAccessRights.Synchronize), ownsHandle: true);
+
+    /// <summary>Opens a process without an exception.</summary>
+    /// <param name="processId">The process identifier.</param>
+    /// <returns>An owned process handle, which is empty when the process does not exist or does not allow the access.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static SafeProcessHandle TryOpen(int processId) =>
+        new(Kernel32Api.OpenProcess(ProcessAccessRights.QueryLimitedInformation, false, processId), ownsHandle: true);
+
+    /// <summary>Opens a process.</summary>
+    /// <param name="processId">The process identifier.</param>
+    /// <param name="rights">The access rights.</param>
+    /// <returns>The native handle.</returns>
+    /// <exception cref="NativeWin32Exception">Windows cannot open the process.</exception>
+    private static IntPtr Open(int processId, ProcessAccessRights rights)
+    {
+        var handle = Kernel32Api.OpenProcess(rights, false, processId);
+        return handle != IntPtr.Zero ? handle : throw new NativeWin32Exception(Marshal.GetLastWin32Error());
     }
 }

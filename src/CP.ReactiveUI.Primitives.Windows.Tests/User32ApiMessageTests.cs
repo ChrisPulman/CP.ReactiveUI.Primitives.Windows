@@ -97,7 +97,7 @@ public sealed class User32ApiMessageTests
     [Test]
     public async Task GetTextFromWindow_WhenTheWindowDoesNotAnswer_ReturnsNullAsync()
     {
-        using var window = new UnresponsiveWindow();
+        using var window = new UnresponsiveWindow("text");
         var limit = TimeSpan.FromSeconds(Sixty);
         var handle = await TaskTimeout.WithinAsync(window.Handle, limit);
 
@@ -179,7 +179,7 @@ public sealed class User32ApiMessageTests
     [Test]
     public async Task GetTitleBarInfoEx_WhenTheWindowDoesNotAnswer_ReturnsEmptyInformationAsync()
     {
-        using var window = new UnresponsiveWindow();
+        using var window = new UnresponsiveWindow("text");
         var limit = TimeSpan.FromSeconds(Sixty);
         var handle = await TaskTimeout.WithinAsync(window.Handle, limit);
 
@@ -263,6 +263,37 @@ public sealed class User32ApiMessageTests
         });
 
         await Assert.That(User32Api.GetText(new(HandleValue))).IsEqualTo(Caption);
+    }
+
+    /// <summary>Verifies that a title is returned whole for every length, although Windows cuts it to the size of the buffer.</summary>
+    /// <param name="length">The title length.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(0)]
+    [Arguments(10)]
+    [Arguments(258)]
+    [Arguments(259)]
+    [Arguments(260)]
+    [Arguments(1300)]
+    public async Task GetTitle_ReturnsTheWholeTitleAsync(int length)
+    {
+        var expected = new string('x', length);
+        using var overrides = User32Api.OverrideOperationsForTesting(new() { GetWindowTitle = (_, buffer, capacity) => CopyText(expected, buffer, capacity) });
+
+        await Assert.That(User32Api.GetTitle(new(HandleValue))).IsEqualTo(expected);
+    }
+
+    /// <summary>Verifies the title of a real window which is longer than the standard buffer, and of a window that does not exist.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [TestExecutor<STAThreadExecutor>]
+    public async Task GetTitle_WithALongManagedCaption_RoundTripsAsync()
+    {
+        var expected = new string('z', ThreeHundred);
+        using var window = new Form { Text = expected };
+
+        await Assert.That(User32Api.GetTitle(window.Handle)).IsEqualTo(expected);
+        await Assert.That(User32Api.GetTitle(IntPtr.Zero)).IsEmpty();
     }
 
     /// <summary>Verifies the caption of a real window which is longer than the standard buffer.</summary>
@@ -488,48 +519,6 @@ public sealed class User32ApiMessageTests
     {
         Marshal.Copy(new char[capacity], Zero, buffer, capacity);
         return true;
-    }
-
-    /// <summary>Owns a window whose thread does not read messages until the window is disposed.</summary>
-    private sealed class UnresponsiveWindow : IDisposable
-    {
-        /// <summary>Provides the handle after the window is created.</summary>
-        private readonly TaskCompletionSource<IntPtr> _handle = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        /// <summary>Ends the wait of the window thread.</summary>
-        private readonly ManualResetEventSlim _release = new();
-
-        /// <summary>Stores the thread which owns the window.</summary>
-        private readonly Thread _thread;
-
-        /// <summary>Initializes a new instance of the <see cref="UnresponsiveWindow"/> class.</summary>
-        internal UnresponsiveWindow()
-        {
-            _thread = new(Run) { IsBackground = true, Name = "User32 test window without message loop" };
-
-            // A wait on a single-threaded apartment would answer sent messages.
-            _thread.SetApartmentState(ApartmentState.MTA);
-            _thread.Start();
-        }
-
-        /// <summary>Gets the window handle.</summary>
-        internal Task<IntPtr> Handle => _handle.Task;
-
-        /// <inheritdoc />
-        public void Dispose()
-        {
-            _release.Set();
-            _thread.Join();
-            _release.Dispose();
-        }
-
-        /// <summary>Creates the window and keeps its thread busy.</summary>
-        private void Run()
-        {
-            using var window = new OverreportingWindow("text");
-            _handle.SetResult(window.Handle);
-            _release.Wait();
-        }
     }
 
     /// <summary>Answers the request for title-bar information with known bounds.</summary>

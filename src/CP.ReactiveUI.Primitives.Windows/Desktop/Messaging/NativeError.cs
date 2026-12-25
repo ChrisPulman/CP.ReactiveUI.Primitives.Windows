@@ -23,6 +23,9 @@ internal static class NativeError
     /// <summary>The bits of an <c>HRESULT</c> that hold the code.</summary>
     private const int CodeMask = 0xFFFF;
 
+    /// <summary>The Windows error for a refused access.</summary>
+    private const int AccessDenied = 5;
+
     /// <summary>Throws when a native call failed. A success status, such as <c>S_FALSE</c>, does nothing.</summary>
     /// <param name="result">The native result.</param>
     /// <exception cref="NativeWin32Exception">The native call failed.</exception>
@@ -44,4 +47,10 @@ internal static class NativeError
     /// <param name="result">The <c>HRESULT</c>.</param>
     /// <returns>The Windows error code, or the unchanged result when it comes from another facility.</returns>
     internal static int ToErrorCode(int result) => (result & FacilityMask) == Win32Facility ? result & CodeMask : result;
+
+    /// <summary>Gets the Windows error code of an exception with which .NET reports a failure of the registry.</summary>
+    /// <param name="exception">The exception.</param>
+    /// <returns>The Windows error code. The exception for a key that this process may not read carries none, so the code is then 5 (<c>ERROR_ACCESS_DENIED</c>).</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int ToErrorCode(Exception exception) => exception is System.Security.SecurityException ? AccessDenied : ToErrorCode(exception.HResult);
 }

@@ -100,6 +100,7 @@ jobs:
           }
 
       - name: Tests + Coverage (.NET 10, MTP)
+        timeout-minutes: 15
         shell: pwsh
         run: |
           dotnet .\src\CP.ReactiveUI.Primitives.Windows.Tests\bin\Release\net10.0-windows\CP.ReactiveUI.Primitives.Windows.Tests.dll `
@@ -111,6 +112,7 @@ jobs:
             --coverage-output-format cobertura
 
       - name: Reactive shared-source Tests + Coverage (.NET 10, MTP)
+        timeout-minutes: 15
         if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
         shell: pwsh
         run: |
@@ -123,6 +125,7 @@ jobs:
             --coverage-output-format cobertura
 
       - name: Tests (.NET 11, MTP)
+        timeout-minutes: 15
         if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
         shell: pwsh
         run: |
@@ -132,6 +135,7 @@ jobs:
             --results-directory "$env:GITHUB_WORKSPACE\src\TestResults\net11"
 
       - name: Tests + Coverage (.NET Framework 4.8.1, MTP)
+        timeout-minutes: 15
         if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
         shell: pwsh
         run: |
@@ -144,6 +148,7 @@ jobs:
             --coverage-output-format cobertura
 
       - name: Reactive shared-source Tests + Coverage (.NET Framework 4.8.1, MTP)
+        timeout-minutes: 15
         if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
         shell: pwsh
         run: |
@@ -168,6 +173,14 @@ jobs:
             ./src/TestResults/**/*.cobertura.xml
           if-no-files-found: warn
           retention-days: 3
+
+      - name: Check the .NET Framework references of the packages
+        if: ${{ !cancelled() && steps.test-hosts.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          dotnet pack .\src\CP.ReactiveUI.Primitives.Windows.slnx --configuration Release --no-build --output .\artifacts\packages
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run .\tools\check-package-references.cs -- .\artifacts\packages
 
   native-aot:
     name: Native AOT

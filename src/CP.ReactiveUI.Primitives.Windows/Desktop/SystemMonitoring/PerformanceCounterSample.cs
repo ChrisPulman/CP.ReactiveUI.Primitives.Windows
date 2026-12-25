@@ -15,7 +15,7 @@ public sealed class PerformanceCounterSample
     /// <summary>Gets the requested English counter path.</summary>
     public string CounterPath { get; internal init; } = string.Empty;
 
-    /// <summary>Gets the counter instance name, or an empty string for an unavailable counter.</summary>
+    /// <summary>Gets the counter instance name, or an empty string for an unavailable counter and for a counter without instances.</summary>
     public string InstanceName { get; internal init; } = string.Empty;
 
     /// <summary>Gets the value, or null when data is unavailable or needs another sample.</summary>

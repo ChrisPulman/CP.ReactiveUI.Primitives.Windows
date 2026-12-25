@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Drawing;
 using System.Reactive;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
@@ -10,16 +11,20 @@ using System.Windows;
 using System.Windows.Interop;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations;
 using CP.ReactiveUI.Primitives.Windows.Native.Gdi;
+using CP.ReactiveUI.Primitives.Windows.Native.Shell.SafeHandles;
 using CP.ReactiveUI.Primitives.Windows.Native.Structs;
 using CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
 using CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Structs;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Wpf;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Mouse;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Example.WpfExample;
@@ -36,6 +41,12 @@ internal sealed class WindowsLabService : IWindowsLabService
     /// <summary>The divisor that centers a window in the free space.</summary>
     private const int CenteringDivisor = 2;
 
+    /// <summary>The name of the application icon in the resources of the assembly.</summary>
+    private const string IconResourceName = "icon.ico";
+
+    /// <summary>The global hot key that brings the laboratory window to the front.</summary>
+    private static readonly HotKey ShowHotKey = new(HotKeyModifiers.Control | HotKeyModifiers.Alt, VirtualKeyCode.F6);
+
     /// <summary>The laboratory window.</summary>
     private readonly Window _owner;
 
@@ -46,6 +57,9 @@ internal sealed class WindowsLabService : IWindowsLabService
     /// <param name="owner">The laboratory window.</param>
     /// <exception cref="ArgumentNullException">The window is null.</exception>
     internal WindowsLabService(Window owner) => _owner = owner ?? throw new ArgumentNullException(nameof(owner));
+
+    /// <inheritdoc />
+    public string HotKeyName => ShowHotKey.ToDisplayText();
 
     /// <inheritdoc />
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -101,6 +115,33 @@ internal sealed class WindowsLabService : IWindowsLabService
         MouseHook.MouseHookEvents
             .Sample(TimeSpan.FromMilliseconds(MouseSampleMilliseconds))
             .Select(static args => new LabEvent("Mouse", $"{args.WindowsMessage} at {args.Point.X}, {args.Point.Y}"));
+
+    /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public IObservable<ThemeSnapshot> ObserveTheme() => ThemeMonitor.ObserveChanges();
+
+    /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public IObservable<WindowRequest> ObserveNotificationIcon() => Observable.Create<WindowRequest>(static observer =>
+    {
+        NotificationMenuItem exit = new("E&xit");
+        using var picture = LoadApplicationIcon();
+        NotificationIcon icon = new(picture);
+        icon.SetToolTip("Windows Interaction Laboratory");
+        icon.SetMenu([new("&Open"), NotificationMenuItem.Separator, exit]);
+        var requests = icon.ObserveEvents()
+            .Where(static action => action.Kind is NotificationIconEventKind.Select or NotificationIconEventKind.KeySelect or NotificationIconEventKind.BalloonClicked)
+            .Select(static _ => WindowRequest.Show)
+            .Merge(icon.ObserveMenuSelections().Select(item => item == exit ? WindowRequest.Close : WindowRequest.Show))
+            .Subscribe(observer);
+        icon.Show();
+        icon.ShowBalloon(new("Windows Interaction Laboratory", "The laboratory is running. Select this icon to bring its window to the front.") { Icon = NotificationBalloonIcon.Information });
+        return new CompositeDisposable(requests, icon);
+    });
+
+    /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public IObservable<WindowRequest> ObserveHotKey() => HotKeys.Observe(ShowHotKey).Select(static _ => WindowRequest.Show);
 
     /// <inheritdoc />
     public IObservable<Unit> CreateWindowGuard(WindowGuardMode mode)
@@ -228,6 +269,21 @@ internal sealed class WindowsLabService : IWindowsLabService
     }
 
     /// <inheritdoc />
+    public void ShowLaboratory()
+    {
+        if (_owner.WindowState == WindowState.Minimized)
+        {
+            _ = _owner.AsInteropWindow().Restore();
+        }
+
+        _ = _owner.Activate();
+    }
+
+    /// <inheritdoc />
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public void CloseLaboratory() => _owner.Close();
+
+    /// <inheritdoc />
     public async Task BringToForegroundAsync(WindowSnapshot window)
     {
         if (window is null)
@@ -236,6 +292,15 @@ internal sealed class WindowsLabService : IWindowsLabService
         }
 
         await InteropWindowFactory.CreateFor(window.Handle).ToForegroundAsync();
+    }
+
+    /// <summary>Loads the application icon in the size of the notification area.</summary>
+    /// <returns>The icon, which the caller disposes.</returns>
+    private static SafeIconHandle LoadApplicationIcon()
+    {
+        using var stream = typeof(WindowsLabService).Assembly.GetManifestResourceStream(IconResourceName);
+        using Icon icon = new(stream, IconHelper.GetSmallIconWidth(), IconHelper.GetSmallIconHeight());
+        return NativeIconMethods.CopyIcon(icon.Handle);
     }
 
     /// <summary>Inspects the top-level windows.</summary>

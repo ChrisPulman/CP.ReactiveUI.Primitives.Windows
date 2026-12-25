@@ -35,6 +35,7 @@ public static class ThermalMonitoring
     /// <summary>Observes ACPI thermal zones.</summary>
     /// <param name="interval">The positive sampling interval.</param>
     /// <returns>A stream of thermal zone readings and availability.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ThermalSnapshot> Observe(TimeSpan interval) => Observe(interval, null);
 
@@ -42,6 +43,7 @@ public static class ThermalMonitoring
     /// <param name="interval">The positive sampling interval.</param>
     /// <param name="provider">An optional provider that remains owned by the caller.</param>
     /// <returns>A stream of readings with independent sampling state.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ThermalSnapshot> Observe(TimeSpan interval, IThermalSensorProvider? provider) =>
         SystemPolling.Observe(() => new ThermalSampler(provider), interval);

@@ -27,8 +27,12 @@ public static class InteropWindowObservationExtensions
             return events.Where(info => info.Window.Handle == window.Handle && info.IsSelf && WinEventHook.IsWindowObject(info));
         }
 
-        /// <summary>Observes subsequent caption changes. Subscribe and dispose on one pumped thread; synchronous reads can reenter an owned window's message handler.</summary>
+        /// <summary>Observes subsequent caption changes. Subscribe and dispose on the same thread with a running message pump, on which the captions arrive.</summary>
         /// <returns>Changed captions without an initial snapshot.</returns>
+        /// <remarks>
+        /// The stream reads the title that Windows stores, and sends no message to the window. So a window that does not answer cannot stop the
+        /// thread of the subscriber.
+        /// </remarks>
         public IObservable<string> ObserveCaptionChanges()
         {
             Throw.IfNull(window);
@@ -45,10 +49,14 @@ public static class InteropWindowObservationExtensions
 
         /// <summary>Creates a deferred caption query on the executing thread; synchronous reads can reenter an owned window's message handler.</summary>
         /// <returns>The composable query.</returns>
+        /// <remarks>
+        /// For a window that belongs to another thread of this process, the query waits without a limit until that thread processes messages.
+        /// <see cref="User32Api.GetTextFromWindow"/> waits at most one second for each of its two messages.
+        /// </remarks>
         public WindowsOperation<string> CaptionOperation()
         {
             Throw.IfNull(window);
-            return WindowsOperation.From(() => ReadCaption(window));
+            return WindowsOperation.From(() => window.GetCaption(forceUpdate: true));
         }
 
         /// <summary>Creates a deferred maximize command on the calling or subscribing thread.</summary>
@@ -98,12 +106,12 @@ public static class InteropWindowObservationExtensions
         return window.ObserveEvents(events).Where(info => info.WinEvent == eventType).Select(_ => read()).DistinctUntilChanged();
     }
 
-    /// <summary>Reads the native caption, including for a window owned by the callback thread.</summary>
+    /// <summary>Reads the caption without a message, because the thread of the window can be busy.</summary>
     /// <param name="window">The window to query.</param>
     /// <returns>The current caption.</returns>
     private static string ReadCaption(IInteropWindow window)
     {
-        var caption = User32Api.GetText(window.Handle);
+        var caption = User32Api.GetTitle(window.Handle);
         window.Caption = caption;
         return caption;
     }

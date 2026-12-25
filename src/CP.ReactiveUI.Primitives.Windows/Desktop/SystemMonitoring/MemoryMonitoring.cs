@@ -24,6 +24,7 @@ public static class MemoryMonitoring
     /// <summary>Observes memory information at the specified polling interval.</summary>
     /// <param name="interval">The positive polling interval.</param>
     /// <returns>A stream with an independent sampler for each subscription.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MemorySample> Observe(TimeSpan interval) =>
         SystemPolling.Observe(static () => new MemorySampler(), interval);

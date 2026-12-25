@@ -17,6 +17,9 @@
     <PackageReference Include="ReactiveUI.WPF.Reactive" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="$(ApplicationIcon)" Link="icon.ico" LogicalName="icon.ico" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="System" />
     <Using Include="System.Collections.Generic" />
     <Using Include="System.Linq" />

@@ -19,8 +19,8 @@ internal sealed class FakeMessageWindow : IDisposable
     /// <summary>The offset of the window procedure in WNDCLASSEXW.</summary>
     private const int WindowProcedureOffset = 8;
 
-    /// <summary>The steps that the message loop runs, one for each message.</summary>
-    private readonly Queue<Action> _steps = new();
+    /// <summary>The steps that the message loop runs, one for each message. Another thread can also post a message.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentQueue<Action> _steps = new();
 
     /// <summary>The message loops that were started and did not run yet.</summary>
     private readonly Queue<Action> _loops = new();
@@ -98,12 +98,12 @@ internal sealed class FakeMessageWindow : IDisposable
     private sbyte GetMessage(out Msg message, nint windowHandle, uint minimumMessage, uint maximumMessage)
     {
         message = default;
-        if (_isQuitRequested || _steps.Count == 0)
+        if (_isQuitRequested || !_steps.TryDequeue(out var step))
         {
             return 0;
         }
 
-        _steps.Dequeue()();
+        step();
         return 1;
     }
 

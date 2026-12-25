@@ -50,13 +50,13 @@ public static class WindowsEnumerator
     }
 
     /// <summary>Enumerate the windows and child handles (IntPtr) via an Observable.</summary>
-    /// <returns>IObservable with IntPtr.</returns>
+    /// <returns>A stream that enumerates once for each subscriber and then completes. The values and the end arrive on a thread pool thread.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<IntPtr> ObserveWindowHandles() => ObserveWindowHandles(null);
 
     /// <summary>Enumerate the windows and child handles (IntPtr) via an Observable.</summary>
     /// <param name="parentWindowHandle">IntPtr with the windowHandle of the parent, or null for all.</param>
-    /// <returns>IObservable with IntPtr.</returns>
+    /// <returns>A stream that enumerates once for each subscriber and then completes. The values and the end arrive on a thread pool thread.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<IntPtr> ObserveWindowHandles(IntPtr? parentWindowHandle) =>
         ObserveChildWindows(parentWindowHandle ?? IntPtr.Zero, static windowHandle => windowHandle);
@@ -97,13 +97,13 @@ public static class WindowsEnumerator
     }
 
     /// <summary>Enumerate the windows / child windows via an Observable.</summary>
-    /// <returns>IObservable with IInteropWindow.</returns>
+    /// <returns>A stream that enumerates once for each subscriber and then completes. The values and the end arrive on a thread pool thread.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<IInteropWindow> ObserveWindows() => ObserveWindows(null);
 
     /// <summary>Enumerate the windows / child windows via an Observable.</summary>
     /// <param name="parentWindowHandle">IntPtr with the windowHandle of the parent, or null for all.</param>
-    /// <returns>IObservable with IInteropWindow.</returns>
+    /// <returns>A stream that enumerates once for each subscriber and then completes. The values and the end arrive on a thread pool thread.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<IInteropWindow> ObserveWindows(IntPtr? parentWindowHandle) =>
         ObserveChildWindows<IInteropWindow>(parentWindowHandle ?? IntPtr.Zero, InteropWindowFactory.CreateFor);

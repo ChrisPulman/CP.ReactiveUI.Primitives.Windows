@@ -15,6 +15,9 @@ public sealed class PowerSettingChange
     /// <summary>The highest valid battery charge percentage.</summary>
     private const uint MaximumPercentage = 100;
 
+    /// <summary>The highest known value for the presence of the user.</summary>
+    private const uint MaximumPresence = (uint)Power.UserPresence.Inactive;
+
     /// <summary>Initializes a new instance of the <see cref="PowerSettingChange"/> class.</summary>
     /// <param name="setting">The setting identifier.</param>
     /// <param name="value">The native DWORD value.</param>
@@ -38,4 +41,23 @@ public sealed class PowerSettingChange
 
     /// <summary>Gets whether battery saver is enabled, or null for another setting or an unknown value.</summary>
     public bool? IsBatterySaverEnabled => Setting == PowerSettingListener.BatterySaverSetting && Value <= 1 ? Value == 1 : null;
+
+    /// <summary>Gets the energy saver mode, or null for another setting or an unknown value.</summary>
+    public EnergySaverMode? EnergySaver =>
+        Setting == PowerSettingListener.EnergySaverSetting && Value <= (uint)EnergySaverMode.HighSavings ? (EnergySaverMode)Value : null;
+
+    /// <summary>Gets the state of the display, or null for another setting or an unknown value.</summary>
+    public DisplayPowerState? Display =>
+        (Setting == PowerSettingListener.SessionDisplaySetting || Setting == PowerSettingListener.ConsoleDisplaySetting) && Value <= (uint)DisplayPowerState.Dimmed
+            ? (DisplayPowerState)Value
+            : null;
+
+    /// <summary>Gets the presence of the user, or null for another setting or an unknown value.</summary>
+    public UserPresence? UserPresence =>
+        (Setting == PowerSettingListener.SessionUserPresenceSetting || Setting == PowerSettingListener.GlobalUserPresenceSetting) && Value <= MaximumPresence
+            ? (UserPresence)Value
+            : null;
+
+    /// <summary>Gets whether the lid is open, or null for another setting or an unknown value.</summary>
+    public bool? IsLidOpen => Setting == PowerSettingListener.LidSetting && Value <= 1 ? Value == 1 : null;
 }

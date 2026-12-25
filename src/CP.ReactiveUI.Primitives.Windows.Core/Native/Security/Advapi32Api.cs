@@ -162,6 +162,55 @@ public static partial class Advapi32Api
         }
     }
 
+    /// <summary>Reads a value of four bytes from an access token.</summary>
+    /// <param name="token">The access token, which needs the right to query it.</param>
+    /// <param name="informationClass">The kind of the value.</param>
+    /// <returns>The value.</returns>
+    /// <exception cref="NativeWin32Exception">Windows cannot read the value.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int GetTokenInteger(IntPtr token, TokenInformationClasses informationClass) =>
+        ReadToken(token, informationClass, sizeof(int), Marshal.ReadInt32);
+
+    /// <summary>Reads the integrity level of an access token, which is the last part of the identifier in its label.</summary>
+    /// <param name="token">The access token, which needs the right to query it.</param>
+    /// <returns>The level.</returns>
+    /// <exception cref="NativeWin32Exception">Windows cannot read the label.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int GetTokenIntegrityLevel(IntPtr token) => ReadToken(
+        token,
+        TokenInformationClasses.TokenIntegrityLevel,
+        Marshal.SizeOf<SidAndAttributes>() + SecurityIdentifier.MaxBinaryLength,
+        static label =>
+        {
+            // The label starts with a pointer to the identifier, which follows it in the same memory.
+            SecurityIdentifier identifier = new(Marshal.ReadIntPtr(label));
+            var bytes = new byte[identifier.BinaryLength];
+            identifier.GetBinaryForm(bytes, 0);
+            return BitConverter.ToInt32(bytes, bytes.Length - sizeof(int));
+        });
+
+    /// <summary>Reads a value of a limited size from an access token.</summary>
+    /// <param name="token">The access token.</param>
+    /// <param name="informationClass">The kind of the value.</param>
+    /// <param name="size">The largest size of the value in bytes.</param>
+    /// <param name="read">Reads the value from the native memory.</param>
+    /// <returns>The value.</returns>
+    /// <exception cref="NativeWin32Exception">Windows cannot read the value.</exception>
+    private static int ReadToken(IntPtr token, TokenInformationClasses informationClass, int size, Func<IntPtr, int> read)
+    {
+        var information = Marshal.AllocHGlobal(size);
+        try
+        {
+            return GetTokenInformation(token, informationClass, information, size, out _)
+                ? read(information)
+                : throw new NativeWin32Exception(Marshal.GetLastWin32Error());
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(information);
+        }
+    }
+
     /// <summary>Retrieves a specified type of information about an access token.</summary>
     /// <param name="tokenHandle">A handle to an access token from which information is retrieved.</param>
     /// <param name="tokenInformationClasses">The token information class to retrieve.</param>

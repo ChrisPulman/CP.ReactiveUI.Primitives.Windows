@@ -12,6 +12,11 @@
     <AssemblyName>CP.ReactiveUI.Primitives.Windows.Reactive.Example.FormsExample</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="$(ApplicationIcon)" Link="icon.ico" LogicalName="icon.ico" />
+    <!-- Some extension methods exist for a form and for a WPF window. On .NET Framework, the compiler needs both types to choose one. -->
+    <Reference Include="PresentationFramework" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\CP.ReactiveUI.Primitives.Windows.Core\CP.ReactiveUI.Primitives.Windows.Core.csproj" />
     <ProjectReference Include="..\CP.ReactiveUI.Primitives.Windows.Reactive\CP.ReactiveUI.Primitives.Windows.Reactive.csproj" />
     <ProjectReference Include="..\CP.ReactiveUI.Primitives.Windows.Integrations\CP.ReactiveUI.Primitives.Windows.Integrations.csproj" />

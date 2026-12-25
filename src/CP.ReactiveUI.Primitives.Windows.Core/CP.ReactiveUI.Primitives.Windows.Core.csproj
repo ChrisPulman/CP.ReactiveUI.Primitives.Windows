@@ -22,6 +22,11 @@
     <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows.Integrations" />
     <InternalsVisibleTo Include="CP.ReactiveUI.Primitives.Windows.Tests.NativeAot" />
   </ItemGroup>
+  <!-- The compiler needs these assemblies for the public members. NuGet adds them to the project that uses the package. -->
+  <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
+    <Reference Include="System.Drawing" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
   <ItemGroup>
     <Using Include="System" />
     <Using Include="System.Collections.Generic" />

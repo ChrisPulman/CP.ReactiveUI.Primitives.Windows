@@ -65,6 +65,16 @@ public static class FormsExtensions
             return interopWindow;
         }
 
+        /// <summary>Applies a placement of an earlier session, and moves the form when the user could not reach its title bar. Call it in OnLoad.</summary>
+        /// <param name="windowPlacement">The saved placement.</param>
+        /// <returns>The native window.</returns>
+        public InteropWindow RestorePlacement(WindowPlacement windowPlacement)
+        {
+            var interopWindow = form.AsInteropWindow();
+            _ = interopWindow.RestorePlacement(windowPlacement);
+            return interopWindow;
+        }
+
         /// <summary>Returns the WindowPlacement.</summary>
         /// <returns>WindowPlacement.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

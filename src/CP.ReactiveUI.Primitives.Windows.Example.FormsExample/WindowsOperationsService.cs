@@ -5,20 +5,26 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Drawing;
 using System.Linq;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Browser;
 using CP.ReactiveUI.Primitives.Windows.Native;
+using CP.ReactiveUI.Primitives.Windows.Native.Shell.SafeHandles;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Appearance;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Composition;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Display;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Input;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Media;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Media.Enums;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Windows.Enums;
 using ReactiveUI.Primitives;
@@ -29,25 +35,43 @@ namespace CP.ReactiveUI.Primitives.Windows.Example.FormsExample;
 
 internal sealed class WindowsOperationsService : IDisposable
 {
+    private static readonly HotKey ShowHotKey = new HotKey(HotKeyModifiers.Control | HotKeyModifiers.Alt, VirtualKeyCode.F5);
     private readonly object _eventGate = new object();
     private readonly Signal<OperationsEvent> _events = new Signal<OperationsEvent>();
+    private readonly Signal<WindowRequest> _windowRequests = new Signal<WindowRequest>();
     private bool _disposed;
 
     public IObservable<OperationsEvent> Events => _events;
 
+    /// <summary>Gets the requests of the notification icon and the hot key. The values arrive on a background thread.</summary>
+    public IObservable<WindowRequest> WindowRequests => _windowRequests;
+
+    /// <summary>Observes the colors that the user selected for Windows and for apps, beginning with the current ones.</summary>
+    public IObservable<ThemeSnapshot> ObserveTheme() => ThemeMonitor.ObserveChanges().Do(theme =>
+        Publish("Environment", "Info", theme.IsHighContrast
+            ? "A contrast theme is active."
+            : "Theme: apps " + theme.AppMode + ", Windows " + theme.SystemMode + ", accent " + ColorTranslator.ToHtml(theme.Accent.Accent) + "."));
+
+    /// <summary>Starts the global hot key and shows the notification icon. A refused hot key becomes an event, and the application goes on without it.</summary>
+    public IDisposable StartShellIntegration()
+    {
+        var subscriptions = new MultipleDisposable();
+        var keys = ShowHotKey.ToDisplayText();
+        Publish("Application", "Info", keys + " brings this window to the front.");
+        Subscribe("Hot key " + keys, () => HotKeys.Observe(ShowHotKey), _ => RequestWindow(WindowRequest.Show), subscriptions);
+        TryShowNotificationIcon(subscriptions);
+        return subscriptions;
+    }
+
     public IDisposable StartPassiveMonitoring()
     {
         var subscriptions = new MultipleDisposable();
-        Subscribe("Message window", SharedMessageWindow.ObserveHandleChanges, handle =>
+        Subscribe("Message window", () => SharedMessageWindow.ObserveHandleChanges().Where(handle => handle != 0), handle =>
             Publish("Lifecycle", "Info", "Shared native message window ready: 0x" + handle.ToString("X")), subscriptions);
         Subscribe("Display topology", DisplayTopology.ObserveChanges, displays =>
             Publish("Display", "Info", "Display topology changed; " + displays.Count + " monitor(s) detected."), subscriptions);
-#if NETFRAMEWORK
         Subscribe("Clipboard listener", () => ClipboardNative.ClipboardUpdateEvents, update =>
             Publish("Clipboard", "Info", "Clipboard #" + update.Id + ": " + string.Join(", ", update.Formats)), subscriptions);
-#else
-        Publish("Capability", "Unavailable", "Reactive clipboard notifications are disabled on modern targets because the local source-generated listener entry point is unavailable; clipboard inspection and actions remain active.");
-#endif
         Subscribe("Environment listener", () => EnvironmentMonitor.EnvironmentChangeEvents, change =>
             Publish("Environment", "Info", (change.Area ?? "System settings") + " changed (" + change.SystemParametersInfoAction + ")."), subscriptions);
         Subscribe("Power listener", () => PowerBroadcastListener.PowerBroadcastEvents, powerEvent =>
@@ -286,6 +310,8 @@ internal sealed class WindowsOperationsService : IDisposable
             _disposed = true;
             _events.OnCompleted();
             _events.Dispose();
+            _windowRequests.OnCompleted();
+            _windowRequests.Dispose();
         }
     }
 
@@ -345,6 +371,24 @@ internal sealed class WindowsOperationsService : IDisposable
         || exception is System.Runtime.InteropServices.ExternalException
         || exception is ArgumentException;
 
+    private static SafeIconHandle LoadApplicationIcon()
+    {
+        using var stream = typeof(WindowsOperationsService).Assembly.GetManifestResourceStream("icon.ico");
+        using var icon = new Icon(stream, IconHelper.GetSmallIconWidth(), IconHelper.GetSmallIconHeight());
+        return NativeIconMethods.CopyIcon(icon.Handle);
+    }
+
+    private void RequestWindow(WindowRequest request)
+    {
+        lock (_eventGate)
+        {
+            if (!_disposed)
+            {
+                _windowRequests.OnNext(request);
+            }
+        }
+    }
+
     private void Subscribe<T>(string capability, Func<IObservable<T>> sourceFactory, Action<T> onNext, MultipleDisposable subscriptions)
     {
         try
@@ -355,6 +399,39 @@ internal sealed class WindowsOperationsService : IDisposable
         catch (Exception exception) when (IsRecoverable(exception))
         {
             Publish("Capability", "Unavailable", capability + ": " + exception.Message);
+        }
+    }
+
+    private void TryShowNotificationIcon(MultipleDisposable subscriptions)
+    {
+        try
+        {
+            using var picture = LoadApplicationIcon();
+            var icon = new NotificationIcon(picture);
+            subscriptions.Add(icon);
+
+            var exit = new NotificationMenuItem("E&xit");
+            icon.SetToolTip("Windows Operations Center");
+            icon.SetMenu(new[] { new NotificationMenuItem("&Open"), NotificationMenuItem.Separator, exit });
+            Subscribe("Notification icon", icon.ObserveEvents, action =>
+            {
+                if (action.Kind is NotificationIconEventKind.Select or NotificationIconEventKind.KeySelect or NotificationIconEventKind.BalloonClicked)
+                {
+                    RequestWindow(WindowRequest.Show);
+                }
+            }, subscriptions);
+            Subscribe("Notification menu", icon.ObserveMenuSelections, item =>
+                RequestWindow(item == exit ? WindowRequest.Close : WindowRequest.Show), subscriptions);
+
+            icon.Show();
+            icon.ShowBalloon(new NotificationBalloon("Windows Operations Center", "Monitoring is active. Select this icon to bring the window to the front.")
+            {
+                Icon = NotificationBalloonIcon.Information,
+            });
+        }
+        catch (Exception exception) when (IsRecoverable(exception))
+        {
+            Publish("Capability", "Unavailable", "Notification icon: " + exception.Message);
         }
     }
 

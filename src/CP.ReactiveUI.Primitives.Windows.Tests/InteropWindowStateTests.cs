@@ -272,6 +272,23 @@ public sealed class InteropWindowStateTests
         await Assert.That(updatedCaption).IsEqualTo(nameof(InteropWindowStateTests));
     }
 
+    /// <summary>Verifies the caption of an edit control of the calling process is the text that the user typed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetCaption_EditControlOfThisProcess_ReadsTheCurrentTextAsync()
+    {
+        using var form = new Form();
+        using var input = new System.Windows.Forms.TextBox();
+        form.Controls.Add(input);
+        _ = form.Handle;
+        var window = InteropWindowFactory.CreateFor(input.Handle);
+
+        input.Text = nameof(InteropWindowStateTests);
+
+        await Assert.That(window.GetCaption()).IsEqualTo(nameof(InteropWindowStateTests));
+        await Assert.That(window.CaptionOperation().Capture()).IsEqualTo(nameof(InteropWindowStateTests));
+    }
+
     /// <summary>Verifies the windows of a process that does not exist cannot be enumerated.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -399,6 +416,7 @@ public sealed class InteropWindowStateTests
         await Assert.That(static () => MissingWindow.GetRegion()).Throws<ArgumentNullException>();
         await Assert.That(static () => MissingWindow.GetVisibleLocation(out _)).Throws<ArgumentNullException>();
         await Assert.That(static () => MissingWindow.PrintWindow()).Throws<ArgumentNullException>();
+        await Assert.That(static () => MissingWindow.PrintWindow(PrintWindowFlags.PW_CLIENTONLY)).Throws<ArgumentNullException>();
     }
 
     /// <summary>Verifies the default operations report failure when there is no window.</summary>
@@ -556,8 +574,9 @@ public sealed class InteropWindowStateTests
         /// <summary>Fails as Windows does for a window that does not exist.</summary>
         /// <param name="windowHandle">The window handle.</param>
         /// <param name="deviceContext">The target device context.</param>
+        /// <param name="flags">The copy flags.</param>
         /// <returns><see langword="false" />.</returns>
-        internal override bool PrintWindow(IntPtr windowHandle, IntPtr deviceContext)
+        internal override bool PrintWindow(IntPtr windowHandle, IntPtr deviceContext, PrintWindowFlags flags)
         {
             var windowInfo = WindowInfo.Create();
             return base.GetWindowInfo(IntPtr.Zero, ref windowInfo);

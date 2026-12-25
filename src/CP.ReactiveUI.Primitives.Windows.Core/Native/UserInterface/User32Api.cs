@@ -1608,9 +1608,13 @@ public static partial class User32Api
         return NativeMethods.GetGuiResources(process.Handle, (uint)UserObjectCountFlag);
     }
 
-    /// <summary>Gets a window caption.</summary>
+    /// <summary>Gets a window caption, or the text of a control of this process.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The caption text, or an empty string when no caption is available.</returns>
+    /// <remarks>
+    /// Windows sends <c>WM_GETTEXT</c> to a window of this process. When the window belongs to another thread, the call waits without a limit
+    /// until that thread processes messages. <see cref="GetTextFromWindow"/> waits at most one second for each of its two messages.
+    /// </remarks>
     public static string GetText(IntPtr windowHandle)
     {
         var requiredCapacity = checked(GetWindowTextLength(windowHandle) + 1);
@@ -1839,9 +1843,13 @@ public static partial class User32Api
     public static int SetWindowText(IntPtr windowHandle, string caption) =>
         NativeMethods.SetWindowText(windowHandle, caption);
 
-    /// <summary>Gets the length of a window caption.</summary>
+    /// <summary>Gets the length of a window caption, or of the text of a control of this process.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The caption length in UTF-16 characters.</returns>
+    /// <remarks>
+    /// Windows sends <c>WM_GETTEXTLENGTH</c> to a window of this process. When the window belongs to another thread, the call waits without a
+    /// limit until that thread processes messages.
+    /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetWindowTextLength(IntPtr windowHandle) =>
         Volatile.Read(ref _operations).GetWindowTextLength(windowHandle);
@@ -2298,6 +2306,27 @@ public static partial class User32Api
     {
         var operations = Volatile.Read(ref _operations);
         return operations.GetThreadDesktop(operations.GetCurrentThreadId());
+    }
+
+    /// <summary>
+    /// Gets the title of a window without a message to it. So the call returns at once, also when the window belongs to this process and its
+    /// thread does not process messages. It runs no code of the window.
+    /// </summary>
+    /// <param name="windowHandle">The window handle.</param>
+    /// <returns>The title, or an empty string when the window has none.</returns>
+    internal static string GetTitle(IntPtr windowHandle)
+    {
+        var copyTitle = Volatile.Read(ref _operations).GetWindowTitle;
+        var capacity = StandardWindowTextCapacity;
+        var title = ReadText(windowHandle, capacity, copyTitle);
+        while (title.Length == capacity - 1)
+        {
+            // Windows cuts a title that does not fit, and does not tell its length.
+            capacity += capacity;
+            title = ReadText(windowHandle, capacity, copyTitle);
+        }
+
+        return title;
     }
 
     /// <summary>Reads text through an operation which fills a buffer and returns the number of characters it wrote.</summary>

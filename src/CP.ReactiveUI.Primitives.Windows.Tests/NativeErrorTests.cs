@@ -30,6 +30,25 @@ public sealed class NativeErrorTests
         await Assert.That(NativeError.Create(result).NativeErrorCode).IsEqualTo(expected);
     }
 
+    /// <summary>Verifies the Windows error of each exception with which .NET reports a failure of the registry.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ToErrorCode_EachException_ReturnsWindowsErrorAsync()
+    {
+        const int InvalidParameter = 87;
+        (Exception Failure, int Expected)[] failures =
+        [
+            (new System.Security.SecurityException(), Five),
+            (new UnauthorizedAccessException(), Five),
+            (new ArgumentException(string.Empty), InvalidParameter),
+            (new IOException(string.Empty, Two), Two),
+        ];
+        foreach (var (failure, expected) in failures)
+        {
+            await Assert.That(NativeError.ToErrorCode(failure)).IsEqualTo(expected);
+        }
+    }
+
     /// <summary>Verifies only a failure throws. The second success code means that nothing changed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

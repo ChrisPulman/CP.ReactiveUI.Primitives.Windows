@@ -73,6 +73,16 @@ public static class WindowsExtensions
             return interopWindow;
         }
 
+        /// <summary>Applies a placement of an earlier session, and moves the window when the user could not reach its title bar. Call it after the event SourceInitialized.</summary>
+        /// <param name="windowPlacement">The saved placement.</param>
+        /// <returns>The native window.</returns>
+        public InteropWindow RestorePlacement(WindowPlacement windowPlacement)
+        {
+            var interopWindow = window.AsInteropWindow();
+            _ = interopWindow.RestorePlacement(windowPlacement);
+            return interopWindow;
+        }
+
         /// <summary>Returns the WindowPlacement.</summary>
         /// <returns>WindowPlacement.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
