@@ -161,7 +161,7 @@ public sealed class TaskbarButton : IDisposable
     /// <param name="description">The text for screen readers.</param>
     /// <returns><see langword="true"/> when Windows accepted it now; <see langword="false"/> when the object sends it with the taskbar button.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="icon"/> or <paramref name="description"/> is <see langword="null"/>.</exception>
-    /// <exception cref="NativeWin32Exception"><paramref name="icon"/> is not valid.</exception>
+    /// <exception cref="ArgumentException">Windows cannot copy <paramref name="icon"/>, for example because it was destroyed.</exception>
     /// <exception cref="ObjectDisposedException">The object has been disposed.</exception>
     /// <remarks>
     /// Windows does not show the icon when the taskbar has small buttons. When the windows of an application share one taskbar button, Windows
@@ -174,7 +174,7 @@ public sealed class TaskbarButton : IDisposable
         lock (_gate)
         {
             ThrowIfDisposed();
-            return ChangeOverlayIcon(ThumbnailToolbar.CopyIcon(icon), description);
+            return ChangeOverlayIcon(ThumbnailToolbar.CopyIcon(icon, nameof(icon)), description);
         }
     }
 
@@ -197,8 +197,9 @@ public sealed class TaskbarButton : IDisposable
     /// </param>
     /// <returns><see langword="true"/> when Windows accepted them now; <see langword="false"/> when the object sends them with the taskbar button.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="buttons"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="buttons"/> has more than seven buttons or contains <see langword="null"/>.</exception>
-    /// <exception cref="NativeWin32Exception">An icon is not valid.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="buttons"/> has more than seven buttons, contains <see langword="null"/>, or has an icon that Windows cannot copy.
+    /// </exception>
     /// <exception cref="ObjectDisposedException">The object has been disposed.</exception>
     public bool SetThumbnailButtons(IReadOnlyList<ThumbnailButton> buttons)
     {

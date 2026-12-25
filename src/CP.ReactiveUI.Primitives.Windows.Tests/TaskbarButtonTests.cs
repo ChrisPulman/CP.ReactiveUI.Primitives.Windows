@@ -503,10 +503,10 @@ public sealed class TaskbarButtonTests
         await Assert.That(static () => TaskbarButton.Create(IntPtr.Zero, null!)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(() => button.SetOverlayIcon(null!, string.Empty)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(() => button.SetOverlayIcon(icon, null!)).ThrowsExactly<ArgumentNullException>();
-        await Assert.That(() => button.SetOverlayIcon(missingIcon, string.Empty)).Throws<Win32Exception>();
+        await Assert.That(() => button.SetOverlayIcon(missingIcon, string.Empty)).ThrowsExactly<ArgumentException>().WithParameterName(nameof(icon));
         await Assert.That(() => button.SetThumbnailButtons(null!)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(() => button.SetThumbnailButtons([entry, null!])).ThrowsExactly<ArgumentException>();
-        await Assert.That(() => button.SetThumbnailButtons([entry, new(missingIcon, "No icon")])).Throws<Win32Exception>();
+        await Assert.That(() => button.SetThumbnailButtons([entry, new(missingIcon, "No icon")])).ThrowsExactly<ArgumentException>().WithParameterName("buttons");
         await Assert.That(() => button.SetThumbnailButtons([entry, entry, entry, entry, entry, entry, entry, entry])).ThrowsExactly<ArgumentException>();
         await Assert.That(TaskbarButton.MaximumThumbnailButtons).IsEqualTo(Seven);
         await Assert.That(api.Calls).IsEmpty();

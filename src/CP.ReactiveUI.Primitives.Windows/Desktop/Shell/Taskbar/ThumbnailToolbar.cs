@@ -52,8 +52,7 @@ internal sealed class ThumbnailToolbar : IDisposable
     /// <summary>Creates the native description.</summary>
     /// <param name="buttons">The buttons from left to right.</param>
     /// <returns>The description, which the caller disposes when Windows has a newer one.</returns>
-    /// <exception cref="ArgumentException">There are too many buttons, or one is null.</exception>
-    /// <exception cref="NativeWin32Exception">An icon is not valid.</exception>
+    /// <exception cref="ArgumentException">There are too many buttons, one is null, or Windows cannot copy an icon.</exception>
     internal static ThumbnailToolbar Create(IReadOnlyList<ThumbnailButton> buttons)
     {
         if (buttons.Count > TaskbarButton.MaximumThumbnailButtons)
@@ -86,12 +85,13 @@ internal sealed class ThumbnailToolbar : IDisposable
 
     /// <summary>Copies an icon, because the taskbar needs it again after a restart of Explorer.</summary>
     /// <param name="icon">The icon.</param>
+    /// <param name="parameterName">The name of the parameter that contains the icon.</param>
     /// <returns>The copy.</returns>
-    /// <exception cref="NativeWin32Exception">The icon is not valid.</exception>
-    internal static SafeIconHandle CopyIcon(SafeIconHandle icon)
+    /// <exception cref="ArgumentException">Windows cannot copy the icon.</exception>
+    internal static SafeIconHandle CopyIcon(SafeIconHandle icon, string parameterName)
     {
         var copy = Icons.NativeIconMethods.CopyIcon(icon);
-        return copy.IsInvalid ? throw new NativeWin32Exception(Marshal.GetLastWin32Error()) : copy;
+        return copy.IsInvalid ? throw new ArgumentException("Windows cannot copy the icon.", parameterName) : copy;
     }
 
     /// <summary>Converts the properties of a button.</summary>
@@ -105,7 +105,7 @@ internal sealed class ThumbnailToolbar : IDisposable
 
     /// <summary>Fills the native buttons.</summary>
     /// <param name="buttons">The buttons from left to right.</param>
-    /// <exception cref="ArgumentException">A button is null.</exception>
+    /// <exception cref="ArgumentException">A button is null, or Windows cannot copy its icon.</exception>
     private void Fill(IReadOnlyList<ThumbnailButton> buttons)
     {
         for (var index = 0; index < Buttons.Length; index++)
@@ -120,7 +120,7 @@ internal sealed class ThumbnailToolbar : IDisposable
             }
 
             var button = buttons[index] ?? throw new ArgumentException("A thumbnail button is null.", nameof(buttons));
-            var icon = CopyIcon(button.Icon);
+            var icon = CopyIcon(button.Icon, nameof(buttons));
             _icons.Add(icon);
             native.dwMask |= THUMBBUTTONMASK.THB_ICON | THUMBBUTTONMASK.THB_TOOLTIP;
             native.hIcon = icon.UseNativeHandle(static handle => (HICON)handle);
