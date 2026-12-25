@@ -12,7 +12,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 
 /// <summary>
 /// Shares one session registration for each window. Windows ignores the scope of a second registration of the same window, so a listener
-/// for all sessions replaces a narrower registration.
+/// for all sessions replaces a narrower registration. The wider registration then stays until the last listener of the window ends, so the window
+/// also gets the notifications of other sessions when only narrower listeners are left. Each listener selects its own sessions.
 /// </summary>
 /// <param name="register">The native registration.</param>
 /// <param name="unregister">The native release.</param>

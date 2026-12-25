@@ -16,6 +16,9 @@ public enum SessionListenerScope
     /// <summary>Only the session of this process.</summary>
     CurrentSession = 0,
 
-    /// <summary>All sessions of this computer.</summary>
+    /// <summary>
+    /// All sessions of this computer. <see cref="SharedMessageWindow"/> then gets the message <c>WM_WTSSESSION_CHANGE</c> for all sessions until
+    /// the last <see cref="WindowsSessionListener"/> of the process ends. Other listeners still report only their own scope.
+    /// </summary>
     AllSessions = 1,
 }
