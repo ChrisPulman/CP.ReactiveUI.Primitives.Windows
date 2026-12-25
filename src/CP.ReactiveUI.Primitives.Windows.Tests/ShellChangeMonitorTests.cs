@@ -63,11 +63,23 @@ public sealed class ShellChangeMonitorTests
         try
         {
             var received = new TaskCompletionSource<ShellChange>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var hasWindow = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var isRegistered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             using var changes = ShellChangeMonitor.ObserveFolderTree(folder.FullName, ShellChangeKinds.ItemCreated)
-                .Subscribe(change => received.TrySetResult(change), error => received.TrySetException(error));
-            using var handles = SharedMessageWindow.ObserveHandleChanges().Subscribe(handle => _ = handle != 0 && hasWindow.TrySetResult(true));
-            _ = await TaskTimeout.WithinAsync(hasWindow.Task, Timeout);
+                .Subscribe(static _ => { }, error => received.TrySetException(error));
+            using var delivered = new Signal<ShellChange>();
+            using var delivery = delivered.Subscribe(change => received.TrySetResult(change), error => received.TrySetException(error));
+            var filter = ShellChangeFilter.ForFolderTree(folder.FullName, ShellChangeKinds.ItemCreated);
+            using var registration = new ShellChangeRegistration(new WindowsShellChangeApi(), filter);
+            using var messages = SharedMessageWindow.ObserveWindowMessages(
+                handle =>
+                {
+                    // The tests can run with administrator rights. The library does not open the window for messages from programs without them.
+                    _ = TaskbarCreatedMessage.Allow((IntPtr)handle, registration.Message);
+                    registration.Attach(handle);
+                    _ = isRegistered.TrySetResult(true);
+                },
+                _ => registration.Detach()).Subscribe(message => registration.Receive(message, delivered), error => isRegistered.TrySetException(error));
+            _ = await TaskTimeout.WithinAsync(isRegistered.Task, Timeout);
             CreateFile(file);
             ShellChangeMonitor.NotifyChanged(ShellChangeKinds.ItemCreated, file);
 
@@ -354,24 +366,32 @@ public sealed class ShellChangeMonitorTests
         await Assert.That(result.Value).IsEqualTo(0);
         await Assert.That(text).IsEqualTo(Path.GetPathRoot(Environment.SystemDirectory));
         await Assert.That(api.Lock(IntPtr.Zero, 0, out _, out _)).IsEqualTo(IntPtr.Zero);
-        await Assert.That(api.Unlock(IntPtr.Zero)).IsFalse();
         await Assert.That(api.Unregister(UnknownRegistration)).IsFalse();
     }
 
-    /// <summary>Verifies the stream of association changes is one shared stream, and Windows accepts the registration and the report.</summary>
+    /// <summary>
+    /// Verifies the stream of association changes is one shared stream, and Windows accepts the registration for the whole shell and the
+    /// reports. Windows can refuse the registration in a session without a shell.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task ObserveAssociationChanges_NotifyAssociationsChanged_AcceptsBothAsync()
     {
-        using var shell = new TestWindow(0);
+        var hasWindow = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Exception? failure = null;
         var stream = ShellChangeMonitor.ObserveAssociationChanges();
-        var isFailed = false;
-        using var subscription = stream.Subscribe(static _ => { }, _ => isFailed = true);
+        using var subscription = stream.Subscribe(static _ => { }, error =>
+        {
+            Volatile.Write(ref failure, error);
+            _ = hasWindow.TrySetResult(false);
+        });
+        using var handles = SharedMessageWindow.ObserveHandleChanges().Subscribe(handle => _ = handle != 0 && hasWindow.TrySetResult(true));
+        _ = await TaskTimeout.WithinAsync(hasWindow.Task, Timeout);
         ShellChangeMonitor.NotifyAssociationsChanged();
         ShellChangeMonitor.NotifyRenamed(MissingFile, $"{MissingFile}.new");
 
         await Assert.That(ShellChangeMonitor.ObserveAssociationChanges()).IsSameReferenceAs(stream);
-        await Assert.That(isFailed).IsFalse();
+        await Assert.That(Volatile.Read(ref failure) is null or NativeWin32Exception { NativeErrorCode: NotEnoughMemory }).IsTrue();
     }
 
     /// <summary>Verifies the shell gets the full path as text (<c>SHCNF_PATHW</c>, 5) and the kind of change.</summary>

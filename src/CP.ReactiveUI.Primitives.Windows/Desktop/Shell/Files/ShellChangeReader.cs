@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using Windows.Win32.Foundation;
 
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files;
@@ -38,7 +39,7 @@ internal static unsafe class ShellChangeReader
         }
         finally
         {
-            _ = api.Unlock(handle);
+            _ = api.Unlock((HANDLE)handle);
         }
     }
 

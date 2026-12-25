@@ -15,6 +15,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
 /// <summary>The functions of Windows for changes in the shell.</summary>
 internal interface IShellChangeApi
 {
+    /// <summary>Gets the function that releases the data of a message. Pass only a lock that <see cref="Lock"/> returned.</summary>
+    Func<HANDLE, BOOL> Unlock { get; }
+
     /// <summary>Asks for a window message after each change.</summary>
     /// <param name="windowHandle">The window that gets the messages.</param>
     /// <param name="message">The message number.</param>
@@ -35,11 +38,6 @@ internal interface IShellChangeApi
     /// <param name="kinds">Receives what changed.</param>
     /// <returns>The lock, or zero when there is no data.</returns>
     IntPtr Lock(IntPtr change, uint processId, out IntPtr items, out int kinds);
-
-    /// <summary>Releases the data of a message.</summary>
-    /// <param name="handle">The lock.</param>
-    /// <returns>Whether Windows released the data.</returns>
-    bool Unlock(IntPtr handle);
 
     /// <summary>Gets the name of an item.</summary>
     /// <param name="identifierList">The identifier list.</param>

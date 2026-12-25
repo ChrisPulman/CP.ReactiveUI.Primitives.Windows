@@ -18,6 +18,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
 internal sealed unsafe class WindowsShellChangeApi : IShellChangeApi
 {
     /// <inheritdoc />
+    public Func<HANDLE, BOOL> Unlock { get; } = PInvoke.SHChangeNotification_Unlock;
+
+    /// <inheritdoc />
     public uint Register(IntPtr windowHandle, uint message, IntPtr identifierList, ShellChangeFilter filter)
     {
         SHChangeNotifyEntry entry = new() { pidl = (ITEMIDLIST*)identifierList, fRecursive = filter.IsRecursive };
@@ -38,10 +41,6 @@ internal sealed unsafe class WindowsShellChangeApi : IShellChangeApi
         kinds = received;
         return handle;
     }
-
-    /// <inheritdoc />
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool Unlock(IntPtr handle) => PInvoke.SHChangeNotification_Unlock((HANDLE)handle);
 
     /// <inheritdoc />
     public HRESULT GetName(IntPtr identifierList, out IntPtr name)

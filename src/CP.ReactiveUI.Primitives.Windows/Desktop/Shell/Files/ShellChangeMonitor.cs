@@ -111,7 +111,7 @@ public static class ShellChangeMonitor
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="kind"/> is not one kind of change of one item.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="path"/> is empty, has only white space, or contains a null character.</exception>
-    /// <remarks>Windows reports no failure. The method works on every thread.</remarks>
+    /// <remarks>Windows reports no failure, and it accepts at most 259 characters for a path here. The method works on every thread.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void NotifyChanged(ShellChangeKinds kind, string path) => NotifyChanged(Api, kind, path);
 
@@ -120,7 +120,10 @@ public static class ShellChangeMonitor
     /// <param name="newPath">The path after the change.</param>
     /// <exception cref="ArgumentNullException">A path is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">A path is empty, has only white space, or contains a null character.</exception>
-    /// <remarks>Windows reports no failure. The method works on every thread. Call it after the change.</remarks>
+    /// <remarks>
+    /// Windows reports no failure, and it accepts at most 259 characters for a path here. The method works on every thread. Call it after the
+    /// change.
+    /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void NotifyRenamed(string previousPath, string newPath) => NotifyRenamed(Api, previousPath, newPath);
 

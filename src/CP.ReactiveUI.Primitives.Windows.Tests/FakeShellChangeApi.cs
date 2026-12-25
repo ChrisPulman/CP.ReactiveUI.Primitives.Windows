@@ -25,6 +25,13 @@ internal sealed unsafe class FakeShellChangeApi : IShellChangeApi, IDisposable
     /// <summary>The two identifier lists of the current change.</summary>
     private readonly IntPtr* _items = (IntPtr*)Marshal.AllocHGlobal(Two * IntPtr.Size);
 
+    /// <inheritdoc />
+    public Func<HANDLE, BOOL> Unlock => handle =>
+    {
+        Unlocked.Add(((IntPtr)handle).ToInt32());
+        return true;
+    };
+
     /// <summary>Gets or sets the answer to a registration.</summary>
     internal uint Registration { get; set; } = 1;
 
@@ -78,13 +85,6 @@ internal sealed unsafe class FakeShellChangeApi : IShellChangeApi, IDisposable
         items = (IntPtr)_items;
         kinds = Kinds;
         return new(LockHandle);
-    }
-
-    /// <inheritdoc />
-    public bool Unlock(IntPtr handle)
-    {
-        Unlocked.Add(handle.ToInt32());
-        return true;
     }
 
     /// <inheritdoc />
