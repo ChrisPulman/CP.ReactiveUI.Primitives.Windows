@@ -130,6 +130,26 @@ public sealed class ConsoleControlTests
         await Assert.That((observer.Error as NativeWin32Exception)?.NativeErrorCode).IsEqualTo(InvalidParameter);
     }
 
+    /// <summary>Verifies no registration stays when the last observer leaves on another thread while the function is registered again.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Register_LastObserverLeavesMeanwhile_RemovesRegistrationAsync()
+    {
+        using var console = new FakeConsole();
+        var subscription = ConsoleControl.ObserveSignals().Subscribe(static _ => { });
+        console.BeforeCall = call =>
+        {
+            if (call == Two)
+            {
+                subscription.Dispose();
+            }
+        };
+
+        ConsoleControl.Register();
+
+        await Assert.That(console.Calls).IsEqualTo("add remove remove add remove");
+    }
+
     /// <summary>Takes the place of Windows: records the registrations and calls the registered function.</summary>
     private sealed class FakeConsole : IDisposable
     {
@@ -139,11 +159,17 @@ public sealed class ConsoleControlTests
         /// <summary>The registered native function.</summary>
         private IntPtr _handler;
 
+        /// <summary>The number of calls.</summary>
+        private int _count;
+
         /// <summary>Initializes a new instance of the <see cref="FakeConsole"/> class.</summary>
         internal FakeConsole() => _operations = ConsoleControl.OverrideOperationsForTesting(SetHandler);
 
         /// <summary>Gets or sets a value indicating whether each registration fails.</summary>
         internal bool IsRefusing { get; set; }
+
+        /// <summary>Gets or sets an action that runs before each call takes effect, with the number of the call from zero.</summary>
+        internal Action<int> BeforeCall { get; set; } = static _ => { };
 
         /// <summary>Gets the calls.</summary>
         internal string Calls { get; private set; } = string.Empty;
@@ -164,6 +190,9 @@ public sealed class ConsoleControlTests
         /// <returns><see langword="true"/> on success.</returns>
         private bool SetHandler(IntPtr handler, bool isAdded)
         {
+            var call = _count;
+            _count++;
+            BeforeCall(call);
             Calls = $"{Calls} {(isAdded ? "add" : "remove")}".TrimStart(' ');
             _handler = handler;
             if (!IsRefusing)

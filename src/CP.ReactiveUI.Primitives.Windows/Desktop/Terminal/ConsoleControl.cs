@@ -43,7 +43,8 @@ public static class ConsoleControl
     /// A shared stream, which never completes. It ends with a <see cref="NativeWin32Exception" /> when Windows refuses the registration.
     /// </returns>
     /// <remarks>
-    /// Windows makes a thread for each signal. The observers run on it, one after another, and Windows waits for them. A process without a
+    /// Windows makes a thread for each signal. The observers run on it, one after another, and Windows waits for them. An observer must not
+    /// wait for a thread that ends the subscription, because Windows can let that thread wait until the observers return. A process without a
     /// console gets no signal. Windows forgets the registration when the process attaches to, opens or leaves a console.
     /// <see cref="ConsoleWindow" /> registers again itself. Subscribe again after other calls that do this.
     /// </remarks>
@@ -63,6 +64,13 @@ public static class ConsoleControl
         if (!SetHandler(true))
         {
             observer.OnError(CreateError());
+            return;
+        }
+
+        // The last observer can leave on another thread meanwhile. Its release then came too early for the new registration.
+        if (Volatile.Read(ref _observer) is null)
+        {
+            _ = SetHandler(false);
         }
     }
 
@@ -103,8 +111,8 @@ public static class ConsoleControl
         {
             return Scope.Create(observer, static current =>
             {
-                _ = SetHandler(false);
                 Clear(current);
+                _ = SetHandler(false);
             });
         }
 
