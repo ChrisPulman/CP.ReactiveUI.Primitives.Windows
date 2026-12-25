@@ -493,6 +493,8 @@ public sealed class ApplicationAssociationsTests
             (ValueParameter, static () => _ = new UriSchemeAssociation(Scheme, LinkId, Name) { Arguments = ["a\0b"] }),
             ("applicationName", static () => _ = ApplicationAssociations.ForCurrentUser(@"Contoso\Editor", Name, Program)),
             (PathParameter, static () => _ = ApplicationAssociations.ForCurrentUser(Name, Name, "Editor.exe")),
+            (PathParameter, static () => _ = ApplicationAssociations.ForCurrentUser(Name, Name, "C:Editor.exe")),
+            (PathParameter, static () => _ = ApplicationAssociations.ForCurrentUser(Name, Name, @"\Contoso\Editor.exe")),
             (PathParameter, static () => _ = ApplicationAssociations.ForCurrentUser(Name, Name, "C:\\\"Editor.exe")),
         ];
         foreach (var (parameter, call) in calls)

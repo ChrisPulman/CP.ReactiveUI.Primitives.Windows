@@ -63,7 +63,7 @@ public sealed class ApplicationAssociations
         _target = target;
         _description = AssociationName.ValidateText(description, nameof(description));
         _ = AssociationName.ValidateText(executablePath, nameof(executablePath));
-        if (!ShellPath.IsRooted(executablePath) || executablePath.AsSpan().IndexOf('"') >= 0)
+        if (!ShellPath.IsFullPath(executablePath) || executablePath.AsSpan().IndexOf('"') >= 0)
         {
             throw new ArgumentException("The path of the program is a full path without quotation marks.", nameof(executablePath));
         }

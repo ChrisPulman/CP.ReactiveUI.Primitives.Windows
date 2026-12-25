@@ -38,9 +38,6 @@ public sealed class StartupRegistration
     /// <summary>The bit in the first byte of the choice that turns an entry off.</summary>
     private const int DisabledFlag = 1;
 
-    /// <summary>The length of the shortest root of a full path, for example <c>C:\</c>. The root of a path without a drive or a directory is shorter.</summary>
-    private const int ShortestRoot = 3;
-
     /// <summary>The path of the key with the command lines.</summary>
     private readonly string _runKey;
 
@@ -115,7 +112,7 @@ public sealed class StartupRegistration
     {
         Throw.IfNullOrWhiteSpace(executablePath, nameof(executablePath));
         ShellPath.ThrowIfCut(executablePath, nameof(executablePath));
-        if (Path.GetPathRoot(executablePath)!.Length < ShortestRoot)
+        if (!ShellPath.IsFullPath(executablePath))
         {
             throw new ArgumentException("The path of the program is not a full path.", nameof(executablePath));
         }

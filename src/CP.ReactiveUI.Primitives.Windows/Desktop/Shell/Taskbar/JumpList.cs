@@ -21,9 +21,6 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
 /// </summary>
 public static class JumpList
 {
-    /// <summary>The length of the shortest root of a full path, for example C:\.</summary>
-    private const int MinimumRootLength = 3;
-
     /// <summary>Calls Windows.</summary>
     private static readonly WindowsJumpListApi Api = new();
 
@@ -67,7 +64,7 @@ public static class JumpList
         // A missing path would clear the recent documents of all applications.
         Throw.IfNullOrWhiteSpace(path, nameof(path));
         ShellPath.ThrowIfCut(path, nameof(path));
-        if (Path.GetPathRoot(path)!.Length < MinimumRootLength)
+        if (!ShellPath.IsFullPath(path))
         {
             throw new ArgumentException("The path of a recent document must be a full path.", nameof(path));
         }
