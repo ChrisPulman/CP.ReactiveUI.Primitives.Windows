@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
 using ReactiveUI.Primitives;
 using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
@@ -20,6 +21,7 @@ internal static class ShellAotChecks
     [
         new("Shell change", static () => RunInFolder(ObserveNewFile)),
         new("Shortcut", static () => RunInFolder(RoundTripShortcut)),
+        new("File association", RegisterFileType),
     ];
 
     /// <summary>
@@ -72,6 +74,26 @@ internal static class ShellAotChecks
             .Save(path);
         var saved = ShellShortcut.Load(path);
         return Expect("Program.exe --background Contoso.Sync True", $"{Path.GetFileName(saved.TargetPath)} {saved.Arguments} {saved.ApplicationUserModelId} {saved.RunsAsAdministrator}");
+    }
+
+    /// <summary>Registers a new file type and asks Windows for its program.</summary>
+    /// <returns>The result.</returns>
+    private static string RegisterFileType()
+    {
+        var id = Guid.NewGuid().ToString("N");
+        var program = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+        var associations = ApplicationAssociations.ForCurrentUser($"Native AOT {id}", "Checks file types.", program)
+            .WithFileType(new($".aot{id}", $"Aot{id}.Document", "Native AOT"));
+        associations.Register();
+        try
+        {
+            var association = FileAssociations.GetAssociation($".aot{id}");
+            return Expect("True cmd.exe Native AOT", $"{associations.IsRegistered()} {Path.GetFileName(association.ExecutablePath)?.ToLowerInvariant()} {association.TypeName}");
+        }
+        finally
+        {
+            associations.Unregister();
+        }
     }
 
     /// <summary>Runs a check in a temporary folder.</summary>

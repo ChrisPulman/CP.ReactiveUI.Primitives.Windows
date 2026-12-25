@@ -1,0 +1,391 @@
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+#nullable enable
+#if REACTIVE_TEST_SHIM
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Associations;
+#else
+using CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations;
+#endif
+
+namespace CP.ReactiveUI.Primitives.Windows.Tests;
+
+/// <summary>Verifies the registry values for the file types and URI schemes of an application.</summary>
+public sealed class ApplicationAssociationsTests
+{
+    /// <summary>The name of the application.</summary>
+    private const string Name = "Contoso Editor";
+
+    /// <summary>The path of the program.</summary>
+    private const string Program = @"C:\Contoso\Editor.exe";
+
+    /// <summary>The extension of the tests.</summary>
+    private const string Extension = ".contoso";
+
+    /// <summary>The URI scheme of the tests.</summary>
+    private const string Scheme = "contoso";
+
+    /// <summary>The identifier of the file type.</summary>
+    private const string DocumentId = "Contoso.Document.1";
+
+    /// <summary>The identifier of the URI scheme.</summary>
+    private const string LinkId = "Contoso.Link.1";
+
+    /// <summary>The identifier of another application.</summary>
+    private const string OtherId = "Other.Document.1";
+
+    /// <summary>The command of the program.</summary>
+    private const string Command = "\"C:\\Contoso\\Editor.exe\" \"%1\"";
+
+    /// <summary>The longest time to wait for a change.</summary>
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>Verifies every value that Windows needs, and that nothing is left after the removal.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Register_NewAssociations_WritesAllValuesAsync()
+    {
+        using var root = new TemporaryRoot();
+        var associations = root.CreateAssociations(Program);
+        await Assert.That(associations.ApplicationName).IsEqualTo(Name);
+        await Assert.That(associations.IsRegistered()).IsFalse();
+        await Assert.That(root.ReadAll()).IsEmpty();
+
+        associations.Register();
+
+        await Assert.That(root.ReadAll()).IsEquivalentTo(
+        [
+            $"Classes|{Extension}||{DocumentId}",
+            $@"Classes|{Extension}\OpenWithProgids|{DocumentId}|None",
+            $"Classes|{DocumentId}||Contoso Document",
+            $@"Classes|{DocumentId}\DefaultIcon||{Program},0",
+            $@"Classes|{DocumentId}\shell\open\command||{Command}",
+            $"Classes|{Scheme}||URL:Contoso Link",
+            $"Classes|{Scheme}|URL Protocol|",
+            $@"Classes|{Scheme}\DefaultIcon||C:\Contoso\Link.ico",
+            $@"Classes|{Scheme}\shell\open\command||""{Program}"" ""--link"" ""%1""",
+            $"Classes|{LinkId}||URL:Contoso Link",
+            $"Classes|{LinkId}|URL Protocol|",
+            $@"Classes|{LinkId}\DefaultIcon||C:\Contoso\Link.ico",
+            $@"Classes|{LinkId}\shell\open\command||""{Program}"" ""--link"" ""%1""",
+            $@"Applications|{Name}\Capabilities|ApplicationName|{Name}",
+            $@"Applications|{Name}\Capabilities|ApplicationDescription|Edits documents.",
+            $@"Applications|{Name}\Capabilities\FileAssociations|{Extension}|{DocumentId}",
+            $@"Applications|{Name}\Capabilities\UrlAssociations|{Scheme}|{LinkId}",
+            $@"Registered||{Name}|{root.Path}\Applications\{Name}\Capabilities",
+        ]);
+        await Assert.That(associations.IsRegistered()).IsTrue();
+        await Assert.That(root.Notifications).IsEqualTo(1);
+
+        associations.Unregister();
+        await Assert.That(root.ReadAll()).IsEmpty();
+        await Assert.That(root.CountKeys()).IsEqualTo((0, 0));
+        associations.Unregister();
+        await Assert.That(root.Notifications).IsEqualTo(Three);
+        await Assert.That(associations.IsRegistered()).IsFalse();
+    }
+
+    /// <summary>Verifies a second registration repairs all values after the program moved, also the ones of the URI scheme.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Register_MovedProgram_RepairsValuesAsync()
+    {
+        using var root = new TemporaryRoot();
+        root.CreateAssociations(@"D:\Old\Editor.exe").Register();
+        var moved = root.CreateAssociations(Program);
+        await Assert.That(moved.IsRegistered()).IsFalse();
+
+        moved.Register();
+
+        await Assert.That(moved.IsRegistered()).IsTrue();
+        await Assert.That(string.Concat(root.ReadAll())).DoesNotContain(@"D:\Old");
+        await Assert.That(root.CreateAssociations(Program.ToUpperInvariant()).IsRegistered()).IsFalse();
+    }
+
+    /// <summary>Verifies the defaults of other applications stay when the application registers and unregisters.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Register_ForeignDefaults_StayAsync()
+    {
+        const string OtherCommand = "other.exe";
+        using var root = new TemporaryRoot();
+        root.Write($@"Classes\{Extension}", string.Empty, OtherId);
+        root.Write($@"Classes\{Scheme}\shell\open\command", string.Empty, OtherCommand);
+        root.Write($@"Applications\{Name}", "Setting", "1");
+        var before = root.ReadAll();
+        var associations = root.CreateAssociations(Program);
+        associations.Register();
+
+        await Assert.That(associations.IsRegistered()).IsTrue();
+        await Assert.That(root.Read($@"Classes\{Extension}", string.Empty)).IsEqualTo(OtherId);
+        await Assert.That(root.Read($@"Classes\{Extension}\OpenWithProgids", DocumentId)).IsNotNull();
+        await Assert.That(root.Read($@"Classes\{Scheme}\shell\open\command", string.Empty)).IsEqualTo(OtherCommand);
+
+        associations.Unregister();
+        await Assert.That(root.ReadAll()).IsEquivalentTo(before);
+    }
+
+    /// <summary>Verifies an extension and a URI scheme that belong to all users keep their defaults.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Register_MachineDefaults_StayAsync()
+    {
+        using var root = new TemporaryRoot();
+        var associations = root.CreateApplication(Program)
+            .WithFileType(new(".lnk", DocumentId, Name))
+            .WithUriScheme(new("lnkfile", LinkId, Name));
+        associations.Register();
+
+        await Assert.That(root.Read(@"Classes\.lnk", string.Empty)).IsNull();
+        await Assert.That(root.Read(@"Classes\lnkfile", string.Empty)).IsNull();
+        await Assert.That(root.Read(@"Classes\.lnk\OpenWithProgids", DocumentId)).IsNotNull();
+        await Assert.That(associations.IsRegistered()).IsTrue();
+    }
+
+    /// <summary>Verifies the removal keeps what another copy of the application registered.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Unregister_OtherCopyRegistered_KeepsItsValuesAsync()
+    {
+        using var root = new TemporaryRoot();
+        root.CreateAssociations(@"D:\Other\Editor.exe").Register();
+        var before = root.ReadAll();
+
+        root.CreateAssociations(Program).Unregister();
+
+        await Assert.That(root.ReadAll()).IsEquivalentTo(before);
+    }
+
+    /// <summary>Verifies an entry of the same extension replaces the earlier one, and two extensions can share an identifier.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WithFileType_SameExtension_ReplacesItAsync()
+    {
+        using var root = new TemporaryRoot();
+        var first = root.CreateApplication(Program).WithFileType(new(Extension, OtherId, Name));
+        var second = first.WithFileType(new(".CONTOSO", DocumentId, Name)).WithFileType(new(".contoso2", DocumentId, Name));
+        second.Register();
+
+        await Assert.That(root.Read($@"Classes\{OtherId}", string.Empty)).IsNull();
+        await Assert.That(root.Read($@"Classes\{Extension}", string.Empty)).IsEqualTo(DocumentId);
+        await Assert.That(root.Read(@"Classes\.contoso2", string.Empty)).IsEqualTo(DocumentId);
+        await Assert.That(first.IsRegistered()).IsFalse();
+        second.Unregister();
+        await Assert.That(root.ReadAll()).IsEmpty();
+    }
+
+    /// <summary>Verifies a value that the registry cannot store is reported as a Windows error.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Register_RegistryRefusesName_ThrowsAsync()
+    {
+        const int InvalidParameter = 87;
+        const int TooLong = 256;
+        using var root = new TemporaryRoot();
+        var associations = root.CreateApplication(Program).WithFileType(new($".{new string('x', TooLong)}", DocumentId, Name));
+
+        var exception = await Assert.That(associations.Register).ThrowsExactly<NativeWin32Exception>();
+
+        await Assert.That(exception!.NativeErrorCode).IsEqualTo(InvalidParameter);
+        await Assert.That(exception.Message).IsNotEmpty();
+    }
+
+    /// <summary>Verifies Windows and the stream use the values below the real keys of the current user.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Register_CurrentUser_IsReadByWindowsAsync()
+    {
+        var id = Guid.NewGuid().ToString("N");
+        var extension = $".cp{id}";
+        var program = Path.Combine(Environment.SystemDirectory, "cmd.exe");
+        var associations = ApplicationAssociations.ForCurrentUser($"CP Test {id}", "Tests associations.", program)
+            .WithFileType(new(extension, $"CP{id}.Document", "Test document"))
+            .WithUriScheme(new($"cp{id}", $"CP{id}.Link", "Test link"));
+        var isRegistered = new TaskCompletionSource<FileAssociation>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var isRemoved = new TaskCompletionSource<FileAssociation>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = FileAssociations.ObserveAssociation(extension).Subscribe(value =>
+        {
+            var hasProgram = string.Equals(value.ExecutablePath, program, StringComparison.OrdinalIgnoreCase);
+            _ = hasProgram ? isRegistered.TrySetResult(value) : isRegistered.Task.IsCompleted && isRemoved.TrySetResult(value);
+        });
+        try
+        {
+            associations.Register();
+            await Assert.That(associations.IsRegistered()).IsTrue();
+            var added = await TaskTimeout.WithinAsync(isRegistered.Task, Timeout);
+            await Assert.That(added.Name).IsEqualTo(extension);
+            await Assert.That(FileAssociations.GetAssociation($"cp{id}").Command).IsEqualTo($"\"{program}\" \"%1\"").IgnoringCase();
+        }
+        finally
+        {
+            associations.Unregister();
+        }
+
+        await Assert.That(associations.IsRegistered()).IsFalse();
+        await Assert.That((await TaskTimeout.WithinAsync(isRemoved.Task, Timeout)).Name).IsEqualTo(extension);
+    }
+
+    /// <summary>Verifies the settings page gets the escaped name of the application, and a failure is reported.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task OpenSettings_EachOutcome_UsesLauncherAsync()
+    {
+        const int NoAssociation = 1155;
+        var api = new FakeShellLaunchApi();
+        using var scope = ShellLauncher.OverrideApiForTesting(api);
+        var associations = ApplicationAssociations.ForCurrentUser("Contoso & Editor", "Edits documents.", Program);
+
+        associations.OpenSettings();
+        await Assert.That(api.Requests[0].Target).IsEqualTo("ms-settings:defaultapps?registeredAppUser=Contoso%20%26%20Editor");
+
+        api.Outcome = new(IsStarted: false, NoAssociation, ProcessId: 0);
+        var exception = await Assert.That(associations.OpenSettings).ThrowsExactly<NativeWin32Exception>();
+        await Assert.That(exception!.NativeErrorCode).IsEqualTo(NoAssociation);
+        await Assert.That(exception.Message).IsNotEmpty();
+    }
+
+    /// <summary>Verifies the values of a description, and that a change of the passed list has no effect.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Descriptions_Values_AreKeptAsync()
+    {
+        string[] arguments = ["--open", "%1"];
+        var fileType = new FileTypeAssociation(Extension, DocumentId, Name) { IconLocation = null, Arguments = arguments };
+        var scheme = new UriSchemeAssociation(Scheme, LinkId, Name) { IconLocation = null, Arguments = arguments };
+        arguments[0] = "changed";
+
+        await Assert.That($"{fileType.Extension} {fileType.ProgramId} {fileType.Description} {fileType.IconLocation} {string.Join(" ", fileType.Arguments)}")
+            .IsEqualTo($"{Extension} {DocumentId} {Name}  --open %1");
+        await Assert.That($"{scheme.Scheme} {scheme.ProgramId} {scheme.Description} {scheme.IconLocation} {string.Join(" ", scheme.Arguments)}")
+            .IsEqualTo($"{Scheme} {LinkId} {Name}  --open %1");
+    }
+
+    /// <summary>Verifies wrong values are refused with the name of the parameter.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Descriptions_WrongValues_ThrowAsync()
+    {
+        const string ProgramIdParameter = "programId";
+        const string PathParameter = "executablePath";
+        const string ValueParameter = "value";
+        (string Parameter, Action Call)[] calls =
+        [
+            ("extension", static () => _ = new FileTypeAssociation("txt", DocumentId, Name)),
+            ("scheme", static () => _ = new UriSchemeAssociation("contoso:", LinkId, Name)),
+            (ProgramIdParameter, static () => _ = new FileTypeAssociation(Extension, "Contoso", Name)),
+            (ProgramIdParameter, static () => _ = new FileTypeAssociation(Extension, ".txt", Name)),
+            (ProgramIdParameter, static () => _ = new FileTypeAssociation(Extension, "Contoso.", Name)),
+            (ProgramIdParameter, static () => _ = new UriSchemeAssociation(Scheme, @"Contoso.Link\shell", Name)),
+            ("description", static () => _ = new UriSchemeAssociation(Scheme, LinkId, " ")),
+            (ValueParameter, static () => _ = new FileTypeAssociation(Extension, DocumentId, Name) { IconLocation = "a\0b" }),
+            (ValueParameter, static () => _ = new UriSchemeAssociation(Scheme, LinkId, Name) { Arguments = ["a\0b"] }),
+            ("applicationName", static () => _ = ApplicationAssociations.ForCurrentUser(@"Contoso\Editor", Name, Program)),
+            (PathParameter, static () => _ = ApplicationAssociations.ForCurrentUser(Name, Name, "Editor.exe")),
+            (PathParameter, static () => _ = ApplicationAssociations.ForCurrentUser(Name, Name, "C:\\\"Editor.exe")),
+        ];
+        foreach (var (parameter, call) in calls)
+        {
+            var exception = await Assert.That(call).ThrowsExactly<ArgumentException>();
+            await Assert.That(exception!.ParamName).IsEqualTo(parameter);
+        }
+
+        var associations = ApplicationAssociations.ForCurrentUser(Name, Name, Program);
+        await Assert.That(() => associations.WithFileType(null!)).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(() => associations.WithUriScheme(null!)).ThrowsExactly<ArgumentNullException>();
+    }
+
+    /// <summary>Stands in for the places in the registry that Windows reads. The keys are deleted afterwards.</summary>
+    private sealed class TemporaryRoot : IDisposable
+    {
+        /// <summary>Gets the path of the test key.</summary>
+        internal string Path { get; } = $@"Software\CP.ReactiveUI.Primitives.Windows.Tests\{Guid.NewGuid():N}";
+
+        /// <summary>Gets the number of notifications for the shell.</summary>
+        internal int Notifications { get; private set; }
+
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Dispose() => Registry.CurrentUser.DeleteSubKeyTree(Path, throwOnMissingSubKey: false);
+
+        /// <summary>Creates an application with a file type and a URI scheme.</summary>
+        /// <param name="program">The path of the program.</param>
+        /// <returns>The associations.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal ApplicationAssociations CreateAssociations(string program) => CreateApplication(program)
+            .WithFileType(new(Extension, DocumentId, "Contoso Document"))
+            .WithUriScheme(new(Scheme, LinkId, "Contoso Link") { IconLocation = @"C:\Contoso\Link.ico", Arguments = ["--link", "%1"] });
+
+        /// <summary>Creates an application without associations.</summary>
+        /// <param name="program">The path of the program.</param>
+        /// <returns>The associations.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal ApplicationAssociations CreateApplication(string program) =>
+            new(new($@"{Path}\Classes", $@"{Path}\Applications", $@"{Path}\Registered", () => Notifications++), Name, "Edits documents.", program);
+
+        /// <summary>Writes a value.</summary>
+        /// <param name="path">The path below the test key.</param>
+        /// <param name="name">The name of the value.</param>
+        /// <param name="value">The value.</param>
+        internal void Write(string path, string name, string value)
+        {
+            using var key = Registry.CurrentUser.CreateSubKey($@"{Path}\{path}");
+            key.SetValue(name, value);
+        }
+
+        /// <summary>Reads a value.</summary>
+        /// <param name="path">The path below the test key.</param>
+        /// <param name="name">The name of the value.</param>
+        /// <returns>The value, or null.</returns>
+        internal object? Read(string path, string name)
+        {
+            using var key = Registry.CurrentUser.OpenSubKey($@"{Path}\{path}");
+            return key?.GetValue(name);
+        }
+
+        /// <summary>Counts the keys that are left for file classes and applications.</summary>
+        /// <returns>The number of keys.</returns>
+        internal (int Classes, int Applications) CountKeys()
+        {
+            using var classes = Registry.CurrentUser.OpenSubKey($@"{Path}\Classes");
+            using var applications = Registry.CurrentUser.OpenSubKey($@"{Path}\Applications");
+            return (classes?.SubKeyCount ?? 0, applications?.SubKeyCount ?? 0);
+        }
+
+        /// <summary>Reads all values.</summary>
+        /// <returns>The place, key, name and content of each value.</returns>
+        internal List<string> ReadAll()
+        {
+            var values = new List<string>();
+            foreach (var place in new[] { "Classes", "Applications", "Registered" })
+            {
+                using var key = Registry.CurrentUser.OpenSubKey($@"{Path}\{place}");
+                Collect(key, place, string.Empty, values);
+            }
+
+            return values;
+        }
+
+        /// <summary>Collects the values of a key and its subkeys.</summary>
+        /// <param name="key">The key, or null.</param>
+        /// <param name="place">The place.</param>
+        /// <param name="path">The path below the place.</param>
+        /// <param name="values">Receives the values.</param>
+        private static void Collect(RegistryKey? key, string place, string path, List<string> values)
+        {
+            foreach (var name in key?.GetValueNames() ?? [])
+            {
+                var kind = key!.GetValueKind(name);
+                values.Add($"{place}|{path}|{name}|{(kind == RegistryValueKind.String ? key.GetValue(name) : kind)}");
+            }
+
+            foreach (var name in key?.GetSubKeyNames() ?? [])
+            {
+                using var child = key!.OpenSubKey(name);
+                Collect(child, place, path.Length == 0 ? name : $@"{path}\{name}", values);
+            }
+        }
+    }
+}
