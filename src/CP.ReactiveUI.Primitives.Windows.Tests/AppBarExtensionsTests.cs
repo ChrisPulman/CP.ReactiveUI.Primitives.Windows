@@ -349,13 +349,19 @@ public sealed class AppBarExtensionsTests
     public async Task DockToEdge_RealWindow_TakesTopOfDisplayAsync()
     {
         var placements = new CoreInteropCoverageTests.RecordingObserver<AppBarPlacement>();
-        Window window = new() { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false };
-        window.Show();
-        _ = window.DockToEdge(AppBarEdges.Top, Thickness).Subscribe(placements);
-        FormsApplication.DoEvents();
         var information = WindowInfo.Create();
-        _ = User32Api.GetWindowInfo(new WindowInteropHelper(window).Handle, ref information);
-        window.Close();
+        Window window = new() { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            _ = window.DockToEdge(AppBarEdges.Top, Thickness).Subscribe(placements);
+            FormsApplication.DoEvents();
+            _ = User32Api.GetWindowInfo(new WindowInteropHelper(window).Handle, ref information);
+        }
+        finally
+        {
+            window.Close();
+        }
 
         await AssertDockedAsync(placements, information.Bounds.Height);
     }

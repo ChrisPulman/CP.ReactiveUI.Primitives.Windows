@@ -40,7 +40,7 @@ internal static class NotificationsAotChecks
         using var picture = new SafeIconHandle(bitmap);
         using var current = new ManualResetEventSlim();
         using var shown = new ManualResetEventSlim();
-        var icon = new NotificationIcon(picture);
+        using var icon = new NotificationIcon(picture);
         using var subscription = icon.ObserveShown().Subscribe(isShown => (isShown ? shown : current).Set());
         Wait(current, "state of the notification icon");
         icon.SetToolTip("Native AOT");
@@ -49,7 +49,7 @@ internal static class NotificationsAotChecks
         icon.Show();
         var wasShown = shown.Wait(NotificationTimeout);
         var hasBounds = icon.TryGetBounds(out var bounds);
-        icon.Dispose();
+        icon.Hide();
         _ = Expect(bool.FalseString, icon.IsShown.ToString());
         return $"shown: {wasShown}, position known: {hasBounds}, {bounds}";
     }
