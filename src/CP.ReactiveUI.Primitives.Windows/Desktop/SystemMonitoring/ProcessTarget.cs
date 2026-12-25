@@ -45,7 +45,7 @@ public sealed class ProcessTarget
     /// <param name="priority">The requested priority class.</param>
     /// <returns>This target.</returns>
     /// <exception cref="ArgumentException">The process is not running, or <paramref name="priority"/> is not a defined value.</exception>
-    /// <exception cref="InvalidOperationException">The process ended, or its identifier belongs to another process.</exception>
+    /// <exception cref="InvalidOperationException">The process ended during the call, or its identifier belongs to another process.</exception>
     /// <exception cref="NativeWin32Exception">Windows does not allow the access to the process, or refuses the priority.</exception>
     public ProcessTarget WithPriority(ProcessPriorityClass priority)
     {
@@ -59,7 +59,7 @@ public sealed class ProcessTarget
     /// <returns>This target.</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <c>affinity == IntPtr.Zero</c>.</exception>
     /// <exception cref="ArgumentException">The process is not running.</exception>
-    /// <exception cref="InvalidOperationException">The process ended, or its identifier belongs to another process.</exception>
+    /// <exception cref="InvalidOperationException">The process ended during the call, or its identifier belongs to another process.</exception>
     /// <exception cref="NativeWin32Exception">Windows does not allow the access to the process, or refuses the mask.</exception>
     public ProcessTarget WithAffinity(IntPtr affinity)
     {
@@ -80,7 +80,7 @@ public sealed class ProcessTarget
     /// <summary>Requests graceful closure of the process main window.</summary>
     /// <returns>Whether a close message was sent.</returns>
     /// <exception cref="ArgumentException">The process is not running.</exception>
-    /// <exception cref="InvalidOperationException">The process ended, or its identifier belongs to another process.</exception>
+    /// <exception cref="InvalidOperationException">The process ended during the call, or its identifier belongs to another process.</exception>
     /// <exception cref="NativeWin32Exception">Windows does not allow the access to the process.</exception>
     public bool CloseMainWindow()
     {
@@ -90,7 +90,7 @@ public sealed class ProcessTarget
 
     /// <summary>Immediately terminates the selected process without terminating descendants.</summary>
     /// <exception cref="ArgumentException">The process is not running.</exception>
-    /// <exception cref="InvalidOperationException">The process ended, or its identifier belongs to another process.</exception>
+    /// <exception cref="InvalidOperationException">The process ended during the call, or its identifier belongs to another process.</exception>
     /// <exception cref="NativeWin32Exception">Windows does not allow the access to the process.</exception>
     public void Terminate()
     {
