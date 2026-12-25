@@ -297,13 +297,13 @@ public static partial class InteropWindowExtensions
         }
 
         /// <summary>Get text from the window.</summary>
-        /// <returns>string with the text.</returns>
+        /// <returns>The text, or <see langword="null" /> when the window has no text or does not answer within one second.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string GetText() => interopWindow.GetText(forceUpdate: false);
 
         /// <summary>Get text from the window.</summary>
         /// <param name="forceUpdate">set to true to make sure the value is updated.</param>
-        /// <returns>string with the text.</returns>
+        /// <returns>The text, or <see langword="null" /> when the window has no text or does not answer within one second.</returns>
         public string GetText(bool forceUpdate)
         {
             Throw.IfNull(interopWindow);

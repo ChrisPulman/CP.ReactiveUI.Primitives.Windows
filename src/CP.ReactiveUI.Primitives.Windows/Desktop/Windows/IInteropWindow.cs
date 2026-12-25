@@ -67,7 +67,7 @@ public interface IInteropWindow
     /// <summary>Gets or sets the process ID this window belongs to, read with GetProcessId().</summary>
     int? ProcessId { get; set; }
 
-    /// <summary>Gets or sets the text (not title) of the window, if any.</summary>
+    /// <summary>Gets or sets the text (not title) of the window. It is <see langword="null" /> before it is read, and for a window without text.</summary>
     string Text { get; set; }
 
     /// <summary>Dump the information in the InteropWindow for debugging.</summary>
