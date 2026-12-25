@@ -5,6 +5,7 @@
 using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons;
 using ReactiveUI.Primitives;
 using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
 
@@ -22,6 +23,7 @@ internal static class ShellAotChecks
         new("Shell change", static () => RunInFolder(ObserveNewFile)),
         new("Shortcut", static () => RunInFolder(RoundTripShortcut)),
         new("File association", RegisterFileType),
+        new("File icon", static () => RunInFolder(ReadIcon)),
     ];
 
     /// <summary>
@@ -94,6 +96,18 @@ internal static class ShellAotChecks
         {
             associations.Unregister();
         }
+    }
+
+    /// <summary>Reads the icon of a file.</summary>
+    /// <param name="folder">The temporary folder.</param>
+    /// <returns>The result.</returns>
+    private static string ReadIcon(string folder)
+    {
+        const int Size = 32;
+        var path = Path.Combine(folder, "Text.txt");
+        File.WriteAllText(path, string.Empty);
+        using var icon = FileThumbnail.GetBitmap(path, Size, FileImageKind.Icon);
+        return $"{Positive((ulong)icon.Width)} x {Positive((ulong)icon.Height)}";
     }
 
     /// <summary>Runs a check in a temporary folder.</summary>
