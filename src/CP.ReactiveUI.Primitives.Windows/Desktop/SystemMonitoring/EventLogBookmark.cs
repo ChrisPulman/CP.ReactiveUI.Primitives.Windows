@@ -40,28 +40,6 @@ internal static class EventLogBookmark
         ((ISerializable)bookmark).GetObjectData(info, default);
         return Normalize(info.GetString(TextKey));
     }
-
-    /// <summary>A position that was stored as text. .NET Framework has no public constructor for this.</summary>
-    [Serializable]
-    private sealed class StoredBookmark : EventBookmark
-    {
-        /// <summary>Initializes a new instance of the <see cref="StoredBookmark"/> class.</summary>
-        /// <param name="text">The text of the position.</param>
-        internal StoredBookmark(string text)
-            : base(CreateInfo(text), default)
-        {
-        }
-
-        /// <summary>Creates the serialized form that the base class reads.</summary>
-        /// <param name="text">The text of the position.</param>
-        /// <returns>The serialized form.</returns>
-        private static SerializationInfo CreateInfo(string text)
-        {
-            SerializationInfo info = new(typeof(EventBookmark), new FormatterConverter());
-            info.AddValue(TextKey, text);
-            return info;
-        }
-    }
 #else
     /// <summary>Creates a position from its text.</summary>
     /// <param name="text">The text, or null.</param>
@@ -101,4 +79,28 @@ internal static class EventLogBookmark
         list.RemoveAttributes();
         return list.ToString(SaveOptions.DisableFormatting);
     }
+
+#if NETFRAMEWORK
+    /// <summary>A position that was stored as text. .NET Framework has no public constructor for this.</summary>
+    [Serializable]
+    private sealed class StoredBookmark : EventBookmark
+    {
+        /// <summary>Initializes a new instance of the <see cref="StoredBookmark"/> class.</summary>
+        /// <param name="text">The text of the position.</param>
+        internal StoredBookmark(string text)
+            : base(CreateInfo(text), default)
+        {
+        }
+
+        /// <summary>Creates the serialized form that the base class reads.</summary>
+        /// <param name="text">The text of the position.</param>
+        /// <returns>The serialized form.</returns>
+        private static SerializationInfo CreateInfo(string text)
+        {
+            SerializationInfo info = new(typeof(EventBookmark), new FormatterConverter());
+            info.AddValue(TextKey, text);
+            return info;
+        }
+    }
+#endif
 }
