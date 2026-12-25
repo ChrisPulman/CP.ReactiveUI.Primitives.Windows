@@ -62,27 +62,6 @@ internal sealed class FakeAppBarTaskbar
     /// <summary>Gets or sets the action that runs while a position is set.</summary>
     internal Action? DuringSetPosition { get; set; }
 
-    /// <summary>Gets the operations.</summary>
-    internal AppBarOperations Operations => new(
-        Send,
-        _ => HasDisplay ? Display : null,
-        _ => IsTopmost,
-        (_, bounds) =>
-        {
-            Calls.Add(Move);
-            Moves.Add(bounds);
-        },
-        (_, place) =>
-        {
-            Calls.Add(SetOrder);
-            Orders.Add(place);
-        },
-        (_, message) =>
-        {
-            AllowedMessages.Add(message);
-            return true;
-        });
-
     /// <summary>Gets the number of the message with which the taskbar notifies the app bars.</summary>
     /// <returns>The number.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -104,13 +83,35 @@ internal sealed class FakeAppBarTaskbar
     /// <returns>The placements.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal IObservable<AppBarPlacement> Dock(IObservable<WindowMessageInfo> messages, AppBarEdges edge, int thickness) =>
-        AppBarExtensions.Dock(static () => (IntPtr)WindowHandle, () => messages, edge, thickness, Operations);
+        AppBarExtensions.Dock(static () => (IntPtr)WindowHandle, () => messages, edge, thickness, CreateOperations());
 
     /// <summary>Counts the calls with a name.</summary>
     /// <param name="message">The message.</param>
     /// <returns>The number of calls.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal int Count(AppBarMessages message) => Calls.FindAll(call => call == message.ToString()).Count;
+
+    /// <summary>Creates the operations for a window.</summary>
+    /// <returns>The operations, which use this taskbar.</returns>
+    private AppBarOperations CreateOperations() => new(
+        Send,
+        _ => HasDisplay ? Display : null,
+        _ => IsTopmost,
+        (_, bounds) =>
+        {
+            Calls.Add(Move);
+            Moves.Add(bounds);
+        },
+        (_, place) =>
+        {
+            Calls.Add(SetOrder);
+            Orders.Add(place);
+        },
+        (_, message) =>
+        {
+            AllowedMessages.Add(message);
+            return true;
+        });
 
     /// <summary>Records and answers a message.</summary>
     /// <param name="message">The message.</param>

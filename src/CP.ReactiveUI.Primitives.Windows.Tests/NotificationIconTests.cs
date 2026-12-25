@@ -268,7 +268,7 @@ public sealed class NotificationIconTests
         using var numbered = CreateShownIcon(taskbar);
         var numberedMessage = taskbar.Last.CallbackMessage;
         using var handle = FakeTaskbar.CreateHandle();
-        using var icon = new NotificationIcon(handle, identity, Id + One, taskbar.Operations);
+        using var icon = new NotificationIcon(handle, identity, Id + One, taskbar.CreateOperations());
         var events = new CoreInteropCoverageTests.RecordingObserver<NotificationIconEvent>();
         using var subscription = icon.ObserveEvents().Subscribe(events);
 

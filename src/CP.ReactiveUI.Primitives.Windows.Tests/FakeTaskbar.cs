@@ -95,9 +95,6 @@ internal sealed class FakeTaskbar : IDisposable
     /// <summary>Gets the last request.</summary>
     internal NotificationIconRequest Last => Requests[Requests.Count - One];
 
-    /// <summary>Gets the operations for an icon.</summary>
-    internal NotificationIconOperations Operations => new(Notify, GetBounds, AllowMessage, PostMessage, ShowMenu);
-
     /// <inheritdoc />
     public void Dispose()
     {
@@ -120,8 +117,13 @@ internal sealed class FakeTaskbar : IDisposable
     internal NotificationIcon CreateIcon(uint id)
     {
         using var icon = CreateHandle();
-        return new(icon, Guid.Empty, id, Operations);
+        return new(icon, Guid.Empty, id, CreateOperations());
     }
+
+    /// <summary>Creates the operations for an icon.</summary>
+    /// <returns>The operations, which use this taskbar.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal NotificationIconOperations CreateOperations() => new(Notify, GetBounds, AllowMessage, PostMessage, ShowMenu);
 
     /// <summary>Processes the messages that the icons posted.</summary>
     internal void ProcessPosted()
