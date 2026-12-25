@@ -11,7 +11,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 #endif
 
 /// <summary>Describes a later start of the application that was forwarded to the running instance.</summary>
-/// <remarks>Every process of the same user can forward a start, also one with fewer rights. Treat all values as untrusted input.</remarks>
+/// <remarks>
+/// Every process of the same user can forward a start, also one with fewer rights. Treat all values as untrusted input. A character that
+/// is not valid Unicode, which Windows allows in the name of a file, arrives as U+FFFD.
+/// </remarks>
 [DebuggerDisplay("{ProcessId}: {Arguments.Count} arguments in {WorkingDirectory}")]
 public sealed class InstanceActivation
 {

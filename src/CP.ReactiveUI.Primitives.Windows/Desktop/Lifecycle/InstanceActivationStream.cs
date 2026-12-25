@@ -63,8 +63,8 @@ internal sealed class InstanceActivationStream
 
     /// <summary>Starts the delivery to the observers.</summary>
     /// <param name="observer">Receives the starts for all observers.</param>
-    /// <returns>An object that stops the delivery.</returns>
-    private IDisposable Connect(IObserver<InstanceActivation> observer)
+    /// <returns>An object that stops the delivery to this observer.</returns>
+    internal IDisposable Connect(IObserver<InstanceActivation> observer)
     {
         lock (_gate)
         {
@@ -72,13 +72,17 @@ internal sealed class InstanceActivationStream
         }
 
         Deliver();
-        return Scope.Create(this, static stream =>
+        return Scope.Create((Stream: this, Observer: observer), static connection => connection.Stream.Disconnect(connection.Observer));
+    }
+
+    /// <summary>Stops the delivery to an observer, unless a new one replaced it already.</summary>
+    /// <param name="observer">The observer.</param>
+    private void Disconnect(IObserver<InstanceActivation> observer)
+    {
+        lock (_gate)
         {
-            lock (stream._gate)
-            {
-                stream._observer = null;
-            }
-        });
+            _observer = ReferenceEquals(_observer, observer) ? null : _observer;
+        }
     }
 
     /// <summary>Delivers the starts on the thread pool, unless a thread does so already.</summary>

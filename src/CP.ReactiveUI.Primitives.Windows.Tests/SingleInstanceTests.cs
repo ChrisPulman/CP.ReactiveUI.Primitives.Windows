@@ -47,6 +47,24 @@ public sealed class SingleInstanceTests
         }
     }
 
+    /// <summary>Verifies a name of a file that is not valid Unicode, which Windows allows, stops neither the first nor a later start.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task TryAcquire_InvalidUnicode_IsReplacedAsync()
+    {
+        string[] arguments = ["a\uD800b.txt"];
+        var id = CreateId();
+        await Assert.That(SingleInstance.TryAcquire(id, arguments, out var instance)).IsTrue();
+        using (instance)
+        {
+            using var received = new Received();
+            using var subscription = instance!.ObserveActivations().Subscribe(received);
+
+            await Assert.That(SingleInstance.TryAcquire(id, arguments, out _)).IsFalse();
+            await Assert.That(received.Take().Arguments[0]).IsEqualTo("a\uFFFDb.txt");
+        }
+    }
+
     /// <summary>Verifies both scopes have their own instance, and the name is free after the disposal.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -177,6 +195,24 @@ public sealed class SingleInstanceTests
         await Assert.That(next.Take().ProcessId).IsEqualTo(0);
         stream.Close();
         await Assert.That(next.HasCompleted).IsTrue();
+    }
+
+    /// <summary>Verifies the release of an old observer does not stop the delivery to a new one that came first.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Activations_OldObserverLeavesLate_KeepsNewOneAsync()
+    {
+        var stream = new InstanceActivationStream();
+        using var old = new Received();
+        using var next = new Received();
+        var oldConnection = stream.Connect(old);
+        using var connection = stream.Connect(next);
+
+        oldConnection.Dispose();
+        stream.Add(CreateActivation(One));
+
+        await Assert.That(next.Take().ProcessId).IsEqualTo(One);
+        await Assert.That(old.IsEmpty).IsTrue();
     }
 
     /// <summary>Verifies an observer that throws loses only its own subscription.</summary>

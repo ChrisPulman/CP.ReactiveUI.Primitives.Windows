@@ -48,7 +48,9 @@ internal static class InstanceMessage
     internal static byte[] Create(IReadOnlyList<string> arguments, string workingDirectory, int processId)
     {
         using var stream = new MemoryStream();
-        using var writer = new BinaryWriter(stream);
+
+        // Windows allows names of files that are not valid Unicode. The default encoding of the writer throws an exception for them.
+        using var writer = new BinaryWriter(stream, Encoding.UTF8);
         writer.Write(0);
         writer.Write(processId);
         writer.Write(workingDirectory);
