@@ -118,7 +118,7 @@ internal sealed class MainForm : Form
 }
 ```
 
-With the `.Reactive` package, pass the context itself: `.ObserveOn(SynchronizationContext.Current)`.
+With the `.Reactive` package, pass the context itself: `.ObserveOn(SynchronizationContext.Current!)`.
 
 - Call `TryAcquire` at the start of `Main`, before the first window. It needs no message loop and no window.
 - The name belongs to the user, so two users of a computer do not disturb each other. It has at most 128 characters and no slash, backslash, or control character. Upper and lower case are the same.
@@ -186,7 +186,7 @@ A crash dump shows what a process did when it failed. `CrashDump` writes one whe
 | --- | --- |
 | `CrashDump.WriteOnUnhandledException(directory, kind, maximumFileCount)` | Write a dump when an unhandled exception ends this process, and keep only the newest dumps. Dispose the result to stop it. |
 | `CrashDump.Write(path, kind)` | Write a dump of this process. |
-| `CrashDump.Write(processId, path, kind)` | Write a dump of another process, which stops during the call. |
+| `CrashDump.Write(processId, path, kind)` | Write a dump of another process. Windows pauses that process during the call. |
 | `CrashDumpKind` | How much memory the dump contains, see below. |
 
 | Kind | Content |
@@ -202,7 +202,7 @@ using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 string directory = Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Contoso", "Editor", "Dumps");
 
-// Keeps the five newest dumps of this program.
+// Keeps the five newest dumps of this program. Leave out "using" in a program with "await", as described below.
 using IDisposable crashDumps = CrashDump.WriteOnUnhandledException(directory, CrashDumpKind.Heap, 5);
 
 // Also on request, for example from a menu item "Report a problem".
@@ -212,6 +212,7 @@ CrashDump.Write(Path.Combine(directory, "report.dmp"), CrashDumpKind.Mini);
 - **A dump contains the memory of the process, so it can contain passwords and personal data.** The library writes the file and sends it nowhere. Ask the user before you send one.
 - `Write` creates a missing directory and replaces an existing file. When Windows cannot write the dump, it deletes the incomplete file and throws a `Win32Exception`.
 - Microsoft advises to write a dump from another process, because a damaged process can hang while it writes its own dump. `CrashDump.Write(processId, path, kind)` does this. Both processes need the same number of bits, and the other process must not have more rights than yours.
+- Keep the object that `WriteOnUnhandledException` returns until the process ends. In an asynchronous `Main`, which includes top-level statements with `await`, store it in a variable without `using`. There, .NET disposes a `using` variable before it reports the exception as unhandled, so no dump is written.
 - Windows writes one dump at a time, so the calls of a process wait for each other.
 - After an unhandled exception, the process waits up to one minute for the dump and then ends as usual. It can take longer, because Windows stops all other threads of the process while it writes. A failure is [logged](#log-events) and does not change how the process ends.
 - The file name has the name of the process, the time in UTC, and the process identifier, for example `Contoso.Editor-20260131-174500-1234.dmp`. Only files with this form count as dumps of the program and are deleted. Move a dump to another directory to keep it.
@@ -382,10 +383,10 @@ static void SaveState() => File.WriteAllText("state.txt", "saved");
 | `Logoff`, `Shutdown` | Only services get these signals. `Logoff` can be about any user. |
 
 - Set `Handled` before your observer returns. An operator that changes the thread, such as `ObserveOn`, answers too late. When one observer sets it, it stays set.
-- When `Handled` is set, no other handler gets the signal, for example `Console.CancelKeyPress` or the one of the generic host.
+- Windows calls the handlers of the process one after another and starts with the one that was added last. When `Handled` is set, the handlers that were added before your first subscription do not get the signal. A handler that is added later, for example by `Console.CancelKeyPress` or by the generic host, gets the signal before your observer and can take it. So subscribe after the other handlers were added.
 - Do not wait in your observer for a thread that ends the subscription. Windows can let that thread wait until your observer returns.
 - A service gets `Logoff` and `Shutdown` only while its process does not use `user32.dll` or `gdi32.dll`. Many features of this package use them. Use [`ApplicationRestartManager.ObserveEndSessionMessages()`](../README.md#application-restart-and-end-session) for the end of the session.
-- A process without a console gets no signal. Windows forgets the registration when the process opens, joins, or leaves a console. `ConsoleWindow` registers again by itself. After `AllocConsole`, `AttachConsole`, or `FreeConsole` of `Kernel32Api`, subscribe again.
+- A process without a console gets no signal. Windows forgets the registration when the process opens, joins, or leaves a console. `ConsoleWindow` registers again by itself. After `AllocConsole`, `AttachConsole`, or `FreeConsole` of `Kernel32Api`, dispose all subscriptions of `ObserveSignals()` and then subscribe again. All subscriptions share one registration, so a new one alone does not help.
 
 ## Give an application with windows a console
 
@@ -410,7 +411,7 @@ if (Array.IndexOf(Environment.GetCommandLineArgs(), "--verbose") >= 0)
 static void RunApplication() => Console.WriteLine("Running");
 ```
 
-- Keep the returned object while you use the console. `Dispose` leaves the console or closes the window, and `Console` gets its previous writers and reader again. A writer that your code read from `Console.Out` while you used the console, for example in a logger, then throws an `ObjectDisposedException`.
+- Keep the returned object while you use the console. `Dispose` leaves the console or closes the window, and `Console` gets its previous writers and reader again. A writer that your code read from `Console.Out` while you used the console, for example in a logger, then throws an `ObjectDisposedException`. With redirected output, the writer still works.
 - When the user closes the console window, Windows ends all processes that use it, and your application too. `ConsoleControl` reports this as `Close`, but cannot prevent it.
 - The command prompt does not wait for an application with windows. It shows its next prompt before the text of your application.
 - Text that the user redirected with `>` or `|` goes to the file or the other program, also after a call of `Create`. Text that the user redirected to `NUL` appears in the console.
