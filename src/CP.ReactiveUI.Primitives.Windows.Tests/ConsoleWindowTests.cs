@@ -68,6 +68,7 @@ public sealed class ConsoleWindowTests
         await Assert.That(connector.TryAttachToParent(out var console)).IsTrue();
         Write(Umlaut, ErrorText);
         var line = Console.ReadLine();
+        var kept = ConsoleText.Capture();
         console!.Dispose();
         console.Dispose();
 
@@ -76,7 +77,10 @@ public sealed class ConsoleWindowTests
         await Assert.That(line).IsEqualTo(Umlaut);
         await Assert.That(ConsoleText.Capture()).IsEqualTo(previous);
         await Assert.That(api.Calls).IsEqualTo("attach input output error free");
-        await Assert.That(api.Output.CanWrite).IsTrue();
+        await Assert.That(api.Output.CanWrite).IsFalse();
+        await Assert.That(() => kept.Input.ReadLine()).ThrowsExactly<ObjectDisposedException>();
+        await Assert.That(() => kept.Output.Write(ErrorText)).ThrowsExactly<ObjectDisposedException>();
+        await Assert.That(() => kept.Error.Write(ErrorText)).ThrowsExactly<ObjectDisposedException>();
     }
 
     /// <summary>Verifies a process without a console of its parent keeps its objects.</summary>
@@ -284,10 +288,10 @@ public sealed class ConsoleWindowTests
         internal string Calls => string.Join(" ", _calls);
 
         /// <summary>Gets the text that the test wrote.</summary>
-        internal MemoryStream Output { get; } = new();
+        internal MemoryStream Output { get; private set; } = new();
 
         /// <summary>Gets the errors that the test wrote.</summary>
-        internal MemoryStream Error { get; } = new();
+        internal MemoryStream Error { get; private set; } = new();
 
         /// <summary>Gets or sets the code page of the console.</summary>
         internal uint CodePage { get; set; } = WesternEuropean;
@@ -350,12 +354,18 @@ public sealed class ConsoleWindowTests
         public Stream OpenInput() => Record("input", new(input));
 
         /// <inheritdoc />
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Stream OpenOutput() => Record("output", Output);
+        public Stream OpenOutput()
+        {
+            Output = new();
+            return Record("output", Output);
+        }
 
         /// <inheritdoc />
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Stream OpenError() => Record("error", Error);
+        public Stream OpenError()
+        {
+            Error = new();
+            return Record("error", Error);
+        }
 
         /// <inheritdoc />
         public void SetTitle(string title)

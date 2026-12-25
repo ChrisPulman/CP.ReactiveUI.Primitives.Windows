@@ -47,7 +47,8 @@ internal sealed class ConsoleConnection : IDisposable
 
         _previous.Use();
 
-        // Code that kept one of these objects gets an ObjectDisposedException. Windows can use the numbers of the old handles for other files.
+        // Windows can use the numbers of the old handles for other files, so code that kept one of these objects must get an exception and
+        // not write there. Only text for a file from the start of the process still arrives.
         _current.Input.Dispose();
         _current.Output.Dispose();
         _current.Error.Dispose();

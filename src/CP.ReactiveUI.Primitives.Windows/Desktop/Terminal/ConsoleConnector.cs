@@ -82,12 +82,26 @@ internal sealed class ConsoleConnector(IConsoleApi api)
         }
     }
 
-    /// <summary>Creates a writer that sends each text at once.</summary>
-    /// <param name="stream">The stream, which stays open.</param>
+    /// <summary>Creates a reader. Like the writers, it ends with the stream of a console.</summary>
+    /// <param name="redirected">The file or pipe from the start of the process, which stays open for later consoles, or null.</param>
+    /// <param name="open">Opens the stream of the console.</param>
+    /// <param name="encoding">The encoding.</param>
+    /// <returns>The reader.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static StreamReader CreateReader(Stream? redirected, Func<Stream> open, Encoding encoding) =>
+        new(redirected ?? open(), encoding, detectEncodingFromByteOrderMarks: false, BufferSize, leaveOpen: redirected is not null);
+
+    /// <summary>
+    /// Creates a writer that sends each text at once. The writer closes the stream of a console with itself, because a writer that leaves
+    /// its stream open still writes after its disposal.
+    /// </summary>
+    /// <param name="redirected">The file or pipe from the start of the process, which stays open for later consoles, or null.</param>
+    /// <param name="open">Opens the stream of the console.</param>
     /// <param name="encoding">The encoding.</param>
     /// <returns>The writer.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static StreamWriter CreateWriter(Stream stream, Encoding encoding) => new(stream, encoding, BufferSize, leaveOpen: true) { AutoFlush = true };
+    private static StreamWriter CreateWriter(Stream? redirected, Func<Stream> open, Encoding encoding) =>
+        new(redirected ?? open(), encoding, BufferSize, leaveOpen: redirected is not null) { AutoFlush = true };
 
     /// <summary>Opens a console and connects <see cref="Console" /> to it.</summary>
     /// <param name="open">Opens the console. Returns <see langword="false" /> and sets the Windows error when it cannot.</param>
@@ -113,9 +127,9 @@ internal sealed class ConsoleConnector(IConsoleApi api)
             api,
             previous,
             new(
-                new StreamReader(redirected.Input ?? api.OpenInput(), GetEncoding(api.GetInputCodePage()), detectEncodingFromByteOrderMarks: false, BufferSize, leaveOpen: true),
-                CreateWriter(redirected.Output ?? api.OpenOutput(), encoding),
-                CreateWriter(redirected.Error ?? api.OpenError(), encoding)));
+                CreateReader(redirected.Input, api.OpenInput, GetEncoding(api.GetInputCodePage())),
+                CreateWriter(redirected.Output, api.OpenOutput, encoding),
+                CreateWriter(redirected.Error, api.OpenError, encoding)));
     }
 
     /// <summary>Gets whether a standard handle belongs to a file or to a pipe.</summary>
