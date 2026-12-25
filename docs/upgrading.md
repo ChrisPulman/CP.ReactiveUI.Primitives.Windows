@@ -6,14 +6,19 @@
   </picture>
 </a>
 
-# Upgrading From 2.0.0
+# Upgrading
 
-This guide lists the changes since version 2.0.0 that an application can notice, and says what to do about each of them.
+This guide lists the changes that an application can notice, and says what to do about each of them.
 
-Start with [Steps for every application](#steps-for-every-application). Then read the sections of the features you use. Each section lists first what stops your code from compiling, then what gives a different result, then what throws an exception that 2.0.0 did not throw. A section leaves out the parts that have no entries.
+Version 3.0.0 only adds features. It removes nothing from 2.1.0 and changes no existing signature. The new major version stands for the size of the release, and not for a break with 2.1.0.
+
+- You use 2.1.0: read [From 2.1.0](#from-210). The rest of this guide describes changes that you already have.
+- You use 2.0.0: read [From 2.1.0](#from-210) and [From 2.0.0](#from-200).
 
 `CP.ReactiveUI.Primitives.Windows.Reactive` changed in the same way as `CP.ReactiveUI.Primitives.Windows`. Its namespaces start with `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop` in place of `CP.ReactiveUI.Primitives.Windows.Desktop`.
 
+- [From 2.1.0](#from-210)
+- [From 2.0.0](#from-200)
 - [Steps for every application](#steps-for-every-application)
 - [Logging](#logging)
 - [Trimming and Native AOT](#trimming-and-native-aot)
@@ -39,6 +44,26 @@ Start with [Steps for every application](#steps-for-every-application). Then rea
 - [System monitoring and WMI](#system-monitoring-and-wmi)
 - [Citrix and Internet Explorer](#citrix-and-internet-explorer)
 - [New members](#new-members)
+
+## From 2.1.0
+
+Update all packages of the family together. Version 3.0.0 needs the same version of `ReactiveUI.Primitives` as 2.1.0. These members behave slightly differently:
+
+| Member | Change | What to do |
+| --- | --- | --- |
+| `RegistryMonitor.ObserveChanges` | Reports a change that happens while your observer runs, after your observer returned. 2.1.0 could lose it. Calls of your observer never overlap. | Nothing in most cases. An observer that writes to the watched key gets another report for its own change, so compare the value before you write it. |
+| `RegistryMonitor.ObserveChanges` with a `registrationScheduler` | The scheduler runs only the first registration. Later ones run on the thread that reports the change. | Do not count on the scheduler for each change. |
+| `WindowsSessionListener` | Reports only the events of the session of your process, also when the shared message window gets the events of other sessions. | Nothing. Pass `SessionListenerScope.AllSessions` for the events of [all users](system-and-security.md#session-events-of-all-users). |
+| `SharedMessageWindow` | Gets `WM_WTSSESSION_CHANGE` for the sessions of all users while a listener with `SessionListenerScope.AllSessions` runs. | Compare `LParam`, which is the session id, when you read this message yourself. |
+| Members that need a text, such as `RestartManager.JoinSession`, `ServiceTarget.ForName`, and `WindowsManagement.Query`, on .NET Framework | A `null` text throws an `ArgumentNullException`, as on .NET 10 and later. 2.1.0 threw an `ArgumentException`. An empty text still throws an `ArgumentException`. | Nothing in most cases, because a `catch` of `ArgumentException` also catches the new one. |
+
+The new types and extension methods can have the same names as your own, for example `HotKey` or `ServiceStatus`. When the compiler reports an ambiguous type (CS0104), add an alias such as `using HotKey = Contoso.Input.HotKey;`. When it reports an ambiguous extension method (CS0121), call the method through its class, for example `WindowTools.SetTopmost(window)`.
+
+[New members](#new-members) links to the guides of the new features.
+
+## From 2.0.0
+
+The rest of this guide lists the changes since version 2.0.0. Start with [Steps for every application](#steps-for-every-application). Then read the sections of the features you use. Each section lists first what stops your code from compiling, then what gives a different result, then what throws an exception that 2.0.0 did not throw. A section leaves out the parts that have no entries.
 
 ## Steps For Every Application
 
@@ -766,6 +791,22 @@ List<SoftwareDetails> programs = InstallationInformation.InstalledSoftware()
 ## New Members
 
 You do not have to change code for these.
+
+### Since 2.1.0
+
+| Area | What is new | Guide |
+| --- | --- | --- |
+| Appearance and windows | Theme, accent color, accessibility settings, title bar and Mica, foreground window, safe restore of a placement, virtual desktops, topmost windows, and screen captures | [Appearance, accessibility and windows](appearance-and-windows.md) |
+| Notifications | Notification icon with menu and balloons, flashing windows, and app bars | [Notifications, window attention and app bars](notifications-and-app-bars.md) |
+| Taskbar | Progress, small icons, thumbnail buttons, jump lists, and application identity | [Taskbar and jump lists](taskbar-and-jump-lists.md) |
+| Application lifecycle | Single instance, start at sign-in, crash dumps, power requests, more power settings, time and region changes, and consoles | [Application lifecycle](application-lifecycle.md) |
+| Processes | Opening files and web pages, commands, process jobs, elevation, and the start and end of processes | [Processes](processes.md) |
+| Input | Global hot keys, lock keys, keyboard layouts, user activity, touch, pen, application commands, and game controllers | [Input](input.md) |
+| Files and shell | Watching folders, file operations, Recycle Bin, known folders, free space, shortcuts, file types, file properties, and previews | [Files and shell](files-and-shell.md) |
+| Audio and networks | Audio devices, volume, sound of single applications, internet access, connected networks, and Wi-Fi | [Audio and networks](audio-and-networks.md) |
+| System and security | Status of one service, event logs, sessions, credentials, Security Center, and printers | [System and security](system-and-security.md) |
+
+### Since 2.0.0
 
 | Area | Members |
 | --- | --- |
