@@ -401,6 +401,33 @@ public sealed class NotificationIconTests
         await Assert.That(taskbar.Last.BalloonIconHandle).IsEqualTo(IntPtr.Zero);
     }
 
+    /// <summary>Verifies the copies of the icons are destroyed when they are replaced, and at the end.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SetIcon_FormerCopies_AreDestroyedAsync()
+    {
+        using var taskbar = new FakeTaskbar();
+        using var picture = FakeTaskbar.CreateHandle();
+        NotificationBalloon balloon = new(Title, Text) { Icon = NotificationBalloonIcon.Custom, CustomIcon = picture };
+        var icon = CreateShownIcon(taskbar);
+        icon.ShowBalloon(balloon);
+        var first = taskbar.Last;
+        await Assert.That(Exists(first.IconHandle)).IsTrue();
+        await Assert.That(Exists(first.BalloonIconHandle)).IsTrue();
+
+        icon.SetIcon(picture);
+        icon.ShowBalloon(balloon);
+        var second = taskbar.Last;
+        await Assert.That(Exists(first.IconHandle)).IsFalse();
+        await Assert.That(Exists(first.BalloonIconHandle)).IsFalse();
+        await Assert.That(Exists(second.IconHandle)).IsTrue();
+        await Assert.That(Exists(second.BalloonIconHandle)).IsTrue();
+
+        icon.Dispose();
+        await Assert.That(Exists(second.IconHandle)).IsFalse();
+        await Assert.That(Exists(second.BalloonIconHandle)).IsFalse();
+    }
+
     /// <summary>Verifies the position is only returned when Windows knows it.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -695,6 +722,15 @@ public sealed class NotificationIconTests
 
         await Assert.That(icon.IsShown).IsFalse();
         await Assert.That(identified.IsShown).IsFalse();
+    }
+
+    /// <summary>Checks whether a handle still belongs to an icon.</summary>
+    /// <param name="handle">The handle.</param>
+    /// <returns><see langword="true"/> when Windows can copy the icon.</returns>
+    private static bool Exists(IntPtr handle)
+    {
+        using var copy = NativeIconMethods.CopyIcon(handle);
+        return !copy.IsInvalid;
     }
 
     /// <summary>Creates an icon that the taskbar shows.</summary>

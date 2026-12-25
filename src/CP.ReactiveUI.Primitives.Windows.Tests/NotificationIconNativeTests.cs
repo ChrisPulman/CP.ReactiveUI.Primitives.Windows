@@ -118,8 +118,8 @@ public sealed partial class NotificationIconNativeTests
     }
 
     /// <summary>
-    /// Verifies a real menu of the shared window. The keyboard chooses the first line that can be chosen, and an icon that is hidden closes
-    /// its menu, also when another observer keeps the window open. The taskbar is a fake one, so the icon does not depend on this computer.
+    /// Verifies a real menu of the shared window. The keyboard chooses the line after the separator, and an icon that is hidden closes its
+    /// menu, also when another observer keeps the window open. The taskbar is a fake one, so the icon does not depend on this computer.
     /// </summary>
     /// <param name="cancellationToken">Ends the test after the timeout.</param>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -146,8 +146,8 @@ public sealed partial class NotificationIconNativeTests
         using var otherObserver = SharedMessageWindow.ObserveWindowMessages().Subscribe(static _ => { });
         using var icon = new NotificationIcon(handle, Guid.Empty, Id, operations);
         using var subscription = icon.ObserveMenuSelections().Subscribe(item => selection.TrySetResult(item));
-        NotificationMenuItem first = new("&First");
-        icon.SetMenu([first, NotificationMenuItem.Separator, new("&Second")]);
+        NotificationMenuItem second = new("&Second");
+        icon.SetMenu([new("&First"), NotificationMenuItem.Separator, second]);
         icon.Show();
         var message = await callbackMessage.Task;
 
@@ -156,11 +156,12 @@ public sealed partial class NotificationIconNativeTests
         do
         {
             Post((uint)WindowsMessages.WM_KEYDOWN, (int)VirtualKeyCode.Down, Zero);
+            Post((uint)WindowsMessages.WM_KEYDOWN, (int)VirtualKeyCode.Down, Zero);
             Post((uint)WindowsMessages.WM_KEYDOWN, (int)VirtualKeyCode.Return, Zero);
         }
         while (!await closed.WaitAsync(MenuInterval, cancellationToken));
 
-        await Assert.That(await selection.Task).IsSameReferenceAs(first);
+        await Assert.That(await selection.Task).IsSameReferenceAs(second);
 
         Post(message, Zero, (Id << Sixteen) | (int)WindowsMessages.WM_CONTEXTMENU);
         await opened.WaitAsync(cancellationToken);
