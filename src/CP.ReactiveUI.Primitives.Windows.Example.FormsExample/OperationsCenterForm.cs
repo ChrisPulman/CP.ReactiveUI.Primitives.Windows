@@ -101,8 +101,8 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         base.Dispose(disposing);
     }
 
-    // The same moments as WhenActivated: the bindings and the view model are active while the window exists.
-    // WhenActivated of ReactiveUI.WinForms 28.1.0 needs a type of ReactiveUI.Primitives 10 that version 11 does not have.
+    // The bindings and the view model are active while the window exists. WhenActivated also ends them while the form is hidden, but this form never hides.
+    // It is not used here, because in ReactiveUI.WinForms 28.1.0 it needs a type of ReactiveUI.Primitives 10 that version 11 does not have.
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
@@ -291,7 +291,6 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         CapabilitiesGrid.DataSource = ViewModel.Capabilities;
         EventsGrid.DataSource = ViewModel.FilteredEvents;
         EventCategoryComboBox.DataSource = ViewModel.EventCategories;
-
     }
 
     private IDisposable ConnectViewModel()
