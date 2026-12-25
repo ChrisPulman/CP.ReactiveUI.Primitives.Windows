@@ -99,7 +99,7 @@ public sealed class ProcessJobTests
 
         await Assert.That(child.StillRuns()).IsTrue();
         await Assert.That(child.Finish()).IsTrue();
-        await Assert.That(child.Process.ExitCode).IsNotEqualTo(ExitCode);
+        await Assert.That(child.ExitCode).IsNotEqualTo(ExitCode);
     }
 
     /// <summary>Verifies the events of a real process that is in the job already.</summary>
@@ -135,7 +135,7 @@ public sealed class ProcessJobTests
         _ = await recorder.WaitForAsync(static change => change == new ProcessJobEvent(ProcessJobEventKind.AllProcessesExited, null));
 
         await Assert.That(child.WaitForExit()).IsTrue();
-        await Assert.That(child.Process.ExitCode).IsEqualTo(ExitCode);
+        await Assert.That(child.ExitCode).IsEqualTo(ExitCode);
     }
 
     /// <summary>Verifies an observer that comes after all others left gets the events of a real process as well.</summary>

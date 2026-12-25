@@ -32,7 +32,7 @@ public sealed class ProcessExitObservationTests
 
         await Assert.That(await first.WaitForEndAsync()).IsNull();
         await Assert.That(await second.WaitForEndAsync()).IsNull();
-        await Assert.That(first.Values).IsEquivalentTo([new ProcessExit(child.Id, child.Process.ExitCode)]);
+        await Assert.That(first.Values).IsEquivalentTo([new ProcessExit(child.Id, child.ExitCode)]);
         await Assert.That(second.Values).IsEquivalentTo(first.Values);
     }
 

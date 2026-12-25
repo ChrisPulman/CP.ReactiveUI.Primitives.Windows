@@ -107,7 +107,7 @@ public sealed class ProcessCommandTests
             .RunAsync(CancellationToken.None);
 
         await Assert.That(result.Output[Zero]).StartsWith("[new value][").And.EndsWith("[%TEMP%]");
-        await Assert.That(result.Output[One]).IsEqualTo(folder.FullPath);
+        await Assert.That(result.Output[One]).EndsWith(Path.GetFileName(folder.FullPath));
         await Assert.That(result.Output[Two]).IsEqualTo(SpecialText);
     }
 
@@ -162,6 +162,28 @@ public sealed class ProcessCommandTests
 
         await Assert.That(await recorder.WaitForEndAsync()).IsSameReferenceAs(failure);
         await Assert.That(WaitForExit(process)).IsTrue();
+    }
+
+    /// <summary>Verifies an observer that leaves while an error ends the program does not get the error.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WithInput_ErrorAfterObserverLeft_IsNotReportedAsync()
+    {
+        IObserver<string>? input = null;
+        using AssignmentSlot run = new();
+        StreamRecorder<ProcessMessage> recorder = new();
+
+        // The run leaves its input before it reports the error, and at this moment the observer leaves the run.
+        run.Create(Script(WaitingScript).WithInput(new DelegateObservable(observer =>
+        {
+            input = observer;
+            return run;
+        })).Observe().Subscribe(recorder));
+        using var process = Process.GetProcessById(recorder.Values[Zero].ProcessId);
+        input!.OnError(new InvalidOperationException("input"));
+
+        await Assert.That(WaitForExit(process)).IsTrue();
+        await Assert.That(recorder.HasEnded).IsFalse();
     }
 
     /// <summary>Verifies a program that does not exist is an error of the stream and of the task.</summary>

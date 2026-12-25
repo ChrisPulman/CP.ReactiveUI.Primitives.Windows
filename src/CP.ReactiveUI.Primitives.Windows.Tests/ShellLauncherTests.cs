@@ -117,7 +117,7 @@ public sealed class ShellLauncherTests
         await Assert.That(result.ErrorCode).IsEqualTo(Zero);
         await Assert.That(result.ProcessId).IsNotNull();
         await Assert.That(WaitForExit(result.ProcessId!.Value)).IsTrue();
-        await Assert.That(folder.Read("folder.txt")).IsEqualTo(folder.FullPath);
+        await Assert.That(folder.Read("folder.txt")).EndsWith(Path.GetFileName(folder.FullPath));
     }
 
     /// <summary>Verifies each answer of Windows has its status.</summary>

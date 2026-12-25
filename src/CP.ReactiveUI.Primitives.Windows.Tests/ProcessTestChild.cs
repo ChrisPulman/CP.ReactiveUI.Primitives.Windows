@@ -35,6 +35,9 @@ internal sealed class ProcessTestChild : IDisposable
     /// <summary>Gets the process identifier.</summary>
     internal int Id => Process.Id;
 
+    /// <summary>Gets the exit code after the end.</summary>
+    internal int ExitCode => Process.ExitCode;
+
     /// <inheritdoc />
     public void Dispose()
     {

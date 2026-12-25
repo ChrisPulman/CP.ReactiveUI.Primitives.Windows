@@ -36,7 +36,10 @@ public sealed class ProcessJobLimits
     /// </summary>
     public bool AllowBreakaway { get; init; }
 
-    /// <summary>Gets the largest number of processes that run at the same time.</summary>
+    /// <summary>
+    /// Gets the largest number of processes that run at the same time. The console host that Windows starts for a console program can count too,
+    /// so do not set the limit too low for such a program.
+    /// </summary>
     public int? ActiveProcessCount { get; init; }
 
     /// <summary>Gets the largest committed memory of each process in bytes.</summary>

@@ -54,7 +54,7 @@ internal sealed class ProcessTestFolder : IDisposable
             Directory.Delete(FullPath, recursive: true);
             return true;
         }
-        catch (IOException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             return false;
         }
