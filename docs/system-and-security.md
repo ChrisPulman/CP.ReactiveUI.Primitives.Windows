@@ -94,7 +94,9 @@ foreach (EventLogItem item in EventLogMonitoring.Read(errors, maximumCount: 10))
 }
 
 // Continue after the last event that the previous run of the application handled.
-string path = Path.Combine(AppContext.BaseDirectory, "application.bookmark");
+string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Contoso", "Monitor");
+Directory.CreateDirectory(directory);
+string path = Path.Combine(directory, "application.bookmark");
 string? bookmark = File.Exists(path) ? File.ReadAllText(path) : null;
 using IDisposable subscription = EventLogMonitoring.ObserveAfter(errors, bookmark).Subscribe(
     item =>
@@ -447,6 +449,7 @@ if (PrinterMonitoring.GetDefaultPrinter() is { } printer)
 
 - The commands are `Pause`, `Resume`, `Restart`, and `Delete`. `Restart` prints the job again from the start, and Windows accepts it only for a job that was printing. `None` is not accepted.
 - Users can control their own jobs. The jobs of other users need the permission to manage documents. Without it, the call throws a `Win32Exception` with the error 5.
+- A job can end before your call. `ControlJob` then also throws a `Win32Exception`, so catch it.
 
 ## Threads
 
@@ -487,7 +490,7 @@ A stream reports a failure through `OnError`, so pass an error handler to `Subsc
 
 `EventLogNotFoundException` and `EventLogException` are in the namespace `System.Diagnostics.Eventing.Reader`.
 
-When your own observer throws, only your subscription ends. The exception is [logged](../README.md#logging) with event id 2300 and passed to your `OnError` handler. See also [Exceptions in your observer](../README.md#exceptions-in-your-observer).
+When your own observer throws, only your subscription ends. The exception is [logged](../README.md#logging) with event id 2300 and passed to your `OnError` handler. Your handler does not get it when an operator such as `Where` or `Select` is between the stream and your observer. `ObserveSessionLockChanges()` and `ObserveSessionLogonChanges()` of `WindowsSessionListener` contain such an operator. See also [Exceptions in your observer](../README.md#exceptions-in-your-observer).
 
 ## Limits
 
