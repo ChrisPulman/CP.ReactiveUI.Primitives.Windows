@@ -301,7 +301,7 @@ Catch exceptions inside your observer. `OnError` is meant for failures of the so
 | `WindowsManagement.ObserveChanges(...)`, `RegistryMonitor` | The exception is unhandled and ends the process. |
 | `KeepSystemAwake(...)`, `KeepDisplayOn(...)`, `ShowOnTaskbar(...)`, `ShowActivityOnTaskbar(...)` on your own stream | The subscription ends, and the exception reaches the code that produced the value. |
 | `WindowsEnumerator` | The enumeration stops, and the exception is passed to your `OnError` handler. |
-| `ObserveWindowMessages()` of a control or window | The exception reaches the UI thread, like one in an event handler. |
+| `ObserveWindowMessages()` of a control or window, `DpiHandler.ObserveDpiChanges()` | The exception reaches the UI thread, like one in an event handler. |
 
 An operator such as `Where` ends the subscription first, and then your `OnError` handler does not get the exception. Some streams contain an operator themselves, for example `SystemSuspendingEvents`, `ObserveForegroundWindow()`, and `NotificationIcon.ObserveSelections()`. The log always has the exception.
 
@@ -2026,7 +2026,7 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
-        if (!SingleInstance.TryAcquire("Contoso.Editor", args, out SingleInstance? instance))
+        if (!SingleInstance.TryAcquire("Contoso.Editor", args, out SingleInstance instance))
         {
             return 0; // The running instance has the arguments.
         }
@@ -2097,7 +2097,12 @@ ProcessCommand build = ProcessCommand.ForExecutable("dotnet").WithArguments("bui
 
 // The program ends when you dispose the subscription.
 using IDisposable running = build.Observe().Subscribe(
-    message => Console.WriteLine(message.Kind == ProcessMessageKind.Exited ? $"Exit code: {message.ExitCode}" : message.Line),
+    message => Console.WriteLine(message.Kind switch
+    {
+        ProcessMessageKind.Started => $"Process {message.ProcessId} started.",
+        ProcessMessageKind.Exited => $"Exit code: {message.ExitCode}",
+        _ => message.Line,
+    }),
     error => Console.Error.WriteLine(error.Message));
 
 ProcessResult version = await ProcessCommand.ForExecutable("dotnet").WithArguments("--version").RunAsync();
@@ -2606,7 +2611,7 @@ These features of Windows are near the ones on this page, but the packages do no
 | Creating and switching virtual desktops | Windows has no documented interface for this. The internal one changes between versions of Windows. | Move your own window with [`TryMoveToVirtualDesktop(...)`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/appearance-and-windows.md#virtual-desktops). The user switches the desktops. |
 | Changing the default application of the user | Windows allows this only in its Settings. | Register your application with [`ApplicationAssociations`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/files-and-shell.md#register-your-application-for-file-types), and open the page of Settings with its method `OpenSettings()`. |
 | Bluetooth, location, and other devices of the Windows Runtime (WinRT) | The Windows SDK already has .NET types for them. | On .NET 10 and later, set a target framework with a version of Windows, such as `net10.0-windows10.0.19041.0`. On .NET Framework, add the package `Microsoft.Windows.SDK.Contracts`. Then use the types in `Windows.Devices.Bluetooth` or `Windows.Devices.Geolocation`. Microsoft describes both ways in [Call Windows Runtime APIs in desktop apps](https://learn.microsoft.com/windows/apps/desktop/modernize/desktop-to-uwp-enhance). |
-| Drag and drop | WPF and Windows Forms have it. | Set `AllowDrop` on the control, and handle its event `Drop` (WPF) or `DragDrop` (Windows Forms). |
+| Drag and drop | WPF and Windows Forms have it. | Set `AllowDrop` on the control, and handle its event `Drop` (WPF) or `DragDrop` (Windows Forms). In Windows Forms, also set `Effect` in the event `DragEnter`. Without this, `DragDrop` never occurs. |
 
 The Windows App SDK shows no notifications of an application that runs with administrator rights.
 
