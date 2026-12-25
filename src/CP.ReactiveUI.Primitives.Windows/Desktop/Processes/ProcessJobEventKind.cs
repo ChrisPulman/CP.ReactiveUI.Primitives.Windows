@@ -25,10 +25,14 @@ public enum ProcessJobEventKind
     /// <summary>A process started or was added.</summary>
     ProcessStarted = 6,
 
-    /// <summary>A process ended.</summary>
+    /// <summary>A process ended with an exit code that does not cause <see cref="ProcessFailed"/>. A process gives only one of both events.</summary>
     ProcessExited = 7,
 
-    /// <summary>A process ended with an exit code that means an unhandled exception or a similar failure.</summary>
+    /// <summary>
+    /// A process ended with an exit code from the list of Windows for abnormal exits, for example after an access violation, a stack overflow
+    /// or CTRL+C. All other exit codes give <see cref="ProcessExited"/>, also the error codes of a program and the usual exit code of a .NET
+    /// program with an unhandled exception.
+    /// </summary>
     ProcessFailed = 8,
 
     /// <summary>A process reached <see cref="ProcessJobLimits.ProcessMemoryBytes"/>.</summary>
