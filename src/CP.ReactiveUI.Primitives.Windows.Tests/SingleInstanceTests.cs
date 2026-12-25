@@ -205,7 +205,7 @@ public sealed partial class SingleInstanceTests
         }
     }
 
-    /// <summary>Verifies the pipe is for both directions, asynchronous, the first one of its name, and closed for other computers.</summary>
+    /// <summary>Verifies the pipe is for both directions, asynchronous, the first one of its name, and closed for other computers. Its name is the one that a client opens.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task CreateRequest_Modes_RefuseRemoteClientsAsync()
@@ -218,6 +218,7 @@ public sealed partial class SingleInstanceTests
         await Assert.That(request.Path).IsEqualTo(@"\\.\pipe\CP.Tests");
         await Assert.That(request.OpenMode).IsEqualTo(openMode);
         await Assert.That(request.PipeMode).IsEqualTo(NAMED_PIPE_MODE.PIPE_REJECT_REMOTE_CLIENTS);
+        await Assert.That(InstancePipe.CreateRequest(@"CP\..\CP.Tests", identity.User!).Path).IsEqualTo(request.Path);
     }
 
     /// <summary>
@@ -241,13 +242,14 @@ public sealed partial class SingleInstanceTests
     [Test]
     public async Task TryCreate_Request_ReachesWindowsAsync()
     {
+        const int InvalidName = 123;
         using var identity = WindowsIdentity.GetCurrent();
         var request = InstancePipe.CreateRequest(CreateId(), identity.User!);
         var message = request with { PipeMode = request.PipeMode | NAMED_PIPE_MODE.PIPE_TYPE_MESSAGE };
 
         await Assert.That(Inspect(InstancePipe.TryCreate(message), static pipe => pipe.TransmissionMode)).IsEqualTo(PipeTransmissionMode.Message);
-        var failure = await Assert.That(() => InstancePipe.TryCreate(request with { OpenMode = default })).ThrowsExactly<Win32Exception>();
-        await Assert.That(failure!.NativeErrorCode).IsNotEqualTo(0);
+        var failure = await Assert.That(() => InstancePipe.TryCreate(request with { Path = "CP.Tests" })).ThrowsExactly<Win32Exception>();
+        await Assert.That(failure!.NativeErrorCode).IsEqualTo(InvalidName);
     }
 
     /// <summary>Verifies only the errors for an existing pipe lead to a connection.</summary>
