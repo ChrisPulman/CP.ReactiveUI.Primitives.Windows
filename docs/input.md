@@ -84,7 +84,7 @@ public sealed class HotKeyBox : TextBox
 }
 ```
 
-In WPF, use `(VirtualKeyCode)KeyInterop.VirtualKeyFromKey(e.Key)`.
+In WPF, use `(VirtualKeyCode)KeyInterop.VirtualKeyFromKey(e.Key == Key.System ? e.SystemKey : e.Key)`. While the user holds Alt, `e.Key` is only `Key.System`.
 
 - Windows gives each combination to one owner. When another application has it, the stream ends with a `Win32Exception` with error 1409. `Subscribe` returns before Windows answers, so pass an error handler. You can subscribe again later.
 - All observers of the same hot key share one registration. Windows releases the keys after the last observer leaves.
