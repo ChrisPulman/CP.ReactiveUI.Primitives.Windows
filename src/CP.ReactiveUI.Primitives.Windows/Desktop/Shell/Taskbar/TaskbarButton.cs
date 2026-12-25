@@ -421,15 +421,15 @@ public sealed class TaskbarButton : IDisposable
             _ = SendClip();
         }
 
-        if (_toolbar is not null)
+        if (_toolbar is null)
         {
-            using var hidden = ThumbnailToolbar.Create([]);
-            _ = SendToolbar(hidden);
-            _toolbar.Dispose();
-            _toolbar = null;
+            return;
         }
 
-        _windowHandle = 0;
+        using var hidden = ThumbnailToolbar.Create([]);
+        _ = SendToolbar(hidden);
+        _toolbar.Dispose();
+        _toolbar = null;
     }
 
     /// <summary>Changes the small icon and releases the previous one. The caller holds the gate.</summary>

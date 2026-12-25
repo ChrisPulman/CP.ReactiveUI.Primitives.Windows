@@ -18,16 +18,6 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
 /// <summary>Reads, writes and removes the values that a window has for the taskbar.</summary>
 internal static unsafe class WindowIdentityStore
 {
-    /// <summary>The values in the order of their removal. Windows reacts to a change of the ID, so the ID is the first one here and the last one of a write.</summary>
-    private static readonly PROPERTYKEY[] Keys =
-    [
-        PInvoke.PKEY_AppUserModel_ID,
-        PInvoke.PKEY_AppUserModel_RelaunchCommand,
-        PInvoke.PKEY_AppUserModel_RelaunchDisplayNameResource,
-        PInvoke.PKEY_AppUserModel_RelaunchIconResource,
-        PInvoke.PKEY_AppUserModel_PreventPinning,
-    ];
-
     /// <summary>The object that removes the current values, by window. A later write replaces it, so the disposal of an older object keeps the new values.</summary>
     private static readonly ConcurrentDictionary<IntPtr, WrittenIdentity> Owners = new();
 
@@ -53,22 +43,20 @@ internal static unsafe class WindowIdentityStore
     internal static IDisposable Write(IAppIdentityApi api, IntPtr windowHandle, WindowAppIdentity identity)
     {
         WrittenIdentity written = new(api, windowHandle);
-        _ = Use(api, windowHandle, store =>
+        try
         {
-            Owners[windowHandle] = written;
-            try
+            return Use(api, windowHandle, store =>
             {
+                Owners[windowHandle] = written;
                 Write(store, identity);
-                return true;
-            }
-            catch
-            {
-                _ = Remove(store);
-                _ = written.TryRelease();
-                throw;
-            }
-        });
-        return written;
+                return written;
+            });
+        }
+        catch
+        {
+            written.Dispose();
+            throw;
+        }
     }
 
     /// <summary>Uses the property store of a window in a single-threaded apartment and releases it.</summary>
@@ -114,29 +102,26 @@ internal static unsafe class WindowIdentityStore
         PropertyStoreAccess.SetText(store, PInvoke.PKEY_AppUserModel_ID, identity.ApplicationId);
     }
 
-    /// <summary>Removes all values. A value that cannot be removed does not stop the removal of the others.</summary>
-    /// <param name="store">The property store.</param>
-    /// <returns>Always <see langword="true"/>.</returns>
-    private static bool Remove(IPropertyStore* store)
-    {
-        PROPVARIANT empty = default;
-        foreach (var key in Keys)
-        {
-            _ = store->SetValue(key, empty);
-        }
-
-        return true;
-    }
-
     /// <summary>Removes the values of one write.</summary>
     /// <param name="api">Calls Windows.</param>
     /// <param name="windowHandle">The window, which does not need to exist any more.</param>
     private sealed class WrittenIdentity(IAppIdentityApi api, IntPtr windowHandle) : IDisposable
     {
+        /// <summary>The values in the order of their removal. Windows reacts to a change of the ID, so the ID is the first one here and the last one of a write.</summary>
+        private static readonly PROPERTYKEY[] Keys =
+        [
+            PInvoke.PKEY_AppUserModel_ID,
+            PInvoke.PKEY_AppUserModel_RelaunchCommand,
+            PInvoke.PKEY_AppUserModel_RelaunchDisplayNameResource,
+            PInvoke.PKEY_AppUserModel_RelaunchIconResource,
+            PInvoke.PKEY_AppUserModel_PreventPinning,
+        ];
+
         /// <inheritdoc />
         public void Dispose()
         {
-            if (!TryRelease())
+            // Only one call removes the entry, and none after a later write.
+            if (!((ICollection<KeyValuePair<IntPtr, WrittenIdentity>>)Owners).Remove(new(windowHandle, this)))
             {
                 return;
             }
@@ -151,9 +136,18 @@ internal static unsafe class WindowIdentityStore
             }
         }
 
-        /// <summary>Gives up the values.</summary>
-        /// <returns><see langword="true"/> for the first call, when no later write replaced the values.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal bool TryRelease() => ((ICollection<KeyValuePair<IntPtr, WrittenIdentity>>)Owners).Remove(new(windowHandle, this));
+        /// <summary>Removes all values. A value that cannot be removed does not stop the removal of the others.</summary>
+        /// <param name="store">The property store.</param>
+        /// <returns>Always <see langword="true"/>.</returns>
+        private static bool Remove(IPropertyStore* store)
+        {
+            PROPVARIANT empty = default;
+            foreach (var key in Keys)
+            {
+                _ = store->SetValue(key, empty);
+            }
+
+            return true;
+        }
     }
 }

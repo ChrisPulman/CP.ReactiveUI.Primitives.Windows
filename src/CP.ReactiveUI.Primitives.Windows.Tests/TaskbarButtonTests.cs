@@ -36,6 +36,18 @@ public sealed class TaskbarButtonTests
     /// <summary>The call that lets the window receive clicks on its thumbnail buttons.</summary>
     private const string AllowClicks = "100 allow command";
 
+    /// <summary>The call that lets the new window receive the message about a new taskbar button.</summary>
+    private const string NewCreatedMessage = "200 allow TaskbarButtonCreated";
+
+    /// <summary>The call that lets the new window receive clicks on its thumbnail buttons.</summary>
+    private const string NewClicks = "200 allow command";
+
+    /// <summary>The call that adds hidden thumbnail buttons to the new window.</summary>
+    private const string NewButtons = "200 add 7: ";
+
+    /// <summary>The call that shows complete progress for the new window.</summary>
+    private const string NewProgress = "200 progress Normal 1000/1000";
+
     /// <summary>The call that hides all thumbnail buttons.</summary>
     private const string NoButtons = "100 update 7: ";
 
@@ -358,7 +370,27 @@ public sealed class TaskbarButtonTests
 
         await Assert.That(positions).IsEquivalentTo([Zero]);
         await Assert.That(api.Calls).IsEquivalentTo(
-            ["200 allow TaskbarButtonCreated", "200 allow command", "200 add 7: ", "200 progress Normal 1000/1000"],
+            [NewCreatedMessage, NewClicks, NewButtons, NewProgress],
+            CollectionOrdering.Matching);
+    }
+
+    /// <summary>Verifies a new window has none of the settings, so equal progress and equal buttons are sent before Windows reports its taskbar button.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Setters_NewHandle_AreSentAgainAsync()
+    {
+        FakeTaskbarListApi api = new();
+        using ManualObservable<WindowMessageInfo> messages = new();
+        using var button = TaskbarButton.Create((IntPtr)Window, messages, api);
+        _ = button.SetProgress(One);
+        _ = button.SetThumbnailButtons([]);
+        api.Calls.Clear();
+        messages.OnNext(CreateMessage(NewWindow, WindowsMessages.WM_NULL, 0));
+        _ = button.SetProgress(One);
+        _ = button.SetThumbnailButtons([]);
+
+        await Assert.That(api.Calls).IsEquivalentTo(
+            [NewCreatedMessage, NewProgress, NewClicks, NewButtons],
             CollectionOrdering.Matching);
     }
 
