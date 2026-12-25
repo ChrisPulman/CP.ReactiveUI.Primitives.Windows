@@ -5,7 +5,6 @@
 #nullable enable
 using Microsoft.Win32;
 using Windows.Win32;
-using Windows.Win32.Foundation;
 using Windows.Win32.UI.Accessibility;
 using Windows.Win32.UI.WindowsAndMessaging;
 
@@ -44,8 +43,9 @@ internal sealed unsafe class WindowsSystemSettingsApi : ISystemSettingsApi
         HIGHCONTRASTW highContrast = new() { cbSize = size };
         var result = PInvoke.SystemParametersInfo(SYSTEM_PARAMETERS_INFO_ACTION.SPI_GETHIGHCONTRAST, size, &highContrast, 0);
         flags = (uint)highContrast.dwFlags;
+
+        // Windows keeps this text and returns the same address each time. The documentation of HIGHCONTRAST asks for LocalFree, but that damages the heap.
         scheme = highContrast.lpszDefaultScheme.ToString();
-        _ = PInvoke.LocalFree((HLOCAL)(void*)highContrast.lpszDefaultScheme.Value);
         return result;
     }
 
