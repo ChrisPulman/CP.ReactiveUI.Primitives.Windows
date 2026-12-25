@@ -104,21 +104,29 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
     /// Gets the values that the application needs, in the order in which they are written. Defaults of other applications are not among them.
     /// </summary>
     /// <returns>The content by path and name. A null content means that only the name counts.</returns>
+    /// <remarks>
+    /// All URI schemes come before the programmatic identifiers. When the program moved and the repair stops, the identifiers still have the earlier
+    /// command, by which the next repair finds the schemes that are left.
+    /// </remarks>
     internal Dictionary<(string Path, string Name), string?> GetValues()
     {
         var values = new Dictionary<(string Path, string Name), string?>();
         foreach (var handler in handlers)
         {
-            AddClass(values, GetClassKey(handler.ProgramId), handler);
-            values[(GetListKey(handler), handler.Name)] = handler.ProgramId;
             var key = GetClassKey(handler.Name);
-            if (AssociationName.IsExtension(handler.Name))
-            {
-                AddExtension(values, key, handler);
-            }
-            else if (IsSchemeAvailable(handler, key))
+            if (!AssociationName.IsExtension(handler.Name) && IsSchemeAvailable(handler, key))
             {
                 AddClass(values, key, handler);
+            }
+        }
+
+        foreach (var handler in handlers)
+        {
+            AddClass(values, GetClassKey(handler.ProgramId), handler);
+            values[(GetListKey(handler), handler.Name)] = handler.ProgramId;
+            if (AssociationName.IsExtension(handler.Name))
+            {
+                AddExtension(values, GetClassKey(handler.Name), handler);
             }
         }
 
@@ -203,7 +211,7 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
     /// <returns><see langword="true"/> when the application can write the scheme.</returns>
     private bool IsSchemeAvailable(AssociationHandler handler, string key)
     {
-        if (!AssociationKeys.Exists(key))
+        if (!AssociationKeys.HasContent(key))
         {
             return !AssociationKeys.Exists(Registry.LocalMachine, $@"{MachineClasses}\{handler.Name}");
         }
@@ -243,7 +251,8 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
             return false;
         }
 
-        if (command is not null)
+        // A registration that stopped before its first value leaves empty keys.
+        if (command is not null || !AssociationKeys.HasContent(programKey))
         {
             AssociationKeys.DeleteTree(programKey);
         }
@@ -273,7 +282,7 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
     /// <param name="handler">The URI scheme.</param>
     private void RemoveScheme(string key, AssociationHandler handler)
     {
-        if (!IsSame(AssociationKeys.ReadText(key + CommandKey, DefaultValue), handler.Command))
+        if (!IsSame(AssociationKeys.ReadText(key + CommandKey, DefaultValue), handler.Command) && AssociationKeys.HasContent(key))
         {
             return;
         }

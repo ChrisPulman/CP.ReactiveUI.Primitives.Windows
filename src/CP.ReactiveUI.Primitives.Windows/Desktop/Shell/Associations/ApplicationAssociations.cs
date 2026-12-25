@@ -134,7 +134,7 @@ public sealed class ApplicationAssociations
 
     /// <summary>
     /// Registers the associations and tells the shell about it. The application becomes the default one only for extensions and URI schemes that
-    /// no application has. A second call repairs the values, for example after the program moved.
+    /// no application has. A second call repairs the values, for example after the program moved or after a call that failed.
     /// </summary>
     /// <exception cref="NativeWin32Exception">The registry cannot be changed. Values that were written before the failure stay.</exception>
     /// <remarks>

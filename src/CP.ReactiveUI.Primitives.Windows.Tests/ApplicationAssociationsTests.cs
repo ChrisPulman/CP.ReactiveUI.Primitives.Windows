@@ -201,6 +201,45 @@ public sealed class ApplicationAssociationsTests
         await Assert.That(associations.IsRegistered()).IsTrue();
     }
 
+    /// <summary>
+    /// Verifies a registration that stopped at any place, also between a key and its value, can be completed and removed. Two URI schemes share an
+    /// identifier, so the first one must not hide the earlier command of the second one.
+    /// </summary>
+    /// <param name="previousProgram">The path of the program in an earlier registration, or null without one.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(null)]
+    [Arguments(@"D:\Old\Editor.exe")]
+    public async Task Register_AfterStop_CompletesAllValuesAsync(string? previousProgram)
+    {
+        const int ValueCount = 23;
+        var secondScheme = new UriSchemeAssociation("contoso2", LinkId, Name) { Arguments = ["--link", "%1"] };
+        for (var written = 0; written <= ValueCount; written++)
+        {
+            using var root = new TemporaryRoot();
+            var associations = root.CreateAssociations(Program).WithUriScheme(secondScheme);
+            if (previousProgram is null)
+            {
+                WriteFirst(associations, written);
+                associations.Unregister();
+                await Assert.That((root.ReadAll().Count, root.CountKeys())).IsEqualTo((0, (0, 0))).Because($"{written} values were written");
+            }
+            else
+            {
+                root.CreateAssociations(previousProgram).WithUriScheme(secondScheme).Register();
+            }
+
+            WriteFirst(associations, written);
+            associations.Register();
+            var values = root.ReadAll();
+            await Assert.That((values.Count, associations.IsRegistered())).IsEqualTo((ValueCount, true)).Because($"{written} values were written");
+            await Assert.That(string.Concat(values)).DoesNotContain(@"D:\Old").Because($"{written} values were written");
+
+            associations.Unregister();
+            await Assert.That((root.ReadAll().Count, root.CountKeys())).IsEqualTo((0, (0, 0))).Because($"{written} values were written");
+        }
+    }
+
     /// <summary>Verifies the removal keeps a file class without a command, because the application did not write it.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -434,6 +473,24 @@ public sealed class ApplicationAssociationsTests
         var associations = ApplicationAssociations.ForCurrentUser(Name, Name, Program);
         await Assert.That(() => associations.WithFileType(null!)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(() => associations.WithUriScheme(null!)).ThrowsExactly<ArgumentNullException>();
+    }
+
+    /// <summary>Writes a part of the values, as a registration does that Windows stops. The key of the next value exists already.</summary>
+    /// <param name="associations">The associations.</param>
+    /// <param name="count">The number of values.</param>
+    private static void WriteFirst(ApplicationAssociations associations, int count)
+    {
+        foreach (var value in associations.CreateRegistration().GetValues())
+        {
+            if (count == 0)
+            {
+                Registry.CurrentUser.CreateSubKey(value.Key.Path).Dispose();
+                return;
+            }
+
+            AssociationKeys.Write(value.Key.Path, value.Key.Name, value.Value);
+            count--;
+        }
     }
 
     /// <summary>Stands in for the places in the registry that Windows reads. The keys are deleted afterwards.</summary>
