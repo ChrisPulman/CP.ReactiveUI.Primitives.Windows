@@ -98,7 +98,7 @@ internal sealed unsafe class WindowsWirelessApi : IWirelessApi
         // The memory of a string ends with a zero character, also when it is read as a span.
         fixed (char* profile = profileName.AsSpan())
         {
-            // The profile contains the type of its network. Windows only refuses "any" for a connection without a profile.
+            // Only the profile knows the type of its network. "Any" stands for both types, infrastructure and ad hoc.
             WLAN_CONNECTION_PARAMETERS parameters = new()
             {
                 wlanConnectionMode = WLAN_CONNECTION_MODE.wlan_connection_mode_profile,
