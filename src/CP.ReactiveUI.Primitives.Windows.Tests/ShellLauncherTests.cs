@@ -586,12 +586,22 @@ public sealed class ShellLauncherTests
         for (var attempt = 0; attempt < Attempts && quietAttempts < QuietAttempts; attempt++)
         {
             await Task.Delay(Hundred);
-            List<IntPtr> windows = [.. WindowsEnumerator.EnumerateWindowHandles(null!, window => User32Api.GetText(window).Contains(folderName))];
+            List<IntPtr> windows = [.. WindowsEnumerator.EnumerateWindowHandles(null!, window => ShowsFolder(window, folderName))];
             windows.ForEach(static window => _ = PInvoke.PostMessage((HWND)window, (uint)WindowsMessages.WM_CLOSE, default, default));
             isFound |= windows.Count != 0;
             quietAttempts = isFound && windows.Count == 0 ? quietAttempts + 1 : 0;
         }
     }
+
+    /// <summary>
+    /// Checks whether Explorer shows a folder in a window. Other windows are not asked for their text, because a window of this process
+    /// whose thread is busy would not answer.
+    /// </summary>
+    /// <param name="window">The window.</param>
+    /// <param name="folderName">The name of the folder, which is a part of the title.</param>
+    /// <returns><see langword="true"/> for the window of the folder.</returns>
+    private static bool ShowsFolder(IntPtr window, string folderName) =>
+        User32Api.GetClassname(window) == "CabinetWClass" && User32Api.GetTextFromWindow(window)?.Contains(folderName) == true;
 
     /// <summary>Finds the windows in which Windows asks the user for an application.</summary>
     /// <returns>The identifiers of their processes.</returns>
