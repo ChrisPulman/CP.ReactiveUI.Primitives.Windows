@@ -18,10 +18,11 @@ internal static class SecurityCenterNative
     /// <returns>The HRESULT. Only S_OK means that the health is known.</returns>
     internal static unsafe int GetHealth(uint providers, out int health)
     {
-        WSC_SECURITY_PROVIDER_HEALTH native = default;
-        var result = PInvoke.WscGetSecurityProviderHealth(providers, &native).Value;
-        health = (int)native;
-        return result;
+        health = 0;
+        fixed (int* target = &health)
+        {
+            return PInvoke.WscGetSecurityProviderHealth(providers, (WSC_SECURITY_PROVIDER_HEALTH*)target).Value;
+        }
     }
 
     /// <summary>Registers a callback for changes.</summary>
@@ -31,10 +32,11 @@ internal static class SecurityCenterNative
     /// <returns>The HRESULT.</returns>
     internal static unsafe int Register(nint callback, nint context, out nint registration)
     {
-        HANDLE handle = default;
-        var result = PInvoke.WscRegisterForChanges(null, &handle, (delegate* unmanaged[Stdcall]<void*, uint>)callback, (void*)context).Value;
-        registration = handle;
-        return result;
+        registration = 0;
+        fixed (nint* target = &registration)
+        {
+            return PInvoke.WscRegisterForChanges(null, (HANDLE*)target, (delegate* unmanaged[Stdcall]<void*, uint>)callback, (void*)context).Value;
+        }
     }
 
     /// <summary>Releases a registration.</summary>
