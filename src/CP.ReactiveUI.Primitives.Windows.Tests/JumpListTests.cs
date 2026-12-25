@@ -83,6 +83,30 @@ public sealed class JumpListTests
         await Assert.That(static () => JumpList.AddRecentDocument(@"\Plan.txt")).ThrowsExactly<ArgumentException>();
     }
 
+    /// <summary>Verifies a text with a null character is rejected, because Windows would read only the part before it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Members_NullCharacter_ThrowAsync()
+    {
+        const string Cut = "a\0b";
+        const string Property = "value";
+        (string Parameter, Action Call)[] calls =
+        [
+            ("title", static () => _ = new JumpListItem(Cut, string.Empty)),
+            ("arguments", static () => _ = new JumpListItem(Title, Cut)),
+            ("applicationPath", static () => _ = new JumpListItem(Title, string.Empty, Cut)),
+            (Property, static () => _ = new JumpListItem(Title, string.Empty) { Description = Cut }),
+            (Property, static () => _ = new JumpListItem(Title, string.Empty) { WorkingDirectory = Cut }),
+            (Property, static () => _ = new JumpListItem(Title, string.Empty) { IconPath = Cut }),
+            ("path", static () => JumpList.AddRecentDocument("C:\\Plan\0.txt")),
+        ];
+
+        foreach (var (parameter, call) in calls)
+        {
+            await Assert.That(call).ThrowsExactly<ArgumentException>().WithParameterName(parameter);
+        }
+    }
+
     /// <summary>Verifies Windows accepts a full list and an empty one, and deletes the list, also when it is not there any more.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

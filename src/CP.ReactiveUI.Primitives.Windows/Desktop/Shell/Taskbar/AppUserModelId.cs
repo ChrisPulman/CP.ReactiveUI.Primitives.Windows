@@ -4,6 +4,12 @@
 
 #nullable enable
 #if REACTIVE_SHIM
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes;
+#else
+using CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
+#endif
+
+#if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar;
 #else
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
@@ -59,7 +65,10 @@ public static class AppUserModelId
     /// replaced the values.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="identity"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">Only one of <see cref="WindowAppIdentity.RelaunchCommand"/> and <see cref="WindowAppIdentity.RelaunchDisplayName"/> is set.</exception>
+    /// <exception cref="ArgumentException">
+    /// Only one of <see cref="WindowAppIdentity.RelaunchCommand"/> and <see cref="WindowAppIdentity.RelaunchDisplayName"/> is set, or the
+    /// relaunch command contains a null character.
+    /// </exception>
     /// <exception cref="NativeWin32Exception">There is no such window, or Windows refused a value. The window then has none of the values.</exception>
     public static IDisposable SetForWindow(IntPtr windowHandle, WindowAppIdentity identity)
     {
@@ -69,6 +78,7 @@ public static class AppUserModelId
             throw new ArgumentException("Windows uses the relaunch command and the relaunch display name only together.", nameof(identity));
         }
 
+        ShellPath.ThrowIfCut(identity.RelaunchCommand, nameof(identity));
         return WindowIdentityStore.Write(Api, windowHandle, identity);
     }
 }

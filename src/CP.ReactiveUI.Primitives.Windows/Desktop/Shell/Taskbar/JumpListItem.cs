@@ -4,6 +4,11 @@
 
 #nullable enable
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel;
+#if REACTIVE_SHIM
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes;
+#else
+using CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
+#endif
 
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar;
@@ -19,7 +24,7 @@ public sealed class JumpListItem
     /// <param name="title">The text of the item.</param>
     /// <param name="arguments">The command line arguments, which can be empty.</param>
     /// <exception cref="ArgumentNullException">A parameter is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="title"/> is empty.</exception>
+    /// <exception cref="ArgumentException"><paramref name="title"/> is empty, or a text contains a null character.</exception>
     public JumpListItem(string title, string arguments)
         : this(title, arguments, GetProcessPath())
     {
@@ -30,12 +35,15 @@ public sealed class JumpListItem
     /// <param name="arguments">The command line arguments, which can be empty.</param>
     /// <param name="applicationPath">The full path of the program.</param>
     /// <exception cref="ArgumentNullException">A parameter is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="title"/> or <paramref name="applicationPath"/> is empty.</exception>
+    /// <exception cref="ArgumentException"><paramref name="title"/> or <paramref name="applicationPath"/> is empty, or a text contains a null character.</exception>
     public JumpListItem(string title, string arguments, string applicationPath)
     {
         Throw.IfNullOrEmpty(title, nameof(title));
         Throw.IfNull(arguments, nameof(arguments));
         Throw.IfNullOrEmpty(applicationPath, nameof(applicationPath));
+        ShellPath.ThrowIfCut(title, nameof(title));
+        ShellPath.ThrowIfCut(arguments, nameof(arguments));
+        ShellPath.ThrowIfCut(applicationPath, nameof(applicationPath));
         Title = title;
         Arguments = arguments;
         ApplicationPath = applicationPath;
@@ -62,13 +70,40 @@ public sealed class JumpListItem
     public string ApplicationPath { get; }
 
     /// <summary>Gets the tooltip of the item.</summary>
-    public string Description { get; init; } = string.Empty;
+    /// <exception cref="ArgumentException">The text contains a null character.</exception>
+    public string Description
+    {
+        get;
+        init
+        {
+            ShellPath.ThrowIfCut(value, nameof(value));
+            field = value;
+        }
+    } = string.Empty;
 
     /// <summary>Gets the folder in which the program starts, or an empty string for the choice of Windows.</summary>
-    public string WorkingDirectory { get; init; } = string.Empty;
+    /// <exception cref="ArgumentException">The text contains a null character.</exception>
+    public string WorkingDirectory
+    {
+        get;
+        init
+        {
+            ShellPath.ThrowIfCut(value, nameof(value));
+            field = value;
+        }
+    } = string.Empty;
 
     /// <summary>Gets the file with the icon, or an empty string for the program.</summary>
-    public string IconPath { get; init; } = string.Empty;
+    /// <exception cref="ArgumentException">The text contains a null character.</exception>
+    public string IconPath
+    {
+        get;
+        init
+        {
+            ShellPath.ThrowIfCut(value, nameof(value));
+            field = value;
+        }
+    } = string.Empty;
 
     /// <summary>Gets the position of the icon in the file. A negative number is the resource identifier of the icon.</summary>
     public int IconIndex { get; init; }

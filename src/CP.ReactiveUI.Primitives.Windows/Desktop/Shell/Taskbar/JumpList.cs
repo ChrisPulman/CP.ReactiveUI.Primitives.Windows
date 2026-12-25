@@ -4,6 +4,12 @@
 
 #nullable enable
 #if REACTIVE_SHIM
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes;
+#else
+using CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
+#endif
+
+#if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar;
 #else
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
@@ -55,11 +61,12 @@ public static class JumpList
     /// </summary>
     /// <param name="path">The full path of the file.</param>
     /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="path"/> is blank, or it is not a full path.</exception>
+    /// <exception cref="ArgumentException"><paramref name="path"/> is blank, contains a null character, or is not a full path.</exception>
     public static void AddRecentDocument(string path)
     {
         // A missing path would clear the recent documents of all applications.
         Throw.IfNullOrWhiteSpace(path, nameof(path));
+        ShellPath.ThrowIfCut(path, nameof(path));
         if (Path.GetPathRoot(path)!.Length < MinimumRootLength)
         {
             throw new ArgumentException("The path of a recent document must be a full path.", nameof(path));

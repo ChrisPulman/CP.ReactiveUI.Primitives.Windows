@@ -77,6 +77,9 @@ public sealed class AppUserModelIdTests
         await Assert.That(static () => AppUserModelId.SetForWindow(IntPtr.Zero, null!)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(static () => AppUserModelId.SetForWindow(IntPtr.Zero, new("a") { RelaunchCommand = "a" })).ThrowsExactly<ArgumentException>();
         await Assert.That(static () => AppUserModelId.SetForWindow(IntPtr.Zero, new("a") { RelaunchDisplayName = "a" })).ThrowsExactly<ArgumentException>();
+        await Assert.That(static () => AppUserModelId.SetForWindow(IntPtr.Zero, new("a") { RelaunchCommand = "a\0b", RelaunchDisplayName = "a" }))
+            .ThrowsExactly<ArgumentException>()
+            .WithParameterName("identity");
         await Assert.That(static () => AppUserModelId.SetForWindow(IntPtr.Zero, new("a"))).Throws<Win32Exception>();
         await Assert.That(static () => AppUserModelId.GetForWindow(IntPtr.Zero)).Throws<Win32Exception>();
     }
