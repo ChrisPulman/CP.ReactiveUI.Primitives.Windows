@@ -110,15 +110,13 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
         values[($@"{path}\DefaultIcon", DefaultValue)] = handler.Icon;
     }
 
-    /// <summary>Checks whether an extension has no default yet, or the one of this application.</summary>
+    /// <summary>Checks whether an extension has no default yet. The default of this application needs no second write.</summary>
     /// <param name="handler">The file type.</param>
     /// <param name="key">The key of the extension.</param>
     /// <returns><see langword="true"/> when the application can set the default.</returns>
-    private static bool IsExtensionAvailable(AssociationHandler handler, string key)
-    {
-        var current = AssociationKeys.ReadText(key, DefaultValue) ?? AssociationKeys.Read(Registry.LocalMachine, $@"{MachineClasses}\{handler.Name}", DefaultValue) as string;
-        return string.IsNullOrEmpty(current) || string.Equals(current, handler.ProgramId, StringComparison.OrdinalIgnoreCase);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsExtensionAvailable(AssociationHandler handler, string key) => string.IsNullOrEmpty(
+        AssociationKeys.ReadText(key, DefaultValue) ?? AssociationKeys.Read(Registry.LocalMachine, $@"{MachineClasses}\{handler.Name}", DefaultValue) as string);
 
     /// <summary>Gets the key of a file class, extension or URI scheme.</summary>
     /// <param name="name">The programmatic identifier, extension or scheme.</param>
