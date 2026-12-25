@@ -15,7 +15,7 @@ public static class PerformanceCounterMonitoring
     /// <param name="englishCounterPaths">English PDH paths, including wildcard instance paths.</param>
     /// <param name="interval">The positive polling interval.</param>
     /// <returns>Counter samples; unavailable and initial rate values have null values.</returns>
-    /// <exception cref="ArgumentException">There is no path, or a path is null, empty or white space.</exception>
+    /// <exception cref="ArgumentException">The list is null or empty, or a path is null, empty or white space.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     public static IObservable<IReadOnlyList<PerformanceCounterSample>> Observe(IEnumerable<string> englishCounterPaths, TimeSpan interval)
     {

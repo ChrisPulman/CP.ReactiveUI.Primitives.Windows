@@ -12,8 +12,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 /// <summary>A provider result that keeps expected failures separate from measured values.</summary>
 /// <typeparam name="T">The provider snapshot type.</typeparam>
 /// <remarks>
-/// A failed WMI query is no failure of this result. The result is then <see cref="MonitoringStatus.Available"/>, the values are missing
-/// from <see cref="Value"/>, and the <see cref="WmiQueryResult"/> in it has the reason. <see cref="SystemSnapshot"/> names the property.
+/// A failed WMI query is no failure of this result. The result is then <see cref="MonitoringStatus.Available"/>, <see cref="Value"/> does not
+/// have all values of the query, and a <see cref="WmiQueryResult"/> in it has the reason. <see cref="SystemSnapshot"/> names the property.
 /// </remarks>
 [System.Diagnostics.DebuggerDisplay("MonitoringResult: {Status}")]
 public sealed class MonitoringResult<T>
