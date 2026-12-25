@@ -71,4 +71,20 @@ public sealed class AppCommandFormsExtensionsTests
         await Assert.That(first.Completed).IsTrue();
         await Assert.That(late.Completed).IsTrue();
     }
+
+    /// <summary>Checks that the stream of a disposed control completes at once, and that a disposed control has no new stream.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveAppCommands_DisposedControl_CompletesOrThrowsAsync()
+    {
+        var control = new System.Windows.Forms.Control();
+        var stream = control.ObserveAppCommands();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<AppCommandInput>();
+        control.Dispose();
+        using var subscription = stream.Subscribe(observer);
+
+        await Assert.That(observer.Completed).IsTrue();
+        await Assert.That(observer.Error).IsNull();
+        await Assert.That(() => control.ObserveAppCommands()).Throws<ObjectDisposedException>();
+    }
 }

@@ -34,14 +34,15 @@ public static class AppCommandFormsExtensions
         /// <summary>Observes commands such as media keys and the back button of a mouse.</summary>
         /// <returns>A shared stream on the UI thread, which completes when the control is disposed. It has no initial value.</returns>
         /// <exception cref="ArgumentNullException">The control is <see langword="null"/>.</exception>
+        /// <exception cref="ObjectDisposedException">The control is disposed.</exception>
         /// <remarks>
         /// Subscribe on the UI thread. Observe the form, because Windows passes a command that a control does not handle to its parent. Windows
         /// still does its own action, so a volume key changes the volume.
         /// </remarks>
         public IObservable<AppCommandInput> ObserveAppCommands()
         {
-            Throw.IfNull(control);
-            return new RestartableShare<AppCommandInput>(ReactiveSignal.Defer(() => control.ObserveWindowMessages()).SelectAppCommands());
+            Throw.IfNull(control, nameof(control));
+            return new RestartableShare<AppCommandInput>(control.ObserveWindowMessages().SelectAppCommands());
         }
     }
 

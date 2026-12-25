@@ -71,4 +71,44 @@ public sealed class PointerInputFormsExtensionsTests
             control.ObservePointerInput(),
             () => _ = User32.User32Api.SendMessage(control.Handle, WindowsMessages.WM_POINTERDOWN, PointerInContact, IntPtr.Zero));
     }
+
+    /// <summary>Checks that an observer that comes after the last one left gets no old message.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObservePointerInput_SubscribedAgain_StartsWithoutAnOldMessageAsync()
+    {
+        using var control = new System.Windows.Forms.Control();
+        control.CreateControl();
+        var stream = control.ObservePointerInput();
+        var first = new CoreInteropCoverageTests.RecordingObserver<PointerInput>();
+        var second = new CoreInteropCoverageTests.RecordingObserver<PointerInput>();
+        using (stream.Subscribe(first))
+        {
+            _ = User32.User32Api.SendMessage(control.Handle, WindowsMessages.WM_POINTERUPDATE, PointerInContact, IntPtr.Zero);
+        }
+
+        using var subscription = stream.Subscribe(second);
+        await Assert.That(second.Values).IsEmpty();
+        _ = User32.User32Api.SendMessage(control.Handle, WindowsMessages.WM_POINTERUP, PointerInContact, IntPtr.Zero);
+
+        await Assert.That(first.Values.Count).IsEqualTo(One);
+        await Assert.That(second.Values.Count).IsEqualTo(One);
+        await Assert.That(second.Values[Zero].Action).IsEqualTo(PointerAction.Up);
+    }
+
+    /// <summary>Checks that the stream of a disposed control completes at once, and that a disposed control has no new stream.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObservePointerInput_DisposedControl_CompletesOrThrowsAsync()
+    {
+        var control = new System.Windows.Forms.Control();
+        var stream = control.ObservePointerInput();
+        var observer = new CoreInteropCoverageTests.RecordingObserver<PointerInput>();
+        control.Dispose();
+        using var subscription = stream.Subscribe(observer);
+
+        await Assert.That(observer.Completed).IsTrue();
+        await Assert.That(observer.Error).IsNull();
+        await Assert.That(() => control.ObservePointerInput()).Throws<ObjectDisposedException>();
+    }
 }

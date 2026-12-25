@@ -27,6 +27,7 @@ public static class PointerInputFormsExtensions
         /// A shared stream on the UI thread, which completes when the control is disposed. It has no initial value, and no value before Windows 8.
         /// </returns>
         /// <exception cref="ArgumentNullException">The control is <see langword="null"/>.</exception>
+        /// <exception cref="ObjectDisposedException">The control is disposed.</exception>
         /// <remarks>
         /// Subscribe on the UI thread. Each child control has its own window and gets the messages of the pointers over it, so observe the control
         /// that you draw on. <see cref="PointerAction.Down"/> and <see cref="PointerAction.Up"/> are not always paired. End a stroke also after
@@ -34,8 +35,8 @@ public static class PointerInputFormsExtensions
         /// </remarks>
         public IObservable<PointerInput> ObservePointerInput()
         {
-            Throw.IfNull(control);
-            return new RestartableShare<PointerInput>(ReactiveSignal.Defer(() => control.ObserveWindowMessages()).SelectPointerInput(NativeOperations));
+            Throw.IfNull(control, nameof(control));
+            return new RestartableShare<PointerInput>(control.ObserveWindowMessages().SelectPointerInput(NativeOperations));
         }
     }
 
