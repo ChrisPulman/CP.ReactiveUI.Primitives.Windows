@@ -77,7 +77,10 @@ internal sealed class SessionRegistrationTable(SessionRegistrationOperation regi
         }
     }
 
-    /// <summary>Replaces the registration of a window with a wider one, or restores the old one.</summary>
+    /// <summary>
+    /// Replaces the registration of a window with a wider one, or restores the old one. The window gets no notification between the two
+    /// native calls, which last only a moment.
+    /// </summary>
     /// <param name="windowHandle">The window.</param>
     /// <param name="current">The active scope.</param>
     /// <param name="requested">The requested scope.</param>

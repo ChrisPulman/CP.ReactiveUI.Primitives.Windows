@@ -12,20 +12,20 @@ namespace CP.ReactiveUI.Primitives.Windows.Native;
 /// <summary>Provides access to the Remote Desktop Services functions for the sessions of this computer.</summary>
 internal static class SessionNative
 {
-    /// <summary>Lists the sessions of this computer.</summary>
-    /// <param name="level">The information level. Windows accepts only one, so tests pass another value to make the call fail.</param>
-    /// <param name="sessions">Receives the sessions.</param>
-    /// <returns>The Windows error, or zero.</returns>
-    internal static unsafe int Enumerate(uint level, out SessionListEntry[] sessions)
-    {
-        WTS_SESSION_INFO_1W* first;
-        uint count;
-        if (!PInvoke.WTSEnumerateSessionsEx(default, &level, 0, &first, &count))
-        {
-            sessions = [];
-            return Marshal.GetLastWin32Error();
-        }
+    /// <summary>The information level of the session list. Windows has only this one.</summary>
+    private const uint ListLevel = 1;
 
+    /// <summary>Lists the sessions of this computer. After a failure, Windows gives no memory and no entries, so the list is empty.</summary>
+    /// <param name="sessions">Receives the sessions.</param>
+    /// <param name="error">Receives the Windows error, which has a meaning only after a failure.</param>
+    /// <returns>Whether the call succeeded.</returns>
+    internal static unsafe bool Enumerate(out SessionListEntry[] sessions, out int error)
+    {
+        var level = ListLevel;
+        WTS_SESSION_INFO_1W* first = null;
+        uint count = 0;
+        bool succeeded = PInvoke.WTSEnumerateSessionsEx(default, &level, 0, &first, &count);
+        error = Marshal.GetLastWin32Error();
         sessions = new SessionListEntry[count];
         for (var index = 0; index < sessions.Length; index++)
         {
@@ -34,7 +34,7 @@ internal static class SessionNative
         }
 
         _ = PInvoke.WTSFreeMemoryEx(WTS_TYPE_CLASS.WTSTypeSessionInfoLevel1, first, count);
-        return 0;
+        return succeeded;
     }
 
     /// <summary>Copies one value of a session.</summary>

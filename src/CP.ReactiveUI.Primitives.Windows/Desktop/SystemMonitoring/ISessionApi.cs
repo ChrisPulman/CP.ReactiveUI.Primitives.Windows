@@ -28,8 +28,9 @@ internal interface ISessionApi
 
     /// <summary>Lists the sessions of this computer.</summary>
     /// <param name="sessions">Receives the sessions.</param>
-    /// <returns>The Windows error, or zero.</returns>
-    int Enumerate(out SessionListEntry[] sessions);
+    /// <param name="error">Receives the Windows error, which has a meaning only after a failure.</param>
+    /// <returns>Whether the call succeeded.</returns>
+    bool Enumerate(out SessionListEntry[] sessions, out int error);
 
     /// <summary>Copies one value of a session.</summary>
     /// <param name="sessionId">The session, or -1 for the session of this process.</param>

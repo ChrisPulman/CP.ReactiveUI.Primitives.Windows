@@ -18,9 +18,6 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 /// <summary>Calls the session functions of Windows.</summary>
 internal sealed class WindowsSessionApi : ISessionApi
 {
-    /// <summary>The information level of the session list. Windows has only this one.</summary>
-    private const uint ListLevel = 1;
-
     /// <summary>The major version of Windows 8, which corrected the lock flags.</summary>
     private const int CorrectedMajor = 6;
 
@@ -41,7 +38,7 @@ internal sealed class WindowsSessionApi : ISessionApi
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public int Enumerate(out SessionListEntry[] sessions) => SessionNative.Enumerate(ListLevel, out sessions);
+    public bool Enumerate(out SessionListEntry[] sessions, out int error) => SessionNative.Enumerate(out sessions, out error);
 
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -88,15 +88,6 @@ public sealed class SessionMonitoringTests
         await Assert.That(CountSessions(sessions, process.SessionId)).IsEqualTo(One);
     }
 
-    /// <summary>Verifies a failed list has an error and no entries.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task NativeList_UnknownLevel_FailsAsync()
-    {
-        await Assert.That(SessionNative.Enumerate(0, out var sessions)).IsNotEqualTo(0);
-        await Assert.That(sessions.Length).IsEqualTo(0);
-    }
-
     /// <summary>Verifies both streams start with the current state.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -447,10 +438,10 @@ public sealed class SessionMonitoringTests
         internal Dictionary<int, byte[]> Values { get; } = [];
 
         /// <inheritdoc />
-        public int Enumerate(out SessionListEntry[] sessions)
+        public bool Enumerate(out SessionListEntry[] sessions, out int error)
         {
-            sessions = Entries;
-            return Error;
+            (sessions, error) = (Entries, Error);
+            return Error == 0;
         }
 
         /// <inheritdoc />

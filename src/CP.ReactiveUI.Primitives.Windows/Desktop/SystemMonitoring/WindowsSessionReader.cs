@@ -144,11 +144,8 @@ internal static class WindowsSessionReader
     /// <param name="api">The session functions.</param>
     /// <returns>The entries.</returns>
     /// <exception cref="NativeWin32Exception">Windows cannot list the sessions.</exception>
-    private static SessionListEntry[] Enumerate(ISessionApi api)
-    {
-        var error = api.Enumerate(out var entries);
-        return error == 0 ? entries : throw new NativeWin32Exception(error);
-    }
+    private static SessionListEntry[] Enumerate(ISessionApi api) =>
+        api.Enumerate(out var entries, out var error) ? entries : throw new NativeWin32Exception(error);
 
     /// <summary>Reads the details of a session.</summary>
     /// <param name="api">The session functions.</param>
