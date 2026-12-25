@@ -56,8 +56,13 @@ internal static class ProcessesAotChecks
         _ = Positive((ulong)job.GetProcessIds().Count);
         job.Terminate(1);
         Wait(ended, "all processes of the job ended");
+#if NET11_0_OR_GREATER
+        var code = process.WaitForExitStatus().ExitCode;
+#else
         process.WaitForExit();
-        return Expect("1", process.ExitCode.ToString(CultureInfo.InvariantCulture));
+        var code = process.ExitCode;
+#endif
+        return Expect("1", code.ToString(CultureInfo.InvariantCulture));
     }
 
     /// <summary>Runs a command and collects its messages.</summary>
