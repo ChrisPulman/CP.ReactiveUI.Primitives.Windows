@@ -151,25 +151,6 @@ public sealed class CredentialPromptTests
         await Assert.That(length).IsEqualTo(0);
     }
 
-    /// <summary>Verifies the native memory is copied, cleared and freed.</summary>
-    /// <returns>A task representing the asynchronous test.</returns>
-    [Test]
-    public async Task Take_NativeMemory_IsCopiedAsync()
-    {
-        await Assert.That(TakeCopy([One, Two, Three]).Length).IsEqualTo(Three);
-        await Assert.That(TakeCopy([Four])[0]).IsEqualTo((byte)Four);
-    }
-
-    /// <summary>Lets the wrapper take bytes from COM task memory.</summary>
-    /// <param name="value">The bytes.</param>
-    /// <returns>The copy.</returns>
-    private static unsafe byte[] TakeCopy(byte[] value)
-    {
-        var address = Marshal.AllocCoTaskMem(value.Length);
-        Marshal.Copy(value, 0, address, value.Length);
-        return CredentialPromptNative.Take((void*)address, (uint)value.Length);
-    }
-
     /// <summary>Answers without a dialog.</summary>
     private sealed class FakePromptApi : ICredentialPromptApi
     {

@@ -110,21 +110,15 @@ internal static class CredentialNative
     /// <returns>The Windows error, or zero.</returns>
     private static int ToError(bool succeeded) => succeeded ? 0 : Marshal.GetLastWin32Error();
 
-    /// <summary>Copies a native credential, and clears its secret, because Windows does not clear the memory that it frees.</summary>
+    /// <summary>Copies a native credential, and clears its secret.</summary>
     /// <param name="native">The native credential.</param>
     /// <returns>The managed fields.</returns>
-    private static unsafe CredentialData Take(CREDENTIALW* native)
-    {
-        Span<byte> secret = new(native->CredentialBlob, checked((int)native->CredentialBlobSize));
-        CredentialData credential = new(
-            (uint)native->Type,
-            native->TargetName.ToString(),
-            native->Comment.ToString(),
-            ((long)native->LastWritten.dwHighDateTime << LowPartBits) | unchecked((uint)native->LastWritten.dwLowDateTime),
-            secret.ToArray(),
-            (uint)native->Persist,
-            native->UserName.ToString());
-        secret.Clear();
-        return credential;
-    }
+    private static unsafe CredentialData Take(CREDENTIALW* native) => new(
+        (uint)native->Type,
+        native->TargetName.ToString(),
+        native->Comment.ToString(),
+        ((long)native->LastWritten.dwHighDateTime << LowPartBits) | unchecked((uint)native->LastWritten.dwLowDateTime),
+        NativeSecret.Move(new(native->CredentialBlob, checked((int)native->CredentialBlobSize))),
+        (uint)native->Persist,
+        native->UserName.ToString());
 }

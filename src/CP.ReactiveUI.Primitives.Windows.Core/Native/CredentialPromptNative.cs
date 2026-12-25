@@ -42,25 +42,13 @@ internal static class CredentialPromptNative
                         &size,
                         &isChecked,
                         (CREDUIWIN_FLAGS)flags);
-                    output = Take(buffer, size);
+                    output = NativeSecret.Move(new(buffer, checked((int)size)));
+                    Marshal.FreeCoTaskMem((nint)buffer);
                     isSaveSelected = isChecked;
                     return unchecked((int)error);
                 }
             }
         }
-    }
-
-    /// <summary>Copies a packed credential, and clears and frees the native memory.</summary>
-    /// <param name="buffer">The COM task memory, or null.</param>
-    /// <param name="size">The size in bytes.</param>
-    /// <returns>The copy.</returns>
-    internal static unsafe byte[] Take(void* buffer, uint size)
-    {
-        Span<byte> native = new(buffer, checked((int)size));
-        var copy = native.ToArray();
-        native.Clear();
-        Marshal.FreeCoTaskMem((nint)buffer);
-        return copy;
     }
 
     /// <summary>Packs a user name and a password in the form that the dialog reads.</summary>
@@ -70,16 +58,16 @@ internal static class CredentialPromptNative
     /// <returns>The Windows error, or zero.</returns>
     internal static unsafe int Pack(string userName, string password, out byte[] packed)
     {
-        // The function reads the texts only, but its declaration has no const.
-        fixed (char* user = userName.AsSpan())
+        // The function needs a pointer for each text. A pinned span of an empty text would give null, but the reference to its start is never null.
+        fixed (char* user = &MemoryMarshal.GetReference(userName.AsSpan()))
         {
-            fixed (char* secret = password.AsSpan())
+            fixed (char* secret = &MemoryMarshal.GetReference(password.AsSpan()))
             {
                 // The first call always fails, because there is no buffer. It returns the size, or zero when the name is not valid.
                 uint size = 0;
                 _ = PInvoke.CredPackAuthenticationBuffer(default, user, secret, null, &size);
                 packed = new byte[size];
-                fixed (byte* buffer = packed)
+                fixed (byte* buffer = packed.AsSpan())
                 {
                     return PInvoke.CredPackAuthenticationBuffer(default, user, secret, buffer, &size) ? 0 : GetError();
                 }
@@ -93,7 +81,7 @@ internal static class CredentialPromptNative
     /// <returns>The Windows error, or zero.</returns>
     internal static unsafe int Unpack(byte[] packed, out (string UserName, string Domain, string Password) fields)
     {
-        fixed (byte* buffer = packed)
+        fixed (byte* buffer = packed.AsSpan())
         {
             // The first call always fails, because there are no buffers. It returns the lengths. One character more keeps every text terminated.
             uint userLength = 0;
@@ -107,11 +95,11 @@ internal static class CredentialPromptNative
             var user = new char[userLength];
             var domain = new char[domainLength];
             var password = new char[passwordLength];
-            fixed (char* userText = user)
+            fixed (char* userText = user.AsSpan())
             {
-                fixed (char* domainText = domain)
+                fixed (char* domainText = domain.AsSpan())
                 {
-                    fixed (char* passwordText = password)
+                    fixed (char* passwordText = password.AsSpan())
                     {
                         var isUnpacked = PInvoke.CredUnPackAuthenticationBuffer(default, buffer, size, userText, &userLength, domainText, &domainLength, passwordText, &passwordLength);
                         var error = isUnpacked ? 0 : GetError();
