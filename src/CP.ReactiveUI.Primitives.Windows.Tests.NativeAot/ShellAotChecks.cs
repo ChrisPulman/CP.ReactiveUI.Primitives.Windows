@@ -51,7 +51,13 @@ internal static class ShellAotChecks
                 Volatile.Write(ref failure, error);
                 received.Set();
             });
-        using var window = SharedMessageWindow.ObserveHandleChanges().Subscribe(_ => registered.Set());
+        using var window = SharedMessageWindow.ObserveHandleChanges().Subscribe(handle =>
+        {
+            if (handle != 0)
+            {
+                registered.Set();
+            }
+        });
         Wait(registered, "message window");
         var path = Path.Combine(folder, "New.txt");
         File.WriteAllText(path, string.Empty);
