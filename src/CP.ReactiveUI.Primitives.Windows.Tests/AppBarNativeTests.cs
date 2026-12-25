@@ -75,6 +75,23 @@ public sealed class AppBarNativeTests
         await Assert.That(AppBarNative.GetDisplay(window)!.Value.Width).IsGreaterThan(Zero);
     }
 
+    /// <summary>Verifies a window that moves stays below another one until it is brought to the top.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Move_LowerWindow_KeepsOrderAsync()
+    {
+        using var lower = new Form();
+        using var upper = new Form();
+        AppBarNative.SetOrder(lower.Handle, AppBarNative.Top);
+        AppBarNative.SetOrder(upper.Handle, AppBarNative.Top);
+
+        AppBarNative.Move(lower.Handle, new(Ten, Twenty, ThreeHundred, Hundred));
+        await Assert.That(IsBelow(lower.Handle, upper.Handle)).IsTrue();
+
+        AppBarNative.SetOrder(lower.Handle, AppBarNative.Top);
+        await Assert.That(IsBelow(lower.Handle, upper.Handle)).IsFalse();
+    }
+
     /// <summary>Verifies a missing window changes nothing, and a missing display is reported.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -90,5 +107,20 @@ public sealed class AppBarNativeTests
 
         using var scope = User32Api.OverrideOperationsForTesting(new() { GetMonitorInfo = static (IntPtr _, ref MonitorInfoEx _) => false });
         await Assert.That(AppBarNative.GetDisplay(window)).IsNull();
+    }
+
+    /// <summary>Checks whether a window is somewhere below another one.</summary>
+    /// <param name="window">The window.</param>
+    /// <param name="upper">The other window.</param>
+    /// <returns><see langword="true"/> when the window is below the other one.</returns>
+    private static bool IsBelow(IntPtr window, IntPtr upper)
+    {
+        var next = upper;
+        while (next != IntPtr.Zero && next != window)
+        {
+            next = User32Api.GetWindow(next, GetWindowCommands.GW_HWNDNEXT);
+        }
+
+        return next == window;
     }
 }
