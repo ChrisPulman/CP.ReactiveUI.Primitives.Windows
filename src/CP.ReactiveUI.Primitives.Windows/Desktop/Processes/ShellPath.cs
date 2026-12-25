@@ -44,7 +44,7 @@ internal static class ShellPath
 
     /// <summary>Checks whether a text starts with a drive, a share or a separator. Unlike the .NET method, it accepts every character.</summary>
     /// <param name="target">The text, which is not empty.</param>
-    /// <returns><see langword="true"/> for a path that does not start at the current directory.</returns>
+    /// <returns><see langword="true"/> for a path. It can still need the current drive or the current directory of a drive.</returns>
     internal static bool IsRooted(string target) => IsSeparator(target[0]) || (target.Length > 1 && target[1] == ':');
 
     /// <summary>

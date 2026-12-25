@@ -97,7 +97,7 @@ public sealed class ApplicationAssociations
     /// <returns>The description.</returns>
     /// <exception cref="ArgumentNullException">A value is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
-    /// A value is empty or contains a null character, the name has a backslash, or the path is no full path.
+    /// A value is empty or contains a null character, the name has a backslash, or the path is no full path or has a quotation mark.
     /// </exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static ApplicationAssociations ForCurrentUser(string applicationName, string description, string executablePath) =>
