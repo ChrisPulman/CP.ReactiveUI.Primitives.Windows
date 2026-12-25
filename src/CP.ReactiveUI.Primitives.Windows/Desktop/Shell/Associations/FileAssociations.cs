@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
-using Microsoft.Win32;
 
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Associations;
@@ -47,7 +46,7 @@ public static class FileAssociations
     /// <para>
     /// The stream reads the association again after each change of the file classes of the current user and of the two registry keys in which
     /// Windows stores the choice of the user, <c>FileExts</c> and <c>UrlAssociations</c>. Microsoft does not document these two keys. The library
-    /// only watches them and never writes to them. When one of them does not exist, the stream does not watch it.
+    /// only watches them and never writes to them. A key that does not exist when an observer subscribes is not watched.
     /// </para>
     /// <para>The stream does not report an application that is only registered for all users.</para>
     /// </remarks>
@@ -55,17 +54,20 @@ public static class FileAssociations
     public static IObservable<FileAssociation> ObserveAssociation(string name)
     {
         _ = Validate(name);
-        return CurrentUserKeys.ObserveValue(() => AssociationReader.Read(name), Array.FindAll(Keys, HasKey));
+        return ObserveExistingKeys(() => AssociationReader.Read(name), Keys);
     }
 
-    /// <summary>Checks whether a key exists. Watching a missing key would create it, and the library must not change the keys of Windows.</summary>
-    /// <param name="path">The path below <c>HKEY_CURRENT_USER</c>.</param>
-    /// <returns><see langword="true"/> when the key exists.</returns>
-    internal static bool HasKey(string path)
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(path);
-        return key is not null;
-    }
+    /// <summary>
+    /// Observes a value that depends on keys, of which only those count that exist when an observer subscribes. Watching a missing key would
+    /// create it, and the library must not change the keys of Windows.
+    /// </summary>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <param name="read">Reads the current value.</param>
+    /// <param name="paths">The paths below <c>HKEY_CURRENT_USER</c>.</param>
+    /// <returns>The current value and then each different one.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservable<T> ObserveExistingKeys<T>(Func<T> read, string[] paths) =>
+        ReactiveSignal.Defer(() => CurrentUserKeys.ObserveValue(read, Array.FindAll(paths, AssociationKeys.Exists)));
 
     /// <summary>Checks a name.</summary>
     /// <param name="name">The extension or scheme.</param>

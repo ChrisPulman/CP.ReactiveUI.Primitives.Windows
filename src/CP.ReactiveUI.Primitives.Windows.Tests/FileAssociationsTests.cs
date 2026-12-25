@@ -71,6 +71,8 @@ public sealed class FileAssociationsTests
     [Arguments(". txt")]
     [Arguments(".a\\b")]
     [Arguments(".a\0b")]
+    [Arguments(".tar.gz")]
+    [Arguments(".txt.")]
     [Arguments("https:")]
     [Arguments("1abc")]
     public async Task GetAssociation_WrongName_ThrowsAsync(string name)
@@ -91,16 +93,29 @@ public sealed class FileAssociationsTests
         await Assert.That(static () => FileAssociations.ObserveAssociation(null!)).ThrowsExactly<ArgumentNullException>();
     }
 
-    /// <summary>Verifies only keys that exist are watched, so no key of Windows is created.</summary>
+    /// <summary>Verifies each subscription watches the keys that exist at this time, and that a missing key is not created.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task HasKey_MissingKey_DoesNotCreateItAsync()
+    public async Task ObserveExistingKeys_KeyAppearsLater_IsWatchedByNextSubscriptionAsync()
     {
-        var path = $@"Software\Classes\Missing{Guid.NewGuid():N}";
+        const string ValueName = "Number";
+        using var type = new TemporaryFileType();
+        var stream = FileAssociations.ObserveExistingKeys(() => AssociationKeys.ReadText(type.ExtensionKey, ValueName), [type.ExtensionKey]);
+        stream.Subscribe(static _ => { }).Dispose();
+        await Assert.That(AssociationKeys.Exists(type.ExtensionKey)).IsFalse();
 
-        await Assert.That(FileAssociations.HasKey(@"Software\Classes")).IsTrue();
-        await Assert.That(FileAssociations.HasKey(path)).IsFalse();
-        await Assert.That(FileAssociations.HasKey(path)).IsFalse();
+        AssociationKeys.Write(type.ExtensionKey, ValueName, "1");
+        var changed = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        string? first = null;
+        using var subscription = stream.Subscribe(value =>
+        {
+            first ??= value;
+            _ = value == "2" && changed.TrySetResult(value);
+        });
+        await Assert.That(first).IsEqualTo("1");
+
+        AssociationKeys.Write(type.ExtensionKey, ValueName, "2");
+        await Assert.That(await TaskTimeout.WithinAsync(changed.Task, Timeout)).IsEqualTo("2");
     }
 
     /// <summary>Verifies each value is asked for with the options for an extension or a scheme.</summary>
@@ -242,7 +257,7 @@ public sealed class FileAssociationsTests
         internal string Extension => $".cp{_id}";
 
         /// <summary>Gets the key of the extension.</summary>
-        private string ExtensionKey => $@"Software\Classes\{Extension}";
+        internal string ExtensionKey => $@"Software\Classes\{Extension}";
 
         /// <summary>Gets the programmatic identifier.</summary>
         private string ProgramId => $"CP.Test.{_id}";

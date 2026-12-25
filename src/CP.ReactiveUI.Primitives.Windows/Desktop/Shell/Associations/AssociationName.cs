@@ -31,13 +31,15 @@ internal static class AssociationName
     /// <param name="parameterName">The name of the parameter.</param>
     /// <returns>The same extension.</returns>
     /// <exception cref="ArgumentNullException">The extension is null.</exception>
-    /// <exception cref="ArgumentException">The extension has no period, no other character, or a character that is not allowed.</exception>
+    /// <exception cref="ArgumentException">
+    /// The extension does not start with its only period, has no other character, or has a character that is not allowed.
+    /// </exception>
     internal static string ValidateExtension(string extension, string parameterName)
     {
         Throw.IfNullOrWhiteSpace(extension, parameterName);
-        if (!IsExtension(extension) || extension.Length == 1)
+        if (extension.LastIndexOf('.') != 0 || extension.Length == 1)
         {
-            throw new ArgumentException("An extension starts with a period, which a name follows.", parameterName);
+            throw new ArgumentException("An extension is one period and a name. Windows uses only the part of a file name after the last period.", parameterName);
         }
 
         return extension.IndexOfAny(ForbiddenCharacters) < 0

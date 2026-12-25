@@ -11,7 +11,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations;
 #endif
 
 /// <summary>Describes a file type that an application opens.</summary>
-/// <param name="extension">The file name extension with its period, for example <c>.contoso</c>.</param>
+/// <param name="extension">
+/// The file name extension with its period, for example <c>.contoso</c>. It has no second period, because Windows uses only the part of a file
+/// name after the last one.
+/// </param>
 /// <param name="programId">
 /// The programmatic identifier of the file type, for example <c>Contoso.Document.1</c>. It must be unique on every computer, because Windows
 /// uses it as the name of a registry key.
@@ -19,7 +22,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations;
 /// <param name="description">The name of the file type that Explorer shows, for example <c>Contoso Document</c>.</param>
 /// <exception cref="ArgumentNullException">A value is <see langword="null"/>.</exception>
 /// <exception cref="ArgumentException">
-/// The extension does not start with a period, the identifier has no period between two names, the description is empty, or a value has a
+/// The extension does not start with its only period, the identifier has no period between two names, the description is empty, or a value has a
 /// character that is not allowed.
 /// </exception>
 [DebuggerDisplay("{Extension}: {ProgramId}")]
