@@ -27,9 +27,9 @@ internal static class StateSignal
 
     /// <summary>
     /// Creates the state stream for a value that changes with messages of the shared message window, for example a setting of Windows.
-    /// The first read runs on the subscribing thread, and a message causes a read on the thread of the window or on a thread pool thread.
-    /// When the window does not exist yet, no message reports a change until it exists. So the value is then read once more, on a thread
-    /// pool thread.
+    /// The first read runs on the subscribing thread. A message, and the end of the messages, causes a read on the thread of the window or on
+    /// a thread pool thread. When the window does not exist yet, no message reports a change until it exists. So the value is then read once
+    /// more, on a thread pool thread.
     /// </summary>
     /// <typeparam name="T">The value type.</typeparam>
     /// <param name="messages">The messages of <see cref="SharedMessageWindow"/>.</param>
@@ -37,8 +37,8 @@ internal static class StateSignal
     /// <param name="read">Reads the current value.</param>
     /// <param name="comparer">Compares two values.</param>
     /// <param name="readsOnThreadPool">
-    /// Whether a message causes the read on a thread pool thread. Use it for a read that asks another process, because all streams of the
-    /// window would wait for the answer.
+    /// Whether the messages and their end cause the read on a thread pool thread. Use it for a read that asks another process, because all
+    /// streams of the window would wait for the answer.
     /// </param>
     /// <returns>A stream that starts with the current value.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -52,7 +52,7 @@ internal static class StateSignal
     /// <summary>Observes the messages that can mean a new value, and the creation of a window that does not exist yet.</summary>
     /// <param name="messages">The messages of <see cref="SharedMessageWindow"/>.</param>
     /// <param name="isChange">Whether a message can mean a new value.</param>
-    /// <param name="usesThreadPool">Whether a message is reported on a thread pool thread.</param>
+    /// <param name="usesThreadPool">Whether the messages and their end are reported on a thread pool thread.</param>
     /// <returns>The changes, which end with the messages.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<WindowChange> ObserveWindowChanges(IObservable<WindowMessage> messages, Func<WindowMessage, bool> isChange, bool usesThreadPool) =>
@@ -60,26 +60,29 @@ internal static class StateSignal
         {
             var isSubscribed = false;
             DisposableBag subscriptions = new();
-            Action<WindowMessage> report = usesThreadPool ? _ => QueueChange(observer) : _ => observer.OnNext(WindowChange.Default);
-            subscriptions.Add(messages.Where(isChange).Subscribe(report, observer.OnError, observer.OnCompleted));
+            Action reportChange = () => observer.OnNext(WindowChange.Default);
+            Action<Action> run = usesThreadPool ? Queue : static report => report();
+            subscriptions.Add(messages.Where(isChange).Subscribe(
+                _ => run(reportChange),
+                error => run(() => observer.OnError(error)),
+                () => run(observer.OnCompleted)));
             subscriptions.Add(SharedMessageWindow.ObserveHandleChanges().Subscribe(windowHandle =>
             {
                 // The first read runs after the subscription, so it already sees everything from before a window that exists by then.
                 if (windowHandle != 0 && Volatile.Read(ref isSubscribed))
                 {
                     // The window publishes its handle under a lock, which an observer must not hold.
-                    QueueChange(observer);
+                    Queue(reportChange);
                 }
             }));
             Volatile.Write(ref isSubscribed, true);
             return subscriptions;
         });
 
-    /// <summary>Reports a change on a thread pool thread. The observer accepts changes from several threads at once.</summary>
-    /// <param name="observer">The observer.</param>
+    /// <summary>Runs a report on a thread pool thread. The observer accepts reports from several threads at once and in any order.</summary>
+    /// <param name="report">The report.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void QueueChange(IObserver<WindowChange> observer) =>
-        _ = ThreadPool.UnsafeQueueUserWorkItem(static state => ((IObserver<WindowChange>)state!).OnNext(WindowChange.Default), observer);
+    private static void Queue(Action report) => _ = ThreadPool.UnsafeQueueUserWorkItem(static state => ((Action)state!)(), report);
 
     /// <summary>Reads and delivers the value for one observer. Reads never overlap, and changes during a read cause one more read.</summary>
     /// <typeparam name="TChange">The notification type.</typeparam>

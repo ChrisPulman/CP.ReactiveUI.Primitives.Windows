@@ -283,6 +283,52 @@ public sealed class StateSignalTests
         }
     }
 
+    /// <summary>
+    /// Verifies the end of the messages reaches a slow value on the thread pool too, so the other streams of the window get their end in time.
+    /// The value is read once more before the end.
+    /// </summary>
+    /// <param name="isFailure">Whether the messages end with an error.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task CreateFromMessages_EndWithSlowValue_DoesNotStopTheWindowAsync(bool isFailure)
+    {
+        var messages = new UncheckedObservable<WindowMessage>();
+        using var handles = new BehaviorSignal<nint>(ExistingWindow);
+        using var streams = SharedMessageWindow.OverrideStreamsForTesting(messages, handles, ExistingWindow);
+        using var continued = new ManualResetEventSlim();
+        var failure = new InvalidOperationException();
+        var observer = new SnapshotRecorder<int>();
+        using var subscription = ObserveSettings(Read, readsOnThreadPool: true).Subscribe(observer);
+        if (isFailure)
+        {
+            messages.Observer.OnError(failure);
+        }
+        else
+        {
+            messages.Observer.OnCompleted();
+        }
+
+        continued.Set();
+        await observer.WaitForEndAsync();
+
+        await Assert.That(observer.Values).IsEquivalentTo([One, Two], CollectionOrdering.Matching);
+        await Assert.That(observer.IsThreadPoolThread).IsTrue();
+        await Assert.That(ReferenceEquals(observer.Error, failure)).IsEqualTo(isFailure);
+        await Assert.That(observer.IsCompleted).IsEqualTo(!isFailure);
+
+        int Read()
+        {
+            if (observer.Values.Length == 0)
+            {
+                return One;
+            }
+
+            return continued.Wait(Timeout) ? Two : Zero;
+        }
+    }
+
     /// <summary>Verifies the real shared window: the state is whether the window exists, which no message reports.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
