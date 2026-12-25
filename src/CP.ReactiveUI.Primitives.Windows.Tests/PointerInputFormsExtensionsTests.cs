@@ -42,8 +42,8 @@ public sealed class PointerInputFormsExtensionsTests
         using var firstSubscription = stream.Subscribe(first);
         using var secondSubscription = stream.Subscribe(second);
 
-        _ = User32.User32Api.SendMessage(control.Handle, WindowsMessages.WM_POINTERUPDATE, PointerInContact, 0);
-        _ = User32.User32Api.SendMessage(control.Handle, WindowsMessages.WM_APP, PointerInContact, 0);
+        _ = User32.User32Api.SendMessage(control.Handle, WindowsMessages.WM_POINTERUPDATE, PointerInContact, IntPtr.Zero);
+        _ = User32.User32Api.SendMessage(control.Handle, WindowsMessages.WM_APP, PointerInContact, IntPtr.Zero);
         using var lateSubscription = stream.Subscribe(late);
 
         // Windows has no information about a pointer that a program made up.
@@ -69,6 +69,6 @@ public sealed class PointerInputFormsExtensionsTests
 
         await SharedStreamAssertions.ThrowingObserversEndAloneAsync(
             control.ObservePointerInput(),
-            () => _ = User32.User32Api.SendMessage(control.Handle, WindowsMessages.WM_POINTERDOWN, PointerInContact, 0));
+            () => _ = User32.User32Api.SendMessage(control.Handle, WindowsMessages.WM_POINTERDOWN, PointerInContact, IntPtr.Zero));
     }
 }

@@ -16,8 +16,10 @@ public sealed class HotKeysTests
     /// <summary>The window of the tests.</summary>
     private const int Window = 0x1234;
 
+#if !NETFRAMEWORK
     /// <summary>The error code of a hot key that another application owns.</summary>
     private const int HotKeyAlreadyRegistered = 1409;
+#endif
 
     /// <summary>The native modifiers of Ctrl+Alt without repeated presses.</summary>
     private const uint ControlAltNoRepeat = 0x4003U;
