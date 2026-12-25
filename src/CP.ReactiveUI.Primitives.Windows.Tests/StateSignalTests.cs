@@ -234,6 +234,55 @@ public sealed class StateSignalTests
         await Assert.That(handles.HasObservers).IsFalse();
     }
 
+    /// <summary>
+    /// Verifies a slow value is read on the thread pool after a message, so the thread of the window continues, also with more messages and
+    /// with the end of the subscription. Only the first read runs on the subscribing thread.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task CreateFromMessages_SlowValue_DoesNotStopTheWindowAsync()
+    {
+        using var messages = new ManualObservable<WindowMessage>();
+        using var handles = new BehaviorSignal<nint>(ExistingWindow);
+        using var streams = SharedMessageWindow.OverrideStreamsForTesting(messages, handles, ExistingWindow);
+        using var started = new ManualResetEventSlim();
+        using var released = new ManualResetEventSlim();
+        using var finished = new ManualResetEventSlim();
+        var isReleased = false;
+        var threads = new ConcurrentQueue<(int Id, bool IsPooled)>();
+        var values = new ConcurrentQueue<int>();
+        var subscriber = Environment.CurrentManagedThreadId;
+        var subscription = ObserveSettings(Read, readsOnThreadPool: true).Subscribe(values.Enqueue);
+        messages.OnNext(new(ExistingWindow, WindowsMessages.WM_SETTINGCHANGE, 0, 0));
+        var isStarted = started.Wait(Timeout);
+        messages.OnNext(new(ExistingWindow, WindowsMessages.WM_SETTINGCHANGE, 0, 0));
+        subscription.Dispose();
+        released.Set();
+        var isFinished = finished.Wait(Timeout);
+
+        await Assert.That(isStarted && isFinished).IsTrue();
+        await Assert.That(isReleased).IsTrue();
+        await Assert.That(threads.Count).IsEqualTo(Two);
+        await Assert.That(threads.TryDequeue(out var first) && first.Id == subscriber && !first.IsPooled).IsTrue();
+        await Assert.That(threads.TryDequeue(out var second) && second.IsPooled).IsTrue();
+        await Assert.That(values).IsEquivalentTo([One], CollectionOrdering.Matching);
+        await Assert.That(messages.HasObservers).IsFalse();
+
+        int Read()
+        {
+            threads.Enqueue((Environment.CurrentManagedThreadId, Thread.CurrentThread.IsThreadPoolThread));
+            if (values.IsEmpty)
+            {
+                return One;
+            }
+
+            started.Set();
+            isReleased = released.Wait(Timeout);
+            finished.Set();
+            return Two;
+        }
+    }
+
     /// <summary>Verifies the real shared window: the state is whether the window exists, which no message reports.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -274,11 +323,13 @@ public sealed class StateSignalTests
 
     /// <summary>Observes a value that changes with the settings of Windows.</summary>
     /// <param name="read">Reads the value.</param>
+    /// <param name="readsOnThreadPool">Whether a message causes the read on a thread pool thread.</param>
     /// <returns>The stream.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<int> ObserveSettings(Func<int> read) => StateSignal.CreateFromMessages(
+    private static IObservable<int> ObserveSettings(Func<int> read, bool readsOnThreadPool = false) => StateSignal.CreateFromMessages(
         SharedMessageWindow.ObserveWindowMessages(),
         static message => message.Msg == WindowsMessages.WM_SETTINGCHANGE,
         read,
-        EqualityComparer<int>.Default);
+        EqualityComparer<int>.Default,
+        readsOnThreadPool);
 }

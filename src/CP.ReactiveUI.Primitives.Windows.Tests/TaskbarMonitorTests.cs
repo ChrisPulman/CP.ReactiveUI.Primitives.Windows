@@ -56,6 +56,17 @@ public sealed class TaskbarMonitorTests
         await Assert.That(snapshot).IsEqualTo(new(isPresent, AppBarEdges.Right, new(0, 0, width, width), isAutoHide));
     }
 
+    /// <summary>Verifies the state is read again only after the messages that Windows and Explorer send when the taskbar can have changed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task IsChange_Message_IsRecognizedAsync()
+    {
+        await Assert.That(TaskbarMonitor.IsChange(CreateMessage(TaskbarCreated), TaskbarCreated)).IsTrue();
+        await Assert.That(TaskbarMonitor.IsChange(CreateMessage(WindowsMessages.WM_SETTINGCHANGE), TaskbarCreated)).IsTrue();
+        await Assert.That(TaskbarMonitor.IsChange(CreateMessage(WindowsMessages.WM_DISPLAYCHANGE), TaskbarCreated)).IsTrue();
+        await Assert.That(TaskbarMonitor.IsChange(CreateMessage(WindowsMessages.WM_APP), TaskbarCreated)).IsFalse();
+    }
+
     /// <summary>Verifies the stream starts with the current state, reads it after the three messages, and delivers equal states once.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -65,24 +76,71 @@ public sealed class TaskbarMonitorTests
         using BehaviorSignal<nint> handles = new(ExistingWindow);
         using var streams = SharedMessageWindow.OverrideStreamsForTesting(messages, handles, ExistingWindow);
         var width = One;
-        using var taskbar = OverrideTaskbar(() => width, AppBarStates.None);
-        List<int> widths = [];
-        using (TaskbarMonitor.ObserveChanges().Subscribe(snapshot => widths.Add(snapshot.Bounds.Width)))
+        var reads = Zero;
+        using var taskbar = OverrideTaskbar(GetWidth, AppBarStates.None);
+        StreamRecorder<TaskbarSnapshot> observer = new();
+        using (TaskbarMonitor.ObserveChanges().Subscribe(observer))
         {
             messages.OnNext(CreateMessage(TaskbarCreated));
-            width = Two;
-            messages.OnNext(CreateMessage(WindowsMessages.WM_APP));
-            await Assert.That(widths).IsEquivalentTo([One], CollectionOrdering.Matching);
+            var isReadAgain = SpinWait.SpinUntil(() => Volatile.Read(ref reads) == Two, Timeout);
+            await Assert.That(isReadAgain).IsTrue();
 
-            messages.OnNext(CreateMessage(TaskbarCreated));
-            width = Three;
-            messages.OnNext(CreateMessage(WindowsMessages.WM_SETTINGCHANGE));
-            width = Four;
-            messages.OnNext(CreateMessage(WindowsMessages.WM_DISPLAYCHANGE));
+            await ChangeAsync(Two, TaskbarCreated);
+            await ChangeAsync(Three, WindowsMessages.WM_SETTINGCHANGE);
+            await ChangeAsync(Four, WindowsMessages.WM_DISPLAYCHANGE);
         }
 
+        var widths = observer.Values.ConvertAll(static snapshot => snapshot.Bounds.Width);
         await Assert.That(widths).IsEquivalentTo([One, Two, Three, Four], CollectionOrdering.Matching);
         await Assert.That(messages.HasObservers).IsFalse();
+
+        int GetWidth()
+        {
+            var current = Volatile.Read(ref width);
+            _ = Interlocked.Increment(ref reads);
+            return current;
+        }
+
+        async Task ChangeAsync(int newWidth, WindowsMessages message)
+        {
+            Volatile.Write(ref width, newWidth);
+            messages.OnNext(CreateMessage(message));
+            _ = await observer.WaitForAsync(snapshot => snapshot.Bounds.Width == newWidth);
+        }
+    }
+
+    /// <summary>Verifies a taskbar that does not answer does not stop the shared window, and the later state arrives on a thread pool thread.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveChanges_BusyTaskbar_DoesNotStopTheWindowAsync()
+    {
+        using ManualObservable<WindowMessage> messages = new();
+        using BehaviorSignal<nint> handles = new(ExistingWindow);
+        using var streams = SharedMessageWindow.OverrideStreamsForTesting(messages, handles, ExistingWindow);
+        using ManualResetEventSlim continued = new();
+        var isBusy = false;
+        using var taskbar = OverrideTaskbar(GetWidth, AppBarStates.None);
+        SnapshotRecorder<TaskbarSnapshot> observer = new();
+        using var subscription = TaskbarMonitor.ObserveChanges().Subscribe(observer);
+        var first = (observer.Values.Length, observer.IsThreadPoolThread);
+        Volatile.Write(ref isBusy, true);
+        messages.OnNext(CreateMessage(WindowsMessages.WM_SETTINGCHANGE));
+        continued.Set();
+        var states = await observer.WaitForValuesAsync(Two);
+
+        await Assert.That(first).IsEqualTo((One, false));
+        await Assert.That(states[One].Bounds.Width).IsEqualTo(Two);
+        await Assert.That(observer.IsThreadPoolThread).IsTrue();
+
+        int GetWidth()
+        {
+            if (!Volatile.Read(ref isBusy))
+            {
+                return One;
+            }
+
+            return continued.Wait(Timeout) ? Two : Zero;
+        }
     }
 
     /// <summary>Verifies only the message of Explorer reports a new taskbar.</summary>
@@ -135,7 +193,8 @@ public sealed class TaskbarMonitorTests
                 return (IntPtr)(int)state;
             }
 
-            data = new(IntPtr.Zero, 0, AppBarEdges.Right, new(0, 0, getWidth(), getWidth()), 0);
-            return (IntPtr)getWidth();
+            var width = getWidth();
+            data = new(IntPtr.Zero, 0, AppBarEdges.Right, new(0, 0, width, width), 0);
+            return (IntPtr)width;
         });
 }

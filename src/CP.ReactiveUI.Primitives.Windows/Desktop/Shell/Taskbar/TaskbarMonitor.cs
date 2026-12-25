@@ -40,19 +40,27 @@ public static class TaskbarMonitor
     public static TaskbarSnapshot GetSnapshot() => Create(Shell32Api.TaskbarPosition, Shell32Api.TaskbarState);
 
     /// <summary>
-    /// Observes the taskbar, beginning with its current state. The first value arrives on the subscribing thread, later ones on the thread of
-    /// the shared message window or, once at the start, on a thread pool thread.
+    /// Observes the taskbar, beginning with its current state. The first value arrives on the subscribing thread, later ones on a thread pool
+    /// thread. So a busy taskbar does not stop the other streams of the shared message window.
     /// </summary>
     /// <returns>A stream of distinct states. It does not complete, and it fails when Windows cannot create the shared message window.</returns>
     public static IObservable<TaskbarSnapshot> ObserveChanges()
     {
-        var taskbarCreated = (WindowsMessages)TaskbarCreatedMessage.GetIdentifier();
+        var createdMessage = (WindowsMessages)TaskbarCreatedMessage.GetIdentifier();
         return StateSignal.CreateFromMessages(
             ObserveMessages(),
-            message => message.Msg == taskbarCreated || message.Msg is WindowsMessages.WM_SETTINGCHANGE or WindowsMessages.WM_DISPLAYCHANGE,
+            message => IsChange(message, createdMessage),
             GetSnapshot,
-            EqualityComparer<TaskbarSnapshot>.Default);
+            EqualityComparer<TaskbarSnapshot>.Default,
+            readsOnThreadPool: true);
     }
+
+    /// <summary>Determines whether the taskbar can have a new state after a message.</summary>
+    /// <param name="message">The window message.</param>
+    /// <param name="createdMessage">The number of the message about a new taskbar.</param>
+    /// <returns><see langword="true"/> when the state must be read again.</returns>
+    internal static bool IsChange(WindowMessage message, WindowsMessages createdMessage) =>
+        message.Msg == createdMessage || message.Msg is WindowsMessages.WM_SETTINGCHANGE or WindowsMessages.WM_DISPLAYCHANGE;
 
     /// <summary>Selects the notifications about a new taskbar.</summary>
     /// <param name="messages">The window messages.</param>
