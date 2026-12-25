@@ -18,6 +18,9 @@ public sealed class AppUserModelIdTests
     /// <summary>A valid ID.</summary>
     private const string Identifier = "CP.ReactiveUI.Primitives.Windows.Tests";
 
+    /// <summary>The ID of the test window.</summary>
+    private const string Product = "Company.Product";
+
     /// <summary>Verifies the process has the ID that it set. The test process keeps it, because there is no way back.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -30,7 +33,7 @@ public sealed class AppUserModelIdTests
         await Assert.That(AppUserModelId.GetForProcess()).IsEqualTo(Identifier);
     }
 
-    /// <summary>Verifies a window has its own ID until the disposal, also when another thread set it.</summary>
+    /// <summary>Verifies a window has its own ID until the disposal, also when another thread set it and an earlier one is disposed after that.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task SetForWindow_Form_HasIdentityUntilDisposalAsync()
@@ -41,16 +44,20 @@ public sealed class AppUserModelIdTests
         string? own;
         using (AppUserModelId.SetForWindow(
             windowHandle,
-            new("Company.Product") { RelaunchCommand = "notepad.exe", RelaunchDisplayName = "Product", RelaunchIcon = "notepad.exe,0" }))
+            new(Product) { RelaunchCommand = "notepad.exe", RelaunchDisplayName = "Product", RelaunchIcon = "notepad.exe,0" }))
         {
             own = AppUserModelId.GetForWindow(windowHandle);
         }
 
         var after = AppUserModelId.GetForWindow(windowHandle);
-        using var identity = await Task.Run(() => AppUserModelId.SetForWindow(windowHandle, new("Company.Other") { PreventsPinning = true }));
+        using var identity = await Task.Run(() =>
+        {
+            using var replaced = AppUserModelId.SetForWindow(windowHandle, new(Product));
+            return AppUserModelId.SetForWindow(windowHandle, new("Company.Other") { PreventsPinning = true });
+        });
 
         await Assert.That(before).IsNull();
-        await Assert.That(own).IsEqualTo("Company.Product");
+        await Assert.That(own).IsEqualTo(Product);
         await Assert.That(after).IsNull();
         await Assert.That(AppUserModelId.GetForWindow(windowHandle)).IsEqualTo("Company.Other");
     }

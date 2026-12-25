@@ -28,6 +28,9 @@ internal static unsafe class WindowIdentityStore
         PInvoke.PKEY_AppUserModel_PreventPinning,
     ];
 
+    /// <summary>The object that removes the current values, by window. A later write replaces it, so the disposal of an older object keeps the new values.</summary>
+    private static readonly ConcurrentDictionary<IntPtr, WrittenIdentity> Owners = new();
+
     /// <summary>Uses a property store.</summary>
     /// <typeparam name="T">The result type.</typeparam>
     /// <param name="store">The property store.</param>
@@ -46,11 +49,13 @@ internal static unsafe class WindowIdentityStore
     /// <param name="api">Calls Windows.</param>
     /// <param name="windowHandle">The window.</param>
     /// <param name="identity">The values.</param>
-    /// <returns>An object that removes the values.</returns>
+    /// <returns>An object that removes the values, unless a later write replaced them.</returns>
     internal static IDisposable Write(IAppIdentityApi api, IntPtr windowHandle, WindowAppIdentity identity)
     {
+        WrittenIdentity written = new(api, windowHandle);
         _ = Use(api, windowHandle, store =>
         {
+            Owners[windowHandle] = written;
             try
             {
                 Write(store, identity);
@@ -59,25 +64,11 @@ internal static unsafe class WindowIdentityStore
             catch
             {
                 _ = Remove(store);
+                _ = written.TryRelease();
                 throw;
             }
         });
-        return Scope.Create((Api: api, WindowHandle: windowHandle), static window => RemoveFromWindow(window.Api, window.WindowHandle));
-    }
-
-    /// <summary>Removes the values of a window, which does not need to exist any more.</summary>
-    /// <param name="api">Calls Windows.</param>
-    /// <param name="windowHandle">The window.</param>
-    private static void RemoveFromWindow(IAppIdentityApi api, IntPtr windowHandle)
-    {
-        try
-        {
-            _ = Use(api, windowHandle, Remove);
-        }
-        catch (NativeWin32Exception)
-        {
-            // Windows removed the values together with the window.
-        }
+        return written;
     }
 
     /// <summary>Uses the property store of a window in a single-threaded apartment and releases it.</summary>
@@ -107,11 +98,15 @@ internal static unsafe class WindowIdentityStore
         }
     });
 
-    /// <summary>Writes all values. Windows ignores changes of the pinning after it has the ID, so the ID is the last one.</summary>
+    /// <summary>
+    /// Writes all values. Windows ignores a change of the pinning while the window has an ID. So an earlier ID is removed first, and the new one
+    /// is the last value.
+    /// </summary>
     /// <param name="store">The property store.</param>
     /// <param name="identity">The values.</param>
     private static void Write(IPropertyStore* store, WindowAppIdentity identity)
     {
+        PropertyStoreAccess.SetText(store, PInvoke.PKEY_AppUserModel_ID, null);
         PropertyStoreAccess.SetFlag(store, PInvoke.PKEY_AppUserModel_PreventPinning, identity.PreventsPinning);
         PropertyStoreAccess.SetText(store, PInvoke.PKEY_AppUserModel_RelaunchCommand, identity.RelaunchCommand);
         PropertyStoreAccess.SetText(store, PInvoke.PKEY_AppUserModel_RelaunchDisplayNameResource, identity.RelaunchDisplayName);
@@ -131,5 +126,34 @@ internal static unsafe class WindowIdentityStore
         }
 
         return true;
+    }
+
+    /// <summary>Removes the values of one write.</summary>
+    /// <param name="api">Calls Windows.</param>
+    /// <param name="windowHandle">The window, which does not need to exist any more.</param>
+    private sealed class WrittenIdentity(IAppIdentityApi api, IntPtr windowHandle) : IDisposable
+    {
+        /// <inheritdoc />
+        public void Dispose()
+        {
+            if (!TryRelease())
+            {
+                return;
+            }
+
+            try
+            {
+                _ = Use(api, windowHandle, Remove);
+            }
+            catch (NativeWin32Exception)
+            {
+                // Windows removed the values together with the window.
+            }
+        }
+
+        /// <summary>Gives up the values.</summary>
+        /// <returns><see langword="true"/> for the first call, when no later write replaced the values.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal bool TryRelease() => ((ICollection<KeyValuePair<IntPtr, WrittenIdentity>>)Owners).Remove(new(windowHandle, this));
     }
 }

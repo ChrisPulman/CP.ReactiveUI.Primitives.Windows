@@ -55,7 +55,8 @@ public static class AppUserModelId
     /// <param name="identity">The ID and the relaunch information.</param>
     /// <returns>
     /// An object that removes all of these values from the window. Dispose it before the window closes, because Windows otherwise does not
-    /// release the memory. The disposal does not throw, also when the window does not exist any more.
+    /// release the memory. The disposal does not throw, also when the window does not exist any more. It does nothing when a later call
+    /// replaced the values.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="identity"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">Only one of <see cref="WindowAppIdentity.RelaunchCommand"/> and <see cref="WindowAppIdentity.RelaunchDisplayName"/> is set.</exception>

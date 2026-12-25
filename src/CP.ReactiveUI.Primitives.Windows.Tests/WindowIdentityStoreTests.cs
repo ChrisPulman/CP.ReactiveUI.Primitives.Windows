@@ -54,6 +54,9 @@ public sealed class WindowIdentityStoreTests
     /// <summary>The handle of the test window.</summary>
     private static readonly IntPtr Window = new(100);
 
+    /// <summary>The handle of a second window.</summary>
+    private static readonly IntPtr OtherWindow = new(200);
+
     /// <summary>Writes a value.</summary>
     /// <param name="self">The property store.</param>
     /// <param name="key">The property.</param>
@@ -62,7 +65,10 @@ public sealed class WindowIdentityStoreTests
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate int SetValueCall(IntPtr self, IntPtr key, IntPtr value);
 
-    /// <summary>Verifies the ID is written last and removed first, and the disposal removes the values once.</summary>
+    /// <summary>
+    /// Verifies the ID is written last and removed first, and the disposal removes the values once. An earlier ID is removed before the write,
+    /// because Windows ignores a change of the pinning while the window has an ID.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Write_Disposed_RemovesValuesOnceAsync()
@@ -78,6 +84,7 @@ public sealed class WindowIdentityStoreTests
 
         await Assert.That(written).IsEquivalentTo(
             [
+                (Identifier, VARENUM.VT_EMPTY),
                 (PreventPinning, VARENUM.VT_BOOL),
                 (Command, VARENUM.VT_LPWSTR),
                 (DisplayName, VARENUM.VT_LPWSTR),
@@ -109,9 +116,45 @@ public sealed class WindowIdentityStoreTests
 
         await Assert.That(failure!.NativeErrorCode).IsEqualTo(Five);
         await Assert.That(values.ConvertAll(static value => value.Property)).IsEquivalentTo(
-            [PreventPinning, Command, DisplayName, Identifier, Command, DisplayName, Icon, PreventPinning],
+            [Identifier, PreventPinning, Command, DisplayName, Identifier, Command, DisplayName, Icon, PreventPinning],
             CollectionOrdering.Matching);
         await Assert.That(store.References).IsEqualTo(1);
+    }
+
+    /// <summary>Verifies the disposal of replaced values keeps the new ones, also when the values of another window were written meanwhile.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Write_Replaced_OldDisposalKeepsNewValuesAsync()
+    {
+        List<(int Property, VARENUM Type)> values = [];
+        using var store = CreateStore(values, refused: 0);
+        FakeAppIdentityApi api = new(store);
+        var first = WindowIdentityStore.Write(api, Window, new(Product));
+        var second = WindowIdentityStore.Write(api, Window, new(Product));
+        var other = WindowIdentityStore.Write(api, OtherWindow, new(Product));
+        api.Windows.Clear();
+        values.Clear();
+        first.Dispose();
+        await Assert.That(values).IsEmpty();
+
+        second.Dispose();
+        other.Dispose();
+        await Assert.That(api.Windows).IsEquivalentTo([Window, OtherWindow], CollectionOrdering.Matching);
+    }
+
+    /// <summary>Verifies a refused replacement leaves no values, so the disposal of the earlier ones has nothing to remove.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Write_ReplacementRefused_OldDisposalDoesNothingAsync()
+    {
+        using var accepting = CreateStore([], refused: 0);
+        using var refusing = CreateStore([], Command);
+        FakeAppIdentityApi api = new(accepting);
+        var first = WindowIdentityStore.Write(api, Window, new(Product));
+        await Assert.That(() => WindowIdentityStore.Write(new FakeAppIdentityApi(refusing), Window, new(Product))).Throws<NativeWin32Exception>();
+        first.Dispose();
+
+        await Assert.That(api.Windows).IsEquivalentTo([Window]);
     }
 
     /// <summary>Verifies a window that closed before the disposal, and one that does not exist.</summary>
