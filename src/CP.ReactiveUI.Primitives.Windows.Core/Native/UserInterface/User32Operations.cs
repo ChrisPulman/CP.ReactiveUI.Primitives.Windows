@@ -159,7 +159,7 @@ internal sealed class User32Operations
     private static unsafe int InvokeGetWindowText(IntPtr windowHandle, IntPtr text, int capacity) =>
         User32Api.NativeMethods.GetWindowText(windowHandle, (char*)text, capacity);
 
-    /// <summary>Invokes the native window-title operation. Windows itself uses it for GetWindowText with a window of another process.</summary>
+    /// <summary>Invokes the native window-title operation, which reads the title that Windows stores and sends no message.</summary>
     /// <param name="windowHandle">The window handle.</param>
     /// <param name="text">The mutable UTF-16 buffer.</param>
     /// <param name="capacity">The buffer capacity in characters.</param>

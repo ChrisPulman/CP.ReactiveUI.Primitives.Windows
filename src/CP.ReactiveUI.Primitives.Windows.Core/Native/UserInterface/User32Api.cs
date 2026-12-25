@@ -1612,8 +1612,8 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The caption text, or an empty string when no caption is available.</returns>
     /// <remarks>
-    /// Windows sends <c>WM_GETTEXT</c> to a window of this process. The call then waits without a limit while the thread of that window does
-    /// not process messages. <see cref="GetTextFromWindow"/> waits at most one second for each of its two messages.
+    /// Windows sends <c>WM_GETTEXT</c> to a window of this process. When the window belongs to another thread, the call waits without a limit
+    /// until that thread processes messages. <see cref="GetTextFromWindow"/> waits at most one second for each of its two messages.
     /// </remarks>
     public static string GetText(IntPtr windowHandle)
     {
@@ -1847,8 +1847,8 @@ public static partial class User32Api
     /// <param name="windowHandle">The window handle.</param>
     /// <returns>The caption length in UTF-16 characters.</returns>
     /// <remarks>
-    /// Windows sends <c>WM_GETTEXTLENGTH</c> to a window of this process. The call then waits without a limit while the thread of that window
-    /// does not process messages.
+    /// Windows sends <c>WM_GETTEXTLENGTH</c> to a window of this process. When the window belongs to another thread, the call waits without a
+    /// limit until that thread processes messages.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int GetWindowTextLength(IntPtr windowHandle) =>

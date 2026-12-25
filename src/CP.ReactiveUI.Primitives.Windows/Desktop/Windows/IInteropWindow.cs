@@ -72,6 +72,7 @@ public interface IInteropWindow
 
     /// <summary>Dump the information in the InteropWindow for debugging.</summary>
     /// <returns>StringBuilder.</returns>
+    /// <remarks>This includes the caption, so the call can wait for another thread of this process, as <c>GetCaption</c> does.</remarks>
     StringBuilder Dump();
 
     /// <summary>Dump the information in the InteropWindow for debugging.</summary>

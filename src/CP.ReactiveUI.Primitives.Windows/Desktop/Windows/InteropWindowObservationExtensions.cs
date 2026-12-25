@@ -30,8 +30,8 @@ public static class InteropWindowObservationExtensions
         /// <summary>Observes subsequent caption changes. Subscribe and dispose on the same thread with a running message pump, on which the captions arrive.</summary>
         /// <returns>Changed captions without an initial snapshot.</returns>
         /// <remarks>
-        /// The stream sends no message to the window when it reads the caption. So a window that does not answer cannot stop the thread of the
-        /// subscriber.
+        /// The stream reads the title that Windows stores, and sends no message to the window. So a window that does not answer cannot stop the
+        /// thread of the subscriber.
         /// </remarks>
         public IObservable<string> ObserveCaptionChanges()
         {
@@ -50,7 +50,7 @@ public static class InteropWindowObservationExtensions
         /// <summary>Creates a deferred caption query on the executing thread; synchronous reads can reenter an owned window's message handler.</summary>
         /// <returns>The composable query.</returns>
         /// <remarks>
-        /// For a window of this process, the query waits without a limit while the thread of that window does not process messages.
+        /// For a window that belongs to another thread of this process, the query waits without a limit until that thread processes messages.
         /// <see cref="User32Api.GetTextFromWindow"/> waits at most one second for each of its two messages.
         /// </remarks>
         public WindowsOperation<string> CaptionOperation()
@@ -106,7 +106,7 @@ public static class InteropWindowObservationExtensions
         return window.ObserveEvents(events).Where(info => info.WinEvent == eventType).Select(_ => read()).DistinctUntilChanged();
     }
 
-    /// <summary>Reads the native caption, including for a window owned by the callback thread.</summary>
+    /// <summary>Reads the caption without a message, because the thread of the window can be busy.</summary>
     /// <param name="window">The window to query.</param>
     /// <returns>The current caption.</returns>
     private static string ReadCaption(IInteropWindow window)
