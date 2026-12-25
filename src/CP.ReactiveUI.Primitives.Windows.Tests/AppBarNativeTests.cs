@@ -90,6 +90,7 @@ public sealed class AppBarNativeTests
 
         AppBarNative.SetOrder(lower.Handle, AppBarNative.Top);
         await Assert.That(IsBelow(lower.Handle, upper.Handle)).IsFalse();
+        await Assert.That(lower.Bounds).IsEqualTo(new(Ten, Twenty, ThreeHundred, Hundred));
     }
 
     /// <summary>Verifies a missing window changes nothing, and a missing display is reported.</summary>
