@@ -89,8 +89,8 @@ public sealed class ApplicationAssociations
 
     /// <summary>Describes an application without file types and URI schemes. This changes nothing.</summary>
     /// <param name="applicationName">
-    /// The name that Windows shows in its list of applications, for example <c>Contoso Editor</c>. It must be unique, because the application gets
-    /// a registry key with this name.
+    /// The name that Windows shows in its list of applications, for example <c>Contoso Editor</c>. It must be unique: the application gets a
+    /// registry key with this name, and <see cref="Register"/> replaces an entry with the same name in the list.
     /// </param>
     /// <param name="description">A sentence that tells what the application does.</param>
     /// <param name="executablePath">The full path of the program.</param>
@@ -137,6 +137,11 @@ public sealed class ApplicationAssociations
     /// no application has. A second call repairs the values, for example after the program moved.
     /// </summary>
     /// <exception cref="NativeWin32Exception">The registry cannot be changed. Values that were written before the failure stay.</exception>
+    /// <remarks>
+    /// An extension belongs to another application when it has a default program, or an entry of another application in its list
+    /// <c>OpenWithProgids</c>. A URI scheme belongs to another application when its registry key has values but not the command of this application.
+    /// Registrations for all users count too.
+    /// </remarks>
     public void Register() => _ = Access(static registration =>
     {
         registration.Write();
@@ -145,7 +150,8 @@ public sealed class ApplicationAssociations
 
     /// <summary>
     /// Removes the values that <see cref="Register"/> wrote and tells the shell about it. An association that is registered with another path or
-    /// other arguments stays, because it belongs to another copy of the application. So call <see cref="Register"/> first when the program moved.
+    /// other arguments stays, because it belongs to another copy of the application. So call <see cref="Register"/> first when the program moved. A
+    /// URI scheme that another application also registered keeps its name and its value <c>URL Protocol</c>, which that application needs.
     /// </summary>
     /// <exception cref="NativeWin32Exception">The registry cannot be changed. Values that were removed before the failure do not come back.</exception>
     public void Unregister() => _ = Access(static registration =>
@@ -168,6 +174,11 @@ public sealed class ApplicationAssociations
         }
     }
 
+    /// <summary>Creates the registration in the registry with the current associations.</summary>
+    /// <returns>The registration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal AssociationRegistration CreateRegistration() => new(_target, ApplicationName, _description, _handlers);
+
     /// <summary>Completes the values of a file type or URI scheme.</summary>
     /// <param name="name">The extension or scheme.</param>
     /// <param name="programId">The programmatic identifier.</param>
@@ -186,7 +197,7 @@ public sealed class ApplicationAssociations
     {
         try
         {
-            return operation(new(_target, ApplicationName, _description, _handlers));
+            return operation(CreateRegistration());
         }
         catch (Exception exception)
         {

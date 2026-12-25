@@ -24,11 +24,23 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
     /// <summary>The path of the verbs below a file class.</summary>
     private const string VerbsKey = @"\shell";
 
+    /// <summary>The path of the verb that this application registers, below a file class.</summary>
+    private const string OpenKey = VerbsKey + @"\open";
+
     /// <summary>The path of the command below a file class.</summary>
-    private const string CommandKey = VerbsKey + @"\open\command";
+    private const string CommandKey = OpenKey + @"\command";
+
+    /// <summary>The path of the icon below a file class.</summary>
+    private const string IconKey = @"\DefaultIcon";
 
     /// <summary>The path of the list of file types below an extension.</summary>
     private const string OpenWithKey = @"\OpenWithProgids";
+
+    /// <summary>The path of the list of extensions below the description of an application.</summary>
+    private const string ExtensionsKey = @"\FileAssociations";
+
+    /// <summary>The path of the list of URI schemes below the description of an application.</summary>
+    private const string SchemesKey = @"\UrlAssociations";
 
     /// <summary>The name of the default value of a key.</summary>
     private const string DefaultValue = "";
@@ -75,21 +87,52 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
         }
 
         // Another copy of the application still uses the list when one of its file types stays.
-        if (isRemoved)
+        if (isRemoved && IsOwnDescription())
         {
             AssociationKeys.DeleteTree(CapabilitiesKey);
             AssociationKeys.DeleteEmpty(_applicationKey);
-            AssociationKeys.DeleteValue(target.RegisteredApplications, applicationName);
+            if (IsSame(AssociationKeys.ReadText(target.RegisteredApplications, applicationName), CapabilitiesKey))
+            {
+                AssociationKeys.DeleteValue(target.RegisteredApplications, applicationName);
+            }
         }
 
         target.NotifyChanged();
     }
 
-    /// <summary>Checks whether two commands start the same program. Windows does not distinguish the case of paths.</summary>
-    /// <param name="command">The command in the registry, or null.</param>
-    /// <param name="other">The other command, or null.</param>
+    /// <summary>
+    /// Gets the values that the application needs, in the order in which they are written. Defaults of other applications are not among them.
+    /// </summary>
+    /// <returns>The content by path and name. A null content means that only the name counts.</returns>
+    internal Dictionary<(string Path, string Name), string?> GetValues()
+    {
+        var values = new Dictionary<(string Path, string Name), string?>();
+        foreach (var handler in handlers)
+        {
+            AddClass(values, GetClassKey(handler.ProgramId), handler);
+            values[(GetListKey(handler), handler.Name)] = handler.ProgramId;
+            var key = GetClassKey(handler.Name);
+            if (AssociationName.IsExtension(handler.Name))
+            {
+                AddExtension(values, key, handler);
+            }
+            else if (IsSchemeAvailable(handler, key))
+            {
+                AddClass(values, key, handler);
+            }
+        }
+
+        values[(CapabilitiesKey, "ApplicationName")] = applicationName;
+        values[(CapabilitiesKey, "ApplicationDescription")] = description;
+        values[(target.RegisteredApplications, applicationName)] = CapabilitiesKey;
+        return values;
+    }
+
+    /// <summary>Checks whether two commands or identifiers are the same. Windows does not distinguish the case of paths and keys.</summary>
+    /// <param name="text">The text in the registry, or null.</param>
+    /// <param name="other">The other text, or null.</param>
     /// <returns><see langword="true"/> when both exist and are equal.</returns>
-    private static bool IsSame(string? command, string? other) => command is not null && string.Equals(command, other, StringComparison.OrdinalIgnoreCase);
+    private static bool IsSame(string? text, string? other) => text is not null && string.Equals(text, other, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Adds the values of a file class. The command comes first, because the removal knows the key by it, also when a later value cannot be written.
@@ -107,16 +150,37 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
             values[(path, "URL Protocol")] = string.Empty;
         }
 
-        values[($@"{path}\DefaultIcon", DefaultValue)] = handler.Icon;
+        values[(path + IconKey, DefaultValue)] = handler.Icon;
     }
 
-    /// <summary>Checks whether an extension has no default yet. The default of this application needs no second write.</summary>
-    /// <param name="handler">The file type.</param>
+    /// <summary>
+    /// Adds the values of an extension. The application becomes the default one only when no application has the extension, for the current user or for
+    /// all users. The default of this application needs no second write.
+    /// </summary>
+    /// <param name="values">The values.</param>
     /// <param name="key">The key of the extension.</param>
-    /// <returns><see langword="true"/> when the application can set the default.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool IsExtensionAvailable(AssociationHandler handler, string key) => string.IsNullOrEmpty(
-        AssociationKeys.ReadText(key, DefaultValue) ?? AssociationKeys.Read(Registry.LocalMachine, $@"{MachineClasses}\{handler.Name}", DefaultValue) as string);
+    /// <param name="handler">The file type.</param>
+    private static void AddExtension(Dictionary<(string Path, string Name), string?> values, string key, AssociationHandler handler)
+    {
+        values[(key + OpenWithKey, handler.ProgramId)] = null;
+        if (IsExtensionAvailable(Registry.CurrentUser, key, handler.ProgramId)
+            && IsExtensionAvailable(Registry.LocalMachine, $@"{MachineClasses}\{handler.Name}", handler.ProgramId))
+        {
+            values[(key, DefaultValue)] = handler.ProgramId;
+        }
+    }
+
+    /// <summary>
+    /// Checks whether an extension has no default and no other application in its list. Many applications only add themselves to the list, and Windows
+    /// then opens the files with them.
+    /// </summary>
+    /// <param name="hive">The root.</param>
+    /// <param name="key">The key of the extension.</param>
+    /// <param name="programId">The programmatic identifier of this application.</param>
+    /// <returns><see langword="true"/> when the extension belongs to no application here.</returns>
+    private static bool IsExtensionAvailable(RegistryKey hive, string key, string programId) =>
+        AssociationKeys.Read(hive, key, DefaultValue) is null or ""
+        && Array.TrueForAll(AssociationKeys.GetValueNames(hive, key + OpenWithKey), name => name.Length == 0 || IsSame(name, programId));
 
     /// <summary>Gets the key of a file class, extension or URI scheme.</summary>
     /// <param name="name">The programmatic identifier, extension or scheme.</param>
@@ -124,50 +188,22 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private string GetClassKey(string name) => $@"{target.Classes}\{name}";
 
-    /// <summary>Gets the values that the application needs now. Defaults of other applications are not among them.</summary>
-    /// <returns>The content by path and name. A null content means that only the name counts.</returns>
-    private Dictionary<(string Path, string Name), string?> GetValues()
-    {
-        var values = new Dictionary<(string Path, string Name), string?>();
-        foreach (var handler in handlers)
-        {
-            AddClass(values, GetClassKey(handler.ProgramId), handler);
-            var key = GetClassKey(handler.Name);
-            if (AssociationName.IsExtension(handler.Name))
-            {
-                values[(key + OpenWithKey, handler.ProgramId)] = null;
-                values[($@"{CapabilitiesKey}\FileAssociations", handler.Name)] = handler.ProgramId;
-                if (IsExtensionAvailable(handler, key))
-                {
-                    values[(key, DefaultValue)] = handler.ProgramId;
-                }
-
-                continue;
-            }
-
-            values[($@"{CapabilitiesKey}\UrlAssociations", handler.Name)] = handler.ProgramId;
-            if (IsSchemeAvailable(handler, key))
-            {
-                AddClass(values, key, handler);
-            }
-        }
-
-        values[(CapabilitiesKey, "ApplicationName")] = applicationName;
-        values[(CapabilitiesKey, "ApplicationDescription")] = description;
-        values[(target.RegisteredApplications, applicationName)] = CapabilitiesKey;
-        return values;
-    }
+    /// <summary>Gets the key with the list of the extensions or of the URI schemes of this application.</summary>
+    /// <param name="handler">The file type or URI scheme.</param>
+    /// <returns>The path.</returns>
+    private string GetListKey(AssociationHandler handler) => CapabilitiesKey + (AssociationName.IsExtension(handler.Name) ? ExtensionsKey : SchemesKey);
 
     /// <summary>
-    /// Checks whether no application has a URI scheme, or this one has it. A key without verbs opens nothing, so it belongs to no application.
-    /// After the program moved, the scheme still has the command that is registered for the programmatic identifier.
+    /// Checks whether no application has a URI scheme, or this one has it. A scheme with values but without a command also belongs to an application,
+    /// which has its command below another key. After the program moved, the scheme still has the command that is registered for the programmatic
+    /// identifier.
     /// </summary>
     /// <param name="handler">The URI scheme.</param>
     /// <param name="key">The key of the URI scheme.</param>
     /// <returns><see langword="true"/> when the application can write the scheme.</returns>
     private bool IsSchemeAvailable(AssociationHandler handler, string key)
     {
-        if (!AssociationKeys.Exists(key + VerbsKey))
+        if (!AssociationKeys.Exists(key))
         {
             return !AssociationKeys.Exists(Registry.LocalMachine, $@"{MachineClasses}\{handler.Name}");
         }
@@ -176,40 +212,83 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
         return IsSame(command, handler.Command) || IsSame(command, AssociationKeys.ReadText(GetClassKey(handler.ProgramId) + CommandKey, DefaultValue));
     }
 
+    /// <summary>
+    /// Checks whether the description of the application in the registry is its own one. Another application with the same name has other programmatic
+    /// identifiers in its lists.
+    /// </summary>
+    /// <returns><see langword="true"/> when a list has an entry of this application, or when there are no entries.</returns>
+    private bool IsOwnDescription() =>
+        Array.Exists(handlers, handler => IsSame(AssociationKeys.ReadText(GetListKey(handler), handler.Name), handler.ProgramId))
+        || (!AssociationKeys.HasContent(CapabilitiesKey + ExtensionsKey) && !AssociationKeys.HasContent(CapabilitiesKey + SchemesKey));
+
+    /// <summary>Checks whether another application of the current user registered that it opens a URI scheme.</summary>
+    /// <param name="scheme">The scheme.</param>
+    /// <returns><see langword="true"/> when another application needs the key of the scheme.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private bool IsUsedByOther(string scheme) => Array.Exists(
+        AssociationKeys.GetValueNames(Registry.CurrentUser, target.RegisteredApplications),
+        name => !IsSame(name, applicationName)
+            && AssociationKeys.ReadText(target.RegisteredApplications, name) is { } path
+            && AssociationKeys.ReadText(path + SchemesKey, scheme) is not null);
+
     /// <summary>Removes the values of a file type or URI scheme.</summary>
     /// <param name="handler">The file type or URI scheme.</param>
     /// <returns><see langword="false"/> when it is registered with another command, so that nothing was removed.</returns>
     private bool Remove(AssociationHandler handler)
     {
         var programKey = GetClassKey(handler.ProgramId);
-        if (AssociationKeys.ReadText(programKey + CommandKey, DefaultValue) is { } command)
+        var command = AssociationKeys.ReadText(programKey + CommandKey, DefaultValue);
+        if (command is not null && !IsSame(command, handler.Command))
         {
-            if (!IsSame(command, handler.Command))
-            {
-                return false;
-            }
+            return false;
+        }
 
+        if (command is not null)
+        {
             AssociationKeys.DeleteTree(programKey);
         }
 
         var key = GetClassKey(handler.Name);
         if (!AssociationName.IsExtension(handler.Name))
         {
-            if (IsSame(AssociationKeys.ReadText(key + CommandKey, DefaultValue), handler.Command))
-            {
-                AssociationKeys.DeleteTree(key);
-            }
-
+            RemoveScheme(key, handler);
             return true;
         }
 
         AssociationKeys.DeleteValue(key + OpenWithKey, handler.ProgramId);
-        if (string.Equals(AssociationKeys.ReadText(key, DefaultValue), handler.ProgramId, StringComparison.OrdinalIgnoreCase))
+        if (IsSame(AssociationKeys.ReadText(key, DefaultValue), handler.ProgramId))
         {
             AssociationKeys.DeleteValue(key, DefaultValue);
         }
 
         AssociationKeys.DeleteEmpty(key);
         return true;
+    }
+
+    /// <summary>
+    /// Removes a URI scheme that has the command of this application. The name and the value <c>URL Protocol</c> stay when another application also
+    /// opens the scheme, because Windows does not start any application without them.
+    /// </summary>
+    /// <param name="key">The key of the URI scheme.</param>
+    /// <param name="handler">The URI scheme.</param>
+    private void RemoveScheme(string key, AssociationHandler handler)
+    {
+        if (!IsSame(AssociationKeys.ReadText(key + CommandKey, DefaultValue), handler.Command))
+        {
+            return;
+        }
+
+        if (!IsUsedByOther(handler.Name))
+        {
+            AssociationKeys.DeleteTree(key);
+            return;
+        }
+
+        AssociationKeys.DeleteTree(key + OpenKey);
+        AssociationKeys.DeleteEmpty(key + VerbsKey);
+        if (AssociationKeys.HasValue(key + IconKey, DefaultValue, handler.Icon))
+        {
+            AssociationKeys.DeleteValue(key + IconKey, DefaultValue);
+        }
     }
 }

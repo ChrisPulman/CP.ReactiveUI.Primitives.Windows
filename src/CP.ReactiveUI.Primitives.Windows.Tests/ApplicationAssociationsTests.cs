@@ -40,6 +40,12 @@ public sealed class ApplicationAssociationsTests
     /// <summary>The command of the program.</summary>
     private const string Command = "\"C:\\Contoso\\Editor.exe\" \"%1\"";
 
+    /// <summary>The value that marks a key as a URI scheme.</summary>
+    private const string ProtocolValue = "URL Protocol";
+
+    /// <summary>The place of the list of applications.</summary>
+    private const string RegisteredPlace = "Registered";
+
     /// <summary>The longest time to wait for a change.</summary>
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
@@ -64,11 +70,11 @@ public sealed class ApplicationAssociationsTests
             $@"Classes|{DocumentId}\DefaultIcon||{Program},0",
             $@"Classes|{DocumentId}\shell\open\command||{Command}",
             $"Classes|{Scheme}||URL:Contoso Link",
-            $"Classes|{Scheme}|URL Protocol|",
+            $"Classes|{Scheme}|{ProtocolValue}|",
             $@"Classes|{Scheme}\DefaultIcon||C:\Contoso\Link.ico",
             $@"Classes|{Scheme}\shell\open\command||""{Program}"" ""--link"" ""%1""",
             $"Classes|{LinkId}||URL:Contoso Link",
-            $"Classes|{LinkId}|URL Protocol|",
+            $"Classes|{LinkId}|{ProtocolValue}|",
             $@"Classes|{LinkId}\DefaultIcon||C:\Contoso\Link.ico",
             $@"Classes|{LinkId}\shell\open\command||""{Program}"" ""--link"" ""%1""",
             $@"Applications|{Name}\Capabilities|ApplicationName|{Name}",
@@ -145,21 +151,53 @@ public sealed class ApplicationAssociationsTests
         await Assert.That(associations.IsRegistered()).IsTrue();
     }
 
-    /// <summary>Verifies keys without verbs belong to no application, so the URI scheme gets the command, and a program without a command text stays.</summary>
+    /// <summary>
+    /// Verifies a URI scheme with values of another application stays as it is, also without a command. The Windows App SDK registers a scheme in this
+    /// way and writes the command below another key.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Register_SchemeWithoutCommand_IsTakenOnlyWithoutVerbsAsync()
+    public async Task Register_SchemeWithoutCommand_StaysAsync()
     {
-        const string CommandKey = @"\shell\open\command";
         const string Other = "other";
         using var root = new TemporaryRoot();
-        root.Write($@"Classes\{Scheme}", "URL Protocol", string.Empty);
-        root.Write($@"Classes\{Other}{CommandKey}", "DelegateExecute", Guid.Empty.ToString("B"));
+        root.Write($@"Classes\{Scheme}", string.Empty, $"URL:{Scheme}");
+        root.Write($@"Classes\{Scheme}", ProtocolValue, string.Empty);
+        root.Write($@"Classes\{Other}\shell\open\command", "DelegateExecute", Guid.Empty.ToString("B"));
+        var before = root.ReadAll();
         var associations = root.CreateAssociations(Program).WithUriScheme(new(Other, "Contoso.Other.1", Name));
         associations.Register();
 
-        await Assert.That(root.Read($@"Classes\{Scheme}{CommandKey}", string.Empty)).IsNotNull();
-        await Assert.That(root.Read($@"Classes\{Other}{CommandKey}", string.Empty)).IsNull();
+        await Assert.That(root.ReadAll().FindAll(static value => value.StartsWith($"Classes|{Scheme}", StringComparison.Ordinal)
+            || value.StartsWith($"Classes|{Other}", StringComparison.Ordinal))).IsEquivalentTo(before);
+        await Assert.That(root.Read($@"Applications\{Name}\Capabilities\UrlAssociations", Scheme)).IsEqualTo(LinkId);
+        await Assert.That(associations.IsRegistered()).IsTrue();
+
+        associations.Unregister();
+        await Assert.That(root.ReadAll()).IsEquivalentTo(before);
+    }
+
+    /// <summary>
+    /// Verifies the application does not become the default one for an extension without a default when another application can open it. The default
+    /// value of the list and the own entry do not count.
+    /// </summary>
+    /// <param name="entry">The entry in the list of programs of the extension.</param>
+    /// <param name="expected">The expected default of the extension.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(OtherId, null)]
+    [Arguments("", DocumentId)]
+    [Arguments("CONTOSO.Document.1", DocumentId)]
+    public async Task Register_ExtensionWithEntry_IsTakenOnlyWithoutOtherApplicationAsync(string entry, string? expected)
+    {
+        using var root = new TemporaryRoot();
+        root.Write($@"Classes\{Extension}\OpenWithProgids", entry, string.Empty);
+        var associations = root.CreateAssociations(Program);
+        associations.Register();
+
+        await Assert.That(root.Read($@"Classes\{Extension}", string.Empty)).IsEqualTo(expected);
+        await Assert.That(root.Read($@"Classes\{Extension}\OpenWithProgids", DocumentId)).IsNotNull();
+        await Assert.That(root.Read($@"Applications\{Name}\Capabilities\FileAssociations", Extension)).IsEqualTo(DocumentId);
         await Assert.That(associations.IsRegistered()).IsTrue();
     }
 
@@ -176,6 +214,74 @@ public sealed class ApplicationAssociationsTests
 
         await Assert.That(root.ReadAll()).IsEquivalentTo([$@"Classes|{DocumentId}\DefaultIcon||other.ico"]);
         await Assert.That(root.CountKeys()).IsEqualTo((1, 0));
+    }
+
+    /// <summary>
+    /// Verifies the removal keeps the name and the mark of a URI scheme that another application of the user also opens. Windows does not start any
+    /// application for a scheme without the mark.
+    /// </summary>
+    /// <param name="icon">The icon that the scheme has at the end, or null when it still is the one of this application.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(null)]
+    [Arguments("other.ico")]
+    public async Task Unregister_SchemeOfTwoApplications_KeepsMarkAsync(string? icon)
+    {
+        using var root = new TemporaryRoot();
+        root.Write(RegisteredPlace, "Without scheme", $@"{root.Path}\Applications\Missing\Capabilities");
+        root.Write(RegisteredPlace, "Other", $@"{root.Path}\Applications\Other\Capabilities");
+        root.Write(@"Applications\Other\Capabilities\UrlAssociations", Scheme, "Other.Link.1");
+        var before = root.ReadAll();
+        var associations = root.CreateAssociations(Program);
+        associations.Register();
+        if (icon is not null)
+        {
+            root.Write($@"Classes\{Scheme}\DefaultIcon", string.Empty, icon);
+        }
+
+        associations.Unregister();
+
+        string[] kept = icon is null ? [] : [$@"Classes|{Scheme}\DefaultIcon||{icon}"];
+        await Assert.That(root.ReadAll()).IsEquivalentTo([.. before, $"Classes|{Scheme}||URL:Contoso Link", $"Classes|{Scheme}|{ProtocolValue}|", .. kept]);
+        using var scheme = Registry.CurrentUser.OpenSubKey($@"{root.Path}\Classes\{Scheme}");
+        await Assert.That(scheme!.SubKeyCount).IsEqualTo(kept.Length);
+    }
+
+    /// <summary>Verifies an application that was never registered does not remove another one that has the same name.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Unregister_OtherApplicationWithSameName_KeepsItsValuesAsync()
+    {
+        using var root = new TemporaryRoot();
+        var other = root.CreateApplication(@"D:\Other.exe");
+        foreach (var registered in new[] { other.WithFileType(new(Extension, OtherId, Name)), other.WithUriScheme(new(Scheme, "Other.Link.1", Name)) })
+        {
+            registered.Register();
+            var before = root.ReadAll();
+            root.CreateAssociations(Program).Unregister();
+            root.CreateApplication(Program).Unregister();
+            await Assert.That(root.ReadAll()).IsEquivalentTo(before);
+            registered.Unregister();
+        }
+
+        await Assert.That(root.ReadAll()).IsEmpty();
+        root.Write(RegisteredPlace, Name, @"Software\Contoso\Editor\Capabilities");
+        root.CreateAssociations(Program).Unregister();
+        await Assert.That(root.ReadAll()).IsEquivalentTo([$@"{RegisteredPlace}||{Name}|Software\Contoso\Editor\Capabilities"]);
+    }
+
+    /// <summary>Verifies an application without associations is listed and removed again.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Unregister_WithoutAssociations_RemovesDescriptionAsync()
+    {
+        using var root = new TemporaryRoot();
+        var application = root.CreateApplication(Program);
+        application.Register();
+        await Assert.That(root.ReadAll().Count).IsEqualTo(Three);
+
+        application.Unregister();
+        await Assert.That((root.ReadAll().Count, root.CountKeys())).IsEqualTo((0, (0, 0)));
     }
 
     /// <summary>Verifies the removal keeps what another copy of the application registered.</summary>
@@ -398,7 +504,7 @@ public sealed class ApplicationAssociationsTests
         internal List<string> ReadAll()
         {
             var values = new List<string>();
-            foreach (var place in new[] { "Classes", "Applications", "Registered" })
+            foreach (var place in new[] { "Classes", "Applications", RegisteredPlace })
             {
                 using var key = Registry.CurrentUser.OpenSubKey($@"{Path}\{place}");
                 Collect(key, place, string.Empty, values);

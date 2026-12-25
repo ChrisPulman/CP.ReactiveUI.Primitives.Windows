@@ -30,6 +30,25 @@ internal static class AssociationKeys
         return key is not null;
     }
 
+    /// <summary>Checks whether a key of the current user has a value, also in a key below it.</summary>
+    /// <param name="path">The path.</param>
+    /// <returns><see langword="false"/> when the key does not exist, or when there are only empty keys.</returns>
+    internal static bool HasContent(string path)
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(path);
+        return HasContent(key);
+    }
+
+    /// <summary>Gets the names of the values in a key.</summary>
+    /// <param name="hive">The root.</param>
+    /// <param name="path">The path below the root.</param>
+    /// <returns>The names, of which none exist without the key.</returns>
+    internal static string[] GetValueNames(RegistryKey hive, string path)
+    {
+        using var key = hive.OpenSubKey(path);
+        return key?.GetValueNames() ?? [];
+    }
+
     /// <summary>Reads a value.</summary>
     /// <param name="hive">The root.</param>
     /// <param name="path">The path below the root.</param>
@@ -107,5 +126,32 @@ internal static class AssociationKeys
         {
             Registry.CurrentUser.DeleteSubKey(path, throwOnMissingSubKey: false);
         }
+    }
+
+    /// <summary>Checks whether a key has a value, also in a key below it.</summary>
+    /// <param name="key">The key, or null when it does not exist.</param>
+    /// <returns><see langword="true"/> when there is a value.</returns>
+    private static bool HasContent(RegistryKey? key)
+    {
+        if (key is null)
+        {
+            return false;
+        }
+
+        if (key.ValueCount > 0)
+        {
+            return true;
+        }
+
+        foreach (var name in key.GetSubKeyNames())
+        {
+            using var child = key.OpenSubKey(name);
+            if (HasContent(child))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
