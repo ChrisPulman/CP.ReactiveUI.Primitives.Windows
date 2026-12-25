@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using CP.ReactiveUI.Primitives.Windows.Native;
 
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security;
@@ -29,9 +30,8 @@ public sealed class StoredCredential
     /// <param name="password">The password, up to 1280 characters.</param>
     /// <exception cref="ArgumentException">The name is null, empty or white space, or the password is null.</exception>
     public StoredCredential(string targetName, string? userName, string password)
-        : this(targetName, Encoding.Unicode.GetBytes(password ?? throw new ArgumentNullException(nameof(password))), userName)
-    {
-    }
+        : this(targetName, Encoding.Unicode.GetBytes(password ?? throw new ArgumentNullException(nameof(password))), userName) =>
+        Throw.IfNullOrWhiteSpace(targetName, nameof(targetName));
 
     /// <summary>Initializes a new instance of the <see cref="StoredCredential"/> class with secret bytes.</summary>
     /// <param name="targetName">The unique name, for example <c>Company.Product/server</c>.</param>
@@ -39,17 +39,15 @@ public sealed class StoredCredential
     /// <param name="secret">The secret, up to 2560 bytes. It is copied.</param>
     /// <exception cref="ArgumentException">The name is null, empty or white space, or the secret is null.</exception>
     public StoredCredential(string targetName, string? userName, byte[] secret)
-        : this(targetName, [.. secret ?? throw new ArgumentNullException(nameof(secret))], userName)
-    {
-    }
+        : this(targetName, [.. secret ?? throw new ArgumentNullException(nameof(secret))], userName) =>
+        Throw.IfNullOrWhiteSpace(targetName, nameof(targetName));
 
-    /// <summary>Initializes a new instance of the <see cref="StoredCredential"/> class that owns its secret.</summary>
+    /// <summary>Initializes a new instance of the <see cref="StoredCredential"/> class that owns its secret. Windows can return names that the public constructors reject.</summary>
     /// <param name="targetName">The unique name.</param>
     /// <param name="ownedSecret">The secret, which is not copied.</param>
     /// <param name="userName">The user name, or null.</param>
     private StoredCredential(string targetName, byte[] ownedSecret, string? userName)
     {
-        Throw.IfNullOrWhiteSpace(targetName, nameof(targetName));
         TargetName = targetName;
         UserName = userName;
         _secret = ownedSecret;
@@ -85,4 +83,15 @@ public sealed class StoredCredential
 
     /// <inheritdoc />
     public override string ToString() => TargetName;
+
+    /// <summary>Creates a credential from the fields that Windows returned. It takes over their secret, so that no second copy stays in memory.</summary>
+    /// <param name="data">The fields.</param>
+    /// <returns>The credential.</returns>
+    internal static StoredCredential Create(CredentialData data) => new(data.TargetName, data.Secret, data.UserName)
+    {
+        Kind = (CredentialKind)data.Type,
+        Persistence = (CredentialPersistence)data.Persist,
+        Comment = data.Comment,
+        LastWritten = data.LastWritten > 0 ? DateTimeOffset.FromFileTime(data.LastWritten) : null,
+    };
 }

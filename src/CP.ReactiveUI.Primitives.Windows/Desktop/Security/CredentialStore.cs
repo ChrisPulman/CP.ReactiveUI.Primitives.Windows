@@ -116,7 +116,7 @@ public static class CredentialStore
     internal static StoredCredential? Read(ICredentialApi api, string targetName, CredentialKind kind)
     {
         Throw.IfNullOrWhiteSpace(targetName, nameof(targetName));
-        return Check(api.Read(targetName, (uint)kind, out var data), true) ? Create(data) : null;
+        return Check(api.Read(targetName, (uint)kind, out var data), true) ? StoredCredential.Create(data) : null;
     }
 
     /// <summary>Lists credentials.</summary>
@@ -124,7 +124,7 @@ public static class CredentialStore
     /// <param name="filter">A name prefix followed by <c>*</c>, or null for all credentials.</param>
     /// <returns>The credentials.</returns>
     internal static StoredCredential[] ReadAll(ICredentialApi api, string? filter) =>
-        Check(api.Enumerate(filter, out var credentials), true) ? Array.ConvertAll(credentials, Create) : [];
+        Check(api.Enumerate(filter, out var credentials), true) ? Array.ConvertAll(credentials, StoredCredential.Create) : [];
 
     /// <summary>Deletes a credential.</summary>
     /// <param name="api">The credential functions.</param>
@@ -148,20 +148,4 @@ public static class CredentialStore
         ErrorNotFound when allowsNotFound => false,
         _ => throw new NativeWin32Exception(error),
     };
-
-    /// <summary>Creates a credential, and clears the secret of the native copy.</summary>
-    /// <param name="data">The fields that Windows returned.</param>
-    /// <returns>The credential.</returns>
-    private static StoredCredential Create(CredentialData data)
-    {
-        StoredCredential credential = new(data.TargetName, data.UserName, data.Secret)
-        {
-            Kind = (CredentialKind)data.Type,
-            Persistence = (CredentialPersistence)data.Persist,
-            Comment = data.Comment,
-            LastWritten = data.LastWritten > 0 ? DateTimeOffset.FromFileTime(data.LastWritten) : null,
-        };
-        Array.Clear(data.Secret, 0, data.Secret.Length);
-        return credential;
-    }
 }

@@ -180,7 +180,7 @@ public sealed class CredentialStoreTests
         await Assert.That(Array.TrueForAll(api.Written.Secret, static value => value == 0)).IsTrue();
     }
 
-    /// <summary>Verifies a domain password without its secret, a missing time, and that the native copy of a secret is cleared.</summary>
+    /// <summary>Verifies a domain password without its secret, a missing time, and that a caller cannot change the kept secret.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Read_NativeFields_AreConvertedAsync()
@@ -204,7 +204,30 @@ public sealed class CredentialStoreTests
         await Assert.That(all.Length).IsEqualTo(Two);
         await Assert.That(all[1].GetPassword()).IsEqualTo(Password);
         await Assert.That(all[1].LastWritten).IsEqualTo(DateTimeOffset.FromFileTime(One));
-        await Assert.That(Array.TrueForAll(secret, static value => value == 0)).IsTrue();
+        await Assert.That(all[1].GetSecret()).IsNotSameReferenceAs(secret);
+    }
+
+    /// <summary>Verifies a credential of another program is listed, also when its name is one that this library does not accept.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ReadAll_ForeignName_IsListedAsync()
+    {
+        var api = new FakeApi { Stored = [new((uint)CredentialKind.Generic, " ", null, 0, [], LocalMachine, null)] };
+        var all = CredentialStore.ReadAll(api, null);
+
+        await Assert.That(all.Length).IsEqualTo(One);
+        await Assert.That(all[0].TargetName).IsEqualTo(" ");
+    }
+
+    /// <summary>Verifies a secret is copied out of the memory of Windows, and that this memory is cleared.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task NativeSecret_Move_ClearsTheSourceAsync()
+    {
+        byte[] source = [One, Two, Three];
+        await Assert.That(NativeSecret.Move(source)).IsEquivalentTo([(byte)One, (byte)Two, (byte)Three], CollectionOrdering.Matching);
+        await Assert.That(source).IsEquivalentTo(new byte[Three], CollectionOrdering.Matching);
+        await Assert.That(NativeSecret.Move(default).Length).IsEqualTo(0);
     }
 
     /// <summary>Verifies a credential copies its secret and never shows it as text.</summary>
@@ -229,6 +252,8 @@ public sealed class CredentialStoreTests
     {
         await Assert.That(static () => new StoredCredential(null!, User, Password)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(static () => new StoredCredential(" ", User, Password)).ThrowsExactly<ArgumentException>();
+        await Assert.That(static () => new StoredCredential(null!, User, new byte[One])).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(static () => new StoredCredential(string.Empty, User, new byte[One])).ThrowsExactly<ArgumentException>();
         await Assert.That(static () => new StoredCredential(Target, User, (string)null!)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(static () => new StoredCredential(Target, User, (byte[])null!)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(static () => CredentialStore.Write(null!)).ThrowsExactly<ArgumentNullException>();
