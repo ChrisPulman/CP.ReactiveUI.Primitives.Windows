@@ -152,11 +152,12 @@ public sealed class StartupRegistration
     /// <returns>
     /// A stream that reports each different state and never completes. The current state arrives during the subscription, and the later
     /// ones arrive on a thread pool thread. It ends with a <see cref="NativeWin32Exception" /> when the registry cannot be read or watched,
-    /// or when this process may not write to the key of the entries.
+    /// or when this process may not write to a watched key.
     /// </returns>
     /// <remarks>
-    /// The subscription opens the key <c>Run</c> for writing and creates it when it does not exist, because Windows cannot watch a missing key.
-    /// It writes no entry. The library never creates the key with the choice of the user.
+    /// The subscription watches the key <c>Run</c> and the key with the choice of the user. It creates the key <c>Run</c> when it does not
+    /// exist, because Windows cannot watch a missing key. It never creates the key with the choice, and watches the nearest parent instead. It
+    /// opens the watched keys for writing, but writes no value.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<StartupState> ObserveState() =>
