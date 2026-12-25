@@ -19,6 +19,7 @@ The namespace `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring` reads 
 - [WMI queries and events](#wmi-queries-and-events)
 - [Performance counters](#performance-counters)
 - [Sensors](#sensors)
+- [Log events](#log-events)
 - [Limits](#limits)
 
 ## Monitor several categories together
@@ -44,10 +45,10 @@ IObservable<SystemSnapshot> snapshots = WindowsSystem.Monitor()
 using IDisposable subscription = snapshots.Subscribe(
     snapshot =>
     {
-        if (snapshot.Cpu.IsAvailable)
+        if (snapshot.Cpu.Value is { } cpu)
         {
             // TotalPercent is null in the first snapshot, because a rate needs two readings.
-            Console.WriteLine($"CPU: {snapshot.Cpu.Value.Total.TotalPercent:F0} %");
+            Console.WriteLine($"CPU: {cpu.Total.TotalPercent:F0} %");
         }
         else
         {
@@ -67,7 +68,7 @@ Disposing the subscription stops the monitoring, so a console application waits 
 | `WithCpu()`, `WithMemory()`, `WithProcesses()`, `WithNetwork()`, `WithStorage()`, `WithGraphics()`, `WithPower()`, `WithHardware()`, `WithThermals()`, `WithServices()` | Add a category. |
 | `WithAll()`, `WithSections(...)`, `WithoutSections(...)` | Add all categories, or add or remove several. |
 | `WithProcesses(processId)` | Read only one process. A later `WithProcesses()` selects all processes again. |
-| `WithExtendedProcessIdentity()` | Also read the parent process and the command line of each process. This runs a WMI query for each snapshot. |
+| `WithExtendedProcessIdentity()` | Also read the parent process and the command line of each process. This runs a WMI query for each snapshot. `ProcessSnapshot.ExtendedIdentityResult` has the result of the query. |
 | `WithThermals(factory)` | Add the readings of a [sensor provider](#sensors). |
 | `Every(interval)` | Set the time between two snapshots. The default is one second. |
 | `RefreshHardwareEvery(interval)` | Set how often the hardware inventory is read. The default is five minutes. |
@@ -78,8 +79,8 @@ The builder is immutable: each call returns a new builder. Services are read eve
 Each category of a `SystemSnapshot` is a `MonitoringResult<T>`:
 
 - `Status` is `NotRequested`, `Available`, `Unavailable`, `AccessDenied`, or `Failed`, and `IsAvailable` tells whether it is `Available`.
-- `Value` is the result, and `Error` is the reason why there is none.
-- `CapturedAt` is the time of the reading. It is older than the snapshot when a slow category is reused.
+- `Value` is the result, which is `null` when there is none. `Error` is then the reason.
+- `CapturedAt` is the time of the reading. It is older than the snapshot when a slow category is reused. A slow category that failed is also reused until its next reading.
 
 A category that fails does not stop the others.
 
@@ -90,7 +91,7 @@ Each class has a `Capture()` method that reads once and an `Observe(interval)` m
 | Class | Information |
 | --- | --- |
 | `CpuMonitoring` | Load of the computer and of each logical processor, and the processor frequency. |
-| `CpuTopologyMonitoring` | Processor group, core, cache, NUMA node, efficiency class, and parking state of each logical processor. Only `Capture()`. Needs Windows 10. |
+| `CpuTopologyMonitoring` | Processor group, core, cache, NUMA node, efficiency class, and parking state of each logical processor. Only `Capture()`, which returns a `MonitoringResult<T>`. Needs Windows 10. The status is `Unavailable` on earlier versions. |
 | `MemoryMonitoring` | Physical memory, commit charge, cache, kernel pools, and the number of processes, threads, and handles. |
 | `ProcessMonitoring` | Identity, memory, CPU load, threads, handles, and I/O of all processes or of one process. |
 | `NetworkMonitoring` | Addresses, traffic, throughput, and errors of each network interface. `CaptureConnections()` reads the TCP connections, the TCP and UDP listeners, and the protocol statistics. |
@@ -142,10 +143,10 @@ The snapshot for a process id that is not running has an empty `Processes` list.
 ## Subscriptions, threads, and errors
 
 - Nothing is read before you subscribe. Each subscription has its own samples and its own rate history.
-- The first sample is read at once. The interval starts again when a sample was delivered, so two readings never overlap. An interval shorter than one millisecond throws an `ArgumentOutOfRangeException`.
-- Samples are read and delivered on a thread pool thread. Move to your UI thread before you update controls, as shown in [Threads](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/README.md#threads).
+- The first sample is read at once. The interval starts again when a sample was delivered, so two readings never overlap. An interval that is shorter than one millisecond or longer than about 49 days throws an `ArgumentOutOfRangeException`.
+- Samples are read and delivered on a thread pool thread. Move to your UI thread before you update controls, as shown in [Threads](../README.md#threads).
 - An exception while reading a single category ends its stream with `OnError`. In a `SystemSnapshot` it becomes the `Status` and `Error` of that category, and the stream continues.
-- An exception that your own `OnNext` throws is not caught. It is unhandled on the sampling thread and ends the process, so catch it in your observer.
+- An exception that your own `OnNext` throws is not caught. It is unhandled on the sampling thread and ends the process, so catch it in your observer. `WindowsManagement.ObserveChanges(...)` behaves in the same way. The streams of [network changes](#network-changes) end only your subscription.
 - `Dispose()` does not wait for a reading that is still running. You can call it on the UI thread and inside `OnNext`. The result of that reading is discarded.
 
 ## Control processes, services, and power plans
@@ -171,13 +172,13 @@ if (!result.IsAccepted)
 }
 ```
 
-**Processes.** `ProcessTarget.ForId(id)` identifies the process by its id and its creation time. It throws an `ArgumentException` when no process has this id. `WithPriority`, `WithAffinity`, `CloseMainWindow`, and `Terminate` throw an `ArgumentException` when the process has ended, and an `InvalidOperationException` when another process uses its id.
+**Processes.** `ProcessTarget.ForId(id)` identifies the process by its id and its creation time. It throws an `ArgumentException` when no process has this id. `WithPriority`, `WithAffinity`, `CloseMainWindow`, and `Terminate` throw an `ArgumentException` when the process has ended, and an `InvalidOperationException` when another process uses its id. All of them throw a `Win32Exception` when Windows denies the access. `WithAffinity` throws an `ArgumentOutOfRangeException` for a mask of zero. `CloseMainWindow` returns whether a close message was sent. `Terminate` ends only this process, not the processes that it started.
 
-**Services.** `Start`, `Stop`, `Pause`, `Resume`, and `WithStartMode` return a `ServiceControlResult` and don't throw when the request fails. `IsAccepted` is `true` when the service control manager accepted the request, which can be before the service reached the new state. Follow the state with [`ServiceMonitoring.ObserveStatus(name)`](system-and-security.md#status-of-one-service). A rejected request has a `NativeCode`, and a request that could not be sent has an `Error`. A call waits up to 40 seconds. Most services need an elevated process.
+**Services.** `Start`, `Stop`, `Pause`, `Resume`, and `WithStartMode` return a `ServiceControlResult` and don't throw when the request fails. `IsAccepted` is `true` when the service control manager accepted the request, which can be before the service reached the new state. Follow the state with [`ServiceMonitoring.ObserveStatus(name)`](system-and-security.md#status-of-one-service). A rejected request has a `NativeCode`, and a request that could not be sent has an `Error`. A call waits up to 40 seconds. Most services need an elevated process. `ForName(name)` takes the key name of the service, not its display name, and throws an `ArgumentException` for an empty name or one with a control character.
 
-**Power plans.** `PowerPlans.GetPlans()` and `GetActive()` return the plans, and `PowerPlans.SetActive(id)` or `PowerPlan.Activate()` switches to one. `WithAcValue` and `WithDcValue` store a setting for external power and for the battery at once. `ReadAcValue` and `ReadDcValue` read it. `PowerSettings` contains the ids of common settings. Failures are thrown as a `Win32Exception`.
+**Power plans.** `PowerPlans.GetPlans()` and `GetActive()` return the plans, and `PowerPlans.SetActive(id)` or `PowerPlan.Activate()` switches to one. `WithAcValue` stores a setting for external power, and `WithDcValue` stores it for the battery. `Activate()` also applies the stored settings. `ReadAcValue` and `ReadDcValue` read a setting. `PowerSettings` contains the ids of common settings. Failures are thrown as a `Win32Exception`, and `PowerPlan.ForId(...)` throws an `ArgumentException` for an empty id.
 
-Each command also has a deferred form, such as `PriorityOperation`, `StartOperation`, or `ActivateOperation`. It returns a [`WindowsOperation`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/README.md#fluent-operations-and-observable-results) that runs when you call `Capture()` or subscribe:
+Each command also has a deferred form, such as `PriorityOperation`, `StartOperation`, or `ActivateOperation`. It returns a [`WindowsOperation`](../README.md#fluent-operations-and-observable-results) that runs when you call `Capture()` or subscribe:
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
@@ -217,7 +218,7 @@ foreach (BrightnessSample display in BrightnessMonitoring.GetDisplays())
 - an `UnauthorizedAccessException` when access is denied,
 - a `WindowsManagementException` or a `Win32Exception` when the driver rejects the request.
 
-For an external monitor, call `BrightnessDisplay.OpenForMonitor(monitorHandle)` with an `HMONITOR`. It returns a `BrightnessDisplay` for each physical monitor. `Capture()` reads the current value and the range, and `SetBrightness(value)` throws an `ArgumentOutOfRangeException` for a value outside it. Dispose every returned object.
+For an external monitor, call `BrightnessDisplay.OpenForMonitor(monitorHandle)` with an `HMONITOR`. It returns a `BrightnessDisplay` for each physical monitor. `Capture()` reads the current value and the range. When this fails, `BrightnessSample.Error` has the reason. `SetBrightness(value)` throws an `ArgumentOutOfRangeException` for a value outside the range, and a `Win32Exception` when the monitor refuses the request. Dispose every returned object.
 
 ## Network changes
 
@@ -226,16 +227,20 @@ using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 using ReactiveUI.Primitives;
 
 using IDisposable addresses = NetworkMonitoring.ObserveAddressChanges().Subscribe(
-    snapshot => Console.WriteLine($"{snapshot.Interfaces.Count} interfaces"));
+    snapshot => Console.WriteLine($"{snapshot.Interfaces.Count} interfaces"),
+    error => Console.Error.WriteLine(error.Message));
 
 using IDisposable availability = NetworkMonitoring.ObserveAvailabilityChanges().Subscribe(
-    available => Console.WriteLine(available ? "Online" : "Offline"));
+    available => Console.WriteLine(available ? "Online" : "Offline"),
+    error => Console.Error.WriteLine(error.Message));
 
 Console.WriteLine("Press Enter to stop.");
 Console.ReadLine();
 ```
 
 Both streams emit only when something changes, without a first value. All subscribers of a stream share one Windows notification. An address change is skipped when Windows cannot read the interfaces at that moment, for example while an adapter is being removed.
+
+The values arrive on the thread on which .NET reports network changes, not on your UI thread. When your observer throws, only your subscription ends, and the exception is [logged](#log-events) and passed to your `OnError` handler.
 
 `ObserveAvailabilityChanges()` tells whether any network is connected, also one without internet access. To know whether the computer reaches the internet, and what the connection costs, use [`NetworkMonitoring.ObserveConnectivity()`](audio-and-networks.md#internet-access).
 
@@ -255,7 +260,7 @@ if (printers.Status != WmiQueryStatus.Available)
 
 foreach (WmiRow printer in printers.Rows)
 {
-    if (printer.TryGet("Name", out string name))
+    if (printer.TryGet("Name", out string? name))
     {
         Console.WriteLine(name);
     }
@@ -275,7 +280,7 @@ Console.ReadLine();
 To observe the start and end of processes without an elevated process, use [`ProcessMonitoring.ObserveLifetime(interval)`](processes.md#observe-the-start-and-end-of-processes).
 
 - The namespace is `root` or one below it. Another namespace or an empty query throws an `ArgumentException`.
-- `Query` waits up to ten seconds for the rows. An overload takes another timeout, of at most five minutes. A failure or timeout is reported in `Status` and `Error`; the rows that arrived before it stay in `Rows`.
+- `Query` waits up to ten seconds for the rows. An overload takes another timeout, and throws an `ArgumentOutOfRangeException` when it is not positive or is longer than five minutes. A failure or timeout is reported in `Status` and `Error`; the rows that arrived before it stay in `Rows`.
 - `TryGet<T>` returns `false` when the property is missing or has another type.
 - `ObserveChanges` delivers the events in order on its own thread. `Subscribe` returns when WMI has accepted or rejected the query. A rejected query or a lost provider reaches `OnError` as a `WindowsManagementException`, or as an `UnauthorizedAccessException` when access is denied. The registration is released within about a quarter of a second after you dispose the subscription.
 - `WindowsManagementException.HResult` is the native error code, and `Status` describes it with the same values as a query result.
@@ -314,7 +319,7 @@ Console.ReadLine();
 
 - A rate, such as `% Processor Time`, needs two calls of `Capture()` on the same query. Its `Value` is `null` in the first one, which does not mean zero.
 - A counter that cannot be read has a `null` value and the native error in `Status`. Values are valid when `Status` is 0 or 1.
-- The counters are opened by the first `Capture()` or by the subscription. An empty list of paths throws an `ArgumentException`.
+- The counters are opened by the first `Capture()` or by the subscription. An empty list of paths and an empty path throw an `ArgumentException`.
 - Which counters exist depends on the Windows version, the drivers, and the installed products.
 
 Microsoft describes the [status codes](https://learn.microsoft.com/windows/win32/perfctrs/pdh-error-codes) and the [syntax of a counter path](https://learn.microsoft.com/windows/win32/perfctrs/specifying-a-counter-path).
@@ -334,9 +339,18 @@ IObservable<SystemSnapshot> sensors = WindowsSystem.Monitor()
     .Observe();
 ```
 
-- The factory is called for each subscription, and the provider is disposed with the subscription when it implements `IDisposable`. A provider that you pass to `ThermalMonitoring.Capture(provider)` or `Observe(interval, provider)` stays yours to dispose.
+- The factory is called for each subscription and for each `Capture()`. The library disposes this provider at the end when it implements `IDisposable`. A provider that you pass to `ThermalMonitoring.Capture(provider)` or `Observe(interval, provider)` stays yours to dispose.
 - `NvidiaSensorProvider` uses the `nvml.dll` that the NVIDIA driver installs in System32. It installs nothing and changes no settings. Power is in watts, and the fan speed is a percentage. A reading that the GPU or the driver does not support has a `null` value and a `Status`.
 - To add another vendor, implement `IThermalSensorProvider.Capture()` and return a `ThermalSensorSample` for each reading.
+
+## Log events
+
+[Logging](../README.md#logging) in the README shows how you receive these entries.
+
+| Event id | Level | Meaning |
+| --- | --- | --- |
+| 2300 | Error | An observer of `ObserveAddressChanges()` or `ObserveAvailabilityChanges()` threw an exception, or did not handle an error of its stream. |
+| 3300 | Debug | `CaptureNetworks()` or `ObserveNetworks()` left out a connected network, because Windows could not describe it. |
 
 ## Limits
 
