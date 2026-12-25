@@ -18,6 +18,9 @@ internal sealed class UnhandledExceptionDump : IDisposable
     /// <summary>The time in a file name, which sorts the files by their age.</summary>
     private const string TimeFormat = "yyyyMMdd-HHmmss";
 
+    /// <summary>The end of a file name.</summary>
+    private const string FileExtension = ".dmp";
+
     /// <summary>The logger for dumps that failed.</summary>
     private static readonly HostLogger Log = new(typeof(CrashDump));
 
@@ -86,7 +89,7 @@ internal sealed class UnhandledExceptionDump : IDisposable
         {
             var processId = Kernel32Api.GetCurrentProcessId();
             var time = _time.GetUtcNow().ToString(TimeFormat, CultureInfo.InvariantCulture);
-            var path = Path.Combine(_directory.FullName, $"{_processName}-{time}-{processId.ToString(CultureInfo.InvariantCulture)}.dmp");
+            var path = Path.Combine(_directory.FullName, $"{_processName}-{time}-{processId.ToString(CultureInfo.InvariantCulture)}{FileExtension}");
 
             // The native exception belongs to this thread, so it is read before the thread for the dump starts.
             var request = new CrashDumpRequest(processId, path, _flags, PInvoke.GetCurrentThreadId(), ReadExceptionAddress(Marshal.GetExceptionPointers));
@@ -122,18 +125,27 @@ internal sealed class UnhandledExceptionDump : IDisposable
     private void DeleteOldest()
     {
         _directory.Create();
-        var dumps = Array.FindAll(
-            _directory.GetFiles($"{_processName}-????????-??????-*.dmp"),
-            file => DateTime.TryParseExact(
-                file.Name.Substring(_processName.Length + 1, TimeFormat.Length),
-                TimeFormat,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out _));
+        var dumps = Array.FindAll(_directory.GetFiles($"{_processName}-*"), file => IsDump(file.Name));
         Array.Sort(dumps, static (left, right) => string.Compare(left.Name, right.Name, StringComparison.OrdinalIgnoreCase));
         for (var index = 0; index <= dumps.Length - _maximumFileCount; index++)
         {
             Delete(dumps[index]);
         }
+    }
+
+    /// <summary>
+    /// Checks that a file has a name that this class gives to its dumps. A search pattern is not enough: on .NET Framework,
+    /// <c>*.dmp</c> also finds a file that the user renamed to <c>.dmp_old</c>.
+    /// </summary>
+    /// <param name="name">The name of a file that starts with the name of this process and a hyphen.</param>
+    /// <returns><see langword="true" /> for a dump of this program.</returns>
+    private bool IsDump(string name)
+    {
+        var start = _processName.Length + 1;
+        var end = start + TimeFormat.Length;
+        return name.EndsWith(FileExtension, StringComparison.OrdinalIgnoreCase)
+            && name.Length > end
+            && name[end] == '-'
+            && DateTime.TryParseExact(name.Substring(start, TimeFormat.Length), TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
     }
 }

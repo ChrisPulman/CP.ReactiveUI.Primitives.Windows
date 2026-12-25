@@ -80,9 +80,9 @@ public static class CrashDump
     /// <exception cref="UnauthorizedAccessException">The access to the directory is denied.</exception>
     /// <remarks>
     /// The files have the name of the process, the time in UTC and the process identifier. The end of the process waits up to one minute
-    /// for the dump. A failure is logged and does not change how the process ends. A stack overflow and
-    /// <see cref="Environment.FailFast(string)" /> do not cause a dump. Windows Forms shows its own dialog for an exception on the UI
-    /// thread, unless the application sets <c>UnhandledExceptionMode.ThrowException</c>.
+    /// for the dump. It can take longer, because Windows stops all other threads of the process while it writes. A failure is logged and
+    /// does not change how the process ends. A stack overflow and <see cref="Environment.FailFast(string)" /> do not cause a dump. Windows
+    /// Forms shows its own dialog for an exception on the UI thread, unless the application sets <c>UnhandledExceptionMode.ThrowException</c>.
     /// </remarks>
     public static IDisposable WriteOnUnhandledException(string directory, CrashDumpKind kind, int maximumFileCount)
     {

@@ -138,7 +138,8 @@ public sealed class CrashDumpTests
         using var directory = new TemporaryDirectory();
         using var writer = new FakeWriter();
         using var process = Process.GetCurrentProcess();
-        string[] kept = [$"{process.ProcessName}-20251231-235959-7.dmp", $"{process.ProcessName}-99999999-999999-1.dmp", "Other-20200101-000000-1.dmp", "notes.txt"];
+        string[] renamed = [$"{process.ProcessName}-20250101-000000-9.dmp_old", $"{process.ProcessName}-20250101-000000.dmp", $"{process.ProcessName}-report.dmp"];
+        string[] kept = [$"{process.ProcessName}-20251231-235959-7.dmp", $"{process.ProcessName}-99999999-999999-1.dmp", "Other-20200101-000000-1.dmp", "notes.txt", .. renamed];
         string[] old = [$"{process.ProcessName}-20250101-000000-9.dmp", $"{process.ProcessName}-20250101-000001-1.dmp"];
         CreateFiles(directory.Path, [.. kept, .. old]);
         using var log = new RecordedLog();
