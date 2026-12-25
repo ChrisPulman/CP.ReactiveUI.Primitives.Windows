@@ -176,7 +176,8 @@ public sealed class PrinterSpoolerTests
         }
         finally
         {
-            File.Delete(file);
+            // The spooler writes the file after Print returned.
+            _ = SpinWait.SpinUntil(() => TryDeleteOutput(file), TimeSpan.FromSeconds(Thirty));
         }
     }
 
@@ -326,6 +327,27 @@ public sealed class PrinterSpoolerTests
     /// <returns>The name.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string CreateUnknownName() => Guid.NewGuid().ToString("N");
+
+    /// <summary>Deletes the output of a print job. The spooler creates, writes and closes it on its own threads.</summary>
+    /// <param name="path">The path of the output.</param>
+    /// <returns>Whether the file is deleted. The answer is <see langword="false"/> while the file is missing, empty or in use.</returns>
+    private static bool TryDeleteOutput(string path)
+    {
+        try
+        {
+            if (new FileInfo(path) is not { Exists: true, Length: > 0 })
+            {
+                return false;
+            }
+
+            File.Delete(path);
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>Reads a list whose needed size grows by one byte with each call.</summary>
     /// <param name="sizes">Receives the sizes of the buffers.</param>
