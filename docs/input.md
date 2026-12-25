@@ -317,7 +317,7 @@ public sealed class PlayerForm : Form
 | `GameControllers.MaximumCount` | The number of controllers, 4. The `index` is from 0 to 3. |
 | `GameControllerState` | `IsConnected`, `Buttons`, `LeftTrigger` and `RightTrigger` from 0 to 1, `LeftStick`, and `RightStick`. |
 | `GameControllerStick` | The position of a stick: `X` from -1 (left) to 1 (right), and `Y` from -1 (down) to 1 (up). |
-| `GameControllerButtons` | The pressed buttons: `A`, `B`, `X`, `Y`, `Start`, `Back`, `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight`, `LeftShoulder`, `RightShoulder`, `LeftStick`, and `RightStick`. You can get several at the same time. |
+| `GameControllerButtons` | The pressed buttons: `A`, `B`, `X`, `Y`, `Start`, `Back`, `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight`, `LeftShoulder`, `RightShoulder`, `LeftStick`, and `RightStick`, or `None`. You can get several at the same time. |
 | `GameControllerBattery` | The `Type` (`GameControllerBatteryType`) and the `Level` (`GameControllerBatteryLevel`) of a battery. |
 
 ```csharp
