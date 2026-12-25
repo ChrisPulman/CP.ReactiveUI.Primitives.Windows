@@ -5,6 +5,7 @@
 #nullable enable
 using System.Diagnostics.Eventing.Reader;
 using System.Runtime.Serialization;
+using System.Xml.Linq;
 
 #if REACTIVE_SHIM
 namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
@@ -15,6 +16,12 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 /// <summary>Converts event log positions to text and back.</summary>
 internal static class EventLogBookmark
 {
+    /// <summary>The attribute that names the log.</summary>
+    private const string LogAttribute = "Channel";
+
+    /// <summary>The attribute with the record number.</summary>
+    private const string RecordAttribute = "RecordId";
+
 #if NETFRAMEWORK
     /// <summary>The key under which .NET Framework serializes the text of a position.</summary>
     private const string TextKey = "BookmarkText";
@@ -31,7 +38,7 @@ internal static class EventLogBookmark
     {
         SerializationInfo info = new(typeof(EventBookmark), new FormatterConverter());
         ((ISerializable)bookmark).GetObjectData(info, default);
-        return info.GetString(TextKey);
+        return Normalize(info.GetString(TextKey));
     }
 
     /// <summary>A position that was stored as text. .NET Framework has no public constructor for this.</summary>
@@ -65,6 +72,33 @@ internal static class EventLogBookmark
     /// <param name="bookmark">The position.</param>
     /// <returns>The text.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static string GetText(EventBookmark bookmark) => bookmark.BookmarkXml;
+    internal static string GetText(EventBookmark bookmark) => Normalize(bookmark.BookmarkXml);
 #endif
+
+    /// <summary>Determines whether an event is at a position or before it.</summary>
+    /// <param name="text">The text of the position. It has one element for each log.</param>
+    /// <param name="item">The event.</param>
+    /// <returns>Whether a reader that continues after the position has nothing to do with the event.</returns>
+    internal static bool Covers(string text, EventLogItem item)
+    {
+        foreach (var position in XElement.Parse(text).Elements())
+        {
+            if (string.Equals((string?)position.Attribute(LogAttribute), item.LogName, StringComparison.OrdinalIgnoreCase))
+            {
+                return (long?)position.Attribute(RecordAttribute) >= item.RecordId;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Removes the attributes of the list, which the documented format does not have.</summary>
+    /// <param name="text">The text that Windows created.</param>
+    /// <returns>A text that is the same for every direction in which the event was read.</returns>
+    private static string Normalize(string text)
+    {
+        var list = XElement.Parse(text);
+        list.RemoveAttributes();
+        return list.ToString(SaveOptions.DisableFormatting);
+    }
 }

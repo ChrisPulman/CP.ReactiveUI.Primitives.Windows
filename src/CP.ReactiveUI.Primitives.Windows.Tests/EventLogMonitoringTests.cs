@@ -21,19 +21,25 @@ public sealed class EventLogMonitoringTests
     private const string LogName = "Application";
 
     /// <summary>The position of the first event.</summary>
-    private const string First = "first";
+    private const string First = "<BookmarkList><Bookmark Channel=\"Application\" RecordId=\"1\" IsCurrent=\"true\" /></BookmarkList>";
 
     /// <summary>The position of the second event.</summary>
-    private const string Second = "second";
+    private const string Second = "<BookmarkList><Bookmark Channel=\"Application\" RecordId=\"2\" IsCurrent=\"true\" /></BookmarkList>";
+
+    /// <summary>The position of the third event.</summary>
+    private const string Third = "<BookmarkList><Bookmark Channel=\"Application\" RecordId=\"3\" IsCurrent=\"true\" /></BookmarkList>";
 
     /// <summary>A level that only one provider defines.</summary>
     private const byte CustomLevel = 200;
+
+    /// <summary>The positions, whose indexes are one less than the record numbers.</summary>
+    private static readonly string[] Positions = [First, Second, Third];
 
     /// <summary>The filter of the tests.</summary>
     private static readonly EventLogFilter Filter = new(LogName);
 
     /// <summary>The longest time to wait.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(Ten);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies the queries of the filters.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -72,6 +78,21 @@ public sealed class EventLogMonitoringTests
     {
         await Assert.That(EventLogBookmark.Create(null)).IsNull();
         await Assert.That(EventLogBookmark.GetText(EventLogBookmark.Create(First)!)).IsEqualTo(First);
+        await Assert.That(EventLogBookmark.GetText(EventLogBookmark.Create(First.Replace("<BookmarkList>", "<BookmarkList Direction=\"backward\">"))!)).IsEqualTo(First);
+    }
+
+    /// <summary>Verifies a position covers its event and the earlier ones of the same log.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Bookmark_Covers_ComparesRecordsOfTheSameLogAsync()
+    {
+        const string Position = "<BookmarkList><Bookmark Channel=\"System\" RecordId=\"9\" /><Bookmark Channel=\"application\" RecordId=\"2\" IsCurrent=\"true\" /></BookmarkList>";
+
+        await Assert.That(EventLogBookmark.Covers(Position, CreateItem(First))).IsTrue();
+        await Assert.That(EventLogBookmark.Covers(Position, CreateItem(Second))).IsTrue();
+        await Assert.That(EventLogBookmark.Covers(Position, CreateItem(Third))).IsFalse();
+        await Assert.That(EventLogBookmark.Covers(Position, new() { LogName = "Setup", RecordId = One })).IsFalse();
+        await Assert.That(EventLogBookmark.Covers(Position, new() { LogName = LogName })).IsFalse();
     }
 
     /// <summary>Verifies an event is copied with every field and released.</summary>
@@ -97,6 +118,7 @@ public sealed class EventLogMonitoringTests
         await Assert.That(item.UserSid).IsEqualTo("S-1-5-18");
         await Assert.That(item.Message).IsEqualTo("message");
         await Assert.That(item.Properties.Count).IsEqualTo(0);
+        await Assert.That(record.PropertyReads).IsEqualTo(One);
         await Assert.That(item.Bookmark).IsEqualTo(First);
         await Assert.That(record.Releases).IsEqualTo(One);
     }
@@ -168,14 +190,58 @@ public sealed class EventLogMonitoringTests
         var recorder = new SnapshotRecorder<EventLogItem>();
         var subscription = EventLogSubscription.Start(source, Filter, recorder);
         source.Next(First);
+        _ = await recorder.WaitForValuesAsync(One);
+        await Assert.That(recorder.IsThreadPoolThread).IsTrue();
         subscription.Dispose();
         subscription.Dispose();
         source.Next(Second);
         source.Fail(new EventLogException());
 
         await Assert.That(source.WatcherRequests).IsEquivalentTo([((string?)null, false)]);
+        await Assert.That(source.WaitForRelease()).IsTrue();
         await Assert.That(Array.ConvertAll(recorder.Values, static item => item.Bookmark)).IsEquivalentTo([First], CollectionOrdering.Matching);
         await Assert.That(recorder.Error).IsNull();
+    }
+
+    /// <summary>Verifies a slow observer neither holds the watcher nor gets two calls at the same time, and that an error comes after the earlier events.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Start_SlowObserver_GetsOneCallAtATimeAsync()
+    {
+        using var entered = new ManualResetEventSlim();
+        using var leave = new ManualResetEventSlim();
+        var failure = new EventLogException();
+        var active = 0;
+        var overlaps = 0;
+        var recorder = new SnapshotRecorder<EventLogItem>
+        {
+            OnValue = _ =>
+            {
+                overlaps += Interlocked.Increment(ref active) - 1;
+                entered.Set();
+                overlaps += leave.Wait(Timeout) ? 0 : One;
+                Volatile.Write(ref active, 0);
+            },
+        };
+        var source = new FakeSource();
+        var wasEntered = false;
+        source.OnStart = () =>
+        {
+            source.Next(First);
+            wasEntered = entered.Wait(Timeout);
+            source.Next(Second);
+            throw failure;
+        };
+        using var subscription = EventLogSubscription.Start(source, Filter, recorder);
+
+        await Assert.That(wasEntered).IsTrue();
+        await Assert.That(recorder.Values.Length).IsEqualTo(One);
+        await Assert.That(recorder.Error).IsNull();
+        leave.Set();
+        await recorder.WaitForEndAsync();
+        await Assert.That(Array.ConvertAll(recorder.Values, static item => item.Bookmark)).IsEquivalentTo([First, Second], CollectionOrdering.Matching);
+        await Assert.That(recorder.Error).IsSameReferenceAs(failure);
+        await Assert.That(overlaps).IsEqualTo(0);
         await Assert.That(source.WaitForRelease()).IsTrue();
     }
 
@@ -190,7 +256,9 @@ public sealed class EventLogMonitoringTests
         using var subscription = EventLogSubscription.Start(source, Filter, recorder);
         source.Fail(failure);
         source.Fail(new EventLogException());
+        await recorder.WaitForEndAsync();
 
+        await Assert.That(source.WaitForRelease()).IsTrue();
         await Assert.That(recorder.Error).IsSameReferenceAs(failure);
         await Assert.That(source.WaitForRelease()).IsTrue();
     }
@@ -221,18 +289,20 @@ public sealed class EventLogMonitoringTests
     {
         var source = new FakeSource();
         var releasesDuringStart = -1;
+        var recorder = new SnapshotRecorder<EventLogItem> { OnValue = static _ => throw new InvalidOperationException() };
         source.OnStart = () =>
         {
             source.Next(First);
             source.Next(Second);
+            _ = SpinWait.SpinUntil(() => recorder.Error is not null, Timeout);
             releasesDuringStart = source.WatcherReleases;
         };
-        var recorder = new SnapshotRecorder<EventLogItem> { OnValue = static _ => throw new InvalidOperationException() };
         using var subscription = EventLogSubscription.Start(source, Filter, recorder);
 
-        await Assert.That(recorder.Values.Length).IsEqualTo(One);
         await Assert.That(releasesDuringStart).IsEqualTo(0);
         await Assert.That(source.WaitForRelease()).IsTrue();
+        await Assert.That(recorder.Error).IsTypeOf<InvalidOperationException>();
+        await Assert.That(recorder.Values.Length).IsEqualTo(One);
     }
 
     /// <summary>Verifies stored events come first, without the event of the position, and the watcher continues after the last one.</summary>
@@ -246,15 +316,29 @@ public sealed class EventLogMonitoringTests
         {
             _ = await recorder.WaitForValuesAsync(One);
             await Assert.That(source.WaitForStart()).IsTrue();
-            source.Next("third");
+            source.Next(Third);
             var values = await recorder.WaitForValuesAsync(Two);
 
-            await Assert.That(Array.ConvertAll(values, static item => item.Bookmark)).IsEquivalentTo([Second, "third"], CollectionOrdering.Matching);
+            await Assert.That(Array.ConvertAll(values, static item => item.Bookmark)).IsEquivalentTo([Second, Third], CollectionOrdering.Matching);
             await Assert.That(source.ReaderRequests).IsEquivalentTo([((string?)First, false)]);
             await Assert.That(source.WatcherRequests).IsEquivalentTo([((string?)Second, false)]);
         }
 
         await Assert.That(source.WaitForRelease()).IsTrue();
+    }
+
+    /// <summary>Verifies the last event before a position of another filter is not repeated, and the watcher continues after it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task StartAfter_NothingAfterThePosition_RepeatsNoEventAsync()
+    {
+        var source = new FakeSource(First);
+        var recorder = new SnapshotRecorder<EventLogItem>();
+        using var subscription = EventLogSubscription.StartAfter(source, Filter, Third, recorder);
+
+        await Assert.That(source.WaitForStart()).IsTrue();
+        await Assert.That(recorder.Values.Length).IsEqualTo(0);
+        await Assert.That(source.WatcherRequests).IsEquivalentTo([((string?)First, false)]);
     }
 
     /// <summary>Verifies an empty log without a position is watched from its first event, so that no event is lost.</summary>
@@ -297,6 +381,11 @@ public sealed class EventLogMonitoringTests
         await Assert.That(recorder.Values.Length).IsEqualTo(One);
         await Assert.That(source.WatcherRequests.Count).IsEqualTo(0);
     }
+
+    /// <summary>Creates an event of the log.</summary>
+    /// <param name="bookmark">The position, which is one of the constants.</param>
+    /// <returns>The event.</returns>
+    private static EventLogItem CreateItem(string bookmark) => new() { LogName = LogName, RecordId = Array.IndexOf(Positions, bookmark) + One, Bookmark = bookmark };
 
     /// <summary>Provides events without Windows.</summary>
     /// <param name="stored">The positions of the stored events.</param>
@@ -361,7 +450,7 @@ public sealed class EventLogMonitoringTests
         /// <summary>Delivers a new event.</summary>
         /// <param name="bookmark">The position of the event.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void Next(string bookmark) => _next(new() { Bookmark = bookmark });
+        internal void Next(string bookmark) => _next(CreateItem(bookmark));
 
         /// <summary>Reports a failed watcher.</summary>
         /// <param name="error">The error.</param>
@@ -392,7 +481,7 @@ public sealed class EventLogMonitoringTests
             public EventLogItem? Read()
             {
                 _index++;
-                return _index < source._stored.Length ? new() { Bookmark = source._stored[_index] } : null;
+                return _index < source._stored.Length ? CreateItem(source._stored[_index]) : null;
             }
         }
 
@@ -452,7 +541,14 @@ public sealed class EventLogMonitoringTests
         public override int? ProcessId => Three;
 
         /// <inheritdoc />
-        public override IList<EventProperty> Properties => [];
+        public override IList<EventProperty> Properties
+        {
+            get
+            {
+                PropertyReads++;
+                return [];
+            }
+        }
 
         /// <inheritdoc />
         public override Guid? ProviderId => null;
@@ -501,6 +597,9 @@ public sealed class EventLogMonitoringTests
 
         /// <summary>Gets the number of releases.</summary>
         internal int Releases { get; private set; }
+
+        /// <summary>Gets how often the values were read, which is slow with a real event.</summary>
+        internal int PropertyReads { get; private set; }
 
         /// <inheritdoc />
         public override string FormatDescription() => MessageFailure is null ? "message" : throw MessageFailure;

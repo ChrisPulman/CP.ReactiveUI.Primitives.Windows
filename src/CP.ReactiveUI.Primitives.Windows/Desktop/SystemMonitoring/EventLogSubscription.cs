@@ -10,7 +10,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring;
 namespace CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 #endif
 
-/// <summary>Delivers events to one observer. The release of a watcher waits until the watcher has started.</summary>
+/// <summary>
+/// Delivers events to one observer, one at a time and never on the thread of the watcher. The release of a watcher waits until the
+/// watcher has started.
+/// </summary>
 internal sealed class EventLogSubscription : IDisposable
 {
     /// <summary>The observer that receives the events.</summary>
@@ -18,6 +21,12 @@ internal sealed class EventLogSubscription : IDisposable
 
     /// <summary>The watcher that has started. It is released once.</summary>
     private readonly AssignmentSlot _watcher = new();
+
+    /// <summary>The events and the error of the watcher that wait for their delivery. One part of each entry is null.</summary>
+    private readonly ConcurrentQueue<(EventLogItem? Item, Exception? Error)> _results = new();
+
+    /// <summary>The number of results that are not delivered yet. The thread that changes it from zero delivers all of them.</summary>
+    private int _pending;
 
     /// <summary>Whether the subscription has ended.</summary>
     private int _hasEnded;
@@ -64,7 +73,7 @@ internal sealed class EventLogSubscription : IDisposable
         return subscription;
     }
 
-    /// <summary>Releases a watcher on the thread pool, because the release waits for a delivery that is still running.</summary>
+    /// <summary>Releases a watcher on the thread pool, because the release waits for an event that the watcher still copies.</summary>
     /// <param name="watcher">The watcher.</param>
     private static void Release(IEventLogItemWatcher watcher) =>
         _ = ThreadPool.UnsafeQueueUserWorkItem(static state => ((IDisposable)state!).Dispose(), watcher);
@@ -79,16 +88,17 @@ internal sealed class EventLogSubscription : IDisposable
         try
         {
             using var reader = source.OpenReader(filter, bookmark, false);
+            var canRepeat = bookmark is not null;
             while (Volatile.Read(ref _hasEnded) == 0 && reader.Read() is { } item)
             {
-                // A reader that starts after the last event returns that event again.
-                if (item.Bookmark == last)
-                {
-                    continue;
-                }
-
+                // A reader without an event after the position returns the last event before it.
+                var isRepeated = canRepeat && EventLogBookmark.Covers(bookmark!, item);
+                canRepeat = false;
                 last = item.Bookmark;
-                Next(item);
+                if (!isRepeated)
+                {
+                    Next(item);
+                }
             }
         }
         catch (Exception exception)
@@ -112,7 +122,7 @@ internal sealed class EventLogSubscription : IDisposable
     {
         try
         {
-            var watcher = source.OpenWatcher(filter, bookmark, readsExisting, Next, Fail);
+            var watcher = source.OpenWatcher(filter, bookmark, readsExisting, item => Post(item, null), error => Post(null, error));
             try
             {
                 watcher.Start();
@@ -125,8 +135,54 @@ internal sealed class EventLogSubscription : IDisposable
         }
         catch (Exception exception)
         {
-            Fail(exception);
+            // The watcher can already have events, and another thread then delivers this error after them.
+            if (Add(null, exception))
+            {
+                Drain();
+            }
         }
+    }
+
+    /// <summary>
+    /// Stores a result of the watcher and returns at once. The watcher of .NET can use its buffer for the next events while a receiver
+    /// still runs, so it must not wait for the observer.
+    /// </summary>
+    /// <param name="item">The event, or null.</param>
+    /// <param name="error">The error, or null.</param>
+    private void Post(EventLogItem? item, Exception? error)
+    {
+        if (Add(item, error))
+        {
+            _ = ThreadPool.UnsafeQueueUserWorkItem(static state => ((EventLogSubscription)state!).Drain(), this);
+        }
+    }
+
+    /// <summary>Stores a result.</summary>
+    /// <param name="item">The event, or null.</param>
+    /// <param name="error">The error, or null.</param>
+    /// <returns>Whether the caller must start the delivery, because no other thread delivers.</returns>
+    private bool Add(EventLogItem? item, Exception? error)
+    {
+        _results.Enqueue((item, error));
+        return Interlocked.Increment(ref _pending) == 1;
+    }
+
+    /// <summary>Delivers the stored results. Only one thread runs this at a time.</summary>
+    private void Drain()
+    {
+        do
+        {
+            _ = _results.TryDequeue(out var result);
+            if (result.Item is { } item)
+            {
+                Next(item);
+            }
+            else
+            {
+                Fail(result.Error!);
+            }
+        }
+        while (Interlocked.Decrement(ref _pending) != 0);
     }
 
     /// <summary>Delivers an event. An observer that throws loses its subscription.</summary>

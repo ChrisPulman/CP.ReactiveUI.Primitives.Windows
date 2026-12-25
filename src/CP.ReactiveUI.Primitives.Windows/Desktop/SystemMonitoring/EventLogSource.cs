@@ -17,12 +17,15 @@ internal sealed class EventLogSource : IEventLogSource
     /// <inheritdoc />
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IEventLogItemReader OpenReader(EventLogFilter filter, string? bookmark, bool newestFirst) =>
-        new Reader(new(CreateQuery(filter, newestFirst), EventLogBookmark.Create(bookmark)), filter.IncludesMessages);
+        new Reader(new(CreateQuery(filter, newestFirst)), EventLogBookmark.Create(bookmark), filter.IncludesMessages);
 
     /// <inheritdoc />
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public IEventLogItemWatcher OpenWatcher(EventLogFilter filter, string? bookmark, bool readsExisting, Action<EventLogItem> next, Action<Exception> failed) =>
-        new Watcher(new(CreateQuery(filter, false), EventLogBookmark.Create(bookmark), readsExisting), filter.IncludesMessages, next, failed);
+    public IEventLogItemWatcher OpenWatcher(EventLogFilter filter, string? bookmark, bool readsExisting, Action<EventLogItem> next, Action<Exception> failed)
+    {
+        // The watcher of .NET does not report why Windows refuses a log or a query, but the reader does.
+        OpenReader(filter, null, false).Dispose();
+        return new Watcher(new(CreateQuery(filter, false), EventLogBookmark.Create(bookmark), readsExisting), filter.IncludesMessages, next, failed);
+    }
 
     /// <summary>Copies an event and releases it.</summary>
     /// <param name="record">The event.</param>
@@ -32,10 +35,12 @@ internal sealed class EventLogSource : IEventLogSource
     {
         using (record)
         {
-            var values = new object?[record.Properties.Count];
+            // Each access to the property reads all values from Windows.
+            var properties = record.Properties;
+            var values = new object?[properties.Count];
             for (var index = 0; index < values.Length; index++)
             {
-                values[index] = record.Properties[index].Value;
+                values[index] = properties[index].Value;
             }
 
             return new()
@@ -108,16 +113,61 @@ internal sealed class EventLogSource : IEventLogSource
     }
 
     /// <summary>Reads existing events.</summary>
-    /// <param name="reader">The reader of .NET, which this instance owns.</param>
-    /// <param name="includesMessages">Whether to load the message text.</param>
-    private sealed class Reader(EventLogReader reader, bool includesMessages) : IEventLogItemReader
+    private sealed class Reader : IEventLogItemReader
     {
-        /// <inheritdoc />
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Dispose() => reader.Dispose();
+        /// <summary>The reader of .NET.</summary>
+        private readonly EventLogReader _reader;
+
+        /// <summary>Whether to load the message text.</summary>
+        private readonly bool _includesMessages;
+
+        /// <summary>The position after which the first read starts, or null when nothing has to be skipped.</summary>
+        private EventBookmark? _position;
+
+        /// <summary>Initializes a new instance of the <see cref="Reader"/> class.</summary>
+        /// <param name="reader">The reader of .NET, which this instance owns.</param>
+        /// <param name="position">The position after which the first read starts, or null.</param>
+        /// <param name="includesMessages">Whether to load the message text.</param>
+        internal Reader(EventLogReader reader, EventBookmark? position, bool includesMessages)
+        {
+            _reader = reader;
+            _position = position;
+            _includesMessages = includesMessages;
+        }
 
         /// <inheritdoc />
-        public EventLogItem? Read() => reader.ReadEvent() is { } record ? Take(record, includesMessages) : null;
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Dispose() => _reader.Dispose();
+
+        /// <inheritdoc />
+        public EventLogItem? Read()
+        {
+            if (_position is { } position)
+            {
+                _position = null;
+                if (!TrySeekAfter(position))
+                {
+                    return null;
+                }
+            }
+
+            return _reader.ReadEvent() is { } record ? Take(record, _includesMessages) : null;
+        }
+
+        /// <summary>Moves behind a position. A log without any event has no position, and Windows does not document what a seek does there.</summary>
+        /// <param name="position">The position.</param>
+        /// <returns>Whether the result has events.</returns>
+        private bool TrySeekAfter(EventBookmark position)
+        {
+            using var any = _reader.ReadEvent();
+            if (any is null)
+            {
+                return false;
+            }
+
+            _reader.Seek(position, 1);
+            return true;
+        }
     }
 
     /// <summary>Delivers new events.</summary>

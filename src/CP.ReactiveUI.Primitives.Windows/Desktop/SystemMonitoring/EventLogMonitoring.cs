@@ -26,9 +26,10 @@ public static class EventLogMonitoring
     /// <summary>Observes the events that are written after the subscription.</summary>
     /// <param name="filter">The events to select.</param>
     /// <returns>A cold stream. It has no first value, and it ends only with an error.</returns>
+    /// <exception cref="ArgumentNullException">The filter is null.</exception>
     /// <remarks>
     /// The subscription starts on the subscribing thread, so every event after it is delivered. The values arrive on a thread pool thread,
-    /// one at a time.
+    /// one at a time. Events that arrive faster than the observer handles them wait in memory.
     /// </remarks>
     public static IObservable<EventLogItem> Observe(EventLogFilter filter)
     {
@@ -40,9 +41,11 @@ public static class EventLogMonitoring
     /// <param name="filter">The events to select.</param>
     /// <param name="bookmark">The stored <see cref="EventLogItem.Bookmark"/>, or null to start with the oldest event.</param>
     /// <returns>A cold stream, which ends only with an error.</returns>
+    /// <exception cref="ArgumentNullException">The filter is null.</exception>
     /// <remarks>
-    /// The stored events arrive on a thread of the subscription, and the new ones on a thread pool thread, one at a time. When the event of
-    /// the position no longer exists, for example because the log was cleared, Windows starts at the closest event.
+    /// The stored events arrive on a thread of the subscription, and the new ones on a thread pool thread, one at a time. New events that
+    /// arrive faster than the observer handles them wait in memory. The filter can differ from the one that selected the event of the
+    /// position. When this event no longer exists, for example because the log was cleared, the stream continues with the next event.
     /// </remarks>
     public static IObservable<EventLogItem> ObserveAfter(EventLogFilter filter, string? bookmark)
     {
@@ -54,6 +57,7 @@ public static class EventLogMonitoring
     /// <param name="filter">The events to select.</param>
     /// <param name="maximumCount">The largest number of events to read.</param>
     /// <returns>The events.</returns>
+    /// <exception cref="ArgumentNullException">The filter is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The number is not positive.</exception>
     /// <remarks>
     /// The call reads on the calling thread. The text of a message can take milliseconds, so set
