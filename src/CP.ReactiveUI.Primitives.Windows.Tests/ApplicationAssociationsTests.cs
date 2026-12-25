@@ -145,6 +145,39 @@ public sealed class ApplicationAssociationsTests
         await Assert.That(associations.IsRegistered()).IsTrue();
     }
 
+    /// <summary>Verifies keys without verbs belong to no application, so the URI scheme gets the command, and a program without a command text stays.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Register_SchemeWithoutCommand_IsTakenOnlyWithoutVerbsAsync()
+    {
+        const string CommandKey = @"\shell\open\command";
+        const string Other = "other";
+        using var root = new TemporaryRoot();
+        root.Write($@"Classes\{Scheme}", "URL Protocol", string.Empty);
+        root.Write($@"Classes\{Other}{CommandKey}", "DelegateExecute", Guid.Empty.ToString("B"));
+        var associations = root.CreateAssociations(Program).WithUriScheme(new(Other, "Contoso.Other.1", Name));
+        associations.Register();
+
+        await Assert.That(root.Read($@"Classes\{Scheme}{CommandKey}", string.Empty)).IsNotNull();
+        await Assert.That(root.Read($@"Classes\{Other}{CommandKey}", string.Empty)).IsNull();
+        await Assert.That(associations.IsRegistered()).IsTrue();
+    }
+
+    /// <summary>Verifies the removal keeps a file class without a command, because the application did not write it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Unregister_ClassWithoutCommand_KeepsItAsync()
+    {
+        using var root = new TemporaryRoot();
+        root.Write($@"Classes\{DocumentId}\DefaultIcon", string.Empty, "other.ico");
+        root.Write($@"Classes\{Extension}\OpenWithProgids", DocumentId, string.Empty);
+
+        root.CreateAssociations(Program).Unregister();
+
+        await Assert.That(root.ReadAll()).IsEquivalentTo([$@"Classes|{DocumentId}\DefaultIcon||other.ico"]);
+        await Assert.That(root.CountKeys()).IsEqualTo((1, 0));
+    }
+
     /// <summary>Verifies the removal keeps what another copy of the application registered.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -300,15 +333,21 @@ public sealed class ApplicationAssociationsTests
     /// <summary>Stands in for the places in the registry that Windows reads. The keys are deleted afterwards.</summary>
     private sealed class TemporaryRoot : IDisposable
     {
+        /// <summary>The path of the key with the keys of all tests.</summary>
+        private const string Parent = @"Software\CP.ReactiveUI.Primitives.Windows.Tests";
+
         /// <summary>Gets the path of the test key.</summary>
-        internal string Path { get; } = $@"Software\CP.ReactiveUI.Primitives.Windows.Tests\{Guid.NewGuid():N}";
+        internal string Path { get; } = $@"{Parent}\{Guid.NewGuid():N}";
 
         /// <summary>Gets the number of notifications for the shell.</summary>
         internal int Notifications { get; private set; }
 
         /// <inheritdoc />
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Dispose() => Registry.CurrentUser.DeleteSubKeyTree(Path, throwOnMissingSubKey: false);
+        public void Dispose()
+        {
+            AssociationKeys.DeleteTree(Path);
+            AssociationKeys.DeleteEmpty(Parent);
+        }
 
         /// <summary>Creates an application with a file type and a URI scheme.</summary>
         /// <param name="program">The path of the program.</param>

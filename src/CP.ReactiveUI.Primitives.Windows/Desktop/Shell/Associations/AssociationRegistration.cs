@@ -21,8 +21,11 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
     /// <summary>The path of the file classes of all users, below <c>HKEY_LOCAL_MACHINE</c>.</summary>
     private const string MachineClasses = @"Software\Classes";
 
+    /// <summary>The path of the verbs below a file class.</summary>
+    private const string VerbsKey = @"\shell";
+
     /// <summary>The path of the command below a file class.</summary>
-    private const string CommandKey = @"\shell\open\command";
+    private const string CommandKey = VerbsKey + @"\open\command";
 
     /// <summary>The path of the list of file types below an extension.</summary>
     private const string OpenWithKey = @"\OpenWithProgids";
@@ -88,13 +91,16 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
     /// <returns><see langword="true"/> when both exist and are equal.</returns>
     private static bool IsSame(string? command, string? other) => command is not null && string.Equals(command, other, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Adds the values of a file class.</summary>
+    /// <summary>
+    /// Adds the values of a file class. The command comes first, because the removal knows the key by it, also when a later value cannot be written.
+    /// </summary>
     /// <param name="values">The values.</param>
     /// <param name="path">The key of the file class.</param>
     /// <param name="handler">The file type or URI scheme.</param>
     private static void AddClass(Dictionary<(string Path, string Name), string?> values, string path, AssociationHandler handler)
     {
         var isScheme = !AssociationName.IsExtension(handler.Name);
+        values[(path + CommandKey, DefaultValue)] = handler.Command;
         values[(path, DefaultValue)] = isScheme ? $"URL:{handler.Description}" : handler.Description;
         if (isScheme)
         {
@@ -102,7 +108,6 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
         }
 
         values[($@"{path}\DefaultIcon", DefaultValue)] = handler.Icon;
-        values[(path + CommandKey, DefaultValue)] = handler.Command;
     }
 
     /// <summary>Checks whether an extension has no default yet, or the one of this application.</summary>
@@ -156,15 +161,15 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
     }
 
     /// <summary>
-    /// Checks whether a URI scheme is new or belongs to this application. After the program moved, the scheme still has the command that is
-    /// registered for the programmatic identifier.
+    /// Checks whether no application has a URI scheme, or this one has it. A key without verbs opens nothing, so it belongs to no application.
+    /// After the program moved, the scheme still has the command that is registered for the programmatic identifier.
     /// </summary>
     /// <param name="handler">The URI scheme.</param>
     /// <param name="key">The key of the URI scheme.</param>
     /// <returns><see langword="true"/> when the application can write the scheme.</returns>
     private bool IsSchemeAvailable(AssociationHandler handler, string key)
     {
-        if (!AssociationKeys.Exists(key))
+        if (!AssociationKeys.Exists(key + VerbsKey))
         {
             return !AssociationKeys.Exists(Registry.LocalMachine, $@"{MachineClasses}\{handler.Name}");
         }
@@ -179,13 +184,16 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
     private bool Remove(AssociationHandler handler)
     {
         var programKey = GetClassKey(handler.ProgramId);
-        var command = AssociationKeys.ReadText(programKey + CommandKey, DefaultValue);
-        if (command is not null && !IsSame(command, handler.Command))
+        if (AssociationKeys.ReadText(programKey + CommandKey, DefaultValue) is { } command)
         {
-            return false;
+            if (!IsSame(command, handler.Command))
+            {
+                return false;
+            }
+
+            AssociationKeys.DeleteTree(programKey);
         }
 
-        AssociationKeys.DeleteTree(programKey);
         var key = GetClassKey(handler.Name);
         if (!AssociationName.IsExtension(handler.Name))
         {
