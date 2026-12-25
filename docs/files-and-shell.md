@@ -397,7 +397,7 @@ Console.ReadLine();
 
 ## Shortcuts
 
-`ShellShortcut` writes and reads shortcut files (`.lnk`). You need them for the Startup folder, the desktop, and the Start menu. An application without a package also needs a shortcut with its Application User Model ID in the Start menu before it can show notifications.
+`ShellShortcut` writes and reads shortcut files (`.lnk`). You need them for the Startup folder, the desktop, and the Start menu. An application without a package can also use a shortcut in the Start menu with its Application User Model ID to show toast notifications. The [balloons](notifications-and-app-bars.md#balloons) of a `NotificationIcon` need no shortcut.
 
 | Member of `ShellShortcut` | Purpose |
 | --- | --- |
@@ -557,7 +557,9 @@ if (!associations.IsRegistered())
     associations.Register();
 }
 
-// Only the user can choose the default application. Offer the page of Windows, for example with a button.
+// Only the user can choose the default application. This opens a page of Windows Settings, so do it only on request.
+Console.WriteLine("Press Enter to choose the default application.");
+Console.ReadLine();
 associations.OpenSettings();
 
 // Your uninstaller calls this with the same values:
