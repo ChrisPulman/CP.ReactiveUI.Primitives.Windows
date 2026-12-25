@@ -67,6 +67,10 @@ public static class PowerSettingListener
     /// </returns>
     /// <exception cref="ArgumentNullException">The list is null.</exception>
     /// <exception cref="ArgumentException">The list is empty.</exception>
+    /// <remarks>
+    /// The same value can arrive more than once. For example, all subscriptions of a process use one window, so each of them also gets the
+    /// value that Windows sends when another one starts to observe the same setting.
+    /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<PowerSettingChange> Observe(params Guid[] settings) => ObserveCore(
         SharedMessageWindow.ObserveWindowMessages(),

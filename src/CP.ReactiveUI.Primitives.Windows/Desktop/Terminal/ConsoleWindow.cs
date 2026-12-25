@@ -28,8 +28,8 @@ public static class ConsoleWindow
     /// </returns>
     /// <remarks>
     /// The command prompt does not wait for an application with windows, so it shows its next prompt before the text of the application.
-    /// Text that the user redirected to a file or to another program still goes there. Disposing the object gives <see cref="Console" />
-    /// its previous objects again.
+    /// Text that the user redirected to a file or to another program still goes there, but text for <c>NUL</c> appears in the console.
+    /// Disposing the object gives <see cref="Console" /> its previous objects again.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryAttachToParent([NotNullWhen(true)] out IDisposable? console) => Connector.TryAttachToParent(out console);
