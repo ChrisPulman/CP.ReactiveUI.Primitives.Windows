@@ -5,23 +5,29 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Drawing;
 using System.Linq;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using CP.ReactiveUI.Primitives.Windows.Integrations.Browser;
 using CP.ReactiveUI.Primitives.Windows.Native;
+using CP.ReactiveUI.Primitives.Windows.Native.Shell.SafeHandles;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Mouse;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.Enums;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows;
 using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.Enums;
 
@@ -29,10 +35,32 @@ namespace CP.ReactiveUI.Primitives.Windows.Reactive.Example.FormsExample;
 
 internal sealed class WindowsOperationsService : IDisposable
 {
+    private static readonly HotKey ShowHotKey = new HotKey(HotKeyModifiers.Control | HotKeyModifiers.Alt, VirtualKeyCode.F5);
     private readonly ISubject<OperationsEvent> _events = Subject.Synchronize(new Subject<OperationsEvent>());
+    private readonly Subject<WindowRequest> _windowRequests = new Subject<WindowRequest>();
     private bool _disposed;
 
     public IObservable<OperationsEvent> Events => _events.AsObservable();
+
+    /// <summary>Gets the requests of the notification icon and the hot key. The values arrive on a background thread.</summary>
+    public IObservable<WindowRequest> WindowRequests => _windowRequests.AsObservable();
+
+    /// <summary>Observes the colors that the user selected for Windows and for apps, beginning with the current ones.</summary>
+    public IObservable<ThemeSnapshot> ObserveTheme() => ThemeMonitor.ObserveChanges().Do(theme =>
+        Publish("Environment", "Info", theme.IsHighContrast
+            ? "A contrast theme is active."
+            : "Theme: apps " + theme.AppMode + ", Windows " + theme.SystemMode + ", accent " + ColorTranslator.ToHtml(theme.Accent.Accent) + "."));
+
+    /// <summary>Starts the global hot key and shows the notification icon. A refused hot key becomes an event, and the application goes on without it.</summary>
+    public IDisposable StartShellIntegration()
+    {
+        var subscriptions = new CompositeDisposable();
+        var keys = ShowHotKey.ToDisplayText();
+        Publish("Application", "Info", keys + " brings this window to the front.");
+        Subscribe("Hot key " + keys, () => HotKeys.Observe(ShowHotKey), _ => RequestWindow(WindowRequest.Show), subscriptions);
+        TryShowNotificationIcon(subscriptions);
+        return subscriptions;
+    }
 
     public IDisposable StartPassiveMonitoring()
     {
@@ -280,6 +308,8 @@ internal sealed class WindowsOperationsService : IDisposable
         _disposed = true;
         _events.OnCompleted();
         (_events as IDisposable)?.Dispose();
+        _windowRequests.OnCompleted();
+        _windowRequests.Dispose();
     }
 
     private static void AddCapability(ICollection<CapabilitySnapshot> capabilities, string name, Func<string> read)
@@ -338,6 +368,21 @@ internal sealed class WindowsOperationsService : IDisposable
         || exception is System.Runtime.InteropServices.ExternalException
         || exception is ArgumentException;
 
+    private static SafeIconHandle LoadApplicationIcon()
+    {
+        using var stream = typeof(WindowsOperationsService).Assembly.GetManifestResourceStream("icon.ico");
+        using var icon = new Icon(stream, IconHelper.GetSmallIconWidth(), IconHelper.GetSmallIconHeight());
+        return NativeIconMethods.CopyIcon(icon.Handle);
+    }
+
+    private void RequestWindow(WindowRequest request)
+    {
+        if (!_disposed)
+        {
+            _windowRequests.OnNext(request);
+        }
+    }
+
     private void Subscribe<T>(string capability, Func<IObservable<T>> sourceFactory, Action<T> onNext, CompositeDisposable subscriptions)
     {
         try
@@ -348,6 +393,39 @@ internal sealed class WindowsOperationsService : IDisposable
         catch (Exception exception) when (IsRecoverable(exception))
         {
             Publish("Capability", "Unavailable", capability + ": " + exception.Message);
+        }
+    }
+
+    private void TryShowNotificationIcon(CompositeDisposable subscriptions)
+    {
+        try
+        {
+            using var picture = LoadApplicationIcon();
+            var icon = new NotificationIcon(picture);
+            subscriptions.Add(icon);
+
+            var exit = new NotificationMenuItem("E&xit");
+            icon.SetToolTip("Windows Operations Center");
+            icon.SetMenu(new[] { new NotificationMenuItem("&Open"), NotificationMenuItem.Separator, exit });
+            Subscribe("Notification icon", icon.ObserveEvents, action =>
+            {
+                if (action.Kind is NotificationIconEventKind.Select or NotificationIconEventKind.KeySelect or NotificationIconEventKind.BalloonClicked)
+                {
+                    RequestWindow(WindowRequest.Show);
+                }
+            }, subscriptions);
+            Subscribe("Notification menu", icon.ObserveMenuSelections, item =>
+                RequestWindow(item == exit ? WindowRequest.Close : WindowRequest.Show), subscriptions);
+
+            icon.Show();
+            icon.ShowBalloon(new NotificationBalloon("Windows Operations Center", "Monitoring is active. Select this icon to bring the window to the front.")
+            {
+                Icon = NotificationBalloonIcon.Information,
+            });
+        }
+        catch (Exception exception) when (IsRecoverable(exception))
+        {
+            Publish("Capability", "Unavailable", "Notification icon: " + exception.Message);
         }
     }
 

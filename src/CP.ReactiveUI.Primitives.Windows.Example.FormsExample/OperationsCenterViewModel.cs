@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows.Forms;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Appearance;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Concurrency;
@@ -30,7 +31,9 @@ internal sealed class OperationsCenterViewModel : ReactiveObject, IDisposable
     private bool _inputCaptureEnabled;
     private bool _eventCapturePaused;
     private bool _keepAwake;
+    private double? _refreshProgress;
     private WindowSnapshot _selectedWindow;
+    private ThemeSnapshot _theme;
     private string _status = "Ready";
     private string _lastRefresh = "Not refreshed";
     private bool _disposed;
@@ -101,6 +104,23 @@ internal sealed class OperationsCenterViewModel : ReactiveObject, IDisposable
         get => _lastRefresh;
         private set => this.RaiseAndSetIfChanged(ref _lastRefresh, value);
     }
+
+    /// <summary>Gets the completed part of a refresh of all diagnostics from 0 to 1, or null while there is none.</summary>
+    public double? RefreshProgress
+    {
+        get => _refreshProgress;
+        private set => this.RaiseAndSetIfChanged(ref _refreshProgress, value);
+    }
+
+    /// <summary>Gets the theme of Windows, or null while it is unknown.</summary>
+    public ThemeSnapshot Theme
+    {
+        get => _theme;
+        private set => this.RaiseAndSetIfChanged(ref _theme, value);
+    }
+
+    /// <summary>Gets what the user requests with the notification icon and the hot key. The values arrive on a background thread.</summary>
+    public IObservable<WindowRequest> WindowRequests => _service.WindowRequests;
 
     public string EventSearch
     {
@@ -181,6 +201,10 @@ internal sealed class OperationsCenterViewModel : ReactiveObject, IDisposable
         activation.Add(_service.Events
             .ObserveOn(uiSequencer)
             .Subscribe(AddEvent, exception => Status = "Event stream error: " + exception.Message));
+        activation.Add(_service.StartShellIntegration());
+        activation.Add(_service.ObserveTheme()
+            .ObserveOn(uiSequencer)
+            .Subscribe(theme => Theme = theme, exception => Status = "Theme unavailable: " + exception.Message));
 
         activation.Add(this.WhenAnyValue(viewModel => viewModel.InputCaptureEnabled)
             .Unique()
@@ -313,14 +337,21 @@ internal sealed class OperationsCenterViewModel : ReactiveObject, IDisposable
     private void RefreshAll()
     {
         Status = "Refreshing local diagnostics…";
-        RefreshWindows();
-        RefreshProcesses();
-        RefreshDisplays();
-        RefreshClipboard();
-        ExecuteSafely("Capability scan", () => ReplaceItems(Capabilities, _service.GetCapabilities()));
+        var steps = new Action[] { RefreshWindows, RefreshProcesses, RefreshDisplays, RefreshClipboard, RefreshCapabilities };
+        RefreshProgress = 0D;
+        for (var index = 0; index < steps.Length; index++)
+        {
+            steps[index]();
+            RefreshProgress = (index + 1D) / steps.Length;
+        }
+
+        RefreshProgress = null;
         LastRefresh = "Updated " + DateTime.Now.ToString("T");
         Status = "Live diagnostics online";
     }
+
+    private void RefreshCapabilities() =>
+        ExecuteSafely("Capability scan", () => ReplaceItems(Capabilities, _service.GetCapabilities()));
 
     private void RefreshClipboard()
     {

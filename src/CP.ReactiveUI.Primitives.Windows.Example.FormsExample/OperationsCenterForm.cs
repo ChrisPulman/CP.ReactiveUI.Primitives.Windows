@@ -5,9 +5,14 @@ using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Appearance;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Composition;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
 using ReactiveUI;
 using ReactiveUI.Binding;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Concurrency;
 using ReactiveUI.Primitives.Signals;
 
 namespace CP.ReactiveUI.Primitives.Windows.Example.FormsExample;
@@ -55,6 +60,7 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
     internal DataGridView CapabilitiesGrid { get; } = CreateGrid();
     internal DataGridView EventsGrid { get; } = CreateGrid();
 
+    private readonly TaskbarButton _taskbarButton;
     private IDisposable _activation;
 
     public OperationsCenterForm(OperationsCenterViewModel viewModel)
@@ -68,6 +74,7 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         Size = new Size(1_420, 900);
         StartPosition = FormStartPosition.CenterScreen;
         AutoScaleMode = AutoScaleMode.Dpi;
+        _taskbarButton = this.CreateTaskbarButton();
 
         ConfigureGrids();
         Controls.Add(CreateShell());
@@ -87,6 +94,7 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         if (disposing)
         {
             _activation?.Dispose();
+            _taskbarButton?.Dispose();
         }
 
         base.Dispose(disposing);
@@ -246,6 +254,19 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         });
     }
 
+    private void ApplyTheme(ThemeSnapshot theme)
+    {
+        if (theme is null)
+        {
+            return;
+        }
+
+        // The colors of the client area belong to the dark design of this application. Only the title bar and the accents follow Windows.
+        _ = DwmApi.SetImmersiveDarkMode(Handle, theme.AppMode == WindowsColorMode.Dark && !theme.IsHighContrast);
+        StatusLabel.ForeColor = theme.IsHighContrast ? Accent : theme.Accent.Light2;
+        RefreshAllButton.BackColor = theme.IsHighContrast ? AccentBlue : theme.Accent.Dark1;
+    }
+
     private void ConfigureBindings()
     {
         WindowsGrid.DataSource = ViewModel.Windows;
@@ -287,6 +308,9 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
             dispose(ViewModel.WhenAnyValue(viewModel => viewModel.InputIdle).Subscribe(value => InputIdleLabel.Text = value));
             dispose(ViewModel.WhenAnyValue(viewModel => viewModel.ClipboardSummary).Subscribe(value => ClipboardSummaryLabel.Text = value));
             dispose(ViewModel.WhenAnyValue(viewModel => viewModel.SelectedWindow).Subscribe(UpdateWindowDetails));
+            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.RefreshProgress).Subscribe(ShowRefreshProgress));
+            dispose(ViewModel.WhenAnyValue(viewModel => viewModel.Theme).Subscribe(ApplyTheme));
+            dispose(ViewModel.WindowRequests.ObserveOn(new ControlSequencer(this)).Subscribe(HandleWindowRequest));
 
             dispose(Signal.FromEventPattern(
                     handler => WindowsGrid.SelectionChanged += handler,
@@ -371,7 +395,9 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
             + "• PowerBroadcastListener" + Environment.NewLine
             + "• WindowsSessionListener" + Environment.NewLine
             + "• KeyboardHook / MouseHook (explicit opt-in)" + Environment.NewLine
-            + "• SharedMessageWindow handle lifecycle",
+            + "• SharedMessageWindow handle lifecycle" + Environment.NewLine
+            + "• ThemeMonitor for the title bar and the accents" + Environment.NewLine
+            + "• HotKeys and NotificationIcon to open this window",
             10F,
             FontStyle.Regular,
             PrimaryText);
@@ -386,7 +412,8 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
             + "• Clipboard access-token reads/writes" + Environment.NewLine
             + "• SystemStateApi temporary sleep policy" + Environment.NewLine
             + "• WinMm system notification" + Environment.NewLine
-            + "• InternetExplorerVersion integration probe",
+            + "• InternetExplorerVersion integration probe" + Environment.NewLine
+            + "• TaskbarButton progress of REFRESH ALL",
             10F,
             FontStyle.Regular,
             PrimaryText);
@@ -612,6 +639,25 @@ internal sealed class OperationsCenterForm : Form, IViewFor<OperationsCenterView
         layout.Controls.Add(split, 0, 1);
         return layout;
     }
+
+    private void HandleWindowRequest(WindowRequest request)
+    {
+        if (request == WindowRequest.Close)
+        {
+            Close();
+            return;
+        }
+
+        if (WindowState == FormWindowState.Minimized)
+        {
+            _ = this.AsInteropWindow().Restore();
+        }
+
+        Activate();
+    }
+
+    private void ShowRefreshProgress(double? progress) =>
+        _ = progress.HasValue ? _taskbarButton.SetProgress(progress.Value) : _taskbarButton.ClearProgress();
 
     private void UpdateWindowDetails(WindowSnapshot window)
     {
