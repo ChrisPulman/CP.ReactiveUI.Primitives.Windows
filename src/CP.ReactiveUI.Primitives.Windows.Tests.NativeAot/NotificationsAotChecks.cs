@@ -6,8 +6,10 @@ using System.Drawing;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Messaging;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
+using CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums;
 using CP.ReactiveUI.Primitives.Windows.Native.Shell.SafeHandles;
 using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
 using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests.NativeAot;
@@ -18,12 +20,16 @@ internal static class NotificationsAotChecks
     /// <summary>The width and height of an icon.</summary>
     private const int IconSize = 16;
 
+    /// <summary>The height of an app bar in physical pixels.</summary>
+    private const int AppBarThickness = 40;
+
     /// <summary>Gets the checks. Each one uses a real operation and throws when it does not work.</summary>
     internal static IReadOnlyList<AotCheck> All { get; } =
     [
         new("Notification icon", ShowNotificationIcon),
         new("User notification state", ReadUserNotificationState),
         new("Window attention", RequestAttention),
+        new("App bar", DockToTop),
     ];
 
     /// <summary>Shows an icon and a balloon, and removes them. A computer without a taskbar never shows the icon.</summary>
@@ -62,13 +68,36 @@ internal static class NotificationsAotChecks
     /// <returns>The result.</returns>
     private static string RequestAttention()
     {
-        using var opened = new ManualResetEventSlim();
-        using var messages = SharedMessageWindow.ObserveWindowMessages(_ => opened.Set(), static _ => { }).Subscribe(static _ => { });
-        Wait(opened, "shared message window");
+        using var messages = OpenSharedWindow();
         var window = (IntPtr)SharedMessageWindow.Handle;
         WindowAttention.Request(window).Dispose();
         WindowAttention.Flash(window, WindowFlashParts.TaskbarButton, 1, TimeSpan.Zero);
         WindowAttention.Stop(window);
         return "started and stopped";
+    }
+
+    /// <summary>
+    /// Docks the shared message window, because the public members need Windows Forms or WPF. A computer without a taskbar refuses it.
+    /// </summary>
+    /// <returns>The result.</returns>
+    private static string DockToTop()
+    {
+        using var messages = OpenSharedWindow();
+        using Signal<WindowMessageInfo> silent = new();
+        var result = "no placement";
+        using var docking = AppBarExtensions
+            .Dock(static () => (IntPtr)SharedMessageWindow.Handle, () => silent, AppBarEdges.Top, AppBarThickness, AppBarOperations.Native)
+            .Subscribe(placement => result = placement.ToString(), error => result = error.Message);
+        return result;
+    }
+
+    /// <summary>Opens the shared message window, which nobody sees.</summary>
+    /// <returns>The subscription that keeps the window open.</returns>
+    private static IDisposable OpenSharedWindow()
+    {
+        using var opened = new ManualResetEventSlim();
+        var messages = SharedMessageWindow.ObserveWindowMessages(_ => opened.Set(), static _ => { }).Subscribe(static _ => { });
+        Wait(opened, "shared message window");
+        return messages;
     }
 }
