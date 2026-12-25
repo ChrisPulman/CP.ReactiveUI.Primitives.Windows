@@ -20,7 +20,8 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
 /// <remarks>
 /// It uses the registry key <c>Software\Microsoft\Windows\CurrentVersion\Run</c> of the user that runs this process, so it needs no
 /// administrator rights. A process that runs as another account, for example an elevated one, changes the entries of that account.
-/// Windows ignores the entries in safe mode, and it does not start the programs in a fixed order.
+/// Windows ignores the entries in safe mode, and it does not start the programs in a fixed order. An application in an MSIX package has
+/// its own copy of this key, which Windows does not use at sign-in. Such an application needs a startup task in its manifest.
 /// </remarks>
 [DebuggerDisplay("Startup of {Name}")]
 public sealed class StartupRegistration
@@ -39,6 +40,9 @@ public sealed class StartupRegistration
 
     /// <summary>The length of the shortest root of a full path, for example <c>C:\</c>. The root of a path without a drive or a directory is shorter.</summary>
     private const int ShortestRoot = 3;
+
+    /// <summary>The Windows error for a key that this process may not open.</summary>
+    private const int AccessDenied = 5;
 
     /// <summary>The path of the key with the command lines.</summary>
     private readonly string _runKey;
@@ -157,6 +161,12 @@ public sealed class StartupRegistration
     public IObservable<StartupState> ObserveState() =>
         ReactiveSignal.Defer(() => CurrentUserKeys.ObserveValue(GetState, _runKey, FindExistingKey(_approvedKey)));
 
+    /// <summary>Gets the Windows error of an exception of the registry.</summary>
+    /// <param name="exception">The exception.</param>
+    /// <returns>The error. The exception of .NET for a key that this process may not read has no Windows error, so the result is then 5 (ERROR_ACCESS_DENIED).</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int GetErrorCode(Exception exception) => exception is System.Security.SecurityException ? AccessDenied : NativeError.ToErrorCode(exception.HResult);
+
     /// <summary>
     /// Finds the key itself or its nearest parent. Windows can only watch keys that exist, and the library must not create a key that
     /// Microsoft does not document. A change of the parent includes the creation of the key.
@@ -196,7 +206,7 @@ public sealed class StartupRegistration
         }
         catch (Exception exception)
         {
-            throw new NativeWin32Exception(NativeError.ToErrorCode(exception.HResult), exception.Message);
+            throw new NativeWin32Exception(GetErrorCode(exception), exception.Message);
         }
     }
 

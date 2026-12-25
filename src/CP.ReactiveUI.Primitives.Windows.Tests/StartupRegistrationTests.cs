@@ -4,6 +4,8 @@
 
 #nullable enable
 using System.Collections.Concurrent;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Microsoft.Win32;
 
 namespace CP.ReactiveUI.Primitives.Windows.Tests;
@@ -22,6 +24,9 @@ public sealed class StartupRegistrationTests
 
     /// <summary>The Windows error for a parameter that is not allowed.</summary>
     private const int InvalidParameter = 87;
+
+    /// <summary>The Windows error for a refused access.</summary>
+    private const int AccessDenied = 5;
 
     /// <summary>The content that Task Manager writes for an entry that is turned on.</summary>
     private static readonly byte[] TurnedOn = [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -137,6 +142,32 @@ public sealed class StartupRegistrationTests
         await Assert.That((observer.Error as NativeWin32Exception)?.NativeErrorCode).IsEqualTo(InvalidParameter);
     }
 
+    /// <summary>Verifies a key that this process may not read or write is reported as a refused access. .NET has two exceptions for it.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Operations_RefusedAccess_ReportWindowsErrorAsync()
+    {
+        using var keys = new TemporaryKeys();
+        var registration = keys.CreateRegistration();
+        registration.Register(ProgramPath);
+        using (keys.DenyAccess())
+        {
+            Action[] operations = [() => registration.GetCommandLine(), () => registration.GetState(), () => registration.Register(ProgramPath), registration.Unregister];
+            foreach (var operation in operations)
+            {
+                var failure = await Assert.That(operation).ThrowsExactly<NativeWin32Exception>();
+                await Assert.That(failure!.NativeErrorCode).IsEqualTo(AccessDenied);
+            }
+
+            var observer = new CoreInteropCoverageTests.RecordingObserver<StartupState>();
+            using var subscription = registration.ObserveState().Subscribe(observer);
+            await Assert.That((observer.Error as NativeWin32Exception)?.NativeErrorCode).IsEqualTo(AccessDenied);
+        }
+
+        await Assert.That(registration.GetState()).IsEqualTo(StartupState.Enabled);
+        await Assert.That(StartupRegistration.GetErrorCode(new UnauthorizedAccessException())).IsEqualTo(AccessDenied);
+    }
+
     /// <summary>Verifies each different state is reported, also when the key of the choice does not exist first, and nothing creates it.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -218,7 +249,7 @@ public sealed class StartupRegistrationTests
     private sealed class TemporaryKeys : IDisposable
     {
         /// <summary>The path of the parent key.</summary>
-        private readonly string _path = $@"Software\CP.ReactiveUI.Primitives.Windows.Tests\{Guid.NewGuid():N}";
+        private readonly string _path = $@"Software\CP.ReactiveUI.Primitives.Windows.Tests.{Guid.NewGuid():N}";
 
         /// <summary>Initializes a new instance of the <see cref="TemporaryKeys"/> class, which creates the parent key only.</summary>
         internal TemporaryKeys() => Registry.CurrentUser.CreateSubKey(_path).Dispose();
@@ -237,6 +268,24 @@ public sealed class StartupRegistrationTests
         /// <returns>The registration.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal StartupRegistration CreateRegistration() => new(EntryName, Run, Approved);
+
+        /// <summary>Refuses this user each access to the key with the command lines.</summary>
+        /// <returns>An object that allows it again.</returns>
+        internal IDisposable DenyAccess()
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            var rule = new RegistryAccessRule(identity.User!, RegistryRights.ReadKey | RegistryRights.SetValue, AccessControlType.Deny);
+            var key = Registry.CurrentUser.OpenSubKey(Run, RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.ChangePermissions | RegistryRights.ReadPermissions)!;
+            var security = key.GetAccessControl(AccessControlSections.Access);
+            security.AddAccessRule(rule);
+            key.SetAccessControl(security);
+            return Scope.Create((Key: key, Security: security, Rule: rule), static access =>
+            {
+                _ = access.Security.RemoveAccessRule(access.Rule);
+                access.Key.SetAccessControl(access.Security);
+                access.Key.Dispose();
+            });
+        }
 
         /// <summary>Checks whether the key of the choice or its parent exists.</summary>
         /// <returns><see langword="true"/> when one exists.</returns>
