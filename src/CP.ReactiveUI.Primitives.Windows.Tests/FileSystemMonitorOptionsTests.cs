@@ -78,6 +78,8 @@ public sealed class FileSystemMonitorOptionsTests
         _ = await Assert.That(() => options.WithFilters(null!)).ThrowsExactly<ArgumentNullException>();
         _ = await Assert.That(() => options.WithFilters(Pattern, null!)).ThrowsExactly<ArgumentNullException>();
         _ = await Assert.That(() => options.WithFilters(string.Empty)).ThrowsExactly<ArgumentException>();
+        _ = await Assert.That(() => options.WithFilters(Pattern, @"Sub\*.csv")).ThrowsExactly<ArgumentException>();
+        _ = await Assert.That(() => options.WithFilters("Sub/*.csv")).ThrowsExactly<ArgumentException>();
         _ = await Assert.That(() => options.WithNotifyFilters(0)).ThrowsExactly<ArgumentOutOfRangeException>();
         _ = await Assert.That(() => options.WithNotifyFilters((NotifyFilters)OneHundredTwentyEight)).ThrowsExactly<ArgumentOutOfRangeException>();
         _ = await Assert.That(() => options.WithBufferSize(MinimumBufferSize - 1)).ThrowsExactly<ArgumentOutOfRangeException>();

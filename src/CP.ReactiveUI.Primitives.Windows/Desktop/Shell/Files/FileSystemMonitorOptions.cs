@@ -80,13 +80,17 @@ public sealed class FileSystemMonitorOptions
     /// </param>
     /// <returns>The changed copy.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="patterns"/> or one of the patterns is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">One of the patterns is empty or consists only of white space.</exception>
+    /// <exception cref="ArgumentException">One of the patterns is empty, consists only of white space, or contains a folder.</exception>
     public FileSystemMonitorOptions WithFilters(params string[] patterns)
     {
         Throw.IfNull(patterns, nameof(patterns));
         foreach (var pattern in patterns)
         {
             Throw.IfNullOrWhiteSpace(pattern, nameof(patterns));
+            if (NameFilter.ContainsFolder(pattern))
+            {
+                throw new ArgumentException($"The pattern '{pattern}' must not contain a folder. Use WithSubdirectories() to watch subfolders.", nameof(patterns));
+            }
         }
 
         return new(this) { Filters = [.. patterns] };

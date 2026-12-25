@@ -34,7 +34,7 @@ public static class FileSystemMonitor
     /// <param name="filter">The pattern, as <see cref="FileSystemMonitorOptions.WithFilters"/> describes.</param>
     /// <returns>The changes from now on, as <see cref="ObserveChanges(FileSystemMonitorOptions)"/> describes.</returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">An argument is empty or consists only of white space.</exception>
+    /// <exception cref="ArgumentException">An argument is empty or consists only of white space, or <paramref name="filter"/> contains a folder.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<FileSystemChange> ObserveChanges(string directory, string filter) =>
         ObserveChanges(new FileSystemMonitorOptions(directory).WithFilters(filter));
@@ -68,7 +68,7 @@ public static class FileSystemMonitor
     /// describes.
     /// </returns>
     /// <exception cref="ArgumentNullException">An argument is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">An argument is empty or consists only of white space.</exception>
+    /// <exception cref="ArgumentException">An argument is empty or consists only of white space, or <paramref name="filter"/> contains a folder.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<string> ObserveReadyFiles(string directory, string filter) =>
         ObserveReadyFiles(new FileSystemMonitorOptions(directory).WithFilters(filter), DefaultQuietPeriod, ExistingFiles.Include);

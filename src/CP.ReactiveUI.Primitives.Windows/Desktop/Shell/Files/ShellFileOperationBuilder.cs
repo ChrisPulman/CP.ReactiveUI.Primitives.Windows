@@ -29,9 +29,6 @@ public sealed class ShellFileOperationBuilder
         | ShellFileOperationOptions.NoConfirmCreateFolder
         | ShellFileOperationOptions.StopOnFirstError;
 
-    /// <summary>The characters that separate folders.</summary>
-    private static readonly char[] Separators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
-
     /// <summary>The actions in their order.</summary>
     private readonly List<ShellFileOperationItem> _items = [];
 
@@ -163,7 +160,8 @@ public sealed class ShellFileOperationBuilder
 
     /// <summary>
     /// Runs the operation once for each subscription and reports its progress. The end of the subscription cancels it. Finished items stay, and
-    /// Windows can still complete the file that it is copying. Later changes of this builder have no effect on the returned stream.
+    /// Windows can still complete the file that it is copying. A process that ends does not wait for the operation. Later changes of this
+    /// builder have no effect on the returned stream.
     /// </summary>
     /// <returns>
     /// A stream that reports on a thread of its own: the start, the progress and each item, and then the outcome, after which it completes. A slow
@@ -225,9 +223,7 @@ public sealed class ShellFileOperationBuilder
     private static string ValidateName(string newName)
     {
         Throw.IfNullOrWhiteSpace(newName, nameof(newName));
-        return newName.IndexOfAny(Separators) < 0
-            ? newName
-            : throw new ArgumentException("The new name must not contain a folder.", nameof(newName));
+        return NameFilter.ContainsFolder(newName) ? throw new ArgumentException("The new name must not contain a folder.", nameof(newName)) : newName;
     }
 
     /// <summary>Adds an action with a destination.</summary>
