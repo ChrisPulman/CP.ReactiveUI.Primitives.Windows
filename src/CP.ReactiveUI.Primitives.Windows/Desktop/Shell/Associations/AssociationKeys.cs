@@ -96,7 +96,7 @@ internal static class AssociationKeys
 
     /// <summary>
     /// Deletes a key of the current user with everything below it. The method of .NET does nothing and reports nothing when this process may not
-    /// change the key.
+    /// change a key, so each key is opened before.
     /// </summary>
     /// <param name="path">The path.</param>
     internal static void DeleteTree(string path)
@@ -112,7 +112,8 @@ internal static class AssociationKeys
             DeleteTree($@"{path}\{name}");
         }
 
-        Registry.CurrentUser.DeleteSubKey(path, throwOnMissingSubKey: false);
+        // DeleteSubKey has a wrong exception for a key that another program creates below this one at this moment.
+        Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false);
     }
 
     /// <summary>Deletes a value of the current user, and then its key when nothing else is in it.</summary>
