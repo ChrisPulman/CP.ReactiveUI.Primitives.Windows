@@ -50,7 +50,11 @@ public sealed class GameControllersTests
     public async Task Observe_ReportsTheFirstStateAndEachChangeAsync()
     {
         var reads = Zero;
-        using var scope = Override(getState: _ => (0U, new() { Gamepad = new() { wButtons = Interlocked.Increment(ref reads) > Three ? XINPUT_GAMEPAD_BUTTON_FLAGS.XINPUT_GAMEPAD_B : 0 } }));
+        using var scope = Override(getState: index =>
+        {
+            var buttons = Interlocked.Increment(ref reads) > Three ? XINPUT_GAMEPAD_BUTTON_FLAGS.XINPUT_GAMEPAD_B : 0;
+            return (index == Controller ? 0U : NotConnected, new() { Gamepad = new() { wButtons = buttons } });
+        });
         var changed = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         List<GameControllerState> states = [];
         using var subscription = GameControllers.Observe(Controller, TimeSpan.FromMilliseconds(One)).Subscribe(state =>
