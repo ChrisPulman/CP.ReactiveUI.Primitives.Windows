@@ -31,6 +31,9 @@ internal sealed class FakeProcessJobApi : IProcessJobApi, IDisposable
     /// <summary>Gets the completion ports.</summary>
     internal List<ProcessJobPort> Ports { get; } = [];
 
+    /// <summary>Gets the processes that the job opened.</summary>
+    internal List<int> OpenedProcesses { get; } = [];
+
     /// <summary>Gets the changes of the job.</summary>
     internal List<(JOBOBJECTINFOCLASS InformationClass, byte[] Value)> Changes { get; } = [];
 
@@ -66,6 +69,7 @@ internal sealed class FakeProcessJobApi : IProcessJobApi, IDisposable
     public SafeHandle OpenProcess(int processId, out int error)
     {
         error = GetError(nameof(OpenProcess));
+        OpenedProcesses.Add(processId);
         return new SafeProcessHandle(new(processId), ownsHandle: false);
     }
 

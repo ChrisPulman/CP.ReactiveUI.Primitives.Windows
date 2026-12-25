@@ -327,24 +327,31 @@ public sealed class ProcessCommandTests
 
         // The program that is left running writes one line and then only keeps the pipes open.
         var input = new ManualObservable<string>();
-        using var run = Script("set /p line=& start /b cmd /d /c ping -n 3 127.0.0.1 ^>nul^& echo one^& ping -n 60 127.0.0.1 ^>nul& exit 3")
-            .WithInput(input)
-            .Observe(settings)
-            .Subscribe(recorder);
-        input.OnNext("start");
-        await Assert.That(SpinWait.SpinUntil(() => clock.ActiveTimers == One, LongTime)).IsTrue();
-        _ = await recorder.WaitForAsync(static message => message.Line == FirstLine);
-        await Assert.That(recorder.HasEnded).IsFalse();
-        var left = new List<int>(job!.GetProcessIds()).ConvertAll(Process.GetProcessById);
-        await Assert.That(SpinWait.SpinUntil(() => EndsAfterQuietTime(clock, recorder), LongTime)).IsTrue();
-        var runningCount = left.FindAll(static process => !process.HasExited).Count;
-        left.ForEach(Kill);
+        List<Process> left = [];
+        try
+        {
+            using var run = Script("set /p line=& start /b cmd /d /c ping -n 3 127.0.0.1 ^>nul^& echo one^& ping -n 60 127.0.0.1 ^>nul& exit 3")
+                .WithInput(input)
+                .Observe(settings)
+                .Subscribe(recorder);
+            input.OnNext("start");
+            await Assert.That(SpinWait.SpinUntil(() => clock.ActiveTimers == One, LongTime)).IsTrue();
+            _ = await recorder.WaitForAsync(static message => message.Line == FirstLine);
+            await Assert.That(recorder.HasEnded).IsFalse();
 
-        await Assert.That(await recorder.WaitForEndAsync()).IsNull();
-        await Assert.That(recorder.Values[Two].ExitCode).IsEqualTo(ExitCode);
-        await Assert.That(runningCount).IsGreaterThanOrEqualTo(One);
-        await Assert.That(clock.ActiveTimers).IsEqualTo(Zero);
-        left.ForEach(static process => process.Dispose());
+            // Two processes are left: the second command interpreter and its last program.
+            await Assert.That(SpinWait.SpinUntil(() => AddPrograms(job!, left), LongTime)).IsTrue();
+            await Assert.That(SpinWait.SpinUntil(() => EndsAfterQuietTime(clock, recorder), LongTime)).IsTrue();
+            await Assert.That(left.Exists(static process => process.HasExited)).IsFalse();
+            await Assert.That(await recorder.WaitForEndAsync()).IsNull();
+            await Assert.That(recorder.Values[Two].ExitCode).IsEqualTo(ExitCode);
+            await Assert.That(clock.ActiveTimers).IsEqualTo(Zero);
+        }
+        finally
+        {
+            left.ForEach(Kill);
+            left.ForEach(static process => process.Dispose());
+        }
     }
 
     /// <summary>Verifies the quiet time does not run while the observer handles a line.</summary>
@@ -430,11 +437,16 @@ public sealed class ProcessCommandTests
         var settings = CreateSettings(api);
         StreamRecorder<ProcessMessage> running = new();
         StreamRecorder<ProcessMessage> finished = new();
-        using var runningRun = Script("ping -n 60 127.0.0.1").WithLimits(new()).Observe(settings with { QuietTime = TimeSpan.Zero }).Subscribe(running);
+        using var runningRun = ProcessCommand.ForExecutable(Path.Combine(Environment.SystemDirectory, "ping.exe"))
+            .WithArguments("-n", "60", "127.0.0.1")
+            .WithLimits(new())
+            .Observe(settings with { QuietTime = TimeSpan.Zero })
+            .Subscribe(running);
         using var finishedRun = Script("exit 3").WithLimits(new()).Observe(settings with { QuietTime = LongTime }).Subscribe(finished);
 
         await Assert.That(await running.WaitForEndAsync()).IsTypeOf<NativeWin32Exception>();
         await Assert.That(running.Values).IsEmpty();
+        await Assert.That(SpinWait.SpinUntil(() => !IsRunning(api.OpenedProcesses[Zero]), TimeSpan.FromSeconds(Ten))).IsTrue();
         await Assert.That(await finished.WaitForEndAsync()).IsNull();
         await Assert.That(finished.Values[One].ExitCode).IsEqualTo(ExitCode);
     }
@@ -578,6 +590,53 @@ public sealed class ProcessCommandTests
     {
         clock.Advance(TimeSpan.FromSeconds(Five));
         return recorder.HasEnded;
+    }
+
+    /// <summary>Checks whether a process runs.</summary>
+    /// <param name="processId">The process identifier.</param>
+    /// <returns>Whether the process runs.</returns>
+    private static bool IsRunning(int processId)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(processId);
+            return !process.HasExited;
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Opens the command interpreter and the program that it waits for, when both run.</summary>
+    /// <param name="job">The job of the processes.</param>
+    /// <param name="programs">Receives the processes, which the caller disposes.</param>
+    /// <returns>Whether both processes run.</returns>
+    private static bool AddPrograms(ProcessJob job, List<Process> programs)
+    {
+        HashSet<string> names = [with(StringComparer.OrdinalIgnoreCase)];
+        foreach (var processId in job.GetProcessIds())
+        {
+            try
+            {
+                var process = Process.GetProcessById(processId);
+                programs.Add(process);
+                _ = names.Add(process.ProcessName);
+            }
+            catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+            {
+                // The process ended after the job listed it.
+            }
+        }
+
+        if (names.IsSupersetOf(["cmd", "ping"]))
+        {
+            return true;
+        }
+
+        programs.ForEach(static process => process.Dispose());
+        programs.Clear();
+        return false;
     }
 
     /// <summary>Ends a process that can end by itself at the same moment.</summary>
