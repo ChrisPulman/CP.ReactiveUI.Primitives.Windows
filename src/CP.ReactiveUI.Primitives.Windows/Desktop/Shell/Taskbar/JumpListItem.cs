@@ -22,7 +22,10 @@ public sealed class JumpListItem
 {
     /// <summary>Initializes a new instance of the <see cref="JumpListItem" /> class that starts the program of this process.</summary>
     /// <param name="title">The text of the item.</param>
-    /// <param name="arguments">The command line arguments, which can be empty.</param>
+    /// <param name="arguments">
+    /// The command line arguments as one text, which can be empty. Put a value with spaces between quotation marks, or build the text with
+    /// <see cref="CommandLineArguments.Join(string[])"/>.
+    /// </param>
     /// <exception cref="ArgumentNullException">A parameter is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="title"/> is empty, or a text contains a null character.</exception>
     public JumpListItem(string title, string arguments)
@@ -32,7 +35,10 @@ public sealed class JumpListItem
 
     /// <summary>Initializes a new instance of the <see cref="JumpListItem" /> class that starts a program.</summary>
     /// <param name="title">The text of the item.</param>
-    /// <param name="arguments">The command line arguments, which can be empty.</param>
+    /// <param name="arguments">
+    /// The command line arguments as one text, which can be empty. Put a value with spaces between quotation marks, or build the text with
+    /// <see cref="CommandLineArguments.Join(string[])"/>.
+    /// </param>
     /// <param name="applicationPath">The full path of the program.</param>
     /// <exception cref="ArgumentNullException">A parameter is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="title"/> or <paramref name="applicationPath"/> is empty, or a text contains a null character.</exception>
@@ -63,7 +69,7 @@ public sealed class JumpListItem
     /// <summary>Gets the text of the item.</summary>
     public string Title { get; }
 
-    /// <summary>Gets the command line arguments.</summary>
+    /// <summary>Gets the command line arguments as one text.</summary>
     public string Arguments { get; }
 
     /// <summary>Gets the full path of the program.</summary>
