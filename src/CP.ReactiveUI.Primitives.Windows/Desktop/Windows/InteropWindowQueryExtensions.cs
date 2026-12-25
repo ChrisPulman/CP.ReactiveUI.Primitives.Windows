@@ -72,12 +72,20 @@ public static partial class InteropWindowQueryExtensions
 
         /// <summary>Check if the window is a top level window.</summary>
         /// <returns>bool.</returns>
+        /// <remarks>
+        /// A window without a title does not count. Without a cached caption, this uses the title that Windows stores, so it does not wait for
+        /// the thread of the window.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool IsTopLevel() => interopWindow.IsTopLevel(ignoreKnowClasses: true);
 
         /// <summary>Check if the window is a top level window.</summary>
         /// <param name="ignoreKnowClasses">true to ignore classes from the IgnoreClasses list.</param>
         /// <returns>bool.</returns>
+        /// <remarks>
+        /// A window without a title does not count. Without a cached caption, this uses the title that Windows stores, so it does not wait for
+        /// the thread of the window.
+        /// </remarks>
         public bool IsTopLevel(bool ignoreKnowClasses)
         {
             if (ignoreKnowClasses && interopWindow.CanIgnoreClass())
@@ -180,12 +188,26 @@ public static partial class InteropWindowQueryExtensions
             && HasTitle(interopWindow)
             && !interopWindow.IsMinimized();
 
-    /// <summary>Checks the title, and reads it without a message, because the caller did not choose the window and its thread can be busy.</summary>
+    /// <summary>
+    /// Checks the title, and reads it without a message, because the caller did not choose the window and its thread can be busy. An empty
+    /// title is not kept. So GetCaption still asks the window, which can answer with a text that Windows does not know.
+    /// </summary>
     /// <param name="interopWindow">Window to inspect.</param>
     /// <returns>true when the window has a title.</returns>
     private static bool HasTitle(IInteropWindow interopWindow)
     {
-        interopWindow.Caption ??= User32Api.GetTitle(interopWindow.Handle);
-        return interopWindow.Caption.Length != 0;
+        if (interopWindow.Caption is { } caption)
+        {
+            return caption.Length != 0;
+        }
+
+        var title = User32Api.GetTitle(interopWindow.Handle);
+        if (title.Length == 0)
+        {
+            return false;
+        }
+
+        interopWindow.Caption = title;
+        return true;
     }
 }

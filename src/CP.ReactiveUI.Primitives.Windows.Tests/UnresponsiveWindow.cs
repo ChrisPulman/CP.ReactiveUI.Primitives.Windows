@@ -11,10 +11,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests;
 internal sealed class UnresponsiveWindow : IDisposable
 {
     /// <summary>The style of a visible window with a title bar.</summary>
-    private const int VisibleWindowStyle = 0x10C80000;
+    internal const int VisibleWindowStyle = 0x10C80000;
 
     /// <summary>The extended style of a window that does not take the input from the other windows.</summary>
-    private const int NoActivateStyle = 0x08000000;
+    internal const int NoActivateStyle = 0x08000000;
 
     /// <summary>Provides the handle after the window is created.</summary>
     private readonly TaskCompletionSource<IntPtr> _handle = new(TaskCreationOptions.RunContinuationsAsynchronously);

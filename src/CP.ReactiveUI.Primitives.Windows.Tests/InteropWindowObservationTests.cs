@@ -83,6 +83,28 @@ public sealed class InteropWindowObservationTests
         bool HasHandle(IInteropWindow window) => window.Handle == handle;
     }
 
+    /// <summary>
+    /// Verifies that a window which answers with its own text, but gives Windows no title, is no top-level window until the caller read its caption.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task IsTopLevel_WindowWithOwnTextWithoutATitle_DoesNotHideTheTextAsync()
+    {
+        using var owner = new SelfTitledWindow(FirstCaption);
+        var window = InteropWindowFactory.CreateFor(owner.Handle);
+
+        var isFoundByTitle = window.IsTopLevel();
+        var caption = window.GetCaption();
+        var isFoundByCaption = window.IsTopLevel();
+        window.Caption = string.Empty;
+        var isFoundWithoutCaption = window.IsTopLevel();
+
+        await Assert.That(isFoundByTitle).IsFalse();
+        await Assert.That(caption).IsEqualTo(FirstCaption);
+        await Assert.That(isFoundByCaption).IsTrue();
+        await Assert.That(isFoundWithoutCaption).IsFalse();
+    }
+
     /// <summary>Verifies that a window of this process that does not answer cannot stop the thread that delivers the captions.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -219,5 +241,51 @@ public sealed class InteropWindowObservationTests
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal void Raise(WinEvents winEvent, IntPtr windowHandle) =>
             _callback(HookHandle, winEvent, windowHandle, ObjectIdentifiers.Window, Zero, UIntFour, UIntEight);
+    }
+
+    /// <summary>Owns a visible window without a title, which answers the requests for its text itself.</summary>
+    private sealed class SelfTitledWindow : NativeWindow, IDisposable
+    {
+        /// <summary>The answer with its terminating null character.</summary>
+        private readonly char[] _text;
+
+        /// <summary>Initializes a new instance of the <see cref="SelfTitledWindow"/> class.</summary>
+        /// <param name="text">The answer.</param>
+        internal SelfTitledWindow(string text)
+        {
+            _text = [.. text, '\0'];
+            CreateHandle(new() { Style = UnresponsiveWindow.VisibleWindowStyle, ExStyle = UnresponsiveWindow.NoActivateStyle, Width = TwoHundred, Height = Hundred });
+        }
+
+        /// <inheritdoc />
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Dispose() => DestroyHandle();
+
+        /// <inheritdoc />
+        protected override void WndProc(ref FormsMessage m)
+        {
+            switch ((WindowsMessages)m.Msg)
+            {
+                case WindowsMessages.WM_GETTEXT:
+                {
+                    // The caller always offers more space than this short text needs.
+                    Marshal.Copy(_text, Zero, m.LParam, _text.Length);
+                    m.Result = new(_text.Length - One);
+                    return;
+                }
+
+                case WindowsMessages.WM_GETTEXTLENGTH:
+                {
+                    m.Result = new(_text.Length - One);
+                    return;
+                }
+
+                default:
+                {
+                    base.WndProc(ref m);
+                    return;
+                }
+            }
+        }
     }
 }
