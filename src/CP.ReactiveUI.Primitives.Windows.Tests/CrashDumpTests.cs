@@ -337,8 +337,14 @@ public sealed class CrashDumpTests
             _gate.Wait();
             _ = _completed.TrySetResult(true);
 
+#if NETFRAMEWORK
             // The process does not exist, so this call sets the Windows error.
             _ = Kernel32Api.OpenProcess(ProcessAccessRights.QueryInformation, inheritHandle: false, 0);
+#else
+            // The native function reports its error as an HRESULT, which contains the Windows error.
+            const int InvalidParameterResult = unchecked((int)0x80070057);
+            Marshal.SetLastPInvokeError(InvalidParameterResult);
+#endif
             return !IsFailing && !process.IsInvalid && !file.IsInvalid;
         }
     }

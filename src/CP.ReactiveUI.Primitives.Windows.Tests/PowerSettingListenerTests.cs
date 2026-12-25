@@ -89,6 +89,8 @@ public sealed class PowerSettingListenerTests
             handles.OnNext(ReplacementWindow);
         }
 
+        await Assert.That(handles.HasObservers).IsFalse();
+        await Assert.That(messages.HasObservers).IsFalse();
         handles.OnNext(OriginalWindow);
         await Assert.That(registered.Count).IsEqualTo(SettingCount * WindowCount);
         await Assert.That(released.Count).IsEqualTo(SettingCount * WindowCount);
