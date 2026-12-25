@@ -1,5 +1,13 @@
 <!-- GENERATED PUBLIC API REFERENCE: tools/generate-api-reference.cs -->
 
+<a href="../../README.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../assets/branding/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="../../assets/branding/logo-light.svg">
+    <img alt="CP.ReactiveUI.Primitives.Windows" src="../../assets/branding/logo-light.svg" height="64">
+  </picture>
+</a>
+
 # CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PowerMonitoring
 
 Package: `CP.ReactiveUI.Primitives.Windows.Reactive`. [API index](../api-reference-generated.md).
@@ -41,7 +49,7 @@ Observes power status with an independent sampler per subscriber.
 public static System.IObservable<CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PowerSample> CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PowerMonitoring.Observe(System.TimeSpan interval)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/PowerMonitoring.cs:32`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/PowerMonitoring.cs:33`.
 
 - `interval` (`System.TimeSpan`): The positive sampling interval.
 

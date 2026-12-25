@@ -1,5 +1,13 @@
 <!-- GENERATED PUBLIC API REFERENCE: tools/generate-api-reference.cs -->
 
+<a href="../../README.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../assets/branding/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="../../assets/branding/logo-light.svg">
+    <img alt="CP.ReactiveUI.Primitives.Windows" src="../../assets/branding/logo-light.svg" height="64">
+  </picture>
+</a>
+
 # CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget
 
 Package: `CP.ReactiveUI.Primitives.Windows.Reactive`. [API index](../api-reference-generated.md).
@@ -23,7 +31,7 @@ Requests graceful closure of the process main window.
 public bool CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget.CloseMainWindow()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ProcessTarget.cs:73`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ProcessTarget.cs:85`.
 
 ```csharp
 internal static class ApiExample
@@ -45,7 +53,7 @@ Binds a target to the currently running process with the specified identifier.
 public static CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget.ForId(int processId)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ProcessTarget.cs:35`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ProcessTarget.cs:38`.
 
 - `processId` (`int`): The process identifier.
 
@@ -69,7 +77,7 @@ Immediately terminates the selected process without terminating descendants.
 public void CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget.Terminate()
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ProcessTarget.cs:80`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ProcessTarget.cs:95`.
 
 ```csharp
 internal static class ApiExample
@@ -91,7 +99,7 @@ Immediately sets the process affinity mask within its processor group.
 public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget.WithAffinity(System.IntPtr affinity)
 ```
 
-Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ProcessTarget.cs:55`.
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ProcessTarget.cs:64`.
 
 - `affinity` (`System.IntPtr`): The nonzero processor mask supported by the process.
 
@@ -115,7 +123,7 @@ Immediately sets the process affinity mask within its processor group.
 public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget.WithAffinity(nint affinity)
 ```
 
-Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ProcessTarget.cs:55`.
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ProcessTarget.cs:64`.
 
 - `affinity` (`nint`): The nonzero processor mask supported by the process.
 
@@ -133,13 +141,13 @@ internal static class ApiExample
 
 ## `M:CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget.WithPriority(System.Diagnostics.ProcessPriorityClass)`
 
-Immediately sets the process priority; access and exit errors propagate.
+Immediately sets the process priority.
 
 ```csharp
 public CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget.WithPriority(System.Diagnostics.ProcessPriorityClass priority)
 ```
 
-Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ProcessTarget.cs:44`.
+Availability: net10.0-windows, net11.0-windows, net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/SystemMonitoring/ProcessTarget.cs:50`.
 
 - `priority` (`System.Diagnostics.ProcessPriorityClass`): The requested priority class.
 

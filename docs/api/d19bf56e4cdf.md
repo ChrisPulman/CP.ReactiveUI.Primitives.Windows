@@ -1,5 +1,13 @@
 <!-- GENERATED PUBLIC API REFERENCE: tools/generate-api-reference.cs -->
 
+<a href="../../README.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../../assets/branding/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="../../assets/branding/logo-light.svg">
+    <img alt="CP.ReactiveUI.Primitives.Windows" src="../../assets/branding/logo-light.svg" height="64">
+  </picture>
+</a>
+
 # CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi
 
 Package: `CP.ReactiveUI.Primitives.Windows`. [API index](../api-reference-generated.md).
@@ -28,14 +36,28 @@ Package: `CP.ReactiveUI.Primitives.Windows`. [API index](../api-reference-genera
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.DwmUpdateThumbnailProperties(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmThumbnailProperties@)](#api-62489de2fcf8)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.DwmpStartOrStopFlip3D](#api-e60da9735d5d)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.EnableComposition](#api-dae763b85a68)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.ExtendFrameIntoClientArea(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmMargins)](#api-f13d0a3a5e52)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.ExtendFrameIntoClientArea(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmMargins)](#api-d0060244c78d)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetExtendedFrameBounds(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect@)](#api-2cab7d73152b)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetExtendedFrameBounds(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect@)](#api-1c8b9737ddf2)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetSharedSurface(System.IntPtr,System.Int64,System.UInt32,System.UInt32,System.UInt32@,System.IntPtr@,System.UInt64)](#api-a2bb4e2e5c75)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetSharedSurface(System.IntPtr,System.Int64,System.UInt32,System.UInt32,System.UInt32@,System.IntPtr@,System.UInt64)](#api-b1aefb088e75)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetSystemBackdrop(System.IntPtr)](#api-2bcf4d72800a)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetSystemBackdrop(System.IntPtr)](#api-7db7c2600062)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetWindowCornerPreference(System.IntPtr)](#api-8791bf2e1452)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetWindowCornerPreference(System.IntPtr)](#api-c2e047aecefa)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.IsWindowCloaked(System.IntPtr)](#api-323a71ea186b)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.IsWindowCloaked(System.IntPtr)](#api-df478609dcd1)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetBorderColor(System.IntPtr,System.Nullable{System.Drawing.Color})](#api-736c0d6b49fa)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetBorderColor(System.IntPtr,System.Nullable{System.Drawing.Color})](#api-08c8c065a616)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetCaptionColor(System.IntPtr,System.Nullable{System.Drawing.Color})](#api-eee7090cff43)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetCaptionColor(System.IntPtr,System.Nullable{System.Drawing.Color})](#api-8d1cabefec04)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetCaptionTextColor(System.IntPtr,System.Nullable{System.Drawing.Color})](#api-d13e88f56e39)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetCaptionTextColor(System.IntPtr,System.Nullable{System.Drawing.Color})](#api-0d2fb74cca8b)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetImmersiveDarkMode(System.IntPtr,System.Boolean)](#api-c08b77beff61)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetImmersiveDarkMode(System.IntPtr,System.Boolean)](#api-cca1b6f03ec2)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetSystemBackdrop(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType)](#api-2c67358caee5)
+- [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetSystemBackdrop(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType)](#api-c4a6f0d98d7a)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetWindowCornerPreference(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmWindowCornerPreference)](#api-1a3b2ec34453)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetWindowCornerPreference(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmWindowCornerPreference)](#api-379bd246ae22)
 - [M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.UpdateWindowShared(System.IntPtr,System.Int32,System.Int32,System.Int32,System.IntPtr,System.IntPtr)](#api-e04111a9df4b)
@@ -601,6 +623,56 @@ internal static class ApiExample
 }
 ```
 
+<a id="api-f13d0a3a5e52"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.ExtendFrameIntoClientArea(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmMargins)`
+
+Extends the window frame, and with it the material of the window, into the client area.
+
+```csharp
+public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.ExtendFrameIntoClientArea(System.IntPtr windowHandle, CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmMargins margins)
+```
+
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:83`.
+
+- `windowHandle` (`System.IntPtr`): The top-level window.
+- `margins` (`CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmMargins`): The margins.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.IntPtr @windowHandle, global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmMargins @margins, global::System.IObserver<global::System.Boolean> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@ExtendFrameIntoClientArea(@windowHandle, @margins)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-d0060244c78d"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.ExtendFrameIntoClientArea(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmMargins)`
+
+Extends the window frame, and with it the material of the window, into the client area.
+
+```csharp
+public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.ExtendFrameIntoClientArea(nint windowHandle, CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmMargins margins)
+```
+
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:83`.
+
+- `windowHandle` (`nint`): The top-level window.
+- `margins` (`CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmMargins`): The margins.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(nint @windowHandle, global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmMargins @margins, global::System.IObserver<global::System.Boolean> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@ExtendFrameIntoClientArea(@windowHandle, @margins)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
 <a id="api-2cab7d73152b"></a>
 
 ## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetExtendedFrameBounds(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Native.Structs.NativeRect@)`
@@ -711,6 +783,54 @@ internal static class ApiExample
 }
 ```
 
+<a id="api-2bcf4d72800a"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetSystemBackdrop(System.IntPtr)`
+
+Gets the material that Windows draws behind a window.
+
+```csharp
+public static CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetSystemBackdrop(System.IntPtr windowHandle)
+```
+
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:38`.
+
+- `windowHandle` (`System.IntPtr`): The window handle.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.IntPtr @windowHandle, global::System.IObserver<global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@GetSystemBackdrop(@windowHandle)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-7db7c2600062"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetSystemBackdrop(System.IntPtr)`
+
+Gets the material that Windows draws behind a window.
+
+```csharp
+public static CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetSystemBackdrop(nint windowHandle)
+```
+
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:38`.
+
+- `windowHandle` (`nint`): The window handle.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(nint @windowHandle, global::System.IObserver<global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@GetSystemBackdrop(@windowHandle)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
 <a id="api-8791bf2e1452"></a>
 
 ## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.GetWindowCornerPreference(System.IntPtr)`
@@ -803,6 +923,256 @@ internal static class ApiExample
     internal static global::System.IDisposable Call(nint @windowHandle, global::System.IObserver<global::System.Boolean> operationObserver)
     {
         return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@IsWindowCloaked(@windowHandle)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-736c0d6b49fa"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetBorderColor(System.IntPtr,System.Nullable{System.Drawing.Color})`
+
+Sets the color of the window border.
+
+```csharp
+public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetBorderColor(System.IntPtr windowHandle, System.Drawing.Color? color)
+```
+
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:59`.
+
+- `windowHandle` (`System.IntPtr`): The top-level window.
+- `color` (`System.Drawing.Color?`): The color, a color with alpha zero for no border, or null for the color that Windows selects.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.IntPtr @windowHandle, global::System.Drawing.Color? @color, global::System.IObserver<global::System.Boolean> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@SetBorderColor(@windowHandle, @color)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-08c8c065a616"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetBorderColor(System.IntPtr,System.Nullable{System.Drawing.Color})`
+
+Sets the color of the window border.
+
+```csharp
+public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetBorderColor(nint windowHandle, System.Drawing.Color? color)
+```
+
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:59`.
+
+- `windowHandle` (`nint`): The top-level window.
+- `color` (`System.Drawing.Color?`): The color, a color with alpha zero for no border, or null for the color that Windows selects.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(nint @windowHandle, global::System.Drawing.Color? @color, global::System.IObserver<global::System.Boolean> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@SetBorderColor(@windowHandle, @color)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-eee7090cff43"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetCaptionColor(System.IntPtr,System.Nullable{System.Drawing.Color})`
+
+Sets the background color of the title bar.
+
+```csharp
+public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetCaptionColor(System.IntPtr windowHandle, System.Drawing.Color? color)
+```
+
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:67`.
+
+- `windowHandle` (`System.IntPtr`): The top-level window.
+- `color` (`System.Drawing.Color?`): The color, whose alpha value is ignored, or null for the color that Windows selects.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.IntPtr @windowHandle, global::System.Drawing.Color? @color, global::System.IObserver<global::System.Boolean> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@SetCaptionColor(@windowHandle, @color)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-8d1cabefec04"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetCaptionColor(System.IntPtr,System.Nullable{System.Drawing.Color})`
+
+Sets the background color of the title bar.
+
+```csharp
+public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetCaptionColor(nint windowHandle, System.Drawing.Color? color)
+```
+
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:67`.
+
+- `windowHandle` (`nint`): The top-level window.
+- `color` (`System.Drawing.Color?`): The color, whose alpha value is ignored, or null for the color that Windows selects.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(nint @windowHandle, global::System.Drawing.Color? @color, global::System.IObserver<global::System.Boolean> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@SetCaptionColor(@windowHandle, @color)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-d13e88f56e39"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetCaptionTextColor(System.IntPtr,System.Nullable{System.Drawing.Color})`
+
+Sets the color of the title bar text.
+
+```csharp
+public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetCaptionTextColor(System.IntPtr windowHandle, System.Drawing.Color? color)
+```
+
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:75`.
+
+- `windowHandle` (`System.IntPtr`): The top-level window.
+- `color` (`System.Drawing.Color?`): The color, whose alpha value is ignored, or null for the color that Windows selects.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.IntPtr @windowHandle, global::System.Drawing.Color? @color, global::System.IObserver<global::System.Boolean> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@SetCaptionTextColor(@windowHandle, @color)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-0d2fb74cca8b"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetCaptionTextColor(System.IntPtr,System.Nullable{System.Drawing.Color})`
+
+Sets the color of the title bar text.
+
+```csharp
+public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetCaptionTextColor(nint windowHandle, System.Drawing.Color? color)
+```
+
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:75`.
+
+- `windowHandle` (`nint`): The top-level window.
+- `color` (`System.Drawing.Color?`): The color, whose alpha value is ignored, or null for the color that Windows selects.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(nint @windowHandle, global::System.Drawing.Color? @color, global::System.IObserver<global::System.Boolean> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@SetCaptionTextColor(@windowHandle, @color)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-c08b77beff61"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetImmersiveDarkMode(System.IntPtr,System.Boolean)`
+
+Allows Windows to draw the title bar and the border of a window in dark colors.
+
+```csharp
+public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetImmersiveDarkMode(System.IntPtr windowHandle, bool isDark)
+```
+
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:32`.
+
+- `windowHandle` (`System.IntPtr`): The top-level window.
+- `isDark` (`bool`): true for dark colors, false for light colors.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.IntPtr @windowHandle, global::System.Boolean @isDark, global::System.IObserver<global::System.Boolean> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@SetImmersiveDarkMode(@windowHandle, @isDark)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-cca1b6f03ec2"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetImmersiveDarkMode(System.IntPtr,System.Boolean)`
+
+Allows Windows to draw the title bar and the border of a window in dark colors.
+
+```csharp
+public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetImmersiveDarkMode(nint windowHandle, bool isDark)
+```
+
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:32`.
+
+- `windowHandle` (`nint`): The top-level window.
+- `isDark` (`bool`): true for dark colors, false for light colors.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(nint @windowHandle, global::System.Boolean @isDark, global::System.IObserver<global::System.Boolean> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@SetImmersiveDarkMode(@windowHandle, @isDark)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-2c67358caee5"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetSystemBackdrop(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType)`
+
+Selects the material that Windows draws behind a window. It is visible in the title bar, and in the client area only where the frame was extended with M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.ExtendFrameIntoClientArea(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmMargins) and the window draws transparent pixels.
+
+```csharp
+public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetSystemBackdrop(System.IntPtr windowHandle, CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType backdropType)
+```
+
+Availability: net47, net471, net472, net48, net481. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:51`.
+
+- `windowHandle` (`System.IntPtr`): The top-level window.
+- `backdropType` (`CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType`): The material.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(global::System.IntPtr @windowHandle, global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType @backdropType, global::System.IObserver<global::System.Boolean> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@SetSystemBackdrop(@windowHandle, @backdropType)).Select(value => value).Observe().Subscribe(operationObserver);
+    }
+}
+```
+
+<a id="api-c4a6f0d98d7a"></a>
+
+## `M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetSystemBackdrop(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType)`
+
+Selects the material that Windows draws behind a window. It is visible in the title bar, and in the client area only where the frame was extended with M:CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.ExtendFrameIntoClientArea(System.IntPtr,CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs.DwmMargins) and the window draws transparent pixels.
+
+```csharp
+public static bool CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.SetSystemBackdrop(nint windowHandle, CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType backdropType)
+```
+
+Availability: net10.0-windows, net11.0-windows. Source: `src/CP.ReactiveUI.Primitives.Windows/Desktop/Composition/DwmApi.WindowAppearance.cs:51`.
+
+- `windowHandle` (`nint`): The top-level window.
+- `backdropType` (`CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType`): The material.
+
+```csharp
+internal static class ApiExample
+{
+    internal static global::System.IDisposable Call(nint @windowHandle, global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType @backdropType, global::System.IObserver<global::System.Boolean> operationObserver)
+    {
+        return global::CP.ReactiveUI.Primitives.Windows.Operations.WindowsOperation.From(() => global::CP.ReactiveUI.Primitives.Windows.Desktop.Composition.DwmApi.@SetSystemBackdrop(@windowHandle, @backdropType)).Select(value => value).Observe().Subscribe(operationObserver);
     }
 }
 ```
