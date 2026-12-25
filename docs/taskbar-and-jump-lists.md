@@ -362,7 +362,7 @@ Rules:
 - The user can remove the items of your categories, but not the tasks. Windows refuses a category that still has a removed item. So `Update(...)` leaves such items out and returns them once in `RemovedItems`. Forget them until the user opens them again. An item counts as removed when it starts the same program with the same arguments.
 - Give each category its own title. Each item of a category needs arguments, because Windows does not support an item without them. The separator is valid only between tasks.
 - `AreCategoriesShown` is false when Windows refused a category, for example because the user turned off recent items. The tasks are set all the same. True does not mean that the user sees everything, because Windows shows only as many items as fit, and it does not report that it hides the documents.
-- Windows shows a document only when your application is registered for its file type, and only while the user allows recent documents. `AddRecentDocument(...)` needs a full path, and does not report whether Windows shows the file.
+- Windows shows a document only when your application is [registered for its file type](files-and-shell.md#register-your-application-for-file-types), and only while the user allows recent documents. `AddRecentDocument(...)` needs a full path, and does not report whether Windows shows the file.
 - WPF has classes with similar names in `System.Windows.Shell`. A file that uses both namespaces needs an alias: `using JumpList = CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpList;`.
 
 ## Threads
