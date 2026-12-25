@@ -86,7 +86,7 @@ Console.ReadLine();
 
 | Member of `FileSystemMonitorOptions` | Purpose |
 | --- | --- |
-| `new FileSystemMonitorOptions(directory)`, `Directory` | The watched folder. |
+| `new FileSystemMonitorOptions(directory)`, `Directory` | The watched folder. A relative path starts at the current directory, and `Directory` returns the full path. |
 | `WithFilters(patterns)`, `Filters` | The patterns for the names. Without a pattern, every name matches. |
 | `WithSubdirectories()`, `IncludesSubdirectories` | Also watch all subfolders. |
 | `WithNotifyFilters(notifyFilters)`, `NotifyFilters` | The kinds of changes that Windows reports. The default is names, last write, and size. |
@@ -95,7 +95,7 @@ Console.ReadLine();
 
 - The options never change. Each `With...` method returns a copy, so use its result.
 - `WithFilters` replaces the earlier patterns. In a pattern, `*` stands for any characters and `?` for one character. Case is ignored, and `*.*` matches every name.
-- A pattern is compared with the name of a file, so it must not contain a folder. Use `WithSubdirectories()` to watch subfolders.
+- A pattern is compared with the name of a file or folder without its path, so it must not contain a folder. Use `WithSubdirectories()` to watch subfolders.
 - `NotifyFilters` is the enumeration `System.IO.NotifyFilters`. Without the names, new and deleted files are not reported.
 
 ## Wait for complete files
@@ -189,7 +189,7 @@ Console.ReadLine();
 - `WithoutUserInterface()` shows nothing, replaces files with the same name, and stops at the first error.
 - In a process without a user, for example in a service, Windows never shows a dialog. It answers every question with Yes, so it also replaces files with the same name.
 
-`WithOptions(...)` replaces the earlier options. A new builder uses `NoConfirmCreateFolder`. Combine the `ShellFileOperationOptions`:
+`WithOptions(...)` replaces the earlier options, also those of `WithoutUserInterface()`. So call it before `WithoutUserInterface()`, which keeps the other options. A new builder uses `NoConfirmCreateFolder`. Combine the `ShellFileOperationOptions`:
 
 | Option | Effect |
 | --- | --- |
@@ -221,8 +221,8 @@ A file that is too large for the Recycle Bin is deleted permanently, also with `
 
 ### Results
 
-- `ShellFileOperationResult` has `IsSuccess` (everything was done), `WasAborted` (the user, your application, or an error stopped at least one action), `ErrorCode` (the `HRESULT` of the whole operation), and `Items`.
-- Each `ShellFileItemResult` in `Items` has the `Action`, the `SourcePath`, the `ResultPath`, the `ErrorCode`, and `IsSuccess`, which is also `false` for a skipped item. `ShellFileAction` is `Copy`, `Move`, `Rename`, or `Delete`. Items inside of copied folders can be in the list too.
+- `ShellFileOperationResult` has `IsSuccess` (everything was done), `WasAborted` (the user, your application, or an error stopped at least one action), `HResult` (the native result of the whole operation; a negative value is a failure), and `Items`.
+- Each `ShellFileItemResult` in `Items` has the `Action`, the `SourcePath`, the `ResultPath`, the `HResult`, and `IsSuccess`, which is also `false` for a skipped item. `ShellFileAction` is `Copy`, `Move`, `Rename`, or `Delete`. Items inside of copied folders can be in the list too.
 - `ShellFileOperationProgress` has a `Kind`, which is a `ShellFileOperationProgressKind`: `Started`, `Progress`, `ItemCompleted` (`Item` has the result of one item), and at the end `Completed` (`Result` has the result of the operation). `Fraction` is the completed share of the work from 0 to 1, as Windows estimates it.
 - The failure of a single file is in the result and is not an exception. A `Win32Exception` means that the operation did not start, for example because a file or the destination folder does not exist. Then nothing was changed.
 - `Execute()` and `Observe()` throw an `InvalidOperationException` when the builder has no action.
@@ -387,12 +387,12 @@ Console.ReadLine();
 | `FreeSpaceChanged`, `ImageChanged`, `AssociationsChanged` | The free space of a drive, an image of the system image list, or a file type or URI scheme changed. |
 | `All`, `None` | All changes, or no change. |
 
-`Path` of a `ShellChange` is the item, or a name that starts with `::` for an item that is not in the file system. After a rename, `Path` is the previous path and `NewPath` is the new one. `Path` is `null` when Windows names no item, which is always so for `FreeSpaceChanged`, `ImageChanged`, and `AssociationsChanged`.
+`Path` of a `ShellChange` is the item, or a name that starts with `::` for an item that is not in the file system. After a rename, `Path` is the new path and `PreviousPath` is the one before it. For all other changes `PreviousPath` is `null`. `Path` is `null` when Windows names no item, which is always so for `FreeSpaceChanged`, `ImageChanged`, and `AssociationsChanged`.
 
 ### Notify Explorer
 
 - Call the `Notify...` methods after the change. They work on every thread. Windows reports no failure.
-- `NotifyChanged(...)` takes one kind of change of one item. For renames, images, and associations it throws an `ArgumentOutOfRangeException`. The item can be deleted already.
+- `NotifyChanged(...)` takes one kind of change of one item. For several kinds at once, and for renames, images, and associations, it throws an `ArgumentOutOfRangeException`. The item can be deleted already.
 - Windows accepts at most 259 characters for a path here.
 
 ## Shortcuts
@@ -430,12 +430,12 @@ Console.WriteLine($"{saved.TargetPath} {saved.Arguments}");
 ```
 
 - An instance never changes. Each `With...` method returns a changed copy, so use its result.
-- The target is a full path, or a path that starts with an environment variable, for example `%SystemRoot%\notepad.exe`. It does not have to exist. Windows limits it to 259 characters.
+- The target is a full path, or a path that starts with an environment variable, for example `%SystemRoot%\notepad.exe`. It does not have to exist. Windows limits it to 259 characters. Versions before Windows 10 version 1703 replace the spaces in the path when its drive does not exist.
 - Windows can replace the start of a path with an environment variable when it writes the file. Use `Environment.ExpandEnvironmentVariables(...)` before you compare or open a loaded path.
 - `Save(...)` on an existing shortcut keeps values that the class does not know, for example a keyboard shortcut. The path must end with `.lnk`, and its folder must exist.
 - `TargetPath` of a loaded shortcut is empty when the target is not a file or folder. You can save such a shortcut only to its own file. Otherwise `Save(...)` throws an `InvalidOperationException`.
-- `WithWindowState(...)` accepts the `ShowWindowCommands` values `Normal`, `Maximize`, and `ShowMinNoActivation`, because a shortcut file supports no others.
-- An Application User Model ID has no white space and at most 128 characters. A description has at most 1,024 characters.
+- `WithWindowState(...)` accepts the `ShowWindowCommands` values `Normal`, `Maximize`, and `ShowMinNoActivation`, because a shortcut file supports no others. The enumeration is in the namespace `CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums`.
+- An Application User Model ID has no white space and at most 128 characters. Windows returns at most 1,024 characters of a description.
 - Use `WithRunAsAdministrator(true)` only for a program of another vendor. Your own application asks for the rights in its application manifest.
 - The class never searches a moved target and shows no window. Folders for all users, for example `KnownFolder.CommonStartup`, need administrator rights.
 
@@ -566,7 +566,7 @@ associations.OpenSettings();
 
 ### Describe the file types and schemes
 
-- `ApplicationName` is the name that Windows shows in its list of applications. It must be unique and must not contain a backslash. The path of the program must be a full path.
+- `ApplicationName` is the name that Windows shows in its list of applications. It must not contain a backslash. It must be unique, because `Register()` replaces an entry with the same name in this list. The path of the program must be a full path, for example `C:\Contoso\Editor.exe`.
 - An instance never changes. `WithFileType` and `WithUriScheme` return a changed copy, so use their result.
 - A `FileTypeAssociation` has an `Extension`, a `ProgramId`, and a `Description`, which Explorer shows. The extension has only one period, because Windows uses only the part of a file name after the last one.
 - A `UriSchemeAssociation` has a `Scheme` without the colon, a `ProgramId`, and a `Description`.
@@ -576,10 +576,11 @@ associations.OpenSettings();
 
 ### Register and unregister
 
-- `Register()` makes your application the default one only for extensions and schemes that no application has. Otherwise Windows shows it under "Open with". The library never changes the choice of the user.
+- `Register()` makes your application the default one only for extensions and schemes that no application has, neither for the current user nor for all users. Otherwise Windows shows it under "Open with". The library never changes the choice of the user.
+- An extension belongs to another application when it has a default program, or an entry of another application in its list `OpenWithProgids`. `Register()` then only adds your application to this list. A scheme belongs to another application when its registry key has values but not the command of your application. `Register()` then leaves this key as it is.
 - `IsRegistered()` does not tell whether your application is the default one. Use `FileAssociations.GetAssociation(...)` for that.
-- `IsRegistered()` is `false` after your program moved to another folder. Call `Register()` again to repair the values.
-- `Unregister()` removes only values that `Register()` wrote with the same path and arguments. So call `Register()` first when your program moved.
+- `IsRegistered()` is `false` after your program moved to another folder, and after a call of `Register()` that failed. Call `Register()` again to repair the values.
+- `Unregister()` removes only values that `Register()` wrote with the same path and arguments. So call `Register()` first when your program moved. A scheme that another application also registered keeps its name and its value `URL Protocol`, which that application needs.
 - `Register()` and `Unregister()` tell Explorer about the change. You do not have to call `NotifyAssociationsChanged()`.
 - Call `Register()` before `OpenSettings()`. Windows 11 with an update of 2023 or later opens the page of your application, and older versions open the general page. Windows 8.1 and older do not have the page, so the method throws a `Win32Exception`.
 - In a service, or in a process that runs as another user, the class changes the settings of that account.
@@ -597,7 +598,8 @@ associations.OpenSettings();
 | `ShellChangeMonitor` | The background thread of the shared message window. Return quickly, because a slow observer delays the other streams of this window. |
 
 - `FileSystemMonitor` opens the folder while `Subscribe` runs. A folder that does not exist ends the stream on the thread that subscribes.
-- The methods run on the thread that calls them. `ShellFileOperationBuilder.Execute()` waits until the operation ends. `FileThumbnail` and `ShellFileProperties` can take seconds, so call them on a background thread.
+- `ShellChangeMonitor.ObserveFolder(...)` and `ObserveFolderTree(...)` look up the folder while `Subscribe` runs. This can take a while for a folder in a network.
+- The methods block the thread that calls them until they are done. `ShellFileOperationBuilder.Execute()` waits until the operation ends. `FileThumbnail` and `ShellFileProperties` can take seconds, so call them on a background thread.
 - Use `ObserveOn` to continue on the UI thread, as shown in [Threads](../README.md#threads).
 
 ## Errors
@@ -621,7 +623,7 @@ A stream reports a failure through `OnError`, so pass an error handler to `Subsc
 | A file does not exist or cannot be read | `ShellFileProperties` and `FileThumbnail` throw a `Win32Exception`. |
 | The number of a file property is larger than `long.MaxValue` | `OverflowException` |
 | The time of a file property is later than the year 9999 | `ArgumentOutOfRangeException` |
-| The registry cannot be read or changed | `ApplicationAssociations` throws a `Win32Exception`. Values that were written or removed before the failure stay so. The stream of `ObserveAssociation(...)` ends with a `Win32Exception`. |
+| The registry cannot be read or changed | `ApplicationAssociations` throws a `Win32Exception`. Values that were written or removed before the failure stay so. The stream of `ObserveAssociation(...)` ends with a `Win32Exception`. The error code is 5 when the access is denied. |
 
 What happens when your own observer throws depends on the stream. See also [Exceptions in your observer](../README.md#exceptions-in-your-observer).
 
