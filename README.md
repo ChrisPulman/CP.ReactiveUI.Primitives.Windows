@@ -650,7 +650,7 @@ An `IInteropWindow` holds a window handle and the values that you read from the 
 | `MoveTo(...)`, `Maximize()`, `Minimize()`, `Restore()`, `SetPlacement(...)`, `SetStyle(...)`, `SetExtendedStyle(...)` | Change a window. Each method returns the window, so calls can be chained. |
 | `ToForegroundAsync()` | Restore the window if it is minimized and ask Windows to activate it. |
 | `RestorePlacement(placement)`, `ObservePlacementChanges()` | Restore a saved placement where the user can reach the window, also after a display was removed. Observe the placement to save it. |
-| `IsTopmost()`, `SetTopmost(isTopmost)` | Ask or change whether the window stays above all normal windows. |
+| `IsTopmost()`, `SetTopmost(isTopmost)` | Ask or change whether the window stays above all normal windows. The result is `false` when Windows ignored the change, for example for a window that was never shown. |
 | `PrintWindow()`, `PrintWindow(flags)` | Copy the window, with its borders, to a new `Bitmap`, or return null. Dispose the bitmap. The flag `PW_RENDERFULLCONTENT` includes the content that the graphics card draws. |
 | `IsExcludedFromCapture()`, `SetExcludedFromCapture(isExcluded)` | Hide a window of your process from screenshots and screen sharing. |
 | `TryIsOnCurrentVirtualDesktop(...)`, `TryGetVirtualDesktopId(...)`, `TryMoveToVirtualDesktop(...)`, `ObserveCloakedChanges()` | Find the virtual desktop of a window, move a window of your process to another one, and observe whether Windows hides the window. |

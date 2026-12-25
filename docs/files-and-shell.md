@@ -572,7 +572,7 @@ associations.OpenSettings();
 - An instance never changes. `WithFileType` and `WithUriScheme` return a changed copy, so use their result.
 - A `FileTypeAssociation` has an `Extension`, a `ProgramId`, and a `Description`, which Explorer shows. The extension has only one period, because Windows uses only the part of a file name after the last one.
 - A `UriSchemeAssociation` has a `Scheme` without the colon, a `ProgramId`, and a `Description`.
-- A `ProgramId` consists of names with periods between them, for example `Contoso.Document.1`. It must be unique on every computer.
+- A `ProgramId` consists of names with periods between them, for example `Contoso.Document.1`. It must be unique on every computer. It must not be the same as a URI scheme of your application, because both are names of registry keys. `WithFileType` and `WithUriScheme` throw an `ArgumentException` then.
 - `IconLocation` is the path of the icon and its index after a comma, for example `C:\Contoso\Editor.exe,1`. Without it, Windows uses the first icon of your program.
 - `Arguments` are the arguments of your program. Windows starts it with the path or the address in place of `%1`, which is also the default. The library writes each argument between quotation marks.
 
@@ -582,7 +582,7 @@ associations.OpenSettings();
 - An extension belongs to another application when it has a default program, or an entry of another application in its list `OpenWithProgids`. `Register()` then only adds your application to this list. A scheme belongs to another application when its registry key has values but not the command of your application. `Register()` then leaves this key as it is.
 - `IsRegistered()` does not tell whether your application is the default one. Use `FileAssociations.GetAssociation(...)` for that.
 - `IsRegistered()` is `false` after your program moved to another folder, and after a call of `Register()` that failed. Call `Register()` again to repair the values.
-- `Unregister()` removes only values that `Register()` wrote with the same path and arguments. So call `Register()` first when your program moved. A scheme that another application also registered keeps its name and its value `URL Protocol`, which that application needs.
+- `Unregister()` removes only values that `Register()` wrote with the same path and arguments. So call `Register()` first when your program moved. A scheme that another application also registered keeps its name and its value `URL Protocol`, which that application needs. When a call fails, call `Unregister()` again to remove the rest.
 - `Register()` and `Unregister()` tell Explorer about the change. You do not have to call `NotifyAssociationsChanged()`.
 - Call `Register()` before `OpenSettings()`. Windows 11 with an update of 2023 or later opens the page of your application, and older versions open the general page. Windows 8.1 and older do not have the page, so the method throws a `Win32Exception`.
 - In a service, or in a process that runs as another user, the class changes the settings of that account.
