@@ -17,9 +17,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications;
 
 /// <summary>Shows an icon in the notification area of the taskbar and publishes what the user does with it.</summary>
 /// <remarks>
-/// It needs no window, no STA thread and no message loop, and every member can be called on every thread. The streams send their values on
-/// the thread of <see cref="SharedMessageWindow"/>, which all icons of the process use. Dispose the icon before the process ends. Otherwise
-/// the taskbar shows its picture until the pointer moves over it. A Windows service has no taskbar, so its icons are never shown.
+/// It needs no window, no STA thread and no message loop, and every member can be called on every thread. The streams of the user's actions
+/// send their values on the thread of <see cref="SharedMessageWindow"/>, which all icons of the process use. Dispose the icon before the
+/// process ends. Otherwise the taskbar shows its picture until the pointer moves over it. A Windows service has no taskbar, so its icons
+/// are never shown.
 /// </remarks>
 [DebuggerDisplay("Id: {_id}, Shown: {IsShown}")]
 public sealed class NotificationIcon : IDisposable
