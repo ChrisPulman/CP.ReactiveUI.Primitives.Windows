@@ -79,10 +79,12 @@ The builder is immutable: each call returns a new builder. Services are read eve
 Each category of a `SystemSnapshot` is a `MonitoringResult<T>`:
 
 - `Status` is `NotRequested`, `Available`, `Unavailable`, `AccessDenied`, or `Failed`, and `IsAvailable` tells whether it is `Available`.
-- `Value` is the result, which is `null` when there is none. `Error` is then the reason.
+- `Value` is the result, which is `null` when there is none. `Error` is then the reason, except for `NotRequested`, which has no `Error`.
 - `CapturedAt` is the time of the reading. It is older than the snapshot when a slow category is reused. A slow category that failed is also reused until its next reading.
 
-A category that fails does not stop the others.
+A category that fails does not stop the others. A category that reads WMI can be `Available` although its query failed, see [Failed WMI queries](#failed-wmi-queries).
+
+The categories are read one after another. A slow category, such as the hardware inventory, delays each snapshot in which it is read again.
 
 ## Monitor one category
 
@@ -138,16 +140,44 @@ These streams of the same namespace report single changes. Other guides describe
 
 A property is `null` when Windows does not supply the value. The CPU load, throughput, and other rates are calculated from two readings, so they are `null` in the first sample of a stream and after a single `Capture()`. Use a stream, or a [`PerformanceCounterQuery`](#performance-counters) that you keep, when you need them.
 
-The snapshot for a process id that is not running has an empty `Processes` list. `ProcessInfo.Errors` lists the values that could not be read, for example because access was denied or the process ended.
+The snapshot for a process id that is not running has an empty `Processes` list. `ProcessInfo.Errors` lists the values that could not be read, for example because access was denied or the process ended. In the same way, `NetworkSnapshot.Errors` lists the interfaces that could not be read, and `StorageDriveSnapshot.Error` has the reason for one drive.
 
 ## Subscriptions, threads, and errors
 
 - Nothing is read before you subscribe. Each subscription has its own samples and its own rate history.
 - The first sample is read at once. The interval starts again when a sample was delivered, so two readings never overlap. An interval that is shorter than one millisecond or longer than about 49 days throws an `ArgumentOutOfRangeException`.
 - Samples are read and delivered on a thread pool thread. Move to your UI thread before you update controls, as shown in [Threads](../README.md#threads).
-- An exception while reading a single category ends its stream with `OnError`. In a `SystemSnapshot` it becomes the `Status` and `Error` of that category, and the stream continues.
+- `Capture()` blocks the calling thread until the reading is complete. The WMI queries of the hardware, the services, and the sensors can take seconds, so don't call it on the UI thread.
+- An exception while reading a single category ends its stream with `OnError`, and `Capture()` throws it. In a `SystemSnapshot` it becomes the `Status` and `Error` of that category, and the stream continues.
 - An exception that your own `OnNext` throws is not caught. It is unhandled on the sampling thread and ends the process, so catch it in your observer. `WindowsManagement.ObserveChanges(...)` behaves in the same way. The streams of [network changes](#network-changes) end only your subscription.
 - `Dispose()` does not wait for a reading that is still running. You can call it on the UI thread and inside `OnNext`. The result of that reading is discarded.
+
+### Failed WMI queries
+
+A failed WMI query is not an exception. The stream continues, the category of a `SystemSnapshot` stays `Available`, and the values are missing from the snapshot. The `WmiQueryResult` of the query tells the reason in `Status` and `Error`:
+
+| Information | Result of the query |
+| --- | --- |
+| Hardware | `HardwareSnapshot.Queries`, one result for each WMI class, for example `Queries["Win32_BIOS"]` |
+| Services | `ServiceSnapshot.Query` |
+| ACPI thermal zones | `ThermalSnapshot.ThermalZones` |
+| GPU adapters | `GraphicsSnapshot.Inventory` |
+| Parent and command line of the processes | `ProcessSnapshot.ExtendedIdentityResult` |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
+
+ServiceSnapshot snapshot = ServiceMonitoring.Capture();
+if (snapshot.Query.Status != WmiQueryStatus.Available)
+{
+    Console.WriteLine($"The list is not complete: {snapshot.Query.Status} {snapshot.Query.Error}");
+}
+
+foreach (ServiceInfo service in snapshot.Services)
+{
+    Console.WriteLine($"{service.Name}: {service.State}");
+}
+```
 
 ## Control processes, services, and power plans
 
@@ -174,7 +204,7 @@ if (!result.IsAccepted)
 
 **Processes.** `ProcessTarget.ForId(id)` identifies the process by its id and its creation time. It throws an `ArgumentException` when no process has this id. `WithPriority`, `WithAffinity`, `CloseMainWindow`, and `Terminate` throw an `ArgumentException` when the process has ended, and an `InvalidOperationException` when another process uses its id. All of them throw a `Win32Exception` when Windows denies the access. `WithAffinity` throws an `ArgumentOutOfRangeException` for a mask of zero. `CloseMainWindow` returns whether a close message was sent. `Terminate` ends only this process, not the processes that it started.
 
-**Services.** `Start`, `Stop`, `Pause`, `Resume`, and `WithStartMode` return a `ServiceControlResult` and don't throw when the request fails. `IsAccepted` is `true` when the service control manager accepted the request, which can be before the service reached the new state. Follow the state with [`ServiceMonitoring.ObserveStatus(name)`](system-and-security.md#status-of-one-service). A rejected request has a `NativeCode`, and a request that could not be sent has an `Error`. A call waits up to 40 seconds. Most services need an elevated process. `ForName(name)` takes the key name of the service, not its display name, and throws an `ArgumentException` for an empty name or one with a control character.
+**Services.** `Start`, `Stop`, `Pause`, `Resume`, and `WithStartMode` return a `ServiceControlResult` and don't throw when the request fails. `IsAccepted` is `true` when the service control manager accepted the request, which can be before the service reached the new state. Follow the state with [`ServiceMonitoring.ObserveStatus(name)`](system-and-security.md#status-of-one-service). A rejected request has a `NativeCode`. When there is no code, `Error` has the reason: the request could not be sent, or it was not finished within 40 seconds. After such a timeout, Windows can still complete the request, so read the state of the service before you send it again. Most services need an elevated process. `ForName(name)` takes the key name of the service, not its display name, and throws an `ArgumentException` for an empty name or one with a control character.
 
 **Power plans.** `PowerPlans.GetPlans()` and `GetActive()` return the plans, and `PowerPlans.SetActive(id)` or `PowerPlan.Activate()` switches to one. `WithAcValue` stores a setting for external power, and `WithDcValue` stores it for the battery. `Activate()` also applies the stored settings. `ReadAcValue` and `ReadDcValue` read a setting. `PowerSettings` contains the ids of common settings. Failures are thrown as a `Win32Exception`, and `PowerPlan.ForId(...)` throws an `ArgumentException` for an empty id.
 
@@ -211,6 +241,8 @@ foreach (BrightnessSample display in BrightnessMonitoring.GetDisplays())
 }
 ```
 
+`GetDisplays()` returns only the displays that were found. When one is missing, call `BrightnessMonitoring.Capture()`. It returns the same list in `Displays`, and the reasons in `Errors`, for example when the driver supplies no brightness through WMI. `Observe(interval)` delivers this snapshot periodically.
+
 `BrightnessPanel.SetBrightness` accepts 0 to 100 and throws:
 
 - an `ArgumentOutOfRangeException` for a higher value,
@@ -218,7 +250,7 @@ foreach (BrightnessSample display in BrightnessMonitoring.GetDisplays())
 - an `UnauthorizedAccessException` when access is denied,
 - a `WindowsManagementException` or a `Win32Exception` when the driver rejects the request.
 
-For an external monitor, call `BrightnessDisplay.OpenForMonitor(monitorHandle)` with an `HMONITOR`. It returns a `BrightnessDisplay` for each physical monitor. `Capture()` reads the current value and the range. When this fails, `BrightnessSample.Error` has the reason. `SetBrightness(value)` throws an `ArgumentOutOfRangeException` for a value outside the range, and a `Win32Exception` when the monitor refuses the request. Dispose every returned object.
+For an external monitor, call `BrightnessDisplay.OpenForMonitor(monitorHandle)` with an `HMONITOR`, for example from `User32Api.MonitorFromWindow(...)` in `CP.ReactiveUI.Primitives.Windows.Native.UserInterface`. It returns a `BrightnessDisplay` for each physical monitor, and throws an `ArgumentException` for a zero handle and a `Win32Exception` when Windows cannot open the monitors. `Capture()` reads the current value and the range. When this fails, `BrightnessSample.Error` has the reason. `SetBrightness(value)` throws an `ArgumentOutOfRangeException` for a value outside the range, and a `Win32Exception` when the monitor refuses the request. Dispose every returned object.
 
 ## Network changes
 
@@ -326,7 +358,7 @@ Microsoft describes the [status codes](https://learn.microsoft.com/windows/win32
 
 ## Sensors
 
-Windows itself supplies only ACPI thermal zones. They describe zones of the firmware, not the temperature of a CPU core. Other sensors need an `IThermalSensorProvider`. `NvidiaSensorProvider` is included and reads the temperature, power, clocks, fan speed, load, and memory of NVIDIA GPUs.
+Windows itself supplies only ACPI thermal zones. They describe zones of the firmware, not the temperature of a CPU core. The firmware can have no zones, and Windows can deny them to a process that is not elevated. [`ThermalSnapshot.ThermalZones`](#failed-wmi-queries) tells the difference. Other sensors need an `IThermalSensorProvider`. `NvidiaSensorProvider` is included and reads the temperature, power, clocks, fan speed, load, and memory of NVIDIA GPUs.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
