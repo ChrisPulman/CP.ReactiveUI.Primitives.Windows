@@ -183,7 +183,7 @@ Rules:
 | `icon.SetMenu(items)` | Set the items from top to bottom. An empty list removes the menu. |
 | `icon.ObserveMenuSelections()` | Observe the items that the user chooses. |
 | `new NotificationMenuItem(text)` | Create an item with its `Text`. An ampersand marks the access key, and two ampersands show one. |
-| `IsEnabled`, `IsChecked` | Whether the user can choose the item, and whether it has a check mark. |
+| `IsEnabled`, `IsChecked` | Whether the user can choose the item, which is true at first, and whether it has a check mark. |
 | `NotificationMenuItem.Separator` | A line between groups of items. You can use it more than once. |
 
 ```csharp
@@ -469,6 +469,7 @@ Rules:
 - Disposing the subscription or closing the window gives the area back. The window then keeps its last bounds. Do one of the two before the process ends. Otherwise the area can stay reserved without a window.
 - The thickness is the height at the top or bottom edge, and the width at the left or right edge, in physical pixels. After a change of the DPI, dispose the subscription and subscribe again with a new thickness.
 - The stream sends a new placement when the taskbar, another app bar, or the display changed, when Explorer restarted, and when a full-screen application opens or closes. The window goes behind a full-screen application and comes back afterwards.
+- Set `TopMost` of the form or `Topmost` of the WPF window. Windows can otherwise leave the window behind the windows that overlap it after the full-screen application closed.
 - You can dock a window once. A second subscription ends with an `InvalidOperationException`.
 - The stream completes when the handle of the window is destroyed. A form that creates its handle again needs a new subscription.
 

@@ -374,7 +374,8 @@ public static class TopmostSample
 Rules:
 
 - `SetTopmost(...)` does not activate the window, and it changes neither its position nor its size.
-- It returns false for a window of a process with higher rights.
+- Call it when the window is visible, because Windows can ignore it for a window that was never shown.
+- It returns false when Windows ignored the change, and for a window of a process with higher rights.
 
 ## Screen captures and pictures of a window
 
