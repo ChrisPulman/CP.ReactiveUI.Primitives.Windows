@@ -69,6 +69,7 @@ public sealed class JumpListTests
         await Assert.That(static () => new JumpListCategory("a", null!)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(static () => new JumpListCategory("a", [null!])).ThrowsExactly<ArgumentException>();
         await Assert.That(static () => new JumpListCategory("a", [JumpListItem.Separator])).ThrowsExactly<ArgumentException>();
+        await Assert.That(static () => new JumpListCategory("a", [new("a", string.Empty)])).ThrowsExactly<ArgumentException>();
         await Assert.That(static () => JumpList.Update(null!)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(static () => JumpList.Update(new() { ApplicationId = "two words" })).ThrowsExactly<ArgumentException>();
         await Assert.That(() => JumpList.Update(withoutTask)).ThrowsExactly<ArgumentException>();
@@ -76,6 +77,7 @@ public sealed class JumpListTests
         await Assert.That(static () => JumpList.Delete(string.Empty)).ThrowsExactly<ArgumentException>();
         await Assert.That(static () => JumpList.AddRecentDocument(null!)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(static () => JumpList.AddRecentDocument(string.Empty)).ThrowsExactly<ArgumentException>();
+        await Assert.That(static () => JumpList.AddRecentDocument("  ")).ThrowsExactly<ArgumentException>();
         await Assert.That(static () => JumpList.AddRecentDocument("Plan.txt")).ThrowsExactly<ArgumentException>();
         await Assert.That(static () => JumpList.AddRecentDocument("C:Plan.txt")).ThrowsExactly<ArgumentException>();
         await Assert.That(static () => JumpList.AddRecentDocument(@"\Plan.txt")).ThrowsExactly<ArgumentException>();
@@ -91,9 +93,18 @@ public sealed class JumpListTests
         content.Tasks.Add(JumpListItem.Separator);
         content.Tasks.Add(new("Compose", "/compose"));
         content.Categories.Add(new(Title, [new("One", "/open one"), new("Two", "/open two")]));
-        var update = JumpList.Update(content);
-        var empty = await Task.Run(static () => JumpList.Update(new() { ApplicationId = Identifier }));
-        JumpList.Delete(Identifier);
+        JumpListUpdate update;
+        JumpListUpdate empty;
+        try
+        {
+            update = JumpList.Update(content);
+            empty = await Task.Run(static () => JumpList.Update(new() { ApplicationId = Identifier }));
+        }
+        finally
+        {
+            JumpList.Delete(Identifier);
+        }
+
         JumpList.Delete(Identifier);
 
         await Assert.That(update.RemovedItems).IsEmpty();
@@ -107,38 +118,56 @@ public sealed class JumpListTests
     {
         JumpListContent content = new();
         content.Tasks.Add(new("New window", "/new"));
-        var update = JumpList.Update(content);
-        JumpList.Delete(null);
+        JumpListUpdate update;
+        try
+        {
+            update = JumpList.Update(content);
+        }
+        finally
+        {
+            JumpList.Delete(null);
+        }
 
         await Assert.That(update.AreCategoriesShown).IsTrue();
         await Assert.That(update.RemovedItems).IsEmpty();
     }
 
-    /// <summary>Verifies Windows takes a recent document from both apartments. It gives no result, and it does not change the file.</summary>
+    /// <summary>
+    /// Verifies Windows takes a recent document from both apartments. It gives no result. The path is the one of a program that does not exist,
+    /// because Windows never lists programs. So the test does not change the recent documents of the user.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task AddRecentDocument_RealFile_IsAcceptedAsync()
+    public async Task AddRecentDocument_MissingProgram_IsAcceptedAsync()
     {
-        var path = CreateFile();
+        var name = Guid.NewGuid().ToString("N");
+        var path = Path.Combine(Path.GetTempPath(), $"{name}.exe");
         try
         {
             JumpList.AddRecentDocument(path);
             await Task.Run(() => JumpList.AddRecentDocument(path));
 
-            await Assert.That(File.Exists(path)).IsTrue();
+            await Assert.That(File.Exists(path)).IsFalse();
         }
         finally
         {
-            File.Delete(path);
+            DeleteRecentLinks(name);
         }
     }
 
-    /// <summary>Creates an empty file with a type that every computer knows.</summary>
-    /// <returns>The full path.</returns>
-    private static string CreateFile()
+    /// <summary>Deletes the links to a recent document, in case that Windows made one.</summary>
+    /// <param name="name">The start of the file name.</param>
+    private static void DeleteRecentLinks(string name)
     {
-        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.txt");
-        File.Create(path).Dispose();
-        return path;
+        var folder = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
+        if (folder.Length == 0)
+        {
+            return;
+        }
+
+        foreach (var link in Directory.GetFiles(folder, $"{name}*"))
+        {
+            File.Delete(link);
+        }
     }
 }

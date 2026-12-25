@@ -93,8 +93,14 @@ internal static class TaskbarAotChecks
         content.Tasks.Add(JumpListItem.Separator);
         content.Tasks.Add(new("Compose", "/compose"));
         content.Categories.Add(new("Projects", [new("One", "/open one")]));
-        var update = JumpList.Update(content);
-        JumpList.Delete(Identifier);
-        return $"categories: {update.AreCategoriesShown}, removed: {update.RemovedItems.Count}";
+        try
+        {
+            var update = JumpList.Update(content);
+            return $"categories: {update.AreCategoriesShown}, removed: {update.RemovedItems.Count}";
+        }
+        finally
+        {
+            JumpList.Delete(Identifier);
+        }
     }
 }

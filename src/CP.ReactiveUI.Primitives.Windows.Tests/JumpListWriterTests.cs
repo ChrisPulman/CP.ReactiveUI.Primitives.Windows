@@ -25,6 +25,9 @@ public sealed class JumpListWriterTests
     /// <summary>The native result for an application without a jump list.</summary>
     private const int FileNotFound = unchecked((int)0x80070002);
 
+    /// <summary>The native result for a user without any jump list.</summary>
+    private const int PathNotFound = unchecked((int)0x80070003);
+
     /// <summary>The call that starts a list.</summary>
     private const string Begin = "begin";
 
@@ -45,6 +48,12 @@ public sealed class JumpListWriterTests
 
     /// <summary>The program that the items start.</summary>
     private const string Program = @"C:\Windows\notepad.exe";
+
+    /// <summary>The title of an item that the user removed.</summary>
+    private const string RemovedTitle = "Removed";
+
+    /// <summary>The call that deletes the list of an application without an ID.</summary>
+    private const string DeleteOwn = "delete null";
 
     /// <summary>Another program.</summary>
     private const string Explorer = @"C:\Windows\explorer.exe";
@@ -99,8 +108,8 @@ public sealed class JumpListWriterTests
         const string OpenThree = "/open three";
         var windows = Environment.ExpandEnvironmentVariables("%SystemRoot%");
         using FakeJumpListApi api = new();
-        api.RemovedItems.Add(new("Removed", OpenOne, Program.ToUpperInvariant()));
-        api.RemovedItems.Add(new("Removed", OpenThree, $@"{windows}\regedit.exe"));
+        api.RemovedItems.Add(new(RemovedTitle, OpenOne, Program.ToUpperInvariant()));
+        api.RemovedItems.Add(new(RemovedTitle, OpenThree, $@"{windows}\regedit.exe"));
         JumpListItem first = new("One", OpenOne, Program);
         JumpListItem third = new("Three", OpenThree, @"%SystemRoot%\regedit.exe");
         JumpListContent content = new();
@@ -120,6 +129,34 @@ public sealed class JumpListWriterTests
             ],
             CollectionOrdering.Matching);
         await Assert.That(api.IsReleased).IsTrue();
+    }
+
+    /// <summary>Verifies a removed item is found when its link does not keep the path of the item, for example because it has a short name.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Update_LinkChangesPath_FindsRemovedItemAsync()
+    {
+        using FakeJumpListApi api = new() { GetStoredPath = static path => path.Replace("PROGRA~1", "Program Files") };
+        api.RemovedItems.Add(new(RemovedTitle, OpenOne, @"C:\Program Files\Studio.exe"));
+        JumpListItem removed = new("One", OpenOne, @"C:\PROGRA~1\Studio.exe");
+        JumpListContent content = new();
+        content.Categories.Add(new(Projects, [removed]));
+        var update = JumpListWriter.Update(api, null, content);
+
+        await Assert.That(update.RemovedItems).IsEquivalentTo([removed]);
+        await Assert.That(api.Calls).IsEquivalentTo([Begin, Commit], CollectionOrdering.Matching);
+        await Assert.That(api.IsReleased).IsTrue();
+    }
+
+    /// <summary>Verifies a recent document gets the separators of folders that Windows knows.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task AddRecentDocument_OtherSeparators_AreConvertedAsync()
+    {
+        using FakeJumpListApi api = new();
+        JumpListWriter.AddRecentDocument(api, "C:/Work/Plan.txt");
+
+        await Assert.That(api.Calls).IsEquivalentTo([@"document C:\Work\Plan.txt"]);
     }
 
     /// <summary>Verifies the tasks are set when Windows refuses a category or the documents.</summary>
@@ -196,13 +233,15 @@ public sealed class JumpListWriterTests
         JumpListWriter.Delete(api, Product);
         api.Failures[nameof(ICustomDestinationList.DeleteList)] = FileNotFound;
         JumpListWriter.Delete(api, null);
+        api.Failures[nameof(ICustomDestinationList.DeleteList)] = PathNotFound;
+        JumpListWriter.Delete(api, null);
         api.Failures[nameof(ICustomDestinationList.DeleteList)] = AccessDenied;
         var refused = await Assert.That(() => JumpListWriter.Delete(api, null)).Throws<NativeWin32Exception>();
         api.Failures[nameof(IJumpListApi.CreateList)] = AccessDenied;
         await Assert.That(() => JumpListWriter.Delete(api, null)).Throws<NativeWin32Exception>();
 
         await Assert.That(refused!.NativeErrorCode).IsEqualTo(Five);
-        await Assert.That(api.Calls).IsEquivalentTo([$"delete {Product}", "delete null", "delete null"], CollectionOrdering.Matching);
+        await Assert.That(api.Calls).IsEquivalentTo([$"delete {Product}", DeleteOwn, DeleteOwn, DeleteOwn], CollectionOrdering.Matching);
         await Assert.That(api.IsReleased).IsTrue();
     }
 

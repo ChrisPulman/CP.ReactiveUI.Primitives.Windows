@@ -99,6 +99,9 @@ internal sealed unsafe class FakeJumpListApi : IJumpListApi, IDisposable
     /// <summary>Gets the items that the user removed.</summary>
     internal List<JumpListItem> RemovedItems { get; } = [];
 
+    /// <summary>Gets or sets the change of a path when a link stores it.</summary>
+    internal Func<string, string> GetStoredPath { get; set; } = static path => path;
+
     /// <summary>Gets a value indicating whether the code under test released every object.</summary>
     internal bool IsReleased =>
         _list.References == One && _collections.TrueForAll(static collection => collection.References == One) && _links.TrueForAll(static link => link.References == Two);
@@ -149,7 +152,7 @@ internal sealed unsafe class FakeJumpListApi : IJumpListApi, IDisposable
     /// <returns>The link.</returns>
     private FakeJumpListLink AddLink()
     {
-        FakeJumpListLink link = new(GetStatus);
+        FakeJumpListLink link = new(GetStatus, GetStoredPath);
         _links.Add(link);
         return link;
     }

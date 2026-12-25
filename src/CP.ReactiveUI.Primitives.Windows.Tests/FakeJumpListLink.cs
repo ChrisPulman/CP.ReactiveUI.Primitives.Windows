@@ -44,7 +44,8 @@ internal sealed class FakeJumpListLink : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="FakeJumpListLink"/> class.</summary>
     /// <param name="getStatus">Gets the native result by the name of the method.</param>
-    internal FakeJumpListLink(Func<string, int> getStatus)
+    /// <param name="getStoredPath">Gets the path that the link stores.</param>
+    internal FakeJumpListLink(Func<string, int> getStatus, Func<string, string> getStoredPath)
     {
         _getStatus = getStatus;
         GetPathCall getPath = (_, buffer, length, _, _) => Read(nameof(IShellLinkW.SetPath), buffer, length);
@@ -53,7 +54,12 @@ internal sealed class FakeJumpListLink : IDisposable
         SetTextCall setWorkingDirectory = (_, text) => Write(nameof(IShellLinkW.SetWorkingDirectory), text);
         SetTextCall setArguments = (_, text) => Write(nameof(IShellLinkW.SetArguments), text);
         SetIconCall setIcon = SetIcon;
-        SetTextCall setPath = (_, text) => Write(nameof(IShellLinkW.SetPath), text);
+        SetTextCall setPath = (_, text) =>
+        {
+            var status = Write(nameof(IShellLinkW.SetPath), text);
+            _texts[nameof(IShellLinkW.SetPath)] = getStoredPath(Get(nameof(IShellLinkW.SetPath)));
+            return status;
+        };
         _link = new(
             IShellLinkW.IID_Guid,
             LinkSlotCount,

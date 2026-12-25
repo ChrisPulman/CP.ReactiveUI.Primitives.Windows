@@ -55,21 +55,17 @@ public static class JumpList
     /// </summary>
     /// <param name="path">The full path of the file.</param>
     /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException"><paramref name="path"/> is empty, or it is not a full path.</exception>
+    /// <exception cref="ArgumentException"><paramref name="path"/> is blank, or it is not a full path.</exception>
     public static void AddRecentDocument(string path)
     {
         // A missing path would clear the recent documents of all applications.
-        Throw.IfNullOrEmpty(path, nameof(path));
+        Throw.IfNullOrWhiteSpace(path, nameof(path));
         if (Path.GetPathRoot(path)!.Length < MinimumRootLength)
         {
             throw new ArgumentException("The path of a recent document must be a full path.", nameof(path));
         }
 
-        _ = ComApartment.Run(ApartmentState.STA, () =>
-        {
-            Api.AddRecentDocument(path);
-            return true;
-        });
+        JumpListWriter.AddRecentDocument(Api, path);
     }
 
     /// <summary>Throws when an optional ID is not valid.</summary>

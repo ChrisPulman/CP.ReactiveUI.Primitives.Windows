@@ -23,6 +23,9 @@ internal static unsafe class JumpListWriter
     /// <summary>The native status for an application without a jump list.</summary>
     private const int NoList = unchecked((int)0x80070002);
 
+    /// <summary>The native status for a user without any jump list, because Windows creates the folder with the first one.</summary>
+    private const int NoFolder = unchecked((int)0x80070003);
+
     /// <summary>The number of characters of the longest path and of the longest arguments. Windows cuts a longer text without an error.</summary>
     private const int BufferLength = 32_768;
 
@@ -84,11 +87,21 @@ internal static unsafe class JumpListWriter
                 _ = list->Release();
             }
         });
-        if (status.Value != NoList)
+        if (status.Value is not (NoList or NoFolder))
         {
             NativeError.ThrowIfFailed(status);
         }
     }
+
+    /// <summary>Adds a file to the recent documents.</summary>
+    /// <param name="api">Calls Windows.</param>
+    /// <param name="path">The full path. The shell does not know the other separator of folders, which .NET accepts.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void AddRecentDocument(IJumpListApi api, string path) => _ = ComApartment.Run(ApartmentState.STA, () =>
+    {
+        api.AddRecentDocument(path.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar));
+        return true;
+    });
 
     /// <summary>Creates a collection with a link for each item.</summary>
     /// <param name="api">Calls Windows.</param>
@@ -120,7 +133,6 @@ internal static unsafe class JumpListWriter
     internal static List<(string Path, string Arguments)> TakeLinks(IObjectArray* removedLinks)
     {
         List<(string Path, string Arguments)> links = [];
-        var buffer = new char[BufferLength];
         _ = removedLinks->GetCount(out var count);
         for (var index = 0U; index < count; index++)
         {
@@ -130,18 +142,26 @@ internal static unsafe class JumpListWriter
                 continue;
             }
 
-            WIN32_FIND_DATAW file = default;
-            buffer[0] = '\0';
-            _ = link->GetPath(buffer, ref file, UnresolvedPath);
-            var path = GetText(buffer);
-            buffer[0] = '\0';
-            _ = link->GetArguments(buffer);
-            links.Add((path, GetText(buffer)));
+            links.Add(ReadCommand(link));
             _ = link->Release();
         }
 
         _ = removedLinks->Release();
         return links;
+    }
+
+    /// <summary>Reads what a link starts.</summary>
+    /// <param name="link">The link.</param>
+    /// <returns>The path and the arguments, which are empty when the link has none.</returns>
+    private static (string Path, string Arguments) ReadCommand(IShellLinkW* link)
+    {
+        var buffer = new char[BufferLength];
+        WIN32_FIND_DATAW file = default;
+        _ = link->GetPath(buffer, ref file, UnresolvedPath);
+        var path = GetText(buffer);
+        buffer[0] = '\0';
+        _ = link->GetArguments(buffer);
+        return (path, GetText(buffer));
     }
 
     /// <summary>Gets the text up to the null character at its end.</summary>
@@ -169,7 +189,7 @@ internal static unsafe class JumpListWriter
             List<JumpListItem> items = [];
             foreach (var item in category.Items)
             {
-                (IsRemoved(item, removedLinks) ? removedItems : items).Add(item);
+                (IsRemoved(api, item, removedLinks) ? removedItems : items).Add(item);
             }
 
             if (items.Count != 0)
@@ -186,15 +206,32 @@ internal static unsafe class JumpListWriter
         return new(removedItems, areAccepted);
     }
 
-    /// <summary>Determines whether the user removed an item.</summary>
+    /// <summary>
+    /// Determines whether the user removed an item. A link can change a path, for example a short name. So the item goes through a link too,
+    /// before the comparison.
+    /// </summary>
+    /// <param name="api">Calls Windows.</param>
     /// <param name="item">The item.</param>
     /// <param name="removedLinks">The links that the user removed.</param>
     /// <returns><see langword="true" /> when one of the links starts the same program with the same arguments.</returns>
-    private static bool IsRemoved(JumpListItem item, List<(string Path, string Arguments)> removedLinks)
+    private static bool IsRemoved(IJumpListApi api, JumpListItem item, List<(string Path, string Arguments)> removedLinks)
     {
-        var path = Environment.ExpandEnvironmentVariables(item.ApplicationPath);
-        var arguments = Environment.ExpandEnvironmentVariables(item.Arguments);
-        return removedLinks.Exists(link => string.Equals(link.Path, path, StringComparison.OrdinalIgnoreCase) && link.Arguments == arguments);
+        if (removedLinks.Count == 0)
+        {
+            return false;
+        }
+
+        NativeError.ThrowIfFailed(api.CreateLink(out var itemLink));
+        try
+        {
+            SetCommand(itemLink, item);
+            var (path, arguments) = ReadCommand(itemLink);
+            return removedLinks.Exists(link => string.Equals(link.Path, path, StringComparison.OrdinalIgnoreCase) && link.Arguments == arguments);
+        }
+        finally
+        {
+            _ = itemLink->Release();
+        }
     }
 
     /// <summary>Appends items as a category or as the tasks.</summary>
@@ -222,8 +259,7 @@ internal static unsafe class JumpListWriter
         {
             if (!item.IsSeparator)
             {
-                NativeError.ThrowIfFailed(link->SetPath(item.ApplicationPath));
-                NativeError.ThrowIfFailed(link->SetArguments(item.Arguments));
+                SetCommand(link, item);
                 NativeError.ThrowIfFailed(link->SetDescription(item.Description));
                 NativeError.ThrowIfFailed(link->SetWorkingDirectory(item.WorkingDirectory));
                 NativeError.ThrowIfFailed(link->SetIconLocation(item.IconPath.Length == 0 ? item.ApplicationPath : item.IconPath, item.IconIndex));
@@ -236,6 +272,15 @@ internal static unsafe class JumpListWriter
         {
             _ = link->Release();
         }
+    }
+
+    /// <summary>Sets what a link starts.</summary>
+    /// <param name="link">The link.</param>
+    /// <param name="item">The item.</param>
+    private static void SetCommand(IShellLinkW* link, JumpListItem item)
+    {
+        NativeError.ThrowIfFailed(link->SetPath(item.ApplicationPath));
+        NativeError.ThrowIfFailed(link->SetArguments(item.Arguments));
     }
 
     /// <summary>Sets the title of a link, or marks the link as a separator.</summary>

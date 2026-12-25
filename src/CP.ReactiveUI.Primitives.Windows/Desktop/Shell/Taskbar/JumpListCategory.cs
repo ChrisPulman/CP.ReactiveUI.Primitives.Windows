@@ -11,7 +11,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
 
 /// <summary>
 /// Describes an own category of a jump list, for example the projects of an application. The user can pin and remove its items.
-/// Windows shows a category only when every item starts a program with arguments.
+/// Windows supports only items with arguments in a category, because the user cannot pin or remove the other ones.
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("{Title}: {Items.Count}")]
 public sealed class JumpListCategory
@@ -21,16 +21,18 @@ public sealed class JumpListCategory
     /// <param name="items">The items from top to bottom. The category copies the list.</param>
     /// <exception cref="ArgumentNullException">A parameter is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
-    /// <paramref name="title"/> is empty, or <paramref name="items"/> has a null item or <see cref="JumpListItem.Separator"/>.
+    /// <paramref name="title"/> is empty, or <paramref name="items"/> has a null item, an item without arguments, or <see cref="JumpListItem.Separator"/>.
     /// </exception>
     public JumpListCategory(string title, IReadOnlyList<JumpListItem> items)
     {
         Throw.IfNullOrEmpty(title, nameof(title));
         Throw.IfNull(items, nameof(items));
         JumpListItem[] copy = [.. items];
-        if (Array.Exists(copy, static item => item is null || item.IsSeparator))
+
+        // A separator has no arguments either.
+        if (Array.Exists(copy, static item => item is null || item.Arguments.Length == 0))
         {
-            throw new ArgumentException("A category has only commands. A separator is valid only between tasks.", nameof(items));
+            throw new ArgumentException("Each item of a category needs arguments. A separator is valid only between tasks.", nameof(items));
         }
 
         Title = title;
