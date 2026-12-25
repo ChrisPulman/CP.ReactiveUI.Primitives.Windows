@@ -167,12 +167,18 @@ public sealed class FileAssociationsTests
         await Assert.That(query.Capacities).IsEquivalentTo([Long + 1, Longer + 1]);
     }
 
-    /// <summary>Verifies a result that asks for a larger buffer without a size does not repeat the call forever.</summary>
+    /// <summary>
+    /// Verifies a text counts only with the native result for success, and that a result that asks for a larger buffer without a size does not
+    /// repeat the call forever.
+    /// </summary>
+    /// <param name="result">The native result.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Read_WrongSize_ReturnsNullAsync()
+    [Arguments(BufferTooSmall)]
+    [Arguments(1)]
+    public async Task Read_OtherResult_ReturnsNullAsync(int result)
     {
-        var query = new FakeQuery(static (_, _) => "x") { Result = BufferTooSmall };
+        var query = new FakeQuery(static (_, _) => "x") { Result = result };
 
         await Assert.That(query.CreateReader(".txt").Read()).IsEqualTo(new() { Name = ".txt" });
     }

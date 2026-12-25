@@ -35,6 +35,12 @@ public sealed class FileThumbnailTests
     /// <summary>The Windows error for a bitmap that cannot be read.</summary>
     private const int InvalidHandle = 6;
 
+    /// <summary>The position of the native method that gets an image.</summary>
+    private const int GetImageSlot = 3;
+
+    /// <summary>The number of methods of the native item.</summary>
+    private const int ItemSlots = 8;
+
     /// <summary>The path of a file that does not exist.</summary>
     private const string MissingFile = @"C:\CP.ReactiveUI.Primitives.Windows.missing.txt";
 
@@ -131,13 +137,44 @@ public sealed class FileThumbnailTests
     public async Task GetBitmap_ImpossiblePath_ThrowsAsync(string path) =>
         await Assert.That(() => FileThumbnail.GetBitmap(path, SmallSize)).ThrowsExactly<NativeWin32Exception>();
 
+    /// <summary>Verifies each kind asks Windows for its image with the size, and the native bitmap is deleted.</summary>
+    /// <param name="kind">The kind.</param>
+    /// <param name="option">The expected native option.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(FileImageKind.ThumbnailOrIcon, 0)]
+    [Arguments(FileImageKind.Icon, 4)]
+    [Arguments(FileImageKind.Thumbnail, 8)]
+    public async Task GetBitmap_EachKind_PassesOptionAndDeletesNativeBitmapAsync(FileImageKind kind, int option)
+    {
+        const long NativeSize = ((long)SmallSize << 32) | SmallSize;
+        using var source = new Bitmap(Two, 1);
+        var native = source.GetHbitmap();
+        var request = (Size: 0L, Option: -1);
+        GetImageCall getImage = (_, size, value, bitmap) =>
+        {
+            request = (size, value);
+            Marshal.WriteIntPtr(bitmap, native);
+            return 0;
+        };
+        using var factory = new ComObjectStub(IShellItemImageFactory.IID_Guid, GetImageSlot + 1, (GetImageSlot, getImage));
+        using var item = new ComObjectStub(NativeShellItem.IID_Guid, ItemSlots);
+        item.Expose(IShellItemImageFactory.IID_Guid, factory);
+        using var scope = ShellItems.OverrideCreateForTesting(_ => TakeReference(item));
+
+        using var image = FileThumbnail.GetBitmap(MissingFile, SmallSize, kind);
+
+        await Assert.That((image.Width, image.Height)).IsEqualTo((Two, 1));
+        await Assert.That(request).IsEqualTo((NativeSize, option));
+        using var deleted = new SafeHBitmapHandle(native, false);
+        await Assert.That(() => ThumbnailPixels.FromBitmap(deleted)).ThrowsExactly<NativeWin32Exception>();
+    }
+
     /// <summary>Verifies a failure of Windows is reported, and that the item and the image source are released.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Read_NativeFailure_ThrowsAndReleasesAsync()
     {
-        const int GetImageSlot = 3;
-        const int ItemSlots = 8;
         var options = 0;
         GetImageCall fail = (_, _, value, _) =>
         {

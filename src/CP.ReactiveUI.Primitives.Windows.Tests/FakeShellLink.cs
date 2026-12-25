@@ -55,7 +55,12 @@ internal sealed class FakeShellLink : IDisposable
             unused,
             unused,
             new ValueCall((_, text) => SetText("Target", text)));
-        var file = Implement(IPersistFile.IID_Guid, unused, unused, new TextCall((_, path, _) => UseFile("load", path)), new TextCall((_, path, _) => UseFile("save", path)));
+        var file = Implement(
+            IPersistFile.IID_Guid,
+            unused,
+            unused,
+            new TextCall((_, path, mode) => UseFile(mode == 0 ? "load" : "load for writing", path)),
+            new TextCall((_, path, _) => UseFile("save", path)));
         var list = Implement(
             IShellLinkDataList.IID_Guid,
             unused,

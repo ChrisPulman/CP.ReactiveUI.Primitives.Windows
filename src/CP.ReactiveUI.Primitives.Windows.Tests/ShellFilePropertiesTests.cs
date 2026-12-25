@@ -151,19 +151,36 @@ public sealed class ShellFilePropertiesTests
     [Test]
     public async Task Read_Value_ConvertsAsync()
     {
-        var time = new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.Zero).AddTicks(1);
+        const long NativeTime = 0x01DA_9F7C_FFFF_FFFE;
         using var file = new FakeFile(0, NumberType);
         file.Set(GetStringSlot, static value => Marshal.WriteIntPtr(value, Marshal.StringToCoTaskMemUni("Title")));
         file.Set(GetUInt64Slot, static value => Marshal.WriteInt64(value, long.MaxValue));
-        file.Set(GetFileTimeSlot, value => Marshal.WriteInt64(value, time.ToFileTime()));
+        file.Set(GetFileTimeSlot, static value => Marshal.WriteInt64(value, NativeTime));
 
         await Assert.That(ShellPropertyReader.ReadText(MissingFile, default)).IsEqualTo("Title");
         await Assert.That(ShellPropertyReader.ReadNumber(MissingFile, default)).IsEqualTo(long.MaxValue);
-        await Assert.That(ShellPropertyReader.ReadTime(MissingFile, default)).IsEqualTo(time);
+        var time = ShellPropertyReader.ReadTime(MissingFile, default)!.Value;
+        await Assert.That((time.ToFileTime(), time.Offset)).IsEqualTo((NativeTime, TimeSpan.Zero));
 
         file.Set(GetUInt64Slot, static value => Marshal.WriteInt64(value, -1));
         await Assert.That(static () => ShellPropertyReader.ReadNumber(MissingFile, default)).ThrowsExactly<OverflowException>();
         await Assert.That(file.References).IsEqualTo((1, 1));
+    }
+
+    /// <summary>Verifies the content of the value that only shows whether the property exists is released.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Read_ValueWithObject_ReleasesItAsync()
+    {
+        const short ObjectType = 13;
+        const int ContentOffset = 8;
+        using var content = new ComObjectStub(NativeShellItem.IID_Guid, ItemSlots);
+        using var file = new FakeFile(0, ObjectType);
+        file.Set(FakeFile.GetPropertySlot, value => Marshal.WriteIntPtr(value, ContentOffset, TakeReference(content)));
+        file.Set(GetUInt64Slot, static value => Marshal.WriteInt64(value, One));
+
+        await Assert.That(ShellPropertyReader.ReadNumber(MissingFile, default)).IsEqualTo(One);
+        await Assert.That(content.References).IsEqualTo(1);
     }
 
     /// <summary>Verifies each native failure is reported, and the item is released.</summary>
@@ -214,7 +231,7 @@ public sealed class ShellFilePropertiesTests
     private sealed class FakeFile : IDisposable
     {
         /// <summary>The slot of the method that gets a value of each type.</summary>
-        private const int GetPropertySlot = 13;
+        internal const int GetPropertySlot = 13;
 
         /// <summary>The number of methods of the item.</summary>
         private const int PropertySlots = 21;
@@ -239,6 +256,11 @@ public sealed class ShellFilePropertiesTests
             GetValueCall getProperty = (_, _, value) =>
             {
                 Marshal.WriteInt16(value, valueType);
+                if (_values.TryGetValue(GetPropertySlot, out var write))
+                {
+                    write(value);
+                }
+
                 return result;
             };
             _properties = new(

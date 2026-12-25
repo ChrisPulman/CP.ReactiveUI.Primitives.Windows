@@ -297,7 +297,7 @@ public sealed class ShellShortcutTests
         await Assert.That(link.References).IsEqualTo(OneReferenceEach);
     }
 
-    /// <summary>Verifies a shell link without values has empty texts, because Windows then does not write into the buffer.</summary>
+    /// <summary>Verifies missing values are empty texts, because Windows then does not write into the buffer, which has the text before.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Store_FakeShellLinkWithoutValues_ReturnsEmptyTextsAsync()
@@ -306,6 +306,8 @@ public sealed class ShellShortcutTests
         var store = new ShellShortcutStore(() => TakeReference(link.Pointer));
 
         await Assert.That(store.Load(FileName)).IsEqualTo(new());
+        link.Texts["Target"] = Target;
+        await Assert.That(store.Load(FileName)).IsEqualTo(new() { TargetPath = Target });
         await Assert.That(link.References).IsEqualTo(OneReferenceEach);
     }
 
