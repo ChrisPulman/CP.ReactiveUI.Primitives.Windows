@@ -123,6 +123,18 @@ Console.WriteLine("Press Enter to stop.");
 Console.ReadLine();
 ```
 
+These streams of the same namespace report single changes. Other guides describe them:
+
+| Information | Members | Guide |
+| --- | --- | --- |
+| The status of one service, without polling | `ServiceMonitoring.GetStatus(name)`, `ObserveStatus(name)` | [Status of one service](system-and-security.md#status-of-one-service) |
+| The events of an event log | `EventLogMonitoring` | [Event logs](system-and-security.md#event-logs) |
+| The users and sessions of the computer | `SessionMonitoring` | [Windows sessions](system-and-security.md#windows-sessions) |
+| The internet access and its cost, and the connected networks | `NetworkMonitoring.ObserveConnectivity()`, `ObserveNetworks()` | [Internet access](audio-and-networks.md#internet-access), [Connected networks](audio-and-networks.md#connected-networks) |
+| Wi-Fi adapters and networks | `WirelessMonitoring` | [Wi-Fi adapters and networks](audio-and-networks.md#wi-fi-adapters-and-networks) |
+| The free space for one folder | `StorageMonitoring.CaptureSpace(directory)`, `ObserveSpace(...)`, `ObserveLowSpace(...)` | [Free space of a folder](files-and-shell.md#free-space-of-a-folder) |
+| The start and end of processes | `ProcessMonitoring.ObserveExit(processId)`, `ObserveLifetime(interval)` | [Observe the start and end of processes](processes.md#observe-the-start-and-end-of-processes) |
+
 A property is `null` when Windows does not supply the value. The CPU load, throughput, and other rates are calculated from two readings, so they are `null` in the first sample of a stream and after a single `Capture()`. Use a stream, or a [`PerformanceCounterQuery`](#performance-counters) that you keep, when you need them.
 
 The snapshot for a process id that is not running has an empty `Processes` list. `ProcessInfo.Errors` lists the values that could not be read, for example because access was denied or the process ended.
@@ -161,7 +173,7 @@ if (!result.IsAccepted)
 
 **Processes.** `ProcessTarget.ForId(id)` identifies the process by its id and its creation time. It throws an `ArgumentException` when no process has this id. `WithPriority`, `WithAffinity`, `CloseMainWindow`, and `Terminate` throw an `ArgumentException` when the process has ended, and an `InvalidOperationException` when another process uses its id.
 
-**Services.** `Start`, `Stop`, `Pause`, `Resume`, and `WithStartMode` return a `ServiceControlResult` and don't throw when the request fails. `IsAccepted` is `true` when the service control manager accepted the request, which can be before the service reached the new state. Read the state with `ServiceMonitoring`. A rejected request has a `NativeCode`, and a request that could not be sent has an `Error`. A call waits up to 40 seconds. Most services need an elevated process.
+**Services.** `Start`, `Stop`, `Pause`, `Resume`, and `WithStartMode` return a `ServiceControlResult` and don't throw when the request fails. `IsAccepted` is `true` when the service control manager accepted the request, which can be before the service reached the new state. Follow the state with [`ServiceMonitoring.ObserveStatus(name)`](system-and-security.md#status-of-one-service). A rejected request has a `NativeCode`, and a request that could not be sent has an `Error`. A call waits up to 40 seconds. Most services need an elevated process.
 
 **Power plans.** `PowerPlans.GetPlans()` and `GetActive()` return the plans, and `PowerPlans.SetActive(id)` or `PowerPlan.Activate()` switches to one. `WithAcValue` and `WithDcValue` store a setting for external power and for the battery at once. `ReadAcValue` and `ReadDcValue` read it. `PowerSettings` contains the ids of common settings. Failures are thrown as a `Win32Exception`.
 
@@ -225,6 +237,8 @@ Console.ReadLine();
 
 Both streams emit only when something changes, without a first value. All subscribers of a stream share one Windows notification. An address change is skipped when Windows cannot read the interfaces at that moment, for example while an adapter is being removed.
 
+`ObserveAvailabilityChanges()` tells whether any network is connected, also one without internet access. To know whether the computer reaches the internet, and what the connection costs, use [`NetworkMonitoring.ObserveConnectivity()`](audio-and-networks.md#internet-access).
+
 ## WMI queries and events
 
 `WindowsManagement` reads any WMI class of this computer. It works in trimmed and Native AOT applications.
@@ -257,6 +271,8 @@ using IDisposable processStarts = WindowsManagement
 Console.WriteLine("Press Enter to stop.");
 Console.ReadLine();
 ```
+
+To observe the start and end of processes without an elevated process, use [`ProcessMonitoring.ObserveLifetime(interval)`](processes.md#observe-the-start-and-end-of-processes).
 
 - The namespace is `root` or one below it. Another namespace or an empty query throws an `ArgumentException`.
 - `Query` waits up to ten seconds for the rows. An overload takes another timeout, of at most five minutes. A failure or timeout is reported in `Status` and `Error`; the rows that arrived before it stay in `Rows`.
