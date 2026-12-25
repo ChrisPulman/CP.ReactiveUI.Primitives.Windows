@@ -586,7 +586,7 @@ public sealed class ShellLauncherTests
         for (var attempt = 0; attempt < Attempts && quietAttempts < QuietAttempts; attempt++)
         {
             await Task.Delay(Hundred);
-            List<IntPtr> windows = [.. WindowsEnumerator.EnumerateWindowHandles(null!, window => User32Api.GetTextFromWindow(window).Contains(folderName))];
+            List<IntPtr> windows = [.. WindowsEnumerator.EnumerateWindowHandles(null!, window => User32Api.GetText(window).Contains(folderName))];
             windows.ForEach(static window => _ = PInvoke.PostMessage((HWND)window, (uint)WindowsMessages.WM_CLOSE, default, default));
             isFound |= windows.Count != 0;
             quietAttempts = isFound && windows.Count == 0 ? quietAttempts + 1 : 0;
