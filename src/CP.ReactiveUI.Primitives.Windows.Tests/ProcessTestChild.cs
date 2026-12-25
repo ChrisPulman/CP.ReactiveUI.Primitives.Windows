@@ -15,11 +15,17 @@ internal sealed class ProcessTestChild : IDisposable
     /// <summary>The wait for a process that must not end, in milliseconds.</summary>
     private const int ShortTimeMilliseconds = 100;
 
+    /// <summary>
+    /// The commands of the process. .NET Framework writes a byte order mark to the input when the console of this process uses UTF-8, and the first
+    /// question takes it for an answer. The second question waits then. The end of the input answers both.
+    /// </summary>
+    private const string Script = "echo ready& set /p line=& set /p line=";
+
     /// <summary>Initializes a new instance of the <see cref="ProcessTestChild"/> class.</summary>
     private ProcessTestChild() => Process = Process.Start(new ProcessStartInfo
     {
         FileName = CommandInterpreter,
-        Arguments = "/d /q /c \"echo ready& set /p line=\"",
+        Arguments = $"/d /q /c \"{Script}\"",
         CreateNoWindow = true,
         RedirectStandardInput = true,
         RedirectStandardOutput = true,
