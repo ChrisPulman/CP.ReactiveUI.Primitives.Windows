@@ -498,6 +498,9 @@ public sealed class ProcessJobTests
         api.FailWait();
         var error = await TaskTimeout.WithinAsync(failure.Task, TimeSpan.FromSeconds(Fifty));
         await Assert.That(SpinWait.SpinUntil(() => api.Ports[Zero].IsClosed, TimeSpan.FromSeconds(Fifty))).IsTrue();
+
+        // The end of the first connection does not touch the second one.
+        await Assert.That(api.Connections).IsEquivalentTo([FirstConnection, Disconnection, SecondConnection]);
         again!.Dispose();
 
         await Assert.That(((NativeWin32Exception)error).NativeErrorCode).IsEqualTo(FakeProcessJobApi.Failure);
