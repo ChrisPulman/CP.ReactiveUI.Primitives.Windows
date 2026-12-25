@@ -38,6 +38,9 @@ public sealed class ApplicationAssociationsTests
     /// <summary>The identifier of another application.</summary>
     private const string OtherId = "Other.Document.1";
 
+    /// <summary>The identifier of the links of another application.</summary>
+    private const string OtherLinkId = "Other.Link.1";
+
     /// <summary>The command of the program.</summary>
     private const string Command = "\"C:\\Contoso\\Editor.exe\" \"%1\"";
 
@@ -241,6 +244,40 @@ public sealed class ApplicationAssociationsTests
         }
     }
 
+    /// <summary>
+    /// Verifies a removal that Windows stopped can be repeated, and that the application can register again after it. The refused key
+    /// comes after the one with the command, which is gone then.
+    /// </summary>
+    /// <param name="name">The name of the file class or URI scheme.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(DocumentId)]
+    [Arguments(LinkId)]
+    [Arguments(Scheme)]
+    public async Task Unregister_AfterStop_RemovesAllValuesAsync(string name)
+    {
+        using var root = new TemporaryRoot();
+        var associations = root.CreateAssociations(Program);
+        associations.Register();
+        var all = root.ReadAll();
+        var lastKey = $@"{root.Path}\Classes\{name}\shellex";
+
+        await StopAsync();
+        associations.Register();
+        await Assert.That(root.ReadAll()).IsEquivalentTo(all);
+
+        await StopAsync();
+        associations.Unregister();
+        await Assert.That((root.ReadAll().Count, root.CountKeys())).IsEqualTo((0, (0, 0)));
+
+        async Task StopAsync()
+        {
+            Registry.CurrentUser.CreateSubKey(lastKey).Dispose();
+            using var denial = RegistryAccess.Deny(lastKey, RegistryRights.SetValue);
+            await Assert.That(associations.Unregister).ThrowsExactly<NativeWin32Exception>();
+        }
+    }
+
     /// <summary>Verifies the removal keeps a file class without a command, because the application did not write it.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -270,7 +307,7 @@ public sealed class ApplicationAssociationsTests
         using var root = new TemporaryRoot();
         root.Write(RegisteredPlace, "Without scheme", $@"{root.Path}\Applications\Missing\Capabilities");
         root.Write(RegisteredPlace, "Other", $@"{root.Path}\Applications\Other\Capabilities");
-        root.Write(@"Applications\Other\Capabilities\UrlAssociations", Scheme, "Other.Link.1");
+        root.Write(@"Applications\Other\Capabilities\UrlAssociations", Scheme, OtherLinkId);
         var before = root.ReadAll();
         var associations = root.CreateAssociations(Program);
         associations.Register();
@@ -287,6 +324,27 @@ public sealed class ApplicationAssociationsTests
         await Assert.That(scheme!.SubKeyCount).IsEqualTo(kept.Length);
     }
 
+    /// <summary>Verifies a removal that Windows stopped can be repeated for a URI scheme that another application also opens.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Unregister_SchemeOfTwoApplicationsAfterStop_RemovesIconAsync()
+    {
+        using var root = new TemporaryRoot();
+        root.Write(RegisteredPlace, "Other", $@"{root.Path}\Applications\Other\Capabilities");
+        root.Write(@"Applications\Other\Capabilities\UrlAssociations", Scheme, OtherLinkId);
+        var associations = root.CreateAssociations(Program);
+        associations.Register();
+        using (RegistryAccess.Deny($@"{root.Path}\Classes\{Scheme}\DefaultIcon", RegistryRights.SetValue))
+        {
+            await Assert.That(associations.Unregister).ThrowsExactly<NativeWin32Exception>();
+        }
+
+        associations.Unregister();
+
+        using var scheme = Registry.CurrentUser.OpenSubKey($@"{root.Path}\Classes\{Scheme}");
+        await Assert.That((scheme!.ValueCount, scheme.SubKeyCount)).IsEqualTo((Two, 0));
+    }
+
     /// <summary>Verifies an application that was never registered does not remove another one that has the same name.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -294,7 +352,7 @@ public sealed class ApplicationAssociationsTests
     {
         using var root = new TemporaryRoot();
         var other = root.CreateApplication(@"D:\Other.exe");
-        foreach (var registered in new[] { other.WithFileType(new(Extension, OtherId, Name)), other.WithUriScheme(new(Scheme, "Other.Link.1", Name)) })
+        foreach (var registered in new[] { other.WithFileType(new(Extension, OtherId, Name)), other.WithUriScheme(new(Scheme, OtherLinkId, Name)) })
         {
             registered.Register();
             var before = root.ReadAll();
@@ -383,15 +441,17 @@ public sealed class ApplicationAssociationsTests
         using var root = new TemporaryRoot();
         var associations = root.CreateAssociations(Program);
         associations.Register();
-        (RegistryRights Rights, Action Operation)[] operations =
+        (string Path, RegistryRights Rights, Action Operation)[] operations =
         [
-            (RegistryRights.SetValue, associations.Register),
-            (RegistryRights.ReadKey, () => associations.IsRegistered()),
-            (RegistryRights.SetValue, associations.Unregister),
+            (RegisteredPlace, RegistryRights.SetValue, associations.Register),
+            (RegisteredPlace, RegistryRights.ReadKey, () => associations.IsRegistered()),
+            ($@"Classes\{LinkId}\shell", RegistryRights.SetValue, associations.Unregister),
+            ($@"Classes\{Scheme}", RegistryRights.SetValue, associations.Unregister),
+            (RegisteredPlace, RegistryRights.SetValue, associations.Unregister),
         ];
-        foreach (var (rights, operation) in operations)
+        foreach (var (path, rights, operation) in operations)
         {
-            using (RegistryAccess.Deny($@"{root.Path}\{RegisteredPlace}", rights))
+            using (RegistryAccess.Deny($@"{root.Path}\{path}", rights))
             {
                 var failure = await Assert.That(operation).ThrowsExactly<NativeWin32Exception>();
                 await Assert.That(failure!.NativeErrorCode).IsEqualTo(AccessDenied);

@@ -42,6 +42,9 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
     /// <summary>The path of the list of URI schemes below the description of an application.</summary>
     private const string SchemesKey = @"\UrlAssociations";
 
+    /// <summary>The name of the value that marks a key as a URI scheme.</summary>
+    private const string ProtocolValue = "URL Protocol";
+
     /// <summary>The name of the default value of a key.</summary>
     private const string DefaultValue = "";
 
@@ -155,7 +158,7 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
         values[(path, DefaultValue)] = isScheme ? $"URL:{handler.Description}" : handler.Description;
         if (isScheme)
         {
-            values[(path, "URL Protocol")] = string.Empty;
+            values[(path, ProtocolValue)] = string.Empty;
         }
 
         values[(path + IconKey, DefaultValue)] = handler.Icon;
@@ -189,6 +192,17 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
     private static bool IsExtensionAvailable(RegistryKey hive, string key, string programId) =>
         AssociationKeys.Read(hive, key, DefaultValue) is null or ""
         && Array.TrueForAll(AssociationKeys.GetValueNames(hive, key + OpenWithKey), name => name.Length == 0 || IsSame(name, programId));
+
+    /// <summary>
+    /// Deletes a file class or URI scheme. The command goes after the other values, because the next call knows the key by it when this one stops.
+    /// </summary>
+    /// <param name="key">The key.</param>
+    private static void DeleteClass(string key)
+    {
+        AssociationKeys.DeleteValue(key, DefaultValue);
+        AssociationKeys.DeleteValue(key, ProtocolValue);
+        AssociationKeys.DeleteTree(key);
+    }
 
     /// <summary>Gets the key of a file class, extension or URI scheme.</summary>
     /// <param name="name">The programmatic identifier, extension or scheme.</param>
@@ -254,7 +268,7 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
         // A registration that stopped before its first value leaves empty keys.
         if (command is not null || !AssociationKeys.HasContent(programKey))
         {
-            AssociationKeys.DeleteTree(programKey);
+            DeleteClass(programKey);
         }
 
         var key = GetClassKey(handler.Name);
@@ -289,15 +303,16 @@ internal sealed class AssociationRegistration(AssociationTarget target, string a
 
         if (!IsUsedByOther(handler.Name))
         {
-            AssociationKeys.DeleteTree(key);
+            DeleteClass(key);
             return;
         }
 
-        AssociationKeys.DeleteTree(key + OpenKey);
-        AssociationKeys.DeleteEmpty(key + VerbsKey);
         if (AssociationKeys.HasValue(key + IconKey, DefaultValue, handler.Icon))
         {
             AssociationKeys.DeleteValue(key + IconKey, DefaultValue);
         }
+
+        AssociationKeys.DeleteTree(key + OpenKey);
+        AssociationKeys.DeleteEmpty(key + VerbsKey);
     }
 }

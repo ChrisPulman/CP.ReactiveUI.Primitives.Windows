@@ -94,10 +94,26 @@ internal static class AssociationKeys
         key.SetValue(name, text, RegistryValueKind.String);
     }
 
-    /// <summary>Deletes a key of the current user with everything below it.</summary>
+    /// <summary>
+    /// Deletes a key of the current user with everything below it. The method of .NET does nothing and reports nothing when this process may not
+    /// change the key.
+    /// </summary>
     /// <param name="path">The path.</param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void DeleteTree(string path) => Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false);
+    internal static void DeleteTree(string path)
+    {
+        string[] names;
+        using (var key = Registry.CurrentUser.OpenSubKey(path, writable: true))
+        {
+            names = key?.GetSubKeyNames() ?? [];
+        }
+
+        foreach (var name in names)
+        {
+            DeleteTree($@"{path}\{name}");
+        }
+
+        Registry.CurrentUser.DeleteSubKey(path, throwOnMissingSubKey: false);
+    }
 
     /// <summary>Deletes a value of the current user, and then its key when nothing else is in it.</summary>
     /// <param name="path">The path.</param>
