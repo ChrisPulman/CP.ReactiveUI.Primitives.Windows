@@ -69,7 +69,7 @@ internal static class CredentialPromptNative
                 packed = new byte[size];
                 fixed (byte* buffer = packed.AsSpan())
                 {
-                    return PInvoke.CredPackAuthenticationBuffer(default, user, secret, buffer, &size) ? 0 : GetError();
+                    return ToError(PInvoke.CredPackAuthenticationBuffer(default, user, secret, buffer, &size));
                 }
             }
         }
@@ -101,8 +101,16 @@ internal static class CredentialPromptNative
                 {
                     fixed (char* passwordText = password.AsSpan())
                     {
-                        var isUnpacked = PInvoke.CredUnPackAuthenticationBuffer(default, buffer, size, userText, &userLength, domainText, &domainLength, passwordText, &passwordLength);
-                        var error = isUnpacked ? 0 : GetError();
+                        var error = ToError(PInvoke.CredUnPackAuthenticationBuffer(
+                            default,
+                            buffer,
+                            size,
+                            userText,
+                            &userLength,
+                            domainText,
+                            &domainLength,
+                            passwordText,
+                            &passwordLength));
                         fields = (new(userText), new(domainText), new(passwordText));
                         Array.Clear(password, 0, password.Length);
                         return error;
@@ -112,8 +120,8 @@ internal static class CredentialPromptNative
         }
     }
 
-    /// <summary>Gets the error of a failed call. A failure without an error must not look like a success, so it becomes ERROR_INVALID_FUNCTION.</summary>
-    /// <returns>The Windows error, which is never zero.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int GetError() => Math.Max(Marshal.GetLastWin32Error(), 1);
+    /// <summary>Gets the error of a call. A failure without an error must not look like a success, so it becomes ERROR_INVALID_FUNCTION.</summary>
+    /// <param name="succeeded">Whether the call succeeded.</param>
+    /// <returns>The Windows error, or zero.</returns>
+    private static int ToError(bool succeeded) => succeeded ? 0 : Math.Max(Marshal.GetLastWin32Error(), 1);
 }
