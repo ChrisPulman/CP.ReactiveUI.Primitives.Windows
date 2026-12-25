@@ -68,7 +68,7 @@ internal static class Program
 
 `TryAcquire` returns `true` when this process is the first instance. It returns `false` when the running instance has the arguments. `instance` is then `null`, and this process can end.
 
-An application with windows shows its main window for each later start. The later start allows the running instance to come to the front, so `Activate()` works. Call it on the UI thread:
+An application with windows shows its main window for each later start. A later start that the user just made allows the running instance to come to the front with `Activate()`. After any other start, Windows only flashes the window in the taskbar. Call `Activate()` on the UI thread:
 
 ```csharp
 using System.Windows.Forms;
@@ -122,12 +122,12 @@ With the `.Reactive` package, pass the context itself: `.ObserveOn(Synchronizati
 
 - Call `TryAcquire` at the start of `Main`, before the first window. It needs no message loop and no window.
 - The name belongs to the user, so two users of a computer do not disturb each other. It has at most 128 characters and no slash, backslash, or control character. Upper and lower case are the same.
-- Every process of the same user can send arguments, also one with fewer rights. Treat `Arguments` and `WorkingDirectory` as untrusted input. Relative paths in the arguments refer to `WorkingDirectory`.
+- Every process of the same user on this computer can send arguments, also one with fewer rights. Windows refuses processes on other computers. Treat `Arguments` and `WorkingDirectory` as untrusted input. Relative paths in the arguments refer to `WorkingDirectory`.
 - A character that is not valid Unicode, which Windows allows in the name of a file, arrives as U+FFFD.
 - The arguments and the working directory of one start can have up to 1 MiB together. Longer ones throw an `ArgumentException`.
 - Up to 100 starts wait until you subscribe. When there are more, the oldest ones are dropped. `Dispose()` drops the ones that nobody received.
 - An application that restarts itself, for example [as an administrator](processes.md#elevation), must dispose the `SingleInstance` first. Otherwise the new process only forwards its arguments and ends.
-- `TryAcquire` throws a `TimeoutException` when the running instance does not answer in time, and an `UnauthorizedAccessException` when another user holds the name.
+- `TryAcquire` throws a `TimeoutException` when the running instance does not answer in time, an `UnauthorizedAccessException` when another user holds the name, and a `Win32Exception` when Windows cannot create the connection for later starts.
 
 ## Start at sign-in
 
@@ -171,7 +171,7 @@ startup.Unregister();
 
 - It needs no administrator rights. It uses the registry key `Software\Microsoft\Windows\CurrentVersion\Run` of the user that runs the process. An elevated process with another account changes the entry of that account.
 - Choose a unique and stable name without a backslash. Task Manager shows it when the program file has no description.
-- The program needs a full path. `Register` adds the quotation marks. A command line of more than 260 characters throws an `ArgumentException`.
+- The program needs a full path. `Register` adds the quotation marks. A path that is not full throws an `ArgumentException`, and so does a command line that has more than 260 characters or contains a null character.
 - `Register` writes nothing when the command line is the same. Microsoft advises that a program that Windows started from this key does not write to it.
 - Only the user can turn an entry on again that the user turned off. `Register` and `Unregister` do not change this choice, so an entry that you register again is still turned off.
 - Microsoft does not document where Windows stores the choice of the user. The library reads it from the key `Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run` and never writes to it. Content that it does not know counts as `Enabled`.
@@ -410,7 +410,7 @@ if (Array.IndexOf(Environment.GetCommandLineArgs(), "--verbose") >= 0)
 static void RunApplication() => Console.WriteLine("Running");
 ```
 
-- Keep the returned object while you use the console. `Dispose` leaves the console or closes the window, and `Console` gets its previous writers and reader again. A writer that your code read from `Console.Out` before, for example in a logger, then throws an `ObjectDisposedException`.
+- Keep the returned object while you use the console. `Dispose` leaves the console or closes the window, and `Console` gets its previous writers and reader again. A writer that your code read from `Console.Out` while you used the console, for example in a logger, then throws an `ObjectDisposedException`.
 - When the user closes the console window, Windows ends all processes that use it, and your application too. `ConsoleControl` reports this as `Close`, but cannot prevent it.
 - The command prompt does not wait for an application with windows. It shows its next prompt before the text of your application.
 - Text that the user redirected with `>` or `|` goes to the file or the other program, also after a call of `Create`. Text that the user redirected to `NUL` appears in the console.
@@ -429,7 +429,7 @@ No stream moves its values to your UI thread. The README shows how to [continue 
 | `SingleInstance.ObserveActivations()` | A thread pool thread, one start after another. A slow observer delays only the next start in this stream. |
 | `StartupRegistration.ObserveState()` | The current state arrives while `Subscribe` runs, on the thread that subscribes. Later states arrive on a thread pool thread. |
 | `KeepSystemAwake(...)` and `KeepDisplayOn(...)` on a stream | The thread of the source. |
-| `PowerSettingListener`, `EnvironmentMonitor` | The background thread of the shared message window. Return quickly, because a slow observer delays all streams that use this window. |
+| `PowerSettingListener`, `EnvironmentMonitor` | The background thread of the shared message window. Return quickly, because a slow observer delays all streams that use this window. When Windows refuses a power setting, the error arrives on a thread pool thread. |
 | `ConsoleControl.ObserveSignals()` | A thread that Windows makes for each signal. The observers run one after another, and Windows waits for them. |
 
 ## Errors
@@ -438,10 +438,10 @@ A method throws an exception when it fails, usually a `Win32Exception`. A stream
 
 | Member | Exceptions |
 | --- | --- |
-| `SingleInstance.TryAcquire` | `TimeoutException`, `UnauthorizedAccessException`. `ArgumentException` for a name that is not allowed, a `null` in the list of arguments, or arguments of more than 1 MiB. `ArgumentOutOfRangeException` for an unknown scope, and for a timeout that is negative or longer than 24 days. |
-| `StartupRegistration` | `Win32Exception` when the registry refuses the operation. The error code is 5 when the access is denied. `ObserveState()` ends with the same exception. |
-| `CrashDump.Write` | `Win32Exception` when the process does not exist, when you may not read it, or when Windows cannot write the dump. `IOException` or `UnauthorizedAccessException` when the file cannot be created. |
-| `CrashDump.WriteOnUnhandledException` | `IOException` or `UnauthorizedAccessException` when the directory cannot be created. `ArgumentOutOfRangeException` for a number of files below one. |
+| `SingleInstance.TryAcquire` | `TimeoutException`, `UnauthorizedAccessException`, and `Win32Exception`, as described [above](#keep-a-single-instance). `ArgumentException` for a name that is not allowed, a `null` in the list of arguments, or arguments of more than 1 MiB. `ArgumentOutOfRangeException` for an unknown scope, and for a timeout that is negative or longer than 24 days. |
+| `StartupRegistration` | `Win32Exception` when the registry refuses the operation. The error code is 5 when the access is denied. `ObserveState()` ends with the same exception. `ArgumentException` from `ForCurrentUser` for a name with a backslash, and from `Register` for a path that is not full and for a command line that is too long or contains a null character. |
+| `CrashDump.Write` | `Win32Exception` when the process does not exist, when you may not read it, or when Windows cannot write the dump. `IOException` or `UnauthorizedAccessException` when the file cannot be created. `ArgumentOutOfRangeException` for an unknown `CrashDumpKind`. |
+| `CrashDump.WriteOnUnhandledException` | `IOException` or `UnauthorizedAccessException` when the directory cannot be created. `ArgumentOutOfRangeException` for an unknown `CrashDumpKind`, and for a number of files below one. |
 | `PowerRequest`, `PowerSettingListener`, `ConsoleControl`, `ConsoleWindow.Create` | `Win32Exception` when Windows refuses the call. The streams end with it. |
 | `EnvironmentMonitor` | The streams end with a `Win32Exception` when Windows cannot create the shared message window, and complete when the window is destroyed. |
 
