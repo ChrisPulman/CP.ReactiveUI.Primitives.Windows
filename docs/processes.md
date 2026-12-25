@@ -154,10 +154,10 @@ if (!ProcessElevation.IsElevated)
 - `IsElevated` is also `true` for the system account and for an administrator without User Account Control.
 - `RunAsAdministrator` and `TryRestart` wait until the user answers. Windows shows the question at once only while your program is in the foreground. Otherwise it blinks in the taskbar. A process that has the rights already starts the program without a question.
 - `TryRestart` does not end your process, so end it when the method returns `true`. It throws a `Win32Exception` when the program cannot start.
-- The new process can have another working directory. Pass full paths in the arguments.
+- The new process gets only the arguments that you pass to `TryRestart`, and it can have another working directory. Pass full paths in the arguments.
 - Pass the full path of the program to `RunAsAdministrator`. A user cannot see from the question which program with the same name runs.
 - For `TryRestart`, your application needs its own executable file. A program that you run with `dotnet app.dll` would start only `dotnet.exe`.
-- Dispose a [`SingleInstance`](application-lifecycle.md#keep-a-single-instance) before you call `TryRestart`. Otherwise the new process sends its arguments to the old one and ends.
+- Dispose a [`SingleInstance`](application-lifecycle.md#keep-a-single-instance) before you call `TryRestart`. Otherwise the new process sends its arguments to the old one and ends. When your process goes on, because `TryRestart` returned `false` or threw an exception, call `SingleInstance.TryAcquire` again.
 - `Capture(processId)` throws a `Win32Exception` with error 87 when the process does not exist, and with error 5 when your process may not read the rights of the other one, for example those of a service or of another user.
 
 ## Run commands
@@ -227,7 +227,7 @@ catch (OperationCanceledException)
 ```
 
 - Each subscription and each call of `RunAsync` starts its own process. A `ProcessCommand` never changes: each `With...` method returns a new one.
-- Windows looks for a program without a path in the folder of your application and in the current directory before the search path. Pass a full path when you know it.
+- Windows looks for a program without a path in the folder of your application and in the current directory of your application before the search path. It does not look in the directory of `WithWorkingDirectory`. Pass a full path when you know it.
 - Each argument arrives as one argument, also with spaces and quotation marks. Batch files and `cmd.exe` split a command line by other rules. Never pass text that you do not trust to them, because it can run other commands.
 - A program that cannot start ends the stream, or the task, with a `Win32Exception`. An exit code that means an error is not an exception.
 - A canceled task throws an `OperationCanceledException`. A token that was canceled before the call starts nothing.
@@ -260,9 +260,9 @@ using ReactiveUI.Primitives;
 
 using ProcessJob job = ProcessJob.Create(new ProcessJobLimits { JobMemoryBytes = 1L << 30, CpuPercent = 50 });
 using IDisposable events = job.ObserveEvents()
-    .Where(change => change.Kind == ProcessJobEventKind.ProcessFailed)
+    .Where(change => change.Kind is ProcessJobEventKind.ProcessExited or ProcessJobEventKind.ProcessFailed)
     .Subscribe(
-        change => Console.WriteLine($"Worker {change.ProcessId} failed."),
+        change => Console.WriteLine($"{change.Kind}: {change.ProcessId}"),
         error => Console.Error.WriteLine(error.Message));
 
 using Process worker = Process.Start("worker.exe");
@@ -286,8 +286,8 @@ A property of `ProcessJobLimits` that you do not set gives no limit:
 | `ProcessJobEventKind` | Meaning |
 | --- | --- |
 | `ProcessStarted` | A process started or was added. Processes that are in the job already arrive after the first subscription. |
-| `ProcessExited` | A process ended. |
-| `ProcessFailed` | A process ended with an exit code that means an unhandled exception or a similar failure. |
+| `ProcessExited` | A process ended with any other exit code than those of `ProcessFailed`. |
+| `ProcessFailed` | A process ended with an exit code of Windows for a failure, such as an access violation or a stack overflow. |
 | `AllProcessesExited` | The last process ended. `ProcessId` is `null`. |
 | `ActiveProcessLimitReached` | A process was not started or added because of `ActiveProcessCount`. |
 | `ProcessMemoryLimitReached`, `JobMemoryLimitReached` | A process reached `ProcessMemoryBytes`, or made the job reach `JobMemoryBytes`. |
@@ -300,6 +300,7 @@ A property of `ProcessJobLimits` that you do not set gives no limit:
 - A process that ended already, that has more rights than your process, or that runs in another session cannot be added. `Add` then throws a `Win32Exception`.
 - When `Add` throws, the process is not in the job. It can still run without the limits, and it does not end with the job, so decide whether to end it.
 - When the job has `ActiveProcessCount` processes, `Add` throws a `Win32Exception`, and a process in the job cannot start another one. The console host that Windows starts for a console program can count too, so do not set the limit too low.
+- The end of a process gives one event, either `ProcessExited` or `ProcessFailed`, so handle both kinds. Windows reports `ProcessFailed` only for the exit codes in [its list of abnormal exits](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_associate_completion_port#remarks). A program that ends with its own error code, or a .NET program that ends with an unhandled exception, gives `ProcessExited`. The event has no exit code. Use [`ProcessMonitoring.ObserveExit`](#observe-the-start-and-end-of-processes) to get it.
 - When `SetLimits` throws a `Win32Exception`, some of the new limits can be in force.
 - Windows does not guarantee that each event arrives. After `Terminate` it can report only `AllProcessesExited`, and not the end of each process. Use `GetProcessIds()` or `GetStatistics()` when you must be certain.
 
