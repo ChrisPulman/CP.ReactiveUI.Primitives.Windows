@@ -350,34 +350,47 @@ public sealed class HotKeysTests
         await Assert.That(HotKeys.Observe(ControlAltF5)).IsNotSameReferenceAs(HotKeys.Observe(ControlAltF5, allowRepeat: true));
     }
 
-    /// <summary>Checks a registration with the real shared window. Another program can own the keys, and a session without a desktop has no hot keys.</summary>
+    /// <summary>
+    /// Checks two registrations of the same keys with the real shared window. The second one succeeds only when the first one was released.
+    /// Another program can own the keys, and a session without a desktop has no hot keys. Then both report the same reason.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Observe_WithTheSharedWindow_ReceivesTheMessageOrReportsTheReasonAsync()
     {
-        HotKey hotKey = new(HotKeyModifiers.Control | HotKeyModifiers.Alt | HotKeyModifiers.Shift, VirtualKeyCode.F23);
-        var identifier = new HotKeyRequest(hotKey, AllowRepeat: false).Identifier;
-        var ended = new TaskCompletionSource<HotKey>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var window = SharedMessageWindow.ObserveWindowMessages().Subscribe(static _ => { });
         var hasWindow = SpinWait.SpinUntil(static () => SharedMessageWindow.Handle != 0, TimeSpan.FromSeconds(TimeoutSeconds));
         await Assert.That(hasWindow).IsTrue();
+
+        var first = await RegisterWithTheSharedWindowAsync();
+        var second = await RegisterWithTheSharedWindowAsync();
+
+        await Assert.That(first == 0 || HotKeyNativeTests.IsKnownReason(first)).IsTrue();
+        await Assert.That(second).IsEqualTo(first);
+    }
+
+    /// <summary>Registers rare keys with the real shared window, plays one press, and releases the keys.</summary>
+    /// <returns>The error code of Windows, or zero when the press arrived.</returns>
+    private static async Task<int> RegisterWithTheSharedWindowAsync()
+    {
+        HotKey hotKey = new(HotKeyModifiers.Control | HotKeyModifiers.Alt | HotKeyModifiers.Shift, VirtualKeyCode.F23);
+        var identifier = new HotKeyRequest(hotKey, AllowRepeat: false).Identifier;
+        var ended = new TaskCompletionSource<HotKey>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = HotKeys.Observe(hotKey).Subscribe(value => ended.TrySetResult(value), error => ended.TrySetException(error));
 
         // These messages follow the request for the registration in the queue of the window, so a failure arrives first.
         var isPosted = HotKeyNative.Post(SharedMessageWindow.NativeHandle, (uint)WindowsMessages.WM_HOTKEY, identifier + One)
             && HotKeyNative.Post(SharedMessageWindow.NativeHandle, (uint)WindowsMessages.WM_HOTKEY, identifier);
         await Assert.That(isPosted).IsTrue();
-        NativeWin32Exception? failure = null;
         try
         {
             await Assert.That(await TaskTimeout.WithinAsync(ended.Task, TimeSpan.FromSeconds(TimeoutSeconds))).IsEqualTo(hotKey);
+            return 0;
         }
         catch (NativeWin32Exception exception)
         {
-            failure = exception;
+            return exception.NativeErrorCode;
         }
-
-        await Assert.That(failure is null || HotKeyNativeTests.IsKnownReason(failure.NativeErrorCode)).IsTrue();
     }
 
     /// <summary>Plays the thread of the window with a message queue.</summary>

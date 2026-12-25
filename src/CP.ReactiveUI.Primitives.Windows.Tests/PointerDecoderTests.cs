@@ -4,6 +4,7 @@
 
 #nullable enable
 
+using TUnit.Assertions.Enums;
 using Windows.Win32.UI.Input.Pointer;
 using PInvoke = Windows.Win32.PInvoke;
 using PointerType = Windows.Win32.UI.WindowsAndMessaging.POINTER_INPUT_TYPE;
@@ -23,6 +24,9 @@ public sealed class PointerDecoderTests
 
     /// <summary>The window of the messages.</summary>
     private const long Window = 0x1234;
+
+    /// <summary>The largest native pressure.</summary>
+    private const uint FullPressure = 1024U;
 
     /// <summary>Checks that a pen reports pressure, rotation, tilt and buttons.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -91,6 +95,63 @@ public sealed class PointerDecoderTests
 
         await Assert.That(HasSensorValue(fromPen)).IsFalse();
         await Assert.That(HasSensorValue(fromTouch)).IsFalse();
+    }
+
+    /// <summary>Checks that each value of a pen depends only on its own mask.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Decode_PenWithOneSensor_HasOnlyItsValueAsync()
+    {
+        const int Rotation = 90;
+        uint[] masks = [PInvoke.PEN_MASK_PRESSURE, PInvoke.PEN_MASK_ROTATION, PInvoke.PEN_MASK_TILT_X, PInvoke.PEN_MASK_TILT_Y];
+        (double?, int?, int?, int?)[] expected = [(1D, null, null, null), (null, Rotation, null, null), (null, null, -Ten, null), (null, null, null, Twenty)];
+
+        var values = Array.ConvertAll(masks, static mask =>
+        {
+            POINTER_PEN_INFO pen = new() { penMask = mask, pressure = FullPressure, rotation = Rotation, tiltX = -Ten, tiltY = Twenty };
+            var input = PointerDecoder.Decode(CreateMessage(WindowsMessages.WM_POINTERUPDATE), CreateOperations(CreateInformation(PointerType.PT_PEN), pen));
+            return (input.Pressure, input.Rotation, input.TiltX, input.TiltY);
+        });
+
+        await Assert.That(values).IsEquivalentTo(expected, CollectionOrdering.Matching);
+    }
+
+    /// <summary>Checks that each value of a finger depends only on its own mask.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Decode_TouchWithOneSensor_HasOnlyItsValueAsync()
+    {
+        const int Rotation = 45;
+        uint[] masks = [PInvoke.TOUCH_MASK_PRESSURE, PInvoke.TOUCH_MASK_ORIENTATION, PInvoke.TOUCH_MASK_CONTACTAREA];
+        (double?, int?, NativeRect?)[] expected = [(1D, null, null), (null, Rotation, null), (null, null, new NativeRect(One, Two, Three, Four))];
+
+        var values = Array.ConvertAll(masks, static mask =>
+        {
+            POINTER_TOUCH_INFO touch = new() { touchMask = mask, pressure = FullPressure, orientation = Rotation, rcContact = new() { left = One, top = Two, right = Three, bottom = Four } };
+            var input = PointerDecoder.Decode(CreateMessage(WindowsMessages.WM_POINTERUPDATE), CreateOperations(CreateInformation(PointerType.PT_TOUCH), touch: touch));
+            return (input.Pressure, input.Rotation, input.ContactArea);
+        });
+
+        await Assert.That(values).IsEquivalentTo(expected, CollectionOrdering.Matching);
+    }
+
+    /// <summary>Checks that each flag sets its own property.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Decode_OneFlag_SetsItsPropertyAsync()
+    {
+        POINTER_FLAGS[] flags = [POINTER_FLAGS.POINTER_FLAG_INCONTACT, POINTER_FLAGS.POINTER_FLAG_PRIMARY, POINTER_FLAGS.POINTER_FLAG_CONFIDENCE, POINTER_FLAGS.POINTER_FLAG_CANCELED];
+        (bool, bool, bool, bool)[] expected = [(true, false, false, false), (false, true, false, false), (false, false, true, false), (false, false, false, true)];
+
+        var values = Array.ConvertAll(flags, static flag =>
+        {
+            var information = CreateInformation(PointerType.PT_MOUSE);
+            information.pointerFlags = flag;
+            var input = PointerDecoder.Decode(CreateMessage(WindowsMessages.WM_POINTERUPDATE), CreateOperations(information));
+            return (input.IsInContact, input.IsPrimary, input.IsConfident, input.IsCanceled);
+        });
+
+        await Assert.That(values).IsEquivalentTo(expected, CollectionOrdering.Matching);
     }
 
     /// <summary>Checks the values that all pointers have. The pointer is gone when the details of the device cannot be read.</summary>
