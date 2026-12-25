@@ -23,9 +23,9 @@ internal static partial class ProcessTermination
     internal const int ExitCode = 1;
 
     /// <summary>Ends a process. A process that ended already stays as it is.</summary>
-    /// <param name="process">A process that this application started.</param>
+    /// <param name="process">The handle of a process that this application started.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void End(Process process) => _ = NativeMethods.TerminateProcess(process.SafeHandle, ExitCode);
+    internal static void End(SafeProcessHandle process) => _ = NativeMethods.TerminateProcess(process, ExitCode);
 
     /// <summary>The native function, which CsWin32 does not generate for this library.</summary>
 #if NETFRAMEWORK

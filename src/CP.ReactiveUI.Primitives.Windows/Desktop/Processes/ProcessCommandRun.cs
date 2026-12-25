@@ -46,6 +46,12 @@ internal sealed class ProcessCommandRun : IDisposable
     /// <summary>The standard input.</summary>
     private readonly ProcessCommandInput _input;
 
+    /// <summary>The standard output.</summary>
+    private readonly StreamReader _output;
+
+    /// <summary>The standard error.</summary>
+    private readonly StreamReader _errors;
+
     /// <summary>The users of the process: the two readers and the handler of the exit.</summary>
     private int _users = 3;
 
@@ -71,25 +77,27 @@ internal sealed class ProcessCommandRun : IDisposable
     /// <param name="options">The command.</param>
     /// <param name="settings">The surroundings.</param>
     /// <param name="observer">The observer.</param>
-    /// <param name="process">The process, which runs.</param>
+    /// <param name="start">The process, which runs, and its pipes.</param>
     /// <param name="job">The job.</param>
     /// <param name="isInJob">Whether the process is in the job.</param>
     private ProcessCommandRun(
         ProcessCommandOptions options,
         ProcessCommandSettings settings,
         IObserver<ProcessMessage> observer,
-        Process process,
+        ProcessCommandStart start,
         ProcessJob job,
         bool isInJob)
     {
         _settings = settings;
         _observer = observer;
         _limits = options.Limits ?? new();
-        _process = process;
-        _processId = process.Id;
+        _process = start.Process;
+        _processId = start.Process.Id;
         _job = job;
         _isInJob = isInJob;
-        _input = new(process.StandardInput, options.Encoding ?? process.StandardInput.Encoding, Fail);
+        _input = new(start.Input, start.InputEncoding, Fail);
+        _output = start.Output;
+        _errors = start.Errors;
     }
 
     /// <summary>Gets the time until the run ends when nothing happens. The caller holds the gate.</summary>
@@ -112,24 +120,24 @@ internal sealed class ProcessCommandRun : IDisposable
     /// <returns>The subscription.</returns>
     internal static IDisposable Start(ProcessCommandOptions options, ProcessCommandSettings settings, IObserver<ProcessMessage> observer)
     {
-        Process process = new() { StartInfo = options.CreateStartInfo() };
         ProcessJob? job = null;
+        ProcessCommandStart? start = null;
         bool isInJob;
         try
         {
             job = settings.CreateJob(options.Limits ?? new());
-            _ = process.Start();
-            isInJob = TryJoin(job, process, options.Limits is null ? null : settings.QuietTime);
+            start = ProcessCommandStart.Create(options);
+            isInJob = TryJoin(job, start.Process, options.Limits is null ? null : settings.QuietTime);
         }
-        catch (Win32Exception exception)
+        catch (Exception exception)
         {
-            process.Dispose();
+            start?.Dispose();
             job?.Dispose();
             observer.OnError(exception);
             return EmptyDisposable.Instance;
         }
 
-        ProcessCommandRun run = new(options, settings, observer, process, job, isInJob);
+        ProcessCommandRun run = new(options, settings, observer, start, job, isInJob);
         run.Begin(options.Input);
         return run;
     }
@@ -156,7 +164,7 @@ internal sealed class ProcessCommandRun : IDisposable
                 return false;
             }
 
-            ProcessTermination.End(process);
+            ProcessTermination.End(process.SafeHandle);
             throw;
         }
     }
@@ -166,8 +174,8 @@ internal sealed class ProcessCommandRun : IDisposable
     private void Begin(IObservable<string>? input)
     {
         Publish(new(ProcessMessageKind.Started, _processId, null, null));
-        StartReader(_process.StandardOutput, ProcessMessageKind.Output);
-        StartReader(_process.StandardError, ProcessMessageKind.Error);
+        StartReader(_output, ProcessMessageKind.Output);
+        StartReader(_errors, ProcessMessageKind.Error);
         _input.Start(_isDisposed ? null : input);
         _process.Exited += OnExited;
         _process.EnableRaisingEvents = true;
@@ -348,7 +356,7 @@ internal sealed class ProcessCommandRun : IDisposable
         }
         else
         {
-            ProcessTermination.End(_process);
+            ProcessTermination.End(_process.SafeHandle);
             _job.Dispose();
         }
 

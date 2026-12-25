@@ -15,10 +15,10 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
 /// Writes the lines of a stream to the standard input of a process, on its own background thread. The source of the lines never waits for a
 /// process that does not read.
 /// </summary>
-/// <param name="writer">The standard input, which this object closes.</param>
+/// <param name="stream">The standard input, which this object closes.</param>
 /// <param name="encoding">The encoding of the lines.</param>
 /// <param name="fail">Receives an error of the source or of the encoding.</param>
-internal sealed class ProcessCommandInput(StreamWriter writer, Encoding encoding, Action<Exception> fail) : IObserver<string>, IDisposable
+internal sealed class ProcessCommandInput(Stream stream, Encoding encoding, Action<Exception> fail) : IObserver<string>, IDisposable
 {
     /// <summary>The lines that are not written yet. The queue synchronizes the threads.</summary>
     private readonly Queue<string> _lines = new();
@@ -96,10 +96,10 @@ internal sealed class ProcessCommandInput(StreamWriter writer, Encoding encoding
         {
             while (TryTake(out var line))
             {
-                // The writer of .NET puts a byte order mark before the first line of some encodings.
+                // A writer of .NET puts a byte order mark before the first line of some encodings.
                 var bytes = encoding.GetBytes(string.Concat(line, Environment.NewLine));
-                writer.BaseStream.Write(bytes, 0, bytes.Length);
-                writer.BaseStream.Flush();
+                stream.Write(bytes, 0, bytes.Length);
+                stream.Flush();
             }
         }
         catch (IOException)
@@ -143,7 +143,7 @@ internal sealed class ProcessCommandInput(StreamWriter writer, Encoding encoding
     {
         try
         {
-            writer.Dispose();
+            stream.Dispose();
         }
         catch (IOException)
         {

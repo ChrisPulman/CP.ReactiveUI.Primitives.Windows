@@ -26,7 +26,7 @@ public sealed class ProcessCommandInputTests
         var stream = new InputStream();
         var input = new ManualObservable<string>();
         List<Exception> errors = [];
-        using var writer = new ProcessCommandInput(new(stream), Encoding.UTF8, errors.Add);
+        using var writer = new ProcessCommandInput(stream, Encoding.UTF8, errors.Add);
         writer.Start(input);
         input.OnNext("ä");
         input.OnNext(null!);
@@ -44,7 +44,7 @@ public sealed class ProcessCommandInputTests
     public async Task Start_NoLines_ClosesAtOnceAsync()
     {
         var stream = new InputStream();
-        using var writer = new ProcessCommandInput(new(stream), Encoding.UTF8, static _ => { });
+        using var writer = new ProcessCommandInput(stream, Encoding.UTF8, static _ => { });
         writer.Start(null);
 
         await Assert.That(stream.Closed.IsCompleted).IsTrue();
@@ -62,7 +62,7 @@ public sealed class ProcessCommandInputTests
         var stream = new InputStream { WriteError = new(), CloseError = failsOnClose ? new IOException() : null };
         var input = new ManualObservable<string>();
         List<Exception> errors = [];
-        using var writer = new ProcessCommandInput(new(stream), Encoding.UTF8, errors.Add);
+        using var writer = new ProcessCommandInput(stream, Encoding.UTF8, errors.Add);
         writer.Start(input);
         input.OnNext("a");
         await TaskTimeout.WithinAsync(stream.Closed, Timeout);
@@ -80,7 +80,7 @@ public sealed class ProcessCommandInputTests
         var input = new ManualObservable<string>();
         TaskCompletionSource<Exception> error = new(TaskCreationOptions.RunContinuationsAsynchronously);
         var encoding = Encoding.GetEncoding("us-ascii", EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
-        using var writer = new ProcessCommandInput(new(stream), encoding, error.SetResult);
+        using var writer = new ProcessCommandInput(stream, encoding, error.SetResult);
         writer.Start(input);
         input.OnNext("ä");
 
@@ -98,7 +98,7 @@ public sealed class ProcessCommandInputTests
     {
         var stream = new InputStream();
         List<Exception> errors = [];
-        using var writer = new ProcessCommandInput(new(stream), Encoding.UTF8, errors.Add);
+        using var writer = new ProcessCommandInput(stream, Encoding.UTF8, errors.Add);
         writer.Start(new FailingObservable(failsInSubscribe));
         await TaskTimeout.WithinAsync(stream.Closed, Timeout);
 
@@ -114,7 +114,7 @@ public sealed class ProcessCommandInputTests
         using var release = new ManualResetEventSlim();
         var stream = new InputStream { Writing = () => _ = release.Wait(Timeout) };
         var input = new ManualObservable<string>();
-        var writer = new ProcessCommandInput(new(stream), Encoding.UTF8, static _ => { });
+        var writer = new ProcessCommandInput(stream, Encoding.UTF8, static _ => { });
         writer.Start(input);
         input.OnNext("a");
         await TaskTimeout.WithinAsync(stream.Entered, Timeout);

@@ -22,6 +22,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
 /// moments can escape, because the program joins a <see cref="ProcessJob"/> only after its start.
 /// </para>
 /// <para>
+/// On .NET Framework, the program inherits its three pipes and no other handle of this application.
+/// </para>
+/// <para>
 /// Batch files and <c>cmd.exe</c> do not follow the usual rules for quoted arguments. Never pass text that you do not trust to a <c>.bat</c> or
 /// <c>.cmd</c> file, because it can run other commands.
 /// </para>
@@ -126,10 +129,7 @@ public sealed class ProcessCommand
     /// </param>
     /// <returns>The changed command.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="lines"/> is <see langword="null"/>.</exception>
-    /// <remarks>
-    /// The lines have no byte order mark. On .NET Framework, the program gets one before the first line when the console of this application
-    /// uses UTF-8, because .NET Framework writes it when the program starts.
-    /// </remarks>
+    /// <remarks>The program gets no byte order mark before the first line, also when the encoding has one.</remarks>
     public ProcessCommand WithInput(IObservable<string> lines)
     {
         Throw.IfNull(lines, nameof(lines));
@@ -163,7 +163,8 @@ public sealed class ProcessCommand
     /// </para>
     /// <para>
     /// The run ends when the program ended and all its lines arrived. A program that it left running can keep the pipes open, so the run also ends
-    /// five seconds after the exit when no line came in this time.
+    /// five seconds after the exit when no line came in this time. On .NET Framework, a program that this application starts at the same moment,
+    /// but not with a <see cref="ProcessCommand"/>, can keep them open too.
     /// </para>
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
