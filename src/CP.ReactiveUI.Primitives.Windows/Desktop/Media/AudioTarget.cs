@@ -154,7 +154,7 @@ public sealed class AudioTarget
     /// <summary>Sets the volume of one application.</summary>
     /// <param name="sessionId">The value of <see cref="AudioSession.Id"/>.</param>
     /// <param name="level">The volume relative to the volume of the device, from 0 to 1.</param>
-    /// <returns><see langword="false"/> when there is no usable device or the session has ended; otherwise, <see langword="true"/>.</returns>
+    /// <returns><see langword="false"/> when there is no usable device, or when it does not have the session any more; otherwise, <see langword="true"/>.</returns>
     /// <exception cref="ArgumentException"><paramref name="sessionId"/> is empty.</exception>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="level"/> is outside of 0 to 1.</exception>
     /// <exception cref="NativeWin32Exception">Windows cannot set the volume of the application.</exception>
@@ -167,7 +167,7 @@ public sealed class AudioTarget
     /// <summary>Mutes one application or makes it audible again.</summary>
     /// <param name="sessionId">The value of <see cref="AudioSession.Id"/>.</param>
     /// <param name="isMuted">Whether to mute the application.</param>
-    /// <returns><see langword="false"/> when there is no usable device or the session has ended; otherwise, <see langword="true"/>.</returns>
+    /// <returns><see langword="false"/> when there is no usable device, or when it does not have the session any more; otherwise, <see langword="true"/>.</returns>
     /// <exception cref="ArgumentException"><paramref name="sessionId"/> is empty.</exception>
     /// <exception cref="NativeWin32Exception">Windows cannot mute the application.</exception>
     public bool TrySetSessionMuted(string sessionId, bool isMuted)
