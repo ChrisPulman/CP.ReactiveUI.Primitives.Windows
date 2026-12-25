@@ -177,6 +177,15 @@ public static partial class InteropWindowQueryExtensions
                 || (extendedWindowStyle & ExtendedWindowStyleFlags.WS_EX_NOREDIRECTIONBITMAP) == 0)
             && !interopWindow.IsBackgroundWin10App()
             && (info.Style & WindowStyleFlags.WS_VISIBLE) != WindowStyleFlags.None
-            && interopWindow.GetCaption().Length != 0
+            && HasTitle(interopWindow)
             && !interopWindow.IsMinimized();
+
+    /// <summary>Checks the title, and reads it without a message, because the caller did not choose the window and its thread can be busy.</summary>
+    /// <param name="interopWindow">Window to inspect.</param>
+    /// <returns>true when the window has a title.</returns>
+    private static bool HasTitle(IInteropWindow interopWindow)
+    {
+        interopWindow.Caption ??= User32Api.GetTitle(interopWindow.Handle);
+        return interopWindow.Caption.Length != 0;
+    }
 }

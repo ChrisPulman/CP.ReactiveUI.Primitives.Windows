@@ -4,6 +4,7 @@
 
 using System.Runtime.CompilerServices;
 using CP.ReactiveUI.Primitives.Windows.Native.Kernel;
+using Windows.Win32;
 
 namespace CP.ReactiveUI.Primitives.Windows.Native.UserInterface;
 
@@ -35,6 +36,7 @@ internal sealed class User32Operations
         SetWindowLongPtr = User32Api.NativeMethods.SetWindowLongPtr;
         GetWindowTextLength = User32Api.NativeMethods.GetWindowTextLength;
         GetWindowText = InvokeGetWindowText;
+        GetWindowTitle = InvokeGetWindowTitle;
         SendMessage = User32Api.NativeMethods.SendMessage;
         TrySendMessage = InvokeSendMessageTimeout;
         SetFocus = User32Api.NativeMethods.SetFocus;
@@ -95,6 +97,9 @@ internal sealed class User32Operations
     /// <summary>Gets the operation which copies the caption of a window to a buffer with a capacity.</summary>
     internal Func<IntPtr, IntPtr, int, int> GetWindowText { get; init; }
 
+    /// <summary>Gets the operation which copies the title of a window to a buffer with a capacity, without a message to the window.</summary>
+    internal Func<IntPtr, IntPtr, int, int> GetWindowTitle { get; init; }
+
     /// <summary>Gets the message-sending operation, which waits until the window answers. Setting it also sets <see cref="TrySendMessage"/>.</summary>
     internal Func<IntPtr, WindowsMessages, IntPtr, IntPtr, IntPtr> SendMessage
     {
@@ -153,6 +158,15 @@ internal sealed class User32Operations
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static unsafe int InvokeGetWindowText(IntPtr windowHandle, IntPtr text, int capacity) =>
         User32Api.NativeMethods.GetWindowText(windowHandle, (char*)text, capacity);
+
+    /// <summary>Invokes the native window-title operation. Windows itself uses it for GetWindowText with a window of another process.</summary>
+    /// <param name="windowHandle">The window handle.</param>
+    /// <param name="text">The mutable UTF-16 buffer.</param>
+    /// <param name="capacity">The buffer capacity in characters.</param>
+    /// <returns>The number of copied characters.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static unsafe int InvokeGetWindowTitle(IntPtr windowHandle, IntPtr text, int capacity) =>
+        PInvoke.InternalGetWindowText(new(windowHandle), (char*)text, capacity);
 
     /// <summary>Invokes the native message-sending operation with a time limit. The caller answers messages of other threads while it waits.</summary>
     /// <param name="windowHandle">The window handle.</param>

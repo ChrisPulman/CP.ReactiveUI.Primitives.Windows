@@ -272,6 +272,23 @@ public sealed class InteropWindowStateTests
         await Assert.That(updatedCaption).IsEqualTo(nameof(InteropWindowStateTests));
     }
 
+    /// <summary>Verifies the caption of an edit control of the calling process is the text that the user typed.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task GetCaption_EditControlOfThisProcess_ReadsTheCurrentTextAsync()
+    {
+        using var form = new Form();
+        using var input = new System.Windows.Forms.TextBox();
+        form.Controls.Add(input);
+        _ = form.Handle;
+        var window = InteropWindowFactory.CreateFor(input.Handle);
+
+        input.Text = nameof(InteropWindowStateTests);
+
+        await Assert.That(window.GetCaption()).IsEqualTo(nameof(InteropWindowStateTests));
+        await Assert.That(window.CaptionOperation().Capture()).IsEqualTo(nameof(InteropWindowStateTests));
+    }
+
     /// <summary>Verifies the windows of a process that does not exist cannot be enumerated.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]

@@ -76,12 +76,20 @@ public static partial class InteropWindowExtensions
 
         /// <summary>Get the Windows caption title.</summary>
         /// <returns>string with the caption.</returns>
+        /// <remarks>
+        /// For a window of this process, a call without a cached caption waits without a limit while the thread of that window does not process
+        /// messages. <see cref="User32Api.GetTextFromWindow"/> waits at most one second for each of its two messages.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string GetCaption() => interopWindow.GetCaption(forceUpdate: false);
 
         /// <summary>Get the Windows caption title.</summary>
         /// <param name="forceUpdate">set to true to make sure the value is updated.</param>
         /// <returns>string with the caption.</returns>
+        /// <remarks>
+        /// For a window of this process, a read waits without a limit while the thread of that window does not process messages.
+        /// <see cref="User32Api.GetTextFromWindow"/> waits at most one second for each of its two messages.
+        /// </remarks>
         public string GetCaption(bool forceUpdate)
         {
             Throw.IfNull(interopWindow);

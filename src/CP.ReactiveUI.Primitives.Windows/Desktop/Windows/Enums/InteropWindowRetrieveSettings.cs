@@ -17,7 +17,7 @@ public enum InteropWindowRetrieveSettings
     ForceUpdate = 1 << 0,
     /// <summary>Retrieve the WindowInfo.</summary>
     Info = 1 << 1,
-    /// <summary>Retrieve the caption.</summary>
+    /// <summary>Retrieve the caption. For a window of this process, this waits for the thread of the window, as <c>GetCaption</c> does.</summary>
     Caption = 1 << 2,
     /// <summary>Retrieve the class name.</summary>
     Classname = 1 << 3,
