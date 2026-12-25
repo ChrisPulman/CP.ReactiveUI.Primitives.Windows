@@ -116,6 +116,48 @@ public sealed class ServiceStatusTests
         }
     }
 
+    /// <summary>Verifies the stream goes on after a garbage collection when the caller does not keep the subscription.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Watch_DroppedSubscription_GoesOnAfterCollectionAsync()
+    {
+        (nint Callback, nint Context) registration = default;
+        var recorder = new SnapshotRecorder<ServiceStatus>();
+        var source = WatchAndDrop(recorder, (_, _, callback, context, out subscription) =>
+        {
+            registration = (callback, context);
+            subscription = new();
+            return 0;
+        });
+        _ = await recorder.WaitForValuesAsync(One);
+
+        AllocationPressure.CollectUnreachableObjects();
+
+        // A call of a collected callback ends the process, so this check comes first.
+        await Assert.That(source.IsAlive).IsTrue();
+        Notify(registration.Callback, registration.Context, DeleteNotification);
+        await recorder.WaitForEndAsync();
+        await Assert.That(recorder.IsCompleted).IsTrue();
+    }
+
+    /// <summary>Verifies a source that ended does not keep the receiver of its notifications in memory.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Source_Disposed_ReleasesReceiverAsync()
+    {
+        // A collection that starts before the disposal can keep a receiver for longer, so each attempt has its own.
+        var isCollected = SpinWait.SpinUntil(
+            static () =>
+            {
+                var receiver = StartAndDispose();
+                AllocationPressure.CollectUnreachableObjects();
+                return !receiver.IsAlive;
+            },
+            TimeSpan.FromSeconds(Ten));
+
+        await Assert.That(isCollected).IsTrue();
+    }
+
     /// <summary>Verifies a refused subscription gives the Windows error.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -226,6 +268,33 @@ public sealed class ServiceStatusTests
     /// <summary>Creates a service name that no computer uses.</summary>
     /// <returns>The name.</returns>
     private static string CreateName() => $"CP.ReactiveUI.Primitives.Windows.Tests.{Guid.NewGuid():N}";
+
+    /// <summary>Watches a service and drops the subscription. No local variable of the caller can keep the objects.</summary>
+    /// <param name="observer">The observer.</param>
+    /// <param name="subscribe">Subscribes to the changes.</param>
+    /// <returns>The source, which this reference does not keep.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference WatchAndDrop(IObserver<ServiceStatus> observer, ServiceStatusSubscribe subscribe)
+    {
+        var source = ServiceStatusSource.Open(RunningService, ServiceNativeMethods.ServiceQueryStatus, subscribe);
+        _ = ServiceMonitoring.Watch(RunningService, _ => source, observer);
+        return new(source);
+    }
+
+    /// <summary>Starts and ends a source. No local variable of the caller can keep the objects.</summary>
+    /// <returns>The receiver, which this reference does not keep.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference StartAndDispose()
+    {
+        using var source = ServiceStatusSource.Open(RunningService, ServiceNativeMethods.ServiceQueryStatus, static (_, _, _, _, out subscription) =>
+        {
+            subscription = new();
+            return 0;
+        });
+        List<uint> notifications = [];
+        source.Start(notifications.Add);
+        return new(notifications);
+    }
 
     /// <summary>Calls the native callback as Windows does.</summary>
     /// <param name="callback">The function pointer.</param>

@@ -35,8 +35,11 @@ internal sealed class ServiceStatusSource : IServiceStatusSource
     private ServiceNotificationHandle? _subscription;
 
 #if NETFRAMEWORK
-    /// <summary>The callback, which must stay referenced until the subscription ended.</summary>
-    private ChangeCallback? _callback;
+    /// <summary>
+    /// Keeps the callback, and with it the whole subscription, until the notifications end. Windows has only a pointer to it, and the caller
+    /// can drop the subscription. The field cannot be readonly, because its release changes it.
+    /// </summary>
+    private GCHandle _callback;
 #else
     /// <summary>The receiver of the callback. The field cannot be readonly, because its disposal changes it.</summary>
     private GCHandle<Action<uint>> _context;
@@ -75,8 +78,9 @@ internal sealed class ServiceStatusSource : IServiceStatusSource
     public void Start(Action<uint> changed)
     {
 #if NETFRAMEWORK
-        _callback = (notify, _) => changed(notify);
-        var callback = Marshal.GetFunctionPointerForDelegate(_callback);
+        ChangeCallback receiver = (notify, _) => changed(notify);
+        _callback = GCHandle.Alloc(receiver);
+        var callback = Marshal.GetFunctionPointerForDelegate(receiver);
         const nint Context = 0;
         var error = _subscribe(_service, ServiceNativeMethods.StatusChangeEvent, callback, Context, out _subscription);
 #else
@@ -99,7 +103,11 @@ internal sealed class ServiceStatusSource : IServiceStatusSource
     {
         _subscription?.Dispose();
 #if NETFRAMEWORK
-        _callback = null;
+        if (_callback.IsAllocated)
+        {
+            _callback.Free();
+        }
+
 #else
         _context.Dispose();
 #endif
