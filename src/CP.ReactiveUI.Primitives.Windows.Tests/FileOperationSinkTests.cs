@@ -129,7 +129,7 @@ public sealed class FileOperationSinkTests
         List<string> texts = [];
         foreach (var item in items)
         {
-            texts.Add($"{item.Action} {item.SourcePath} {item.ResultPath} {item.ErrorCode}");
+            texts.Add($"{item.Action} {item.SourcePath} {item.ResultPath} {item.HResult}");
         }
 
         return texts;

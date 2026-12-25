@@ -163,8 +163,8 @@ public sealed class ShellFileOperationBuilderTests
     [Arguments(0, 0, true, false)]
     public async Task IsSuccess_NeedsEveryItemAsync(int itemError, int error, bool wasAborted, bool isSuccess)
     {
-        var item = new ShellFileItemResult { ErrorCode = itemError };
-        var result = new ShellFileOperationResult { Items = [item], ErrorCode = error, WasAborted = wasAborted };
+        var item = new ShellFileItemResult { HResult = itemError };
+        var result = new ShellFileOperationResult { Items = [item], HResult = error, WasAborted = wasAborted };
 
         await Assert.That(result.IsSuccess).IsEqualTo(isSuccess);
     }

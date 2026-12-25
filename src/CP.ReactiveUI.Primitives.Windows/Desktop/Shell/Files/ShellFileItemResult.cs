@@ -10,7 +10,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
 #endif
 
 /// <summary>Reports the outcome for one file or folder.</summary>
-[DebuggerDisplay("{Action} {SourcePath,nq}: {ErrorCode}")]
+[DebuggerDisplay("{Action} {SourcePath,nq}: {HResult}")]
 public sealed class ShellFileItemResult
 {
     /// <summary>The user or an option skipped the item: <c>COPYENGINE_S_USER_IGNORED</c>. Windows does not count it as a failure.</summary>
@@ -29,8 +29,8 @@ public sealed class ShellFileItemResult
     public string? ResultPath { get; internal init; }
 
     /// <summary>Gets the native <c>HRESULT</c>. Negative values are failures.</summary>
-    public int ErrorCode { get; internal init; }
+    public int HResult { get; internal init; }
 
     /// <summary>Gets a value indicating whether the action was done. It is <see langword="false"/> after a failure and for a skipped item.</summary>
-    public bool IsSuccess => ErrorCode is >= 0 and not Skipped;
+    public bool IsSuccess => HResult is >= 0 and not Skipped;
 }

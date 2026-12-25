@@ -89,7 +89,7 @@ public sealed class ShellFileOperationTests
         var item = result.Items[0];
         await Assert.That(item.SourcePath).IsEqualTo(path);
         await Assert.That(result.IsSuccess).IsEqualTo(!File.Exists(path));
-        await Assert.That(item.IsSuccess || item.ErrorCode == RecycleBinNotFound).IsTrue();
+        await Assert.That(item.IsSuccess || item.HResult == RecycleBinNotFound).IsTrue();
         await Assert.That(isInRecycleBin).IsEqualTo(item.IsSuccess);
     }
 

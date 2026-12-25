@@ -165,7 +165,7 @@ internal sealed partial class FileOperationSink : IFileOperationSink
     /// <returns>The status that tells Windows to go on or to stop.</returns>
     private int Complete(ShellFileAction action, IntPtr item, int result, IntPtr newItem)
     {
-        var outcome = new ShellFileItemResult { Action = action, SourcePath = _getPath(item) ?? string.Empty, ResultPath = _getPath(newItem), ErrorCode = result };
+        var outcome = new ShellFileItemResult { Action = action, SourcePath = _getPath(item) ?? string.Empty, ResultPath = _getPath(newItem), HResult = result };
         _items.Add(outcome);
         _monitor?.Report(new() { Kind = ShellFileOperationProgressKind.ItemCompleted, Fraction = Fraction, Item = outcome });
         return Status;

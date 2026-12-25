@@ -115,7 +115,7 @@ public sealed class ShellFileOperationEngineTests
         using var native = new NativeOperation { Status = status, WasStopped = wasStopped };
         var result = native.Run(new ShellFileOperationBuilder().Delete(Source).CreateRequest(), null);
 
-        await Assert.That(result.ErrorCode).IsEqualTo(status);
+        await Assert.That(result.HResult).IsEqualTo(status);
         await Assert.That(result.WasAborted).IsEqualTo(wasAborted);
     }
 

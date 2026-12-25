@@ -146,7 +146,7 @@ internal sealed unsafe class ShellFileOperationEngine(Func<IntPtr> createOperati
         // Windows can return success after the user stopped the operation, so this answer is needed too.
         BOOL wasAborted = false;
         _ = operation->GetAnyOperationsAborted(&wasAborted);
-        return new() { Items = sink.Items, ErrorCode = status, WasAborted = wasAborted || ShellCancellation.IsCancelled(status) };
+        return new() { Items = sink.Items, HResult = status, WasAborted = wasAborted || ShellCancellation.IsCancelled(status) };
     }
 
     /// <summary>Creates the native object.</summary>

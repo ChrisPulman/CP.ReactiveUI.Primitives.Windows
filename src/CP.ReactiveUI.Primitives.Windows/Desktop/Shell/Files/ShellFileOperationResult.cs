@@ -20,10 +20,10 @@ public sealed class ShellFileOperationResult
     public bool WasAborted { get; internal init; }
 
     /// <summary>Gets the native <c>HRESULT</c> of the whole operation. Negative values are failures.</summary>
-    public int ErrorCode { get; internal init; }
+    public int HResult { get; internal init; }
 
     /// <summary>Gets a value indicating whether everything was done.</summary>
-    public bool IsSuccess => ErrorCode >= 0 && !WasAborted && !HasUnfinishedItem;
+    public bool IsSuccess => HResult >= 0 && !WasAborted && !HasUnfinishedItem;
 
     /// <summary>Gets a value indicating whether the action of at least one item was not done.</summary>
     private bool HasUnfinishedItem
