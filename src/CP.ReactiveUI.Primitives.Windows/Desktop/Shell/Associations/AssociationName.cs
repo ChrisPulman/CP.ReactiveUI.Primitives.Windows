@@ -61,7 +61,7 @@ internal static class AssociationName
             : throw new ArgumentException("A URI scheme starts with a letter and has only letters, digits, plus signs, hyphens and periods.", parameterName);
     }
 
-    /// <summary>Checks a programmatic identifier. The period keeps it apart from the keys of extensions and URI schemes.</summary>
+    /// <summary>Checks a programmatic identifier. The period inside keeps it apart from the keys of extensions and of URI schemes without a period.</summary>
     /// <param name="programId">The identifier.</param>
     /// <param name="parameterName">The name of the parameter.</param>
     /// <returns>The same identifier.</returns>

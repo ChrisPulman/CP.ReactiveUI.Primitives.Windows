@@ -568,6 +568,31 @@ public sealed class ApplicationAssociationsTests
         await Assert.That(() => associations.WithUriScheme(null!)).ThrowsExactly<ArgumentNullException>();
     }
 
+    /// <summary>
+    /// Verifies an identifier is never the name of a URI scheme. Both would be the same registry key, so the application would take the scheme from
+    /// another one.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task With_IdentifierIsScheme_ThrowsAsync()
+    {
+        const string DottedScheme = "contoso.link.1";
+        const string SchemeParameter = "uriScheme";
+        var application = ApplicationAssociations.ForCurrentUser(Name, Name, Program);
+        var link = application.WithUriScheme(new(DottedScheme, OtherId, Name));
+        (string Parameter, Action Call)[] calls =
+        [
+            (SchemeParameter, () => application.WithUriScheme(new(DottedScheme, LinkId, Name))),
+            (SchemeParameter, () => application.WithFileType(new(Extension, LinkId, Name)).WithUriScheme(new(DottedScheme, OtherId, Name))),
+            ("fileType", () => link.WithFileType(new(Extension, LinkId, Name))),
+        ];
+        foreach (var (parameter, call) in calls)
+        {
+            var exception = await Assert.That(call).ThrowsExactly<ArgumentException>();
+            await Assert.That(exception!.ParamName).IsEqualTo(parameter);
+        }
+    }
+
     /// <summary>Writes a part of the values, as a registration does that Windows stops. The key of the next value exists already.</summary>
     /// <param name="associations">The associations.</param>
     /// <param name="count">The number of values.</param>

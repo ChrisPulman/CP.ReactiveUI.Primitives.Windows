@@ -81,7 +81,7 @@ public sealed class ApplicationAssociations
         _target = previous._target;
         _description = previous._description;
         _executablePath = previous._executablePath;
-        _handlers = [.. Array.FindAll(previous._handlers, other => !string.Equals(other.Name, handler.Name, StringComparison.OrdinalIgnoreCase)), handler];
+        _handlers = [.. Array.FindAll(previous._handlers, other => !IsSame(other.Name, handler.Name)), handler];
     }
 
     /// <summary>Gets the name of the application.</summary>
@@ -107,20 +107,22 @@ public sealed class ApplicationAssociations
     /// <param name="fileType">The file type.</param>
     /// <returns>A changed copy.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="fileType"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The programmatic identifier is the name of a URI scheme of this application.</exception>
     public ApplicationAssociations WithFileType(FileTypeAssociation fileType)
     {
         Throw.IfNull(fileType, nameof(fileType));
-        return new(this, CreateHandler(fileType.Extension, fileType.ProgramId, fileType.Description, fileType.IconLocation, fileType.Arguments));
+        return Add(CreateHandler(fileType.Extension, fileType.ProgramId, fileType.Description, fileType.IconLocation, fileType.Arguments), nameof(fileType));
     }
 
     /// <summary>Adds a URI scheme. It replaces an earlier one with the same scheme.</summary>
     /// <param name="uriScheme">The URI scheme.</param>
     /// <returns>A changed copy.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="uriScheme"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">The scheme is the programmatic identifier of an association of this application.</exception>
     public ApplicationAssociations WithUriScheme(UriSchemeAssociation uriScheme)
     {
         Throw.IfNull(uriScheme, nameof(uriScheme));
-        return new(this, CreateHandler(uriScheme.Scheme, uriScheme.ProgramId, uriScheme.Description, uriScheme.IconLocation, uriScheme.Arguments));
+        return Add(CreateHandler(uriScheme.Scheme, uriScheme.ProgramId, uriScheme.Description, uriScheme.IconLocation, uriScheme.Arguments), nameof(uriScheme));
     }
 
     /// <summary>Checks whether all associations are registered with the current values, for example the current path of the program.</summary>
@@ -178,6 +180,27 @@ public sealed class ApplicationAssociations
     /// <returns>The registration.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal AssociationRegistration CreateRegistration() => new(_target, ApplicationName, _description, _handlers);
+
+    /// <summary>Checks whether two names are the same registry key.</summary>
+    /// <param name="name">The name.</param>
+    /// <param name="other">The other name.</param>
+    /// <returns><see langword="true"/> when they are equal without regard to the case.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool IsSame(string name, string other) => string.Equals(name, other, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Adds a file type or URI scheme.</summary>
+    /// <param name="handler">The file type or URI scheme.</param>
+    /// <param name="parameterName">The name of the parameter that has it.</param>
+    /// <returns>A changed copy.</returns>
+    /// <exception cref="ArgumentException">A URI scheme and a programmatic identifier have the same name.</exception>
+    private ApplicationAssociations Add(AssociationHandler handler, string parameterName)
+    {
+        // The library checks who has a URI scheme, but not who has the key of an identifier.
+        var changed = new ApplicationAssociations(this, handler);
+        return Array.Exists(changed._handlers, other => IsSame(other.Name, handler.ProgramId) || IsSame(handler.Name, other.ProgramId))
+            ? throw new ArgumentException("A programmatic identifier has the name of a URI scheme. Both would be the same registry key.", parameterName)
+            : changed;
+    }
 
     /// <summary>Completes the values of a file type or URI scheme.</summary>
     /// <param name="name">The extension or scheme.</param>

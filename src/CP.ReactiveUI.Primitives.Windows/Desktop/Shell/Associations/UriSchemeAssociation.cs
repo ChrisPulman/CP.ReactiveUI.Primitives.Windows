@@ -14,7 +14,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations;
 /// <param name="scheme">The scheme without the colon, for example <c>contoso</c>.</param>
 /// <param name="programId">
 /// The programmatic identifier of the scheme, for example <c>Contoso.Link.1</c>. It must be unique on every computer, because Windows uses it as
-/// the name of a registry key.
+/// the name of a registry key. So it cannot be the scheme itself.
 /// </param>
 /// <param name="description">The name that Windows shows, for example <c>Contoso Link</c>.</param>
 /// <exception cref="ArgumentNullException">A value is <see langword="null"/>.</exception>
