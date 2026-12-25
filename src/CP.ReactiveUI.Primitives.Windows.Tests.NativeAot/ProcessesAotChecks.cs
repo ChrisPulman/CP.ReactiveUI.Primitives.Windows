@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
+using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 using CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 using ReactiveUI.Primitives;
 using static CP.ReactiveUI.Primitives.Windows.Tests.NativeAot.AotAssert;
@@ -14,6 +15,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Tests.NativeAot;
 /// <summary>Checks the features for processes: launches, commands, job objects, exits and elevation.</summary>
 internal static class ProcessesAotChecks
 {
+    /// <summary>The time between two comparisons of the list of processes, in milliseconds.</summary>
+    private const int IntervalMilliseconds = 50;
+
     /// <summary>Gets the checks. Each one uses a real operation and throws when it does not work.</summary>
     internal static IReadOnlyList<AotCheck> All { get; } =
     [
@@ -21,6 +25,7 @@ internal static class ProcessesAotChecks
         new("Job object", RunJob),
         new("Command", RunCommand),
         new("Elevation", static () => ProcessElevation.Capture().ToString()),
+        new("Process exit", ObserveExit),
         new("Shell launch of a missing file", static () => Expect("NotFound", ShellLauncher.Open(@"C:\CP.ReactiveUI.Primitives.Windows\missing.txt").Status.ToString())),
     ];
 
@@ -45,7 +50,7 @@ internal static class ProcessesAotChecks
                 ended.Set();
             }
         });
-        using var process = Process.Start(new ProcessStartInfo(CommandInterpreter, "/d /k") { CreateNoWindow = true, RedirectStandardInput = true })!;
+        using var process = StartInterpreter("/d /k");
         job.Add(process);
         Wait(started, "a process joined the job");
         _ = Positive((ulong)job.GetProcessIds().Count);
@@ -69,6 +74,35 @@ internal static class ProcessesAotChecks
         Wait(ended, "the command ended");
         return Expect("Started Outputone Exited3", string.Join(' ', messages));
     }
+
+    /// <summary>Waits for the end of a process, which is also the first change in the list of processes with its name.</summary>
+    /// <returns>The end.</returns>
+    private static string ObserveExit()
+    {
+        using var ended = new ManualResetEventSlim();
+        using var listed = new ManualResetEventSlim();
+        using var process = StartInterpreter("/d /c \"set /p line=& exit 7\"");
+        var processId = process.Id;
+        var exitCode = 0;
+        using var exit = ProcessMonitoring.ObserveExit(processId).Subscribe(value => exitCode = value.ExitCode, static _ => { }, ended.Set);
+        using var changes = ProcessMonitoring.ObserveLifetime(TimeSpan.FromMilliseconds(IntervalMilliseconds), "cmd").Subscribe(change =>
+        {
+            if (change.ProcessId == processId && change.Kind == ProcessLifetimeKind.Running)
+            {
+                listed.Set();
+            }
+        });
+        Wait(listed, "the process was listed");
+        process.StandardInput.Close();
+        Wait(ended, "the process ended");
+        return Expect("7", exitCode.ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>Starts the command interpreter without a window.</summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The process.</returns>
+    private static Process StartInterpreter(string arguments) =>
+        Process.Start(new ProcessStartInfo(CommandInterpreter, arguments) { CreateNoWindow = true, RedirectStandardInput = true })!;
 
     /// <summary>Starts a hidden program through the shell.</summary>
     /// <returns>The result.</returns>
