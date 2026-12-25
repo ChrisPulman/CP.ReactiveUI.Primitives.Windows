@@ -24,7 +24,7 @@ internal static unsafe class ShellItems
     /// <param name="path">The path. A relative path starts at the current directory.</param>
     /// <returns>The shell item, which the caller releases.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static NativeShellItem* Create(string path) => (NativeShellItem*)Volatile.Read(ref _create)(Path.GetFullPath(path));
+    internal static NativeShellItem* Create(string path) => (NativeShellItem*)Volatile.Read(ref _create)(Processes.ShellPath.GetFullPath(path));
 
     /// <summary>Reads the file system path of a shell item. A callback can pass an item that it only borrows.</summary>
     /// <param name="item">The shell item, or null.</param>
