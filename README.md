@@ -12,7 +12,10 @@ Composable Windows desktop primitives for .NET, built on `ReactiveUI.Primitives`
 
 The packages expose Windows state, callbacks, and commands through ordinary C#. One-shot native calls are normal methods. Anything that changes over time, is raised by a window message, or reports progress is an `IObservable<T>`. The packages support Native AOT and trimming on .NET 10 and later, and also run on .NET Framework 4.7 to 4.8.1.
 
+They cover the clipboard, windows and displays, the theme and the accessibility settings, input and hot keys, the notification area and the taskbar, files and Explorer, processes, audio, networks and Wi-Fi, credentials, printers, power, the application lifecycle, and system monitoring. [Features](#features) lists everything with links.
+
 - [Install](#install)
+- [Features](#features)
 - [Quick start](#quick-start)
 - [Reactive conventions](#reactive-conventions)
 - [Lifecycle, threading, and errors](#lifecycle-threading-and-errors)
@@ -23,6 +26,7 @@ The packages expose Windows state, callbacks, and commands through ordinary C#. 
 - [Windows system monitoring](#windows-system-monitoring-and-task-manager-applications)
 - [Package API](#package-api)
 - [Reactive package variant](#reactive-package-variant)
+- [What the library leaves out](#what-the-library-leaves-out)
 - [Quality gates for contributors](#quality-gates-for-contributors)
 - [Public callable API reference](#public-callable-api-reference)
 
@@ -42,7 +46,7 @@ dotnet add package CP.ReactiveUI.Primitives.Windows.Reactive
 
 | Package | Use when | Main namespaces |
 | --- | --- | --- |
-| [`CP.ReactiveUI.Primitives.Windows`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows) | You need desktop features: clipboard, devices, DPI, dialogs, icons, input, messages, windows, display, power, lifecycle, multimedia, or system monitoring. Installs Core. | `CP.ReactiveUI.Primitives.Windows.Desktop` |
+| [`CP.ReactiveUI.Primitives.Windows`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows) | You need desktop features: clipboard, windows, displays, DPI, theme, accessibility, input, hot keys, devices, notifications, taskbar, dialogs, icons, files, shell, processes, audio, networks, power, lifecycle, multimedia, credentials, printers, messages, or system monitoring. Installs Core. | `CP.ReactiveUI.Primitives.Windows.Desktop` |
 | [`CP.ReactiveUI.Primitives.Windows.Reactive`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows.Reactive) | You want the same desktop features for System.Reactive. Installs Core. | `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop` |
 | [`CP.ReactiveUI.Primitives.Windows.Core`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows.Core) | You only need native value types, safe handles, COM contracts, registry monitoring, GDI, Kernel32, Shell32, or User32 helpers. | `CP.ReactiveUI.Primitives.Windows.Native`, `CP.ReactiveUI.Primitives.Windows.Interop` |
 | [`CP.ReactiveUI.Primitives.Windows.Integrations`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows.Integrations) | You need the optional Citrix WFAPI helpers or the legacy WinForms `WebBrowser` integration. Installs Core. | `CP.ReactiveUI.Primitives.Windows.Integrations` |
@@ -51,7 +55,7 @@ Reference only one of the two desktop packages in a project. They contain the sa
 
 ### Requirements
 
-- Windows.
+- Windows. Some features need a newer version, and their descriptions name it.
 - One of the target frameworks `net47`, `net471`, `net472`, `net48`, `net481`, `net10.0-windows`, or `net11.0-windows`.
 - On .NET 10 and later, the [.NET Desktop Runtime](https://dotnet.microsoft.com/download/dotnet), because some features accept WPF and Windows Forms types. A self-contained or Native AOT application includes what it needs.
 
@@ -73,6 +77,51 @@ A project file for a console application or service looks like this. A WPF or Wi
 ```
 
 Replace `*` with the version you installed. For .NET Framework, set `TargetFramework` to a value such as `net48` and add `<LangVersion>latest</LangVersion>`, because the samples on this page use current C#.
+
+## Features
+
+The packages cover these areas of a Windows application. Each link leads to a section of this page or to a guide.
+
+| Area | What you can do | Main types | Details |
+| --- | --- | --- | --- |
+| Clipboard | Read, write, and observe text, files, images, and your own formats | `ClipboardNative` | [Clipboard](#clipboard) |
+| Windows of any application | Find, read, move, scroll, and copy windows, and observe them | `InteropWindowQueryExtensions`, `IInteropWindow`, `WinEventHook` | [Desktop Windows](#desktop-windows) |
+| Your own windows | Save and restore the placement, keep a window on top, hide it from screen captures, move it to another virtual desktop | `WindowsExtensions`, `FormsExtensions`, `InteropWindowStateExtensions`, `VirtualDesktopExtensions` | [Windows guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/appearance-and-windows.md) |
+| Theme and accessibility | Follow the light and dark mode, the accent color, contrast themes, the text size, and the animation setting | `ThemeMonitor`, `AccessibilityMonitor` | [Appearance](#appearance-and-accessibility) |
+| Title bar and material | Set a dark title bar, your own colors, round corners, Mica, and live thumbnails | `DwmApi` | [Desktop Composition](#desktop-composition) |
+| Displays and DPI | Read the monitors, observe changes, and scale windows and images | `DisplayTopology`, `DpiHandler`, `BitmapScaleHandler` | [Display And DPI](#display-and-dpi) |
+| Icons, cursors, and previews | Extract and write icons, capture the cursor, and get the preview of a file | `IconHelper`, `CursorHelper`, `FileThumbnail` | [Icons](#icons-cursors-and-shell-images) |
+| File and folder dialogs | Let the user select files and folders | `FileDialog`, `FileOpenDialogBuilder` | [Shell Dialogs](#shell-dialogs) |
+| Notification area | Show an icon with a menu and balloons, and check whether the user can see a notification | `NotificationIcon`, `UserNotificationMonitor` | [Notifications](#notifications-and-app-bars) |
+| Attention and app bars | Flash a window, and dock a window to an edge of the screen | `WindowAttention`, `AppBarExtensions` | [App bars](#notifications-and-app-bars) |
+| Taskbar | Show progress, a small icon, and thumbnail buttons, fill the jump list, and group windows | `TaskbarButton`, `JumpList`, `AppUserModelId`, `TaskbarMonitor` | [Taskbar](#taskbar-and-jump-lists) |
+| Keyboard and mouse | Observe and suppress the input of all applications, detect key combinations, and send input | `KeyboardHook`, `MouseHook`, `KeyboardInputGenerator`, `MouseInputGenerator` | [Hooks](#keyboard-and-mouse-hooks) |
+| Hot keys and user activity | Register global hot keys, and observe the lock keys, the keyboard layout, and the time without input | `HotKeys`, `LockKeys`, `KeyboardLayouts`, `NativeInput` | [Hot keys](#hot-keys-touch-pen-and-controllers) |
+| Touch, pen, and media keys | Get touch, pen, and media keys in Windows Forms | `PointerInputFormsExtensions`, `AppCommandFormsExtensions` | [Touch and pen](#hot-keys-touch-pen-and-controllers) |
+| Game controllers | Read and observe the buttons, sticks, and battery of a controller, and let it vibrate | `GameControllers` | [Controllers](#hot-keys-touch-pen-and-controllers) |
+| Devices and raw input | Observe devices and volumes, and tell several keyboards and mice apart | `DeviceNotification`, `RawInputMonitor` | [Devices](#devices-and-raw-input) |
+| Start of the application | Keep a single instance, and start at sign-in | `SingleInstance`, `StartupRegistration` | [Application lifecycle](#application-lifecycle-and-console) |
+| Crash and shutdown | Write crash dumps, restart after a crash or an update, and save data before the session ends | `CrashDump`, `ApplicationRestartManager`, `ShutdownBlockReason` | [Restart](#application-restart-and-end-session), [crash dumps](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/application-lifecycle.md#write-crash-dumps) |
+| Console | Handle Ctrl+C and the end of the window, and give an application with windows a console | `ConsoleControl`, `ConsoleWindow` | [Console](#application-lifecycle-and-console) |
+| Power | Observe suspend, resume, the battery, and the display, keep the computer awake, and start power commands | `PowerBroadcastListener`, `PowerSettingListener`, `PowerRequest`, `PowerManagementApi` | [Power](#power-timers-and-multimedia) |
+| Timers and sounds | Use timers that wake the computer, and play sounds | `WaitableTimer`, `WinMm` | [Timers](#power-timers-and-multimedia) |
+| Processes | Open files and web pages, run commands and get their output, limit processes, and ask for administrator rights | `ShellLauncher`, `ProcessCommand`, `ProcessJob`, `ProcessElevation` | [Processes](#processes) |
+| Files | Watch folders, wait for complete files, copy and delete like Explorer, and find known folders | `FileSystemMonitor`, `ShellFileOperationBuilder`, `RecycleBin`, `KnownFolderPaths` | [Files](#files-and-shell) |
+| Explorer | Write shortcuts, register file types, read file properties, and observe changes of the shell | `ShellShortcut`, `ApplicationAssociations`, `FileAssociations`, `ShellFileProperties`, `ShellChangeMonitor` | [Shell](#files-and-shell) |
+| Audio | List devices, observe and change the volume, and mute single applications | `AudioDevices`, `AudioTarget` | [Audio](#audio-networks-and-wi-fi) |
+| Networks and Wi-Fi | Observe the internet access, its cost, and the connected networks, and scan for Wi-Fi networks | `NetworkMonitoring`, `WirelessMonitoring` | [Networks](#audio-networks-and-wi-fi) |
+| System monitoring | Read CPU, memory, processes, disks, GPU, temperatures, battery, and brightness | `WindowsSystem`, `CpuMonitoring`, `ProcessMonitoring` | [Monitoring](#windows-system-monitoring-and-task-manager-applications) |
+| WMI and performance counters | Run WMI queries, observe WMI events, and read counters | `WindowsManagement`, `PerformanceCounterQuery` | [Monitoring guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/windows-system-monitoring.md) |
+| Services and event logs | Observe and control services, and read and follow event logs | `ServiceMonitoring`, `EventLogMonitoring` | [Services](#services-event-logs-sessions-credentials-and-printers) |
+| Sessions | Observe lock, sign-in, and Remote Desktop, for your own session or for all | `SessionMonitoring`, `WindowsSessionListener` | [Sessions](#services-event-logs-sessions-credentials-and-printers) |
+| Credentials and protection | Store passwords, show the credential dialog, and read the state of the antivirus and the firewall | `CredentialStore`, `CredentialPrompt`, `SecurityCenter` | [Credentials](#services-event-logs-sessions-credentials-and-printers) |
+| Printers | List printers, and follow the queue and its print jobs | `PrinterMonitoring` | [Printers](#services-event-logs-sessions-credentials-and-printers) |
+| Installed software | List installed programs, and find the windows of Store apps | `InstallationInformation`, `AppQueryExtensions` | [Software](#software-inventory), [Store apps](#store-app-visibility) |
+| Window messages | Get window messages without a window, and answer them | `SharedMessageWindow`, `MessageLoop` | [Messaging](#messaging-and-session-state) |
+| Registry, locked files, and native values | Observe registry keys, find the applications that use a file, and use geometry, pixels, and safe handles | `RegistryMonitor`, `RestartManager`, `NativeRect`, `BitmapAccessor<TPixel>` | [Core](#core-native-primitives) |
+| Citrix and web browser control | Read Citrix sessions, and host the `WebBrowser` control | `WinFrame`, `ExtendedWebBrowser` | [Integrations](#optional-integrations) |
+
+Some features need a newer version of Windows. The sections and the guides name the version, and what happens on an earlier one. [What The Library Leaves Out](#what-the-library-leaves-out) names related features of Windows that the packages do not have.
 
 ## Quick start
 
@@ -115,15 +164,28 @@ Each feature has its own namespace below `CP.ReactiveUI.Primitives.Windows.Deskt
 | [Clipboard](#clipboard) | `.Clipboard` |
 | [Devices and raw input](#devices-and-raw-input) | `.Devices`, `.Input` |
 | [Keyboard and mouse hooks](#keyboard-and-mouse-hooks) | `.Input.Keyboard`, `.Input.Mouse`, `.Input.Enums` |
+| [Hot keys, touch, pen, and controllers](#hot-keys-touch-pen-and-controllers) | `.Input`, `.Input.Keyboard`, `.Input.Pointers`, `.Input.Controllers` |
 | [Display and DPI](#display-and-dpi) | `.Display`, `.Display.Dpi` |
+| [Theme and accessibility](#appearance-and-accessibility) | `.Appearance` |
 | [Windows and WinEvents](#desktop-windows) | `.Windows` |
 | [WPF windows and Windows Forms forms](#shell-dialog-window-and-ui-framework-extensions) | `.Windows` |
 | [Window messages and sessions](#messaging-and-session-state) | `.Messaging` |
+| [Notification icon](#notifications-and-app-bars) | `.Shell.Notifications` |
+| [App bars, taskbar, and jump lists](#taskbar-and-jump-lists) | `.Shell.Taskbar` |
 | [Dialogs](#shell-dialogs) | `.Shell.Dialogs` |
 | [Icons and cursors](#icons-cursors-and-shell-images) | `.Shell.Icons` |
+| [Files and shell](#files-and-shell) | `.Shell.Files`, `.Shell.Associations` |
+| [Processes](#processes) | `.Processes` |
 | [Power, timers, and multimedia](#power-timers-and-multimedia) | `.Power`, `.Media` |
+| [Audio](#audio-networks-and-wi-fi) | `.Media` |
 | [Restart and end session](#application-restart-and-end-session) | `.Lifecycle` |
+| [Single instance, start at sign-in, and crash dumps](#application-lifecycle-and-console) | `.Lifecycle` |
+| [Console](#application-lifecycle-and-console) | `.Terminal` |
 | [System monitoring](#windows-system-monitoring-and-task-manager-applications) | `.SystemMonitoring` |
+| [Networks and Wi-Fi](#audio-networks-and-wi-fi) | `.SystemMonitoring` |
+| [Services, event logs, and sessions](#services-event-logs-sessions-credentials-and-printers) | `.SystemMonitoring` |
+| [Credentials and Security Center](#services-event-logs-sessions-credentials-and-printers) | `.Security` |
+| [Printers](#services-event-logs-sessions-credentials-and-printers) | `.Printing` |
 | [Store apps](#store-app-visibility) | `.Apps` |
 | [Desktop composition](#desktop-composition) | `.Composition` |
 | [Installed software](#software-inventory) | `.Software` |
@@ -166,14 +228,20 @@ No stream moves its events to your UI thread. The source decides on which thread
 
 | Source | Thread of the observer |
 | --- | --- |
-| Window messages: `SharedMessageWindow`, clipboard, devices, raw input, power, sessions, end of session, environment and display changes | The background thread of the shared message window. Return quickly, because a slow observer delays all of these streams. |
-| `KeyboardHook`, `MouseHook`, `WinEventHook` | The thread of the first subscriber. It must run a message loop. |
-| `ObserveWindowMessages()` of a Windows Forms control or a WPF window | The UI thread of the control or window. |
-| `Observe(interval)`, `WindowsSystem.Monitor()`, `RegistryMonitor`, `WaitableTimer.ObserveSignals()` | A thread pool thread. |
-| `WindowsManagement.ObserveChanges(...)` | A thread that belongs to the subscription. |
+| Window messages: `SharedMessageWindow`, clipboard, devices, raw input, power, `WindowsSessionListener`, end of session, environment and display changes | The background thread of the shared message window. Return quickly, because a slow observer delays all of these streams. |
+| `ThemeMonitor`, `AccessibilityMonitor`, `HotKeys`, `TaskbarMonitor`, `ShellChangeMonitor`, and the events and menu of a `NotificationIcon` | The same background thread. |
+| `KeyboardHook`, `MouseHook`, `WinEventHook`, and `ObservePlacementChanges()`, `ObserveCloakedChanges()`, and the other streams of an `IInteropWindow` | The thread of the first subscriber. It must run a message loop. |
+| Streams of a Windows Forms control or a WPF window: `ObserveWindowMessages()`, `ObservePointerInput()`, `ObserveAppCommands()`, `DockToEdge(...)`, `ObserveThumbnailButtonClicks()` | The UI thread of the control or window. |
+| Every stream that takes an interval, `WindowsSystem.Monitor()`, `LockKeys`, `KeyboardLayouts`, `ObserveUserActivity(...)`, `GameControllers` | A thread pool thread. |
+| `RegistryMonitor`, `WaitableTimer`, `SingleInstance`, `StartupRegistration`, `ProcessMonitoring.ObserveExit(...)`, `FileSystemMonitor`, `KnownFolderPaths`, `FileAssociations`, `ServiceMonitoring.ObserveStatus(...)`, `EventLogMonitoring`, `SessionMonitoring`, `PrinterMonitoring`, `SecurityCenter`, `NotificationIcon.ObserveShown()` | A thread pool thread. |
+| `WindowsManagement.ObserveChanges(...)`, `AudioDevices`, `AudioTarget.ObserveDevice()` and `ObserveVolume()`, `NetworkMonitoring.ObserveConnectivity()` and `ObserveNetworks()`, `WirelessMonitoring.ObserveChanges()`, `ProcessCommand`, `ProcessJob`, `ShellFileOperationBuilder` | A background thread that belongs to the stream. |
 | `NetworkMonitoring.ObserveAddressChanges()`, `ObserveAvailabilityChanges()` | The thread on which .NET reports network changes. |
+| `ConsoleControl.ObserveSignals()` | A thread that Windows makes for each signal. Windows waits for your observer. |
+| `KeepSystemAwake(...)`, `KeepDisplayOn(...)`, `ShowOnTaskbar(...)`, `ShowActivityOnTaskbar(...)` on your own stream | The thread of your stream. |
 
-A stream that starts with the current value can deliver that value while `Subscribe` runs, on the thread that subscribes. `DisplayTopology.ObserveChanges()` and `SharedMessageWindow.ObserveHandleChanges()` always do so, and `ClipboardUpdateEvents` does so when the shared message window already exists.
+Two streams use two of these threads. `UserNotificationMonitor` uses the thread of the shared message window and the thread pool. `EventLogMonitoring.ObserveAfter(...)` delivers the stored events on a thread that belongs to the subscription, and the new events on the thread pool.
+
+A stream that starts with the current value can deliver that value while `Subscribe` runs, on the thread that subscribes. `DisplayTopology.ObserveChanges()`, `SharedMessageWindow.ObserveHandleChanges()`, `ThemeMonitor`, `AccessibilityMonitor`, `TaskbarMonitor.ObserveChanges()`, `ObserveForegroundWindow()`, `DockToEdge(...)`, `StartupRegistration`, `KnownFolderPaths`, `FileAssociations`, `UserNotificationMonitor`, `NotificationIcon.ObserveShown()`, and the streams for the audio devices, the volume, the connectivity, and the networks always do so. `ProcessCommand` reports the start of the program in the same way. `ClipboardUpdateEvents` does so when the shared message window already exists.
 
 Use `ObserveOn` to continue on the UI thread:
 
@@ -206,12 +274,15 @@ Catch exceptions inside your observer. `OnError` is meant for failures of the so
 
 | Stream | When your observer throws |
 | --- | --- |
-| Streams of Windows events: `SharedMessageWindow`, `EnvironmentMonitor`, `DeviceNotification`, `DisplayTopology.ObserveChanges()`, `WindowsSessionListener`, `ObserveEndSessionMessages()`, `PowerBroadcastListener`, `PowerSettingListener`, `WaitableTimer`, the clipboard streams, `RawInputMonitor`, `RawInputDeviceMonitor`, `KeyboardHook`, `MouseHook`, `WinEventHook`, and the change streams of `NetworkMonitoring` | Only your subscription ends. The exception is [logged](#logging) with event id 2300 and passed to your `OnError` handler. |
-| `Observe(interval)`, `WindowsSystem.Monitor()`, `WindowsManagement.ObserveChanges(...)`, `RegistryMonitor` | The exception is unhandled and ends the process. |
+| Streams of Windows events, such as window messages, hooks, input, the clipboard, devices, displays, power, timers, sessions, the theme, the taskbar, notification icons, folders, file types, audio, networks, services, event logs, printers, the end of a process, and later starts of your application | Only your subscription ends. The exception is [logged](#logging) with event id 2300 and passed to your `OnError` handler. |
+| `ProcessCommand.Observe()`, `ShellFileOperationBuilder.Observe()`, `DockToEdge(...)` | The same. The end of the subscription also ends the program, cancels the file operation, or gives the area of the screen back. |
+| Streams that read a value again and again: every stream that takes an interval, `WindowsSystem.Monitor()`, `LockKeys`, `KeyboardLayouts`, `ObserveUserActivity(...)`, `GameControllers` | The exception is unhandled and ends the process. `UserNotificationMonitor.ObserveState(interval)` belongs to the first row. |
+| `WindowsManagement.ObserveChanges(...)`, `RegistryMonitor` | The exception is unhandled and ends the process. |
+| `KeepSystemAwake(...)`, `KeepDisplayOn(...)`, `ShowOnTaskbar(...)`, `ShowActivityOnTaskbar(...)` on your own stream | The subscription ends, and the exception reaches the code that produced the value. |
 | `WindowsEnumerator` | The enumeration stops, and the exception is passed to your `OnError` handler. |
 | `ObserveWindowMessages()` of a control or window | The exception reaches the UI thread, like one in an event handler. |
 
-An operator such as `Where` ends the subscription first, and then your `OnError` handler does not get the exception. Some streams contain an operator themselves, for example `SystemSuspendingEvents`. The log always has the exception.
+An operator such as `Where` ends the subscription first, and then your `OnError` handler does not get the exception. Some streams contain an operator themselves, for example `SystemSuspendingEvents`, `ObserveForegroundWindow()`, and `NotificationIcon.ObserveSelections()`. The log always has the exception.
 
 After a stream ended, subscribe to the same observable again. For `ObserveWindowMessages()` of a control or window, call the method again.
 
@@ -249,10 +320,14 @@ These entries report events or exceptions that your code does not see in another
 | Event id | Level | Meaning |
 | --- | --- | --- |
 | 1005 | Warning | The device context of a `Graphics` object could not be released, or the object could not be disposed with it. |
+| 2001 | Error | Windows refused to copy a window, and `PrintWindow(...)` returned null. |
 | 2005 | Warning | A registry key of the installed software could not be read and was skipped. |
 | 2202 | Warning | Windows did not return a raw input record, and the event was skipped. |
 | 2300 | Error | An observer of Windows events [threw an exception](#exceptions-in-your-observer), or did not handle an error of its stream. |
 | 2400 | Warning | A clipboard update was skipped because another application had the clipboard open. |
+| 2500 | Warning | The connection of a later start of a [single-instance application](#application-lifecycle-and-console) failed. |
+| 2510 | Error | A crash dump could not be written, or an old one could not be deleted. |
+| 3100 | Warning | A folder that `FileSystemMonitor` watches is no longer available. The monitor tries again. |
 
 ## Native AOT And Trimming
 
@@ -280,7 +355,9 @@ Some members need features that a trimmed or Native AOT application does not hav
 
 ## Upgrading
 
-The [upgrading guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/upgrading.md) lists the changes since version 2.0.0 by feature, with the code to change. Update all packages of the family together, and rebuild every assembly that was compiled against 2.0.0, because some enumeration values changed.
+Version 3.0.0 only adds features and removes nothing from 2.1.0. The new major version stands for the size of the release. A few members behave slightly differently. For example, `RegistryMonitor` also reports a change that happens while your observer runs. The [upgrading guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/upgrading.md#from-210) lists them.
+
+The rest of this section is for an upgrade from version 2.0.0. The [upgrading guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/upgrading.md) lists the changes since that version by feature, with the code to change. Update all packages of the family together, and rebuild every assembly that was compiled against 2.0.0, because some enumeration values changed.
 
 Two dependencies were replaced to support Native AOT:
 
@@ -398,6 +475,8 @@ Console.ReadLine();
 - The hardware inventory is read every five minutes, and thermal zones and services every thirty seconds. `RefreshHardwareEvery` and `RefreshThermalsEvery` change the first two.
 - An exception in your observer is unhandled and ends the process, so catch it there.
 
+The same namespace has streams for [one service, event logs, and sessions](#services-event-logs-sessions-credentials-and-printers), for the [internet access, networks, and Wi-Fi](#audio-networks-and-wi-fi), for the [free space of a folder](#files-and-shell), and for the [start and end of processes](#processes).
+
 Each category can also be read alone, for example with `MemoryMonitoring.Capture()` or `CpuMonitoring.Observe(interval)`. `CpuTopologyMonitoring.Capture()` returns the CPU sets of Windows 10 and later: processor group, logical processor, core, cache and NUMA indices, efficiency class, and parking state. On older systems its status is `Unavailable`.
 
 The [monitoring guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/windows-system-monitoring.md) describes all categories, the commands for processes, services, power plans, and brightness, WMI access, performance counters, sensor providers, and the limits of the hardware information. The [WPF Task Manager example](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/src/CP.ReactiveUI.Primitives.Windows.Example.TaskManager/README.md) shows per-core graphs, memory history, a sortable process table, hardware, GPU, network and disk views, and power plan selection:
@@ -472,7 +551,7 @@ using BitmapAccessor<Bgra32> accessor = new(bitmap);
 accessor.ProcessRows(static (_, row) => row.Fill(new Bgra32(r: 255, g: 0, b: 0)));
 ```
 
-`RegistryMonitor.ObserveChanges(...)` reports that something changed in a key or in one of its subkeys. It does not say which value changed, so read the values again. The changes arrive on a thread-pool thread. The stream ends with a `Win32Exception` when the key cannot be opened. Its `NativeErrorCode` is 2 when the key does not exist.
+`RegistryMonitor.ObserveChanges(...)` reports that something changed in a key or in one of its subkeys. It does not say which value changed, so read the values again. The changes arrive on a thread-pool thread. The next change is watched before your observer runs. A change that happens while your observer runs is reported after it returns, and calls of your observer never overlap. The stream ends with a `Win32Exception` when the key cannot be opened. Its `NativeErrorCode` is 2 when the key does not exist.
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Native.Security;
@@ -508,7 +587,7 @@ foreach (RmProcessInfo application in session.GetProcessesUsingResources())
 // session.Restart();
 ```
 
-Read the position and the state of the taskbar:
+Read the position and the state of the taskbar. To observe them, use [`TaskbarMonitor`](#taskbar-and-jump-lists):
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Native.Shell;
@@ -538,12 +617,18 @@ An `IInteropWindow` holds a window handle and the values that you read from the 
 | `Exists()`, `IsVisible()`, `IsMinimized()`, `IsMaximized()`, `IsTopLevel()` | Test a window. `IsVisible()` is false for a cloaked window. |
 | `MoveTo(...)`, `Maximize()`, `Minimize()`, `Restore()`, `SetPlacement(...)`, `SetStyle(...)`, `SetExtendedStyle(...)` | Change a window. Each method returns the window, so calls can be chained. |
 | `ToForegroundAsync()` | Restore the window if it is minimized and ask Windows to activate it. |
-| `PrintWindow()` | Copy the window, with its borders, to a new `Bitmap`, or return null. Dispose the bitmap. |
+| `RestorePlacement(placement)`, `ObservePlacementChanges()` | Restore a saved placement where the user can reach the window, also after a display was removed. Observe the placement to save it. |
+| `IsTopmost()`, `SetTopmost(isTopmost)` | Ask or change whether the window stays above all normal windows. |
+| `PrintWindow()`, `PrintWindow(flags)` | Copy the window, with its borders, to a new `Bitmap`, or return null. Dispose the bitmap. The flag `PW_RENDERFULLCONTENT` includes the content that the graphics card draws. |
+| `IsExcludedFromCapture()`, `SetExcludedFromCapture(isExcluded)` | Hide a window of your process from screenshots and screen sharing. |
+| `TryIsOnCurrentVirtualDesktop(...)`, `TryGetVirtualDesktopId(...)`, `TryMoveToVirtualDesktop(...)`, `ObserveCloakedChanges()` | Find the virtual desktop of a window, move a window of your process to another one, and observe whether Windows hides the window. |
 | `ObserveCaptionChanges()`, `ObserveBoundsChanges()` | Observe one window. The current value is not reported first. |
 | `WindowsEnumerator.EnumerateWindowHandles(...)`, `EnumerateWindows(...)` | List top-level windows, or all descendants of a parent window, with an optional filter. |
 | `WindowsEnumerator.ObserveWindowHandles(...)`, `ObserveWindows(...)` | Enumerate the windows on a thread-pool thread as `IObservable<T>`. The stream completes after the last window. |
 | `WinEventHook.ObserveWinEvents(...)`, `ObserveWindowTitleChanges()`, `ObserveWindowLifecycleEvents()` | Observe WinEvents of all processes, or of one process or thread. |
+| `WinEventHook.ObserveForegroundWindow()` | Observe the window that the user works with. The stream starts with the current one. |
 | `EnvironmentMonitor.EnvironmentChangeEvents` | Observe `WM_SETTINGCHANGE`: environment variables and system parameters. |
+| `EnvironmentMonitor.ObserveSystemTimeChanges()`, `ObserveRegionChanges()` | Observe changes of the clock, the time zone, and the regional formats. .NET has the new values when your observer runs. |
 | `GetWindowScroller(...)` | Get a `WindowScroller` for the window, or null when it has nothing to scroll. |
 | `WindowsExtensions`, `FormsExtensions` | Use WPF windows and Windows Forms forms with this API. See [UI framework extensions](#shell-dialog-window-and-ui-framework-extensions). |
 
@@ -623,6 +708,8 @@ if (scroller is not null && scroller.Start())
     scroller.Reset();
 }
 ```
+
+The [windows guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/appearance-and-windows.md) describes the foreground window, the placement, virtual desktops, topmost windows, and screen captures. The [lifecycle guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/application-lifecycle.md#react-to-time-and-region-changes) describes the changes of the time and the region.
 
 ### Store App Visibility
 
@@ -812,6 +899,140 @@ internal sealed class OverlayWindow : NativeWindow
 - Another overload is an `HwndSourceHook`. Set it as `HwndSourceParameters.HwndSourceHook`, or call `source.AddHook(dpi.HandleWindowMessages)`. WPF then does not scale the content of the `HwndSource` itself, so scale it when `ObserveDpiChanges()` reports a change.
 - For the window procedure of a context menu, use `HandleContextMenuMessages`, and pass every message to the default window procedure.
 
+### Appearance And Accessibility
+
+Follow the colors and the accessibility settings of the user. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Appearance`
+
+| API | Purpose |
+| --- | --- |
+| `ThemeMonitor.GetSnapshot()`, `ObserveChanges()` | Read or observe a `ThemeSnapshot`: the light or dark mode, the accent color with its shades, transparency, and contrast themes. |
+| `AccessibilityMonitor.GetSnapshot()`, `ObserveChanges()` | Read or observe an `AccessibilitySnapshot`: animations, text size, contrast theme, screen reader, focus border, caret, and how long a message stays visible. |
+
+Both streams start with the current values. They need no window and no message loop.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Appearance;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Composition;
+using ReactiveUI.Primitives;
+
+IntPtr window = myForm.Handle;
+
+IDisposable theme = ThemeMonitor.ObserveChanges().Subscribe(
+    colors =>
+    {
+        bool isDark = colors.AppMode == WindowsColorMode.Dark && !colors.IsHighContrast;
+        DwmApi.SetImmersiveDarkMode(window, isDark);
+        Console.WriteLine($"Dark: {isDark}, accent color: {colors.Accent.Accent}");
+    },
+    error => Console.Error.WriteLine(error.Message));
+
+IDisposable accessibility = AccessibilityMonitor.ObserveChanges().Subscribe(
+    settings => Console.WriteLine($"Animations: {settings.AreAnimationsEnabled}, text size: {settings.TextScaleFactor:P0}"),
+    error => Console.Error.WriteLine(error.Message));
+```
+
+The [appearance guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/appearance-and-windows.md) describes all values, a complete form that follows the theme, the title bar and its materials, and the members for the placement, the virtual desktop, and the capture of a window.
+
+### Notifications And App Bars
+
+Show an icon with a menu and balloons in the notification area, ask for attention, and dock a window to an edge of the screen.
+
+Namespaces:
+
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications`
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar` for window attention and app bars
+
+| API | Purpose |
+| --- | --- |
+| `NotificationIcon` | An icon in the notification area with a tooltip, balloons, and a menu. It needs no window and no message loop. |
+| `ObserveSelections()`, `ObserveMenuSelections()`, `ObserveEvents()` of the icon | Observe what the user does with the icon, its menu, and its balloon. |
+| `UserNotificationMonitor.GetState()`, `ObserveState()` | Whether the user can see a notification at the moment, for example not during a presentation. |
+| `WindowAttention.Request(handle)`, `Flash(...)`, `Stop(handle)` | Flash the window and its taskbar button. |
+| `form.DockToEdge(edge, thickness)`, `window.DockToEdge(edge, thickness)` | Keep an edge of the screen for a window, like the taskbar does. |
+
+```csharp
+using System.Drawing;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications;
+using CP.ReactiveUI.Primitives.Windows.Native.Shell.SafeHandles;
+using ReactiveUI.Primitives;
+
+using Bitmap picture = new("mail.png"); // 32 x 32 pixels
+using SafeIconHandle mailIcon = new(picture);
+using NotificationIcon icon = new(mailIcon);
+
+NotificationMenuItem open = new("Open");
+NotificationMenuItem exit = new("Exit");
+icon.SetToolTip("Mail: 3 unread");
+icon.SetMenu([open, NotificationMenuItem.Separator, exit]);
+
+using ManualResetEventSlim done = new();
+using IDisposable menu = icon.ObserveMenuSelections().Subscribe(
+    item =>
+    {
+        Console.WriteLine(item.Text);
+        if (item == exit)
+        {
+            done.Set();
+        }
+    },
+    error => Console.Error.WriteLine(error.Message));
+
+icon.Show();
+icon.ShowBalloon(new("Mail", "You have a new message.") { Icon = NotificationBalloonIcon.Information });
+done.Wait(); // The icon stays until it is disposed.
+```
+
+Subscribe to `DockToEdge(...)` on the UI thread to dock a window. Windows then moves the maximized windows out of the way. Dispose the subscription to give the area back:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
+using CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums;
+using ReactiveUI.Primitives;
+
+IDisposable docked = myForm.DockToEdge(AppBarEdges.Top, thickness: 40).Subscribe(
+    placement => Console.WriteLine($"{placement.Bounds}, full screen: {placement.IsFullScreenAppOpen}"),
+    error => Console.Error.WriteLine(error.Message));
+
+// Flash the taskbar button until the user activates the window.
+IDisposable attention = WindowAttention.Request(myForm.Handle);
+```
+
+The [notification guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/notifications-and-app-bars.md) describes all events of the icon, your own menu, the content of a balloon, and app bars with Windows Forms and WPF.
+
+### Taskbar And Jump Lists
+
+Use the taskbar button of a window, follow the taskbar, and fill the jump list. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar`
+
+| API | Purpose |
+| --- | --- |
+| `form.CreateTaskbarButton()`, `window.CreateTaskbarButton()` | Create a `TaskbarButton` for a form or a WPF window. |
+| `SetProgress(...)`, `SetOverlayIcon(...)`, `SetThumbnailButtons(...)`, `ObserveThumbnailButtonClicks()` of the button | Show progress, a small icon, and up to seven buttons below the thumbnail of the window. |
+| `source.ShowOnTaskbar(button)`, `ShowActivityOnTaskbar(button)` | Show the progress of a stream until it ends. |
+| `TaskbarMonitor.ObserveChanges()`, `ObserveCreated()` | Observe the position of the taskbar and whether it hides itself, or each new start of Explorer. |
+| `JumpList.Update(content)`, `Delete(id)`, `AddRecentDocument(path)` | Set the tasks, categories, and documents of the jump list. |
+| `AppUserModelId.SetForProcess(id)`, `SetForWindow(...)` | Set the identity by which the taskbar groups windows. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar;
+
+// Call this at the start of the application, before its first window.
+AppUserModelId.SetForProcess("Contoso.Studio.Desktop");
+
+JumpListContent content = new() { Documents = JumpListDocuments.Recent };
+content.Tasks.Add(new("New window", "/new"));
+JumpList.Update(content);
+
+// Create the button on the UI thread. The other methods work on every thread.
+TaskbarButton button = myForm.CreateTaskbarButton();
+button.SetProgress(0.4);
+button.SetProgress(TaskbarProgressState.Error, 1);
+
+// Dispose the button before the window closes.
+button.Dispose();
+```
+
+The [taskbar guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/taskbar-and-jump-lists.md) describes thumbnail buttons, the progress of a stream, the identity of windows and processes, and your own categories of the jump list.
+
 ### Messaging And Session State
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Messaging`
@@ -826,7 +1047,7 @@ Receive window messages without a window of your own, listen to the messages of 
 | `Window.ObserveWindowMessages()`, `HwndSource.ObserveWindowMessages()`, `Control.ObserveWindowMessages()` | Observe the messages of a WPF window or a Windows Forms control as `WindowMessageInfo` values. The stream completes when the window or control is gone. |
 | `WinProcHandler.Instance`, `WinProcHandlerHook` | Add an `HwndSourceHook` to a hidden WPF message window. `Subscribe(hook)` returns an `IDisposable` that removes it. |
 | `WinProcListener` | Add an `HwndSourceHook` to a Windows Forms control. Dispose the listener to remove it. |
-| `WindowsSessionListener` | Observe lock and unlock, logon and logoff, and other session changes. |
+| `WindowsSessionListener` | Observe lock and unlock, logon and logoff, and other changes of your session. Pass `SessionListenerScope.AllSessions` for the sessions of all users. |
 | `WindowsMessage.RegisterWindowsMessage(name)`, `GetWindowsMessage(id)` | Register a message name and get its id, or get the name of an id. `GetWindowsMessage` returns the number as text for a system message without a name, and `null` for a registered id (`0xC000` and higher) that does not exist. |
 | `MessageLoop.ProcessMessages(cancellationToken)` | Run a message loop on the calling thread until you cancel the token, on any thread or in a callback. Other overloads run until the thread gets `WM_QUIT` or your handler returns `false`. A console application needs a loop for [hooks](#keyboard-and-mouse-hooks). |
 
@@ -867,6 +1088,7 @@ Console.ReadLine();
 - `Pause()` drops events until `Resume()`. `Stop()` drops events until `Start()`. The subscribers stay connected. `Start()` also keeps the session registered while there is no subscriber.
 - `Dispose()` completes the streams. After that, `Start()` and the `ObserveSession...` methods throw an `ObjectDisposedException`.
 - When Windows rejects the registration, subscribers get an `InvalidOperationException` whose `InnerException` is the `Win32Exception`.
+- To read who uses the computer and the state of each session, use [`SessionMonitoring`](#services-event-logs-sessions-credentials-and-printers).
 
 ### Clipboard
 
@@ -1096,7 +1318,7 @@ Namespaces:
 - `CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse`
 - `CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums` for the key and button names
 
-See keyboard and mouse input of all applications, suppress it, react to key combinations, and generate input.
+See keyboard and mouse input of all applications, suppress it, react to key combinations, and generate input. For a few key combinations, use [`HotKeys`](#hot-keys-touch-pen-and-controllers), which needs no message loop.
 
 | API | Purpose |
 | --- | --- |
@@ -1189,6 +1411,66 @@ KeyboardInputGenerator.KeyCombinationPress(VirtualKeyCode.Control, VirtualKeyCod
 - `IsInjectedByProcess` tells whether a program generated the event.
 - The generators return the number of input events that Windows accepted. Windows ignores generated input for a window of an application with higher rights, and the number does not tell you that.
 - A hook that Windows rejects ends the stream with a `Win32Exception`.
+
+### Hot Keys, Touch, Pen, And Controllers
+
+React to global hot keys, touch, pen, media keys, and game controllers, and know when the user is away.
+
+Namespaces:
+
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Input` and `.Input.Enums`
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard` for hot keys, lock keys, and keyboard layouts
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers` for touch and pen
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers` for game controllers
+
+| API | Purpose |
+| --- | --- |
+| `HotKeys.Observe(hotKey)` | Observe a key combination in all applications. It needs no window and no message loop. |
+| `HotKey.Parse(text)`, `ToString()`, `ToDisplayText()` | Read a hot key from your settings, store it, and show it with the key names of the user's keyboard. |
+| `LockKeys.Observe()`, `KeyboardLayouts.ObserveActive()` | Observe Caps Lock, Num Lock, and Scroll Lock, or the active keyboard layout. |
+| `NativeInput.ObserveUserActivity(idleAfter)`, `ObserveIdleTime(interval)` | Observe when the user leaves and comes back, or the time since the last input. |
+| `control.ObservePointerInput()` | Observe touch and pen on a Windows Forms control, with pressure and tilt. |
+| `control.ObserveAppCommands()` | Observe media keys, and the back and forward buttons of a mouse, in Windows Forms. |
+| `GameControllers.Observe(index)`, `GetState(index)`, `TrySetVibration(...)` | Observe or read one of four controllers, and let it vibrate. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
+using ReactiveUI.Primitives;
+
+HotKey show = HotKey.Parse("Ctrl+Alt+F5");
+
+// The stream ends with a Win32Exception when another application has the keys.
+using IDisposable hotKey = HotKeys.Observe(show).Subscribe(
+    pressed => Console.WriteLine($"{pressed.ToDisplayText()} pressed"),
+    error => Console.Error.WriteLine($"{show.ToDisplayText()} is not available: {error.Message}"));
+
+using IDisposable activity = NativeInput.ObserveUserActivity(idleAfter: TimeSpan.FromMinutes(5)).Subscribe(
+    state => Console.WriteLine(state == UserActivityState.Idle ? "The user is away" : "The user is active"),
+    error => Console.Error.WriteLine(error.Message));
+
+Console.WriteLine("Press Enter to release the keys.");
+Console.ReadLine();
+```
+
+Touch, pen, and media keys belong to a control. Subscribe on its UI thread. Both streams complete when the control is disposed:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers;
+using ReactiveUI.Primitives;
+
+IDisposable pointers = myForm.ObservePointerInput().Subscribe(
+    input => Console.WriteLine($"{input.Device} {input.PointerId}: {input.Action} at {input.Position}, pressure {input.Pressure}"),
+    error => Console.Error.WriteLine(error.Message));
+
+IDisposable commands = myForm.ObserveAppCommands().Subscribe(
+    input => Console.WriteLine($"{input.Command} from {input.Source}"),
+    error => Console.Error.WriteLine(error.Message));
+```
+
+The [input guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/input.md) describes a control in which the user chooses a hot key, a signature control, all commands, and game controllers.
 
 ### Shell Dialogs
 
@@ -1298,6 +1580,7 @@ Many methods have a type parameter for the result: `Icon`, `Bitmap`, or WPF `Bit
 | `IconFileWriter.WriteIconFile(...)`, `IconHelper.WriteIcon(...)` | Create `.ico` files from images. |
 | `IconFileWriter.WriteCursorFile(...)` | Create `.cur` files from images and their hot spots. |
 | `icon.ToBitmapSource()` | Convert an `Icon` to a WPF image. |
+| `FileThumbnail.GetBitmap(path, size)`, `GetBitmapSource(path, size)` | Get the preview that Explorer shows for a file, or its icon. See [Previews of files](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/files-and-shell.md#previews-of-files). |
 | `CursorHelper.TryGetCurrentCursor(...)` | Capture the current cursor. Returns false when the cursor is hidden. |
 | `CursorHelper.DrawCursorOnGraphics(...)`, `DrawCursorOnBitmap(...)` | Draw a captured cursor. |
 
@@ -1363,11 +1646,13 @@ screenshot.Save("screenshot-with-cursor.png");
 
 ### Desktop Composition
 
-`DwmApi` wraps Desktop Window Manager (DWM) calls for thumbnails, window attributes, blur, and corner preferences. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Composition`
+`DwmApi` wraps Desktop Window Manager (DWM) calls for the title bar, the material behind a window, thumbnails, window attributes, blur, and corner preferences. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Composition`
 
 | API | Purpose |
 | --- | --- |
 | `DwmApi.SetWindowCornerPreference(...)`, `GetWindowCornerPreference(...)` | Rounded or square window corners. `SetWindowCornerPreference(...)` returns false before Windows 11. |
+| `DwmApi.SetImmersiveDarkMode(...)`, `SetCaptionColor(...)`, `SetCaptionTextColor(...)`, `SetBorderColor(...)` | Dark title bar, and your own colors for the title bar and the border. They return false before Windows 11. |
+| `DwmApi.SetSystemBackdrop(...)`, `GetSystemBackdrop(...)`, `ExtendFrameIntoClientArea(...)` | Mica or acrylic behind the window, and how far it reaches into the client area. The material needs Windows 11 version 22H2. |
 | `DwmApi.GetExtendedFrameBounds(...)` | Visible bounds of a window, without its invisible resize borders. Returns false when DWM cannot read them. |
 | `DwmApi.IsWindowCloaked(...)` | Whether a window is hidden by DWM, such as a window on another virtual desktop. |
 | `DwmApi.ColorizationColor`, `ColorizationDrawingColor` | Accent color of the window frames as a WPF or `System.Drawing` color. |
@@ -1386,6 +1671,8 @@ bool applied = DwmApi.SetWindowCornerPreference(
     myForm.Handle,
     DwmWindowCornerPreference.Round);
 ```
+
+The [appearance guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/appearance-and-windows.md#title-bar-border-and-material) shows a window with Mica and its own colors.
 
 Show a live thumbnail of another window. Both windows must be top-level windows. The destination rectangle uses the client coordinates of your window.
 
@@ -1417,7 +1704,7 @@ if (DwmApi.DwmRegisterThumbnail(myForm.Handle, source.Handle, out IntPtr thumbna
 Namespaces:
 
 - `CP.ReactiveUI.Primitives.Windows.Desktop.Power`
-- `CP.ReactiveUI.Primitives.Windows.Desktop.Media`
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Media`, which also has the types for [audio devices](#audio-networks-and-wi-fi)
 
 Observe the power state, start power commands, keep the system awake, wait for timers that can wake the system, and play sounds.
 
@@ -1426,6 +1713,8 @@ Observe the power state, start power commands, keep the system awake, wait for t
 | `PowerBroadcastListener.PowerBroadcastEvents` | Observe all `WM_POWERBROADCAST` events. |
 | `SystemSuspendingEvents`, `SystemResumedFromSuspendEvents`, `SystemAutomaticResumeEvents`, `PowerStatusChanges` | Observe one kind of these events. |
 | `PowerSettingListener.Observe()` | Observe the power source, battery percentage, and battery saver. The current values arrive first. |
+| `PowerSettingListener.Observe(settings)` | Observe the settings that you select, for example the display, energy saver, the lid, and whether the user is present. |
+| `PowerRequest.KeepSystemAwake(reason)`, `KeepDisplayOn(reason)` | Keep the system or the display awake until you dispose the result, on any thread. Both also exist as methods of a stream. |
 | `PowerManagementApi.Sleep(...)`, `Hibernate(...)`, `Shutdown(...)`, `Restart(...)`, `LogOff(...)` | Start a power command. They return `false` when Windows rejects it. |
 | `PowerManagementApi.SetSuspendState(...)`, `ExitWindowsEx(...)`, `EnableShutdownPrivilege()` | The native calls with all their options, and the privilege they need. |
 | `SystemStateApi.PreventSleep()`, `PreventSystemSleep()`, `AllowSleep()` | Keep the system and the display awake, only the system, or neither. |
@@ -1479,7 +1768,18 @@ if (!PowerManagementApi.Restart(force: false))
 
 `Sleep`, `Hibernate`, `Shutdown`, and `Restart` enable the shutdown privilege first. Call `EnableShutdownPrivilege()` yourself before `SetSuspendState(...)` and before a shutdown or restart with `ExitWindowsEx(...)`. It returns `false` when the account does not hold the privilege. `force` closes applications without giving them time to save.
 
-Keep the system awake while a task runs. The state belongs to the thread, so call `AllowSleep()` on the thread that called `PreventSystemSleep()`:
+Keep the system awake while a task runs. A `PowerRequest` belongs to the object and not to a thread, so you can use it around an `await`:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
+
+using (PowerRequest.KeepSystemAwake("Copying files"))
+{
+    await Task.Delay(TimeSpan.FromMinutes(1)); // Your task.
+}
+```
+
+The state of `SystemStateApi` belongs to the thread, so call `AllowSleep()` on the thread that called `PreventSystemSleep()`:
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Power;
@@ -1494,6 +1794,8 @@ finally
     SystemStateApi.AllowSleep();
 }
 ```
+
+The [lifecycle guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/application-lifecycle.md#keep-the-computer-awake) describes power requests, and how to react to the display and to the presence of the user.
 
 #### Waitable timers
 
@@ -1566,6 +1868,8 @@ Let Windows restart your application after a crash or an update, and save your d
 | `GetRestartCommandLineArgs()` | Get the command-line arguments without the executable. |
 | `ObserveEndSessionMessages(...)` | Answer or observe `WM_QUERYENDSESSION` and `WM_ENDSESSION`. |
 | `ShutdownBlockReason.Create(...)`, `Query(...)` | Set or read the reason that Windows shows to the user while your application refuses the end of the session. |
+
+The same namespace has `SingleInstance`, `StartupRegistration`, and `CrashDump`. See [Application Lifecycle And Console](#application-lifecycle-and-console).
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
@@ -1664,6 +1968,309 @@ void OnDocumentsSaved()
 - The reason belongs to the handle of the window. Windows Forms creates a new handle when you change some properties, such as `ShowInTaskbar`. Set the reason again after that.
 - Keep the text short, because the user reads it in a hurry. Windows cuts off a long text.
 
+### Application Lifecycle And Console
+
+Control how your application starts, runs, and ends.
+
+Namespaces:
+
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle`
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Terminal` for consoles
+
+| API | Purpose |
+| --- | --- |
+| `SingleInstance.TryAcquire(...)`, `ObserveActivations()` | Keep one instance running, and get the arguments of each later start. |
+| `StartupRegistration.ForCurrentUser(name)` | Start the application at sign-in, and see when the user turns this off. |
+| `CrashDump.WriteOnUnhandledException(...)`, `Write(...)` | Write a dump of the process when it crashes, or at any time. |
+| `ConsoleControl.ObserveSignals()` | React to Ctrl+C, Ctrl+Break, and the end of the console window. |
+| `ConsoleWindow.TryAttachToParent(...)`, `Create(title)` | Give an application with windows a console. |
+
+```csharp
+using System.IO;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
+using ReactiveUI.Primitives;
+
+internal static class Program
+{
+    private static int Main(string[] args)
+    {
+        if (!SingleInstance.TryAcquire("Contoso.Editor", args, out SingleInstance? instance))
+        {
+            return 0; // The running instance has the arguments.
+        }
+
+        // A dump contains the memory of the process, so ask the user before you send it.
+        string dumps = Path.Combine(Path.GetTempPath(), "Contoso.Editor");
+        using IDisposable crashDumps = CrashDump.WriteOnUnhandledException(dumps, CrashDumpKind.Heap, maximumFileCount: 5);
+
+        using (instance)
+        using (instance.ObserveActivations().Subscribe(
+            start => Console.WriteLine($"{start.WorkingDirectory}: {string.Join(" ", start.Arguments)}"),
+            error => Console.Error.WriteLine(error.Message)))
+        {
+            Console.ReadLine(); // Run the application here.
+        }
+
+        return 0;
+    }
+}
+```
+
+A console application saves its work before it ends. Set `Handled` before your observer returns:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Terminal;
+using ReactiveUI.Primitives;
+
+using ManualResetEventSlim stop = new();
+using IDisposable signals = ConsoleControl.ObserveSignals().Subscribe(
+    message =>
+    {
+        SaveDocuments();
+        message.Handled = true; // Without this, Windows ends the process after Ctrl+C.
+        stop.Set();
+    },
+    error => Console.Error.WriteLine(error.Message));
+
+stop.Wait();
+```
+
+The [lifecycle guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/application-lifecycle.md) describes these features, how to bring the running instance to the front, how to keep the computer awake, and how to react to the display, the presence of the user, and changes of the time and the region.
+
+### Processes
+
+Open files and web pages, run commands, keep processes together, and work with administrator rights. Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Processes`. The streams of `ProcessMonitoring` are in `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring`.
+
+| API | Purpose |
+| --- | --- |
+| `ShellLauncher.Open(path)`, `OpenWebPage(address)`, `ShowInExplorer(path)` | Open a file, folder, or web page with its default application, or select a file in Explorer. |
+| `ShellLaunchBuilder` | Open a target with another action, such as `print`, or with arguments and an owner window. |
+| `ProcessCommand` | Run a program without a window, and get its output line by line or as one result. |
+| `ProcessJob` | Keep processes together, limit their memory and processor time, and end them with your application. |
+| `ProcessElevation.IsElevated`, `TryRestart(...)`, `ShellLauncher.RunAsAdministrator(...)` | Check for administrator rights, and start a program with them. |
+| `ProcessMonitoring.ObserveExit(processId)`, `ObserveLifetime(interval)` | Observe the end of one process, or the start and end of all. |
+| `CommandLineArguments.Join(arguments)` | Build one command line from separate arguments. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
+using ReactiveUI.Primitives;
+
+ShellLaunchResult opened = ShellLauncher.Open(@"C:\Reports\June.pdf");
+if (opened.Status == ShellLaunchStatus.NoAssociation)
+{
+    Console.WriteLine("Install a PDF reader first.");
+}
+
+ProcessCommand build = ProcessCommand.ForExecutable("dotnet").WithArguments("build", "--nologo");
+
+// The program ends when you dispose the subscription.
+using IDisposable running = build.Observe().Subscribe(
+    message => Console.WriteLine(message.Kind == ProcessMessageKind.Exited ? $"Exit code: {message.ExitCode}" : message.Line),
+    error => Console.Error.WriteLine(error.Message));
+
+ProcessResult version = await ProcessCommand.ForExecutable("dotnet").WithArguments("--version").RunAsync();
+Console.WriteLine(version.Output[0]);
+
+Console.ReadLine();
+```
+
+`CommandLineArguments.Join(...)` adds quotes and backslashes where they are necessary, so the program gets the same arguments again. Use it for `ProcessStartInfo.Arguments` on .NET Framework, and for shortcuts and other places that keep a command line as one text:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
+
+string arguments = CommandLineArguments.Join("--open", @"C:\My files\", "say \"hi\"");
+Console.WriteLine(arguments); // --open "C:\My files\\" "say \"hi\""
+```
+
+`cmd.exe` and batch files (`.bat`, `.cmd`) split a command line by other rules. Do not pass text that you do not trust to them.
+
+The [process guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/processes.md) describes the results of a launch, input and limits of a command, process jobs with their events, and the levels of rights.
+
+### Files And Shell
+
+Watch folders, copy and delete files like Explorer, find the folders of the user, and register your application in the shell.
+
+Namespaces:
+
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files`
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations` for file types and URI schemes
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons` for previews of files
+- `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring` for the free space of a folder
+
+| API | Purpose |
+| --- | --- |
+| `FileSystemMonitor.ObserveChanges(...)` | Observe the files of a folder. The stream goes on after lost changes and after an outage of a network drive. |
+| `FileSystemMonitor.ObserveReadyFiles(...)` | Observe files that another program has finished writing. |
+| `ShellFileOperationBuilder` | Copy, move, rename, and delete files with progress, the Recycle Bin, and the dialogs of Windows. |
+| `RecycleBin.GetInfo()`, `ObserveInfo(interval)`, `Empty(options)` | Read, observe, and empty the Recycle Bin. |
+| `KnownFolderPaths.GetPath(folder)`, `ObservePath(folder)` | Find folders such as Downloads and OneDrive, also after the user moved them. |
+| `StorageMonitoring.CaptureSpace(directory)`, `ObserveLowSpace(...)` | Read the free space for a folder, and get a warning before the drive is full. |
+| `ShellShortcut` | Write and read shortcut files (`.lnk`). |
+| `ApplicationAssociations`, `FileAssociations` | Register the file types and URI schemes of your application, and read or observe the default application of a type. |
+| `ShellChangeMonitor` | Observe drives, shares, and other changes in Explorer, and tell Explorer about your own changes. |
+| `ShellFileProperties`, `FileThumbnail` | Read a property such as the length of a video, and get the preview of a file. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
+using ReactiveUI.Primitives;
+
+string downloads = KnownFolderPaths.GetPath(KnownFolder.Downloads);
+
+// Report each complete CSV file, also the files that are already there.
+using IDisposable import = FileSystemMonitor.ObserveReadyFiles(downloads, "*.csv").Subscribe(
+    path => Console.WriteLine($"Complete: {path}"),
+    error => Console.Error.WriteLine(error.Message));
+
+// The copy starts with the subscription. Dispose the subscription to cancel it.
+using IDisposable copy = new ShellFileOperationBuilder()
+    .Copy(@"C:\Reports\June.pdf", @"D:\Backup")
+    .WithoutUserInterface()
+    .Observe()
+    .Subscribe(
+        progress => Console.WriteLine($"{progress.Fraction:P0}"),
+        error => Console.Error.WriteLine(error.Message),
+        () => Console.WriteLine("Done"));
+
+Console.WriteLine("Press Enter to stop.");
+Console.ReadLine();
+```
+
+Register a file type and write a shortcut. Both need no administrator rights:
+
+```csharp
+using System.IO;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files;
+
+const string Program = @"C:\Contoso\Editor.exe";
+
+ApplicationAssociations
+    .ForCurrentUser("Contoso Editor", "Edits Contoso documents.", Program)
+    .WithFileType(new(".contoso", "Contoso.Document.1", "Contoso Document"))
+    .Register();
+
+string desktop = KnownFolderPaths.GetPath(KnownFolder.Desktop);
+new ShellShortcut(Program)
+    .WithDescription("Edits Contoso documents")
+    .Save(Path.Combine(desktop, "Contoso Editor.lnk"));
+```
+
+The [file guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/files-and-shell.md) describes the options and results of all these members, and the changes that Explorer reports.
+
+### Audio, Networks And Wi-Fi
+
+Observe and change the volume, and react to the network of the user.
+
+Namespaces:
+
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Media` for audio
+- `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring` for networks and Wi-Fi
+
+| API | Purpose |
+| --- | --- |
+| `AudioDevices.GetDevices()`, `ObserveDevices()`, `ObserveChanges()` | List the playback and recording devices, and observe their changes. |
+| `AudioTarget.DefaultOutput`, `DefaultInput`, `ForDevice(deviceId)` | Select a device. The default targets follow the selection of the user. |
+| `ObserveVolume()`, `TrySetVolume(level)`, `TrySetMuted(isMuted)` of the target | Observe and change the volume. |
+| `ObservePeak(interval)`, `GetSessions()`, `TrySetSessionMuted(...)` of the target | Measure the sound level, and list or mute the sound of single applications. |
+| `NetworkMonitoring.ObserveConnectivity()`, `ObserveNetworks()` | Observe the internet access and its cost, and the names and categories of the connected networks. |
+| `WirelessMonitoring.Capture()`, `Scan(...)`, `GetNetworks(...)`, `Connect(...)` | Read the Wi-Fi adapters, scan for networks, and connect with a saved profile. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Media;
+using ReactiveUI.Primitives;
+
+AudioTarget speaker = AudioTarget.DefaultOutput;
+
+using IDisposable volume = speaker.ObserveVolume().Subscribe(
+    value => Console.WriteLine(value is { } current ? $"{current.Percent} %, muted: {current.IsMuted}" : "No sound device"),
+    error => Console.Error.WriteLine(error.Message));
+
+speaker.TrySetVolume(0.4f);
+
+Console.WriteLine("Press Enter to stop.");
+Console.ReadLine();
+```
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
+using ReactiveUI.Primitives;
+
+using IDisposable connectivity = NetworkMonitoring.ObserveConnectivity().Subscribe(
+    network => Console.WriteLine(network switch
+    {
+        { HasInternet: false } => "Offline: changes are saved locally",
+        { IsMetered: true } => "Metered connection: large downloads wait",
+        _ => "Online",
+    }),
+    error => Console.Error.WriteLine(error.Message));
+
+Console.WriteLine("Press Enter to stop.");
+Console.ReadLine();
+```
+
+The [audio and network guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/audio-and-networks.md) describes the devices and their roles, the sound of single applications, the cost of a connection, and the location permission that a Wi-Fi scan needs.
+
+### Services, Event Logs, Sessions, Credentials, And Printers
+
+Follow the state of Windows, and store the passwords of the user.
+
+Namespaces:
+
+- `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring` for services, event logs, and sessions
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Security` for credentials and the Security Center
+- `CP.ReactiveUI.Primitives.Windows.Desktop.Printing` for printers
+
+| API | Purpose |
+| --- | --- |
+| `ServiceMonitoring.GetStatus(name)`, `ObserveStatus(name)` | Read or observe one service. `ObserveStatus` needs Windows 8 or later. |
+| `EventLogMonitoring.Read(...)`, `Observe(filter)`, `ObserveAfter(filter, bookmark)` | Read an event log, observe new events, or continue after a stored position. |
+| `SessionMonitoring.GetSessions()`, `ObserveCurrentSession()` | Read who uses the computer, and observe lock, sign-in, and Remote Desktop. |
+| `CredentialStore.Write(...)`, `Read(...)`, `Delete(...)` | Keep passwords and tokens in Windows Credential Manager. |
+| `CredentialPrompt.Show(options)` | Show the dialog of Windows for a user name and a password. |
+| `SecurityCenter.Capture()`, `Observe()` | Read or observe the state of the antivirus, the firewall, and other protection. |
+| `PrinterMonitoring.GetPrinters()`, `ObserveQueue(name)`, `ControlJob(...)` | List printers, observe a queue, and control print jobs. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
+using ReactiveUI.Primitives;
+
+using IDisposable service = ServiceMonitoring.ObserveStatus("Spooler").Subscribe(
+    status => Console.WriteLine($"{status.ServiceName}: {status.State}"),
+    error => Console.Error.WriteLine(error.Message));
+
+EventLogFilter errors = EventLogFilter.ForSeverity("Application", EventLogSeverity.Error);
+using IDisposable events = EventLogMonitoring.Observe(errors).Subscribe(
+    item => Console.WriteLine($"{item.ProviderName} {item.EventId}: {item.Message}"),
+    error => Console.Error.WriteLine(error.Message));
+
+using IDisposable session = SessionMonitoring.ObserveCurrentSession().Subscribe(
+    current => Console.WriteLine($"{current.State}, locked: {current.IsLocked}, remote: {current.IsRemote}"),
+    error => Console.Error.WriteLine(error.Message));
+
+Console.WriteLine("Press Enter to stop.");
+Console.ReadLine();
+```
+
+Store a password. Windows encrypts it for the user, but every program of the same user can read it:
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Security;
+
+const string Target = "Contoso.OrderClient/api";
+CredentialStore.Write(new StoredCredential(Target, "ada", "correct horse"));
+
+if (CredentialStore.Read(Target) is { } credential)
+{
+    string password = credential.GetPassword();
+    Console.WriteLine($"{credential.UserName}: {password.Length} characters");
+}
+
+CredentialStore.Delete(Target);
+```
+
+The [system and security guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/system-and-security.md) describes the filters of event logs, the values of a session, the safe use of secrets, the Security Center, and print jobs.
+
 ### Software Inventory
 
 Namespace: `CP.ReactiveUI.Primitives.Windows.Desktop.Software`
@@ -1691,9 +2298,12 @@ Use your own Windows Forms forms and WPF windows with the window API. Namespace:
 | --- | --- |
 | `AsInteropWindow()` | Get an `IInteropWindow` for the form or WPF window. |
 | `RetrievePlacement()`, `ApplyPlacement(WindowPlacement)` | Save and restore the position, the size, and the minimized or maximized state. |
+| `RestorePlacement(WindowPlacement)` | The same as `ApplyPlacement`, but the window always opens where the user can reach it. Use it for a placement that you saved earlier. |
 | `BlockMove(...)`, `BlockMoveAndResize(...)` | Stop the user from moving or resizing the window while a subscription is active. |
 | `window.Handle` | Native handle of a WPF window. It is zero until the native window exists. |
 | `bitmap.ToBitmapSource()` | Convert a `Bitmap` or `Image` to a WPF `BitmapSource`. |
+
+Other features add methods to a form or a window: [`DockToEdge(...)`](#notifications-and-app-bars), [`CreateTaskbarButton()`](#taskbar-and-jump-lists), and in Windows Forms [`ObservePointerInput()` and `ObserveAppCommands()`](#hot-keys-touch-pen-and-controllers).
 
 WinForms:
 
@@ -1953,6 +2563,20 @@ if (!timer.SetOnce(TimeSpan.FromSeconds(1)))
 // The timer signals on a thread-pool thread. Keep it until then.
 await Task.Delay(TimeSpan.FromSeconds(2));
 ```
+
+## What The Library Leaves Out
+
+These features of Windows are near the ones on this page, but the packages do not have them. The table names the way to use them.
+
+| Feature | Reason | What you can do |
+| --- | --- | --- |
+| Toast notifications | They need the [Windows App SDK](https://learn.microsoft.com/windows/apps/develop/notifications/app-notifications/app-notifications-quickstart), or a shortcut in the Start menu, and a COM server for clicks after your application ended. An installer must register them. | Show a balloon with [`NotificationIcon`](#notifications-and-app-bars) for a title, a text, and a picture. Add the package `Microsoft.WindowsAppSDK` for buttons, input fields, and progress in a notification. |
+| Creating and switching virtual desktops | Windows has no documented interface for this. The internal one changes between versions of Windows. | Move your own window with [`TryMoveToVirtualDesktop(...)`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/appearance-and-windows.md#virtual-desktops). The user switches the desktops. |
+| Changing the default application of the user | Windows allows this only in its Settings. | Register your application with [`ApplicationAssociations`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/docs/files-and-shell.md#register-your-application-for-file-types), and open the page of Settings with its method `OpenSettings()`. |
+| Bluetooth, location, and other devices of the Windows Runtime (WinRT) | The Windows SDK already has .NET types for them. | On .NET 10 and later, set a target framework with a version of Windows, such as `net10.0-windows10.0.19041.0`. On .NET Framework, add the package `Microsoft.Windows.SDK.Contracts`. Then use the types in `Windows.Devices.Bluetooth` or `Windows.Devices.Geolocation`. Microsoft describes both ways in [Call Windows Runtime APIs in desktop apps](https://learn.microsoft.com/windows/apps/desktop/modernize/desktop-to-uwp-enhance). |
+| Drag and drop | WPF and Windows Forms have it. | Set `AllowDrop` on the control, and handle its event `Drop` (WPF) or `DragDrop` (Windows Forms). |
+
+The Windows App SDK shows no notifications of an application that runs with administrator rights.
 
 ## Quality Gates For Contributors
 
