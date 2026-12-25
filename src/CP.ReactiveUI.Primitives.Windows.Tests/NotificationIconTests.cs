@@ -34,7 +34,7 @@ public sealed class NotificationIconTests
     /// <summary>The longest time to wait for the taskbar of this computer.</summary>
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
-    /// <summary>Verifies the icon is added on the thread of the window, and removed before the window is released.</summary>
+    /// <summary>Verifies the icon is added on another thread than the one of the window, and removed before the window is released.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Show_ExistingWindow_AddsIconUntilHiddenAsync()
@@ -49,7 +49,7 @@ public sealed class NotificationIconTests
         await Assert.That(icon.IsShown).IsFalse();
         await Assert.That(taskbar.Calls).IsEquivalentTo([FakeTaskbar.Allow, FakeTaskbar.Allow], CollectionOrdering.Matching);
 
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         await Assert.That(icon.IsShown).IsTrue();
         await Assert.That(taskbar.Calls).IsEquivalentTo(
             [FakeTaskbar.Allow, FakeTaskbar.Allow, FakeTaskbar.Delete, FakeTaskbar.Add, FakeTaskbar.SetVersion],
@@ -71,7 +71,7 @@ public sealed class NotificationIconTests
         await Assert.That(shown.Completed).IsFalse();
 
         icon.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         await Assert.That(icon.IsShown).IsTrue();
     }
 
@@ -85,16 +85,39 @@ public sealed class NotificationIconTests
 
         icon.Show();
         taskbar.CreateTaskbar();
+        taskbar.RunQueued();
         icon.Hide();
         await Assert.That(taskbar.Calls).IsEmpty();
 
         icon.Show();
         taskbar.Handles.OnNext(FakeTaskbar.WindowHandle);
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         await Assert.That(icon.IsShown).IsTrue();
 
         taskbar.Handles.OnNext(Zero);
         await Assert.That(icon.IsShown).IsFalse();
+    }
+
+    /// <summary>Verifies an icon that was hidden before the other thread added it is not added, and only once when it is shown again.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Hide_QueuedIcon_IsNotAddedAsync()
+    {
+        using var taskbar = new FakeTaskbar();
+        using var icon = taskbar.CreateIcon(Id);
+
+        icon.Show();
+        icon.Hide();
+        taskbar.RunQueued();
+        await Assert.That(taskbar.Calls).DoesNotContain(FakeTaskbar.Add);
+        await Assert.That(icon.IsShown).IsFalse();
+
+        icon.Show();
+        icon.Hide();
+        icon.Show();
+        taskbar.RunQueued();
+        await Assert.That(taskbar.Calls.FindAll(static call => call == FakeTaskbar.Add).Count).IsEqualTo(One);
+        await Assert.That(icon.IsShown).IsTrue();
     }
 
     /// <summary>Verifies an icon that the taskbar refuses is added to the next taskbar.</summary>
@@ -108,12 +131,13 @@ public sealed class NotificationIconTests
 
         icon.ShowBalloon(new(Title, Text));
         icon.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         await Assert.That(icon.IsShown).IsFalse();
         await Assert.That(taskbar.Calls).DoesNotContain(FakeTaskbar.SetVersion);
 
         taskbar.Refused.Clear();
         taskbar.CreateTaskbar();
+        taskbar.RunQueued();
         await Assert.That(icon.IsShown).IsTrue();
         await Assert.That(taskbar.Last.Balloon!.Text).IsEqualTo(Text);
     }
@@ -128,7 +152,7 @@ public sealed class NotificationIconTests
         _ = taskbar.Refused.Add(FakeTaskbar.Add);
 
         icon.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
 
         await Assert.That(icon.IsShown).IsTrue();
         await Assert.That(taskbar.Calls.GetRange(Two, Four)).IsEquivalentTo(
@@ -151,9 +175,12 @@ public sealed class NotificationIconTests
         icon.SetToolTip("new");
         icon.ShowBalloon(new(Title, Text));
         var changed = taskbar.Last.IconHandle;
+        var calls = taskbar.Calls.Count;
 
         taskbar.CreateTaskbar();
+        await Assert.That(taskbar.Calls.Count).IsEqualTo(calls);
 
+        taskbar.RunQueued();
         await Assert.That(taskbar.Calls.GetRange(taskbar.Calls.Count - Three, Three)).IsEquivalentTo(
             [FakeTaskbar.Delete, FakeTaskbar.Add, FakeTaskbar.SetVersion],
             CollectionOrdering.Matching);
@@ -249,7 +276,7 @@ public sealed class NotificationIconTests
         taskbar.Requests.Clear();
 
         second.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         taskbar.Send(WindowsMessages.NIN_SELECT, Id, Zero);
         taskbar.Send(WindowsMessages.NIN_KEYSELECT, LargeId, Zero);
 
@@ -273,7 +300,7 @@ public sealed class NotificationIconTests
         using var subscription = icon.ObserveEvents().Subscribe(events);
 
         icon.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         taskbar.Send(WindowsMessages.NIN_SELECT, Zero, Zero);
 
         await Assert.That(icon.IsShown).IsTrue();
@@ -296,7 +323,7 @@ public sealed class NotificationIconTests
         await Assert.That(taskbar.Requests).IsEmpty();
 
         icon.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         await Assert.That(taskbar.Last.ToolTip).IsEqualTo("first");
 
         icon.SetToolTip("second");
@@ -318,7 +345,7 @@ public sealed class NotificationIconTests
         icon.ShowBalloon(balloon);
         icon.ShowBalloon(new(Title, "real-time") { IsRealTime = true });
         icon.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
 
         await Assert.That(taskbar.Requests.FindAll(static request => request.ChangesBalloon).Count).IsEqualTo(One);
         await Assert.That(taskbar.Calls[taskbar.Calls.Count - One]).IsEqualTo(FakeTaskbar.Modify);
@@ -337,14 +364,14 @@ public sealed class NotificationIconTests
         icon.ShowBalloon(new(Title, Text));
         icon.HideBalloon();
         icon.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         await Assert.That(taskbar.Last.ChangesBalloon).IsFalse();
 
         icon.Hide();
         icon.ShowBalloon(new(Title, Text));
         icon.Hide();
         icon.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         await Assert.That(taskbar.Last.ChangesBalloon).IsFalse();
     }
 
@@ -539,7 +566,7 @@ public sealed class NotificationIconTests
         var laterEvents = new CoreInteropCoverageTests.RecordingObserver<NotificationIconEvent>();
         using var laterSubscription = icon.ObserveEvents().Subscribe(laterEvents);
         icon.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         taskbar.Send(WindowsMessages.NIN_SELECT);
         await Assert.That(icon.IsShown).IsTrue();
         await Assert.That(laterEvents.Values.Count).IsEqualTo(One);
@@ -577,7 +604,7 @@ public sealed class NotificationIconTests
         await Assert.That(events.Completed).IsFalse();
 
         icon.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         await Assert.That(shown.Values).IsEquivalentTo([true, false, true], CollectionOrdering.Matching);
     }
 
@@ -596,7 +623,7 @@ public sealed class NotificationIconTests
         }
 
         icon.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         await Assert.That(icon.IsShown).IsTrue();
     }
 
@@ -614,6 +641,7 @@ public sealed class NotificationIconTests
         var calls = taskbar.Calls.Count;
 
         messages.Observer.OnNext(new(FakeTaskbar.WindowHandle, (WindowsMessages)TaskbarCreatedMessage.GetIdentifier(), Zero, Zero));
+        taskbar.RunQueued();
 
         await Assert.That(taskbar.Calls.Count).IsEqualTo(calls);
         await Assert.That(icon.IsShown).IsFalse();
@@ -631,19 +659,23 @@ public sealed class NotificationIconTests
         using var streams = SharedMessageWindow.OverrideStreamsForTesting(messages, taskbar.Handles, FakeTaskbar.WindowHandle);
 
         icon.Show();
+        taskbar.RunQueued();
 
         await Assert.That(taskbar.Calls).IsEmpty();
         await Assert.That(icon.IsShown).IsFalse();
     }
 
-    /// <summary>Verifies every member with the taskbar of this computer, which can also be missing or refuse the icon.</summary>
+    /// <summary>
+    /// Verifies every member with the taskbar of this computer, which can also be missing or refuse the icon. The GUID is always the same,
+    /// because Windows remembers each one.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Show_RealTaskbar_EndsHiddenAsync()
     {
         using var handle = FakeTaskbar.CreateHandle();
-        var icon = new NotificationIcon(handle);
-        var identified = new NotificationIcon(handle, Guid.NewGuid());
+        using var icon = new NotificationIcon(handle);
+        using var identified = new NotificationIcon(handle, new("6E1B4F0A-3C55-4B7D-9A39-0D5B1C1E7F42"));
         var shown = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = icon.ObserveShown().Where(static isShown => isShown).Subscribe(isShown => shown.TrySetResult(isShown));
 
@@ -658,8 +690,8 @@ public sealed class NotificationIconTests
         var isKnown = icon.TryGetBounds(out var bounds);
         await Assert.That(isKnown || bounds.IsEmpty).IsTrue();
         _ = icon.ReturnFocus();
-        icon.Dispose();
-        identified.Dispose();
+        icon.Hide();
+        identified.Hide();
 
         await Assert.That(icon.IsShown).IsFalse();
         await Assert.That(identified.IsShown).IsFalse();
@@ -672,7 +704,7 @@ public sealed class NotificationIconTests
     {
         var icon = taskbar.CreateIcon(Id);
         icon.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         return icon;
     }
 }

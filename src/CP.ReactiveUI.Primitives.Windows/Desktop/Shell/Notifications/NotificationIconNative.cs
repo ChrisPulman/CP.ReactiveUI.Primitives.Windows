@@ -65,12 +65,21 @@ internal static unsafe partial class NotificationIconNative
         return (status, new(new NativePoint(bounds.left, bounds.top), new NativePoint(bounds.right, bounds.bottom)));
     }
 
-    /// <summary>Posts a message to a window. A failure is ignored.</summary>
+    /// <summary>Posts a message without parameters to a window. A failure is ignored.</summary>
     /// <param name="window">The window.</param>
     /// <param name="message">The message.</param>
-    /// <param name="longParam">The long parameter.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void PostMessage(IntPtr window, uint message, int longParam) => _ = PInvoke.PostMessage((HWND)window, message, 0, longParam);
+    internal static void PostMessage(IntPtr window, uint message) => _ = PInvoke.PostMessage((HWND)window, message, 0, 0);
+
+    /// <summary>Runs an action on a thread pool thread, which has no window and so receives no messages.</summary>
+    /// <param name="action">The action.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Queue(Action action) => _ = ThreadPool.UnsafeQueueUserWorkItem(static state => ((Action)state!)(), action);
+
+    /// <summary>Gets whether the ESC key was down when the calling thread received its last message from the keyboard.</summary>
+    /// <returns><see langword="true"/> when it was down.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool IsEscapePressed() => NativeHookMethods.GetKeyState(VirtualKeyCode.Escape) < 0;
 
     /// <summary>Shows a menu, and returns after the user closed it. The window must belong to the calling thread.</summary>
     /// <param name="window">The window that owns the menu.</param>
@@ -98,7 +107,7 @@ internal static unsafe partial class NotificationIconNative
         var choice = PInvoke.TrackPopupMenuEx(menu, alignment | TrackFlags, position.X, position.Y, (HWND)window, null);
 
         // The next menu would close at once without this message, see the remarks of TrackPopupMenu.
-        PostMessage(window, (uint)WindowsMessages.WM_NULL, 0);
+        PostMessage(window, (uint)WindowsMessages.WM_NULL);
         _ = PInvoke.DestroyMenu(menu);
         return choice;
     }

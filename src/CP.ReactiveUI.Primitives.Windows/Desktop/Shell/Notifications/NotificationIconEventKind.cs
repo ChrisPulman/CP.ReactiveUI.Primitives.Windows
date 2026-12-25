@@ -18,7 +18,7 @@ public enum NotificationIconEventKind
     /// <summary>The user selected the icon with the SPACE or ENTER key.</summary>
     KeySelect = 1,
 
-    /// <summary>The user double-clicked the icon with the primary mouse button. <see cref="Select"/> comes first, for the first click.</summary>
+    /// <summary>The user double-clicked the icon with the primary mouse button, which also selects it. <see cref="Select"/> comes first.</summary>
     DoubleClick = 2,
 
     /// <summary>The user clicked the icon with the middle mouse button.</summary>

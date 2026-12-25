@@ -42,8 +42,8 @@ internal sealed class FakeTaskbar : IDisposable
     /// <summary>The names of the NIM operations by their number.</summary>
     private static readonly string[] Names = [Add, Modify, Delete, SetFocus, SetVersion];
 
-    /// <summary>The messages that an icon posted and the window did not process yet.</summary>
-    private readonly Queue<WindowMessage> _posted = new();
+    /// <summary>The actions that wait for another thread.</summary>
+    private readonly Queue<Action> _queued = new();
 
     /// <summary>Restores the shared window.</summary>
     private readonly IDisposable _scope;
@@ -92,6 +92,12 @@ internal sealed class FakeTaskbar : IDisposable
     /// <summary>Gets or sets the choice of the user in a menu, which is the one-based number of a line or zero.</summary>
     internal Func<int> Choose { get; set; } = static () => Zero;
 
+    /// <summary>Gets or sets a value indicating whether the user presses the ESC key.</summary>
+    internal bool IsEscapePressed { get; set; }
+
+    /// <summary>Gets the windows and the numbers of the messages that the icons posted.</summary>
+    internal List<(IntPtr Window, WindowsMessages Message)> PostedMessages { get; } = [];
+
     /// <summary>Gets the last request.</summary>
     internal NotificationIconRequest Last => Requests[Requests.Count - One];
 
@@ -123,18 +129,25 @@ internal sealed class FakeTaskbar : IDisposable
     /// <summary>Creates the operations for an icon.</summary>
     /// <returns>The operations, which use this taskbar.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal NotificationIconOperations CreateOperations() => new(Notify, GetBounds, AllowMessage, PostMessage, ShowMenu);
+    internal NotificationIconOperations CreateOperations() => new(
+        Notify,
+        GetBounds,
+        AllowMessage,
+        PostMessage,
+        ShowMenu,
+        () => IsEscapePressed,
+        _queued.Enqueue);
 
-    /// <summary>Processes the messages that the icons posted.</summary>
-    internal void ProcessPosted()
+    /// <summary>Runs the actions that the icons queued for another thread.</summary>
+    internal void RunQueued()
     {
-        while (_posted.Count > Zero)
+        while (_queued.Count > Zero)
         {
-            Messages.OnNext(_posted.Dequeue());
+            _queued.Dequeue()();
         }
     }
 
-    /// <summary>Sends the message of a new taskbar.</summary>
+    /// <summary>Sends the message of a new taskbar. The icons queue their answer.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void CreateTaskbar() => Messages.OnNext(new(WindowHandle, (WindowsMessages)TaskbarCreatedMessage.GetIdentifier(), Zero, Zero));
 
@@ -203,8 +216,6 @@ internal sealed class FakeTaskbar : IDisposable
     /// <summary>Remembers a posted message.</summary>
     /// <param name="window">The window.</param>
     /// <param name="message">The message number.</param>
-    /// <param name="longParam">The long parameter.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private void PostMessage(IntPtr window, uint message, int longParam) =>
-        _posted.Enqueue(new(window, (WindowsMessages)message, Zero, longParam));
+    private void PostMessage(IntPtr window, uint message) => PostedMessages.Add((window, (WindowsMessages)message));
 }

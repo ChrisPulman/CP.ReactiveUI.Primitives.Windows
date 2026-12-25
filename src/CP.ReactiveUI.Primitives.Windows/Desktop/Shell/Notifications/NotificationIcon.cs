@@ -33,9 +33,6 @@ public sealed class NotificationIcon : IDisposable
     /// <summary>The number of bits before the high word of a message parameter.</summary>
     private const int HighWordShift = 16;
 
-    /// <summary>The low word of the message that an icon posts to itself. No action of the user has this value.</summary>
-    private const WindowsMessages AddRequest = WindowsMessages.WM_NULL;
-
     /// <summary>The actions of the user by the low word of the message.</summary>
     private static readonly Dictionary<WindowsMessages, NotificationIconEventKind> Kinds = new()
     {
@@ -57,7 +54,8 @@ public sealed class NotificationIcon : IDisposable
 
     /// <summary>
     /// Synchronizes the state and the calls to the taskbar. The shared window calls <see cref="UpdateWindow"/> under its own locks, so
-    /// nothing subscribes, unsubscribes or calls an observer under this lock.
+    /// nothing subscribes, unsubscribes or calls an observer under this lock. The thread of the window does not call the taskbar itself:
+    /// a busy taskbar would stop all streams of the window, and a thread with a window can receive messages while it waits for an answer.
     /// </summary>
     private readonly Lock _gate = new();
 
@@ -109,6 +107,9 @@ public sealed class NotificationIcon : IDisposable
     /// <summary>Whether the taskbar has the icon.</summary>
     private bool _isShown;
 
+    /// <summary>Whether the menu is open.</summary>
+    private bool _isMenuOpen;
+
     /// <summary>Whether the icon was disposed.</summary>
     private bool _isDisposed;
 
@@ -128,7 +129,8 @@ public sealed class NotificationIcon : IDisposable
     /// <param name="icon">The icon to show. The instance keeps a copy, so the caller can close it.</param>
     /// <param name="identity">
     /// The GUID of this icon. Windows ties it to the path of the executable and refuses the icon after the file was moved, unless both
-    /// files have an Authenticode signature of the same company. Only one running process can use the GUID.
+    /// files have an Authenticode signature of the same company. Use the GUID for one icon at a time, also across processes. A second icon
+    /// with the same GUID can remove the first one.
     /// </param>
     /// <exception cref="ArgumentNullException">The icon is null.</exception>
     /// <exception cref="ArgumentException">Windows cannot copy the icon, or the GUID is empty.</exception>
@@ -223,9 +225,9 @@ public sealed class NotificationIcon : IDisposable
     /// <summary>
     /// Sets a simple menu that opens at the icon when the user asks for the context menu. The menu runs on the thread of the shared window
     /// with its own message loop, so it needs no window and no message loop of the application. While it is open, the shared window still
-    /// receives messages, and only the observers that are called after this icon wait for the message that opened the menu. An application
-    /// with Windows Forms or WPF can show its own menu for <see cref="ObserveContextMenuRequests"/> on its own thread instead, and then
-    /// does not call this method.
+    /// receives messages, and only the observers that are called after this icon wait for the message that opened the menu. The menu closes
+    /// when the icon is hidden or disposed. An application with Windows Forms or WPF can show its own menu for
+    /// <see cref="ObserveContextMenuRequests"/> on its own thread instead, and then does not call this method.
     /// </summary>
     /// <param name="items">
     /// The items from top to bottom, or an empty list for no menu. The list is copied. The properties of the items are read when the menu
@@ -324,7 +326,10 @@ public sealed class NotificationIcon : IDisposable
         }
     }
 
-    /// <summary>Observes <see cref="IsShown"/>. The values arrive on the thread of the shared window, or on the one that hides the icon.</summary>
+    /// <summary>
+    /// Observes <see cref="IsShown"/>. Later values arrive on a thread pool thread, on the thread that hides the icon, or on the thread of the
+    /// shared window when that window ends.
+    /// </summary>
     /// <returns>The current value and each change. The stream completes when the icon is disposed.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IObservable<bool> ObserveShown() => StateSignal.Create(_shownChanges, () => IsShown, EqualityComparer<bool>.Default);
@@ -339,7 +344,7 @@ public sealed class NotificationIcon : IDisposable
 
     /// <summary>
     /// Observes the selections of the icon by mouse or keyboard, which open the main user interface of the application. A double-click also
-    /// starts with a selection, so use either this stream or <see cref="NotificationIconEventKind.DoubleClick"/>.
+    /// selects the icon, so use either this stream or <see cref="NotificationIconEventKind.DoubleClick"/>.
     /// </summary>
     /// <returns>The selections from now on. The stream ends like <see cref="ObserveEvents"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -421,6 +426,7 @@ public sealed class NotificationIcon : IDisposable
             if (_window != IntPtr.Zero)
             {
                 _ = Notify(NotificationIconNative.Delete, false);
+                CloseMenu();
             }
 
             Disconnect();
@@ -428,6 +434,15 @@ public sealed class NotificationIcon : IDisposable
 
         connection.Dispose();
         _shownChanges.Publish(RxVoid.Default);
+    }
+
+    /// <summary>Closes the menu of a removed icon. Only the thread of the menu can do that, and its window does it for this message.</summary>
+    private void CloseMenu()
+    {
+        if (_isMenuOpen)
+        {
+            _operations.PostMessage(_window, (uint)WindowsMessages.WM_CANCELMODE);
+        }
     }
 
     /// <summary>Forgets the connection. The caller holds the lock and disposes the connection after it released the lock.</summary>
@@ -465,7 +480,7 @@ public sealed class NotificationIcon : IDisposable
     }
 
     /// <summary>
-    /// Stores the handle of the shared window, and asks its thread to add the icon. The caller holds locks of the shared window, so this
+    /// Stores the handle of the shared window, and adds the icon on another thread. The caller holds locks of the shared window, so this
     /// neither calls an observer nor waits for the taskbar.
     /// </summary>
     /// <param name="connection">The connection that reports the handle.</param>
@@ -488,10 +503,9 @@ public sealed class NotificationIcon : IDisposable
 
             _ = _operations.AllowMessage(window, _taskbarCreatedMessage);
             _ = _operations.AllowMessage(window, _callbackMessage);
-
-            // The low word is zero, which is AddRequest.
-            _operations.PostMessage(window, _callbackMessage, unchecked((int)(_id << HighWordShift)));
         }
+
+        _operations.Queue(() => Add(connection));
     }
 
     /// <summary>Handles a message of the shared window on its thread.</summary>
@@ -502,21 +516,9 @@ public sealed class NotificationIcon : IDisposable
         var number = (uint)message.Msg;
         if (number == _taskbarCreatedMessage)
         {
-            Add(connection);
-            return;
+            _operations.Queue(() => Add(connection));
         }
-
-        if (number != _callbackMessage || !IsOwnMessage(message.LParam))
-        {
-            return;
-        }
-
-        var action = (WindowsMessages)unchecked((ushort)message.LParam);
-        if (action == AddRequest)
-        {
-            Add(connection);
-        }
-        else if (Kinds.TryGetValue(action, out var kind))
+        else if (number == _callbackMessage && IsOwnMessage(message.LParam) && Kinds.TryGetValue((WindowsMessages)unchecked((ushort)message.LParam), out var kind))
         {
             Report(new(kind, new(unchecked((short)message.WParam), unchecked((short)(message.WParam >> HighWordShift)))));
         }
@@ -547,22 +549,35 @@ public sealed class NotificationIcon : IDisposable
         {
             items = _menu;
             window = _window;
-        }
+            if (items.Length == 0 || window == IntPtr.Zero || _isMenuOpen)
+            {
+                return;
+            }
 
-        if (items.Length == 0 || window == IntPtr.Zero)
-        {
-            return;
+            _isMenuOpen = true;
         }
 
         var alignment = NotificationMenuConverter.GetAlignment(User32Api.GetSystemMetrics(SystemMetric.SM_MENUDROPALIGNMENT));
         var choice = _operations.ShowMenu(window, NotificationMenuConverter.ToLines(items), alignment, position);
+        lock (_gate)
+        {
+            _isMenuOpen = false;
+        }
+
         if (choice > 0)
         {
             _menuSelections.Publish(items[choice - 1]);
-            return;
         }
+        else if (_operations.IsEscapePressed())
+        {
+            // After a click outside the menu, the focus belongs to the window that the user clicked.
+            _operations.Queue(ReturnFocusAfterMenu);
+        }
+    }
 
-        // An icon that was hidden while the menu was open must not move the focus.
+    /// <summary>Returns the focus to the taskbar, unless the icon was hidden meanwhile.</summary>
+    private void ReturnFocusAfterMenu()
+    {
         lock (_gate)
         {
             _ = _window != IntPtr.Zero && Notify(NotificationIconNative.SetFocus, false);
@@ -670,7 +685,7 @@ public sealed class NotificationIcon : IDisposable
         }
 
         /// <summary>
-        /// Opens the window. The messages come first, so that the message which <see cref="UpdateWindow"/> posts cannot be lost.
+        /// Opens the window. The messages come first, so that no message of the icon is lost that <see cref="UpdateWindow"/> adds.
         /// The caller does not hold the lock of the icon.
         /// </summary>
         internal void Open()

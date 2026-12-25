@@ -103,22 +103,75 @@ public sealed class NotificationMenuTests
         await Assert.That(taskbar.Calls).DoesNotContain(FakeTaskbar.SetFocus);
     }
 
-    /// <summary>Verifies the taskbar gets the focus back when the user closes the menu without a choice.</summary>
+    /// <summary>
+    /// Verifies the taskbar gets the focus back when the user closes the menu with ESC. After a click on another window, that window keeps
+    /// the focus.
+    /// </summary>
+    /// <param name="isEscapePressed">Whether the user presses ESC.</param>
+    /// <param name="expected">The last call.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task ContextMenu_NoChoice_ReturnsFocusAsync()
+    [Arguments(true, FakeTaskbar.SetFocus)]
+    [Arguments(false, FakeTaskbar.Menu)]
+    public async Task ContextMenu_NoChoice_ReturnsFocusAfterEscapeAsync(bool isEscapePressed, string expected)
     {
-        using var taskbar = new FakeTaskbar();
+        using var taskbar = new FakeTaskbar { IsEscapePressed = isEscapePressed };
         using var icon = CreateShownIcon(taskbar);
         var selections = new CoreInteropCoverageTests.RecordingObserver<NotificationMenuItem>();
         using var subscription = icon.ObserveMenuSelections().Subscribe(selections);
         icon.SetMenu([new(Text)]);
 
         taskbar.Send(WindowsMessages.WM_CONTEXTMENU);
+        await Assert.That(taskbar.Calls[taskbar.Calls.Count - One]).IsEqualTo(FakeTaskbar.Menu);
 
-        await Assert.That(taskbar.Calls.GetRange(taskbar.Calls.Count - Two, Two))
-            .IsEquivalentTo([FakeTaskbar.Menu, FakeTaskbar.SetFocus], CollectionOrdering.Matching);
+        taskbar.RunQueued();
+        await Assert.That(taskbar.Calls[taskbar.Calls.Count - One]).IsEqualTo(expected);
         await Assert.That(selections.Values).IsEmpty();
+        await Assert.That(taskbar.PostedMessages).IsEmpty();
+    }
+
+    /// <summary>Verifies an icon that was hidden after its menu was closed does not move the focus.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ContextMenu_HiddenAfterEscape_KeepsFocusAsync()
+    {
+        using var taskbar = new FakeTaskbar { IsEscapePressed = true };
+        using var icon = CreateShownIcon(taskbar);
+        icon.SetMenu([new(Text)]);
+
+        taskbar.Send(WindowsMessages.WM_CONTEXTMENU);
+        icon.Hide();
+        taskbar.RunQueued();
+
+        await Assert.That(taskbar.Calls).DoesNotContain(FakeTaskbar.SetFocus);
+    }
+
+    /// <summary>Verifies a request that arrives while the menu is open does not open a second one, and the next one opens it again.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ContextMenu_OpenMenu_IsNotOpenedTwiceAsync()
+    {
+        using var taskbar = new FakeTaskbar();
+        using var icon = CreateShownIcon(taskbar);
+        var requests = new CoreInteropCoverageTests.RecordingObserver<NotificationIconEvent>();
+        using var subscription = icon.ObserveContextMenuRequests().Subscribe(requests);
+        icon.SetMenu([new(Text)]);
+        taskbar.Choose = () =>
+        {
+            if (requests.Values.Count == One)
+            {
+                taskbar.Send(WindowsMessages.WM_CONTEXTMENU);
+            }
+
+            return Zero;
+        };
+
+        taskbar.Send(WindowsMessages.WM_CONTEXTMENU);
+        await Assert.That(requests.Values.Count).IsEqualTo(Two);
+        await Assert.That(taskbar.Menus.Count).IsEqualTo(One);
+
+        taskbar.Send(WindowsMessages.WM_CONTEXTMENU);
+        await Assert.That(taskbar.Menus.Count).IsEqualTo(Two);
     }
 
     /// <summary>Verifies there is no menu without items, for other actions, and after an observer hid the icon.</summary>
@@ -141,10 +194,10 @@ public sealed class NotificationMenuTests
         taskbar.Send(WindowsMessages.WM_CONTEXTMENU);
 
         await Assert.That(taskbar.Menus).IsEmpty();
-        await Assert.That(taskbar.Calls).DoesNotContain(FakeTaskbar.SetFocus);
+        await Assert.That(taskbar.PostedMessages).IsEmpty();
     }
 
-    /// <summary>Verifies the icon can be disposed by the choice, and while the menu is open.</summary>
+    /// <summary>Verifies the icon can be disposed by the choice, and while the menu is open. The open menu is then closed.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task Dispose_OpenMenu_EndsIconAsync()
@@ -160,6 +213,7 @@ public sealed class NotificationMenuTests
         await Assert.That(chosen.IsShown).IsFalse();
         await Assert.That(selections.Values.Count).IsEqualTo(One);
         await Assert.That(selections.Completed).IsTrue();
+        await Assert.That(taskbar.PostedMessages).IsEmpty();
 
         var cancelled = CreateShownIcon(taskbar);
         cancelled.SetMenu([new(Text)]);
@@ -168,9 +222,12 @@ public sealed class NotificationMenuTests
             cancelled.Dispose();
             return Zero;
         };
+        taskbar.IsEscapePressed = true;
         taskbar.Send(WindowsMessages.WM_CONTEXTMENU);
+        taskbar.RunQueued();
 
         await Assert.That(taskbar.Menus.Count).IsEqualTo(Two);
+        await Assert.That(taskbar.PostedMessages).IsEquivalentTo([((IntPtr)FakeTaskbar.WindowHandle, WindowsMessages.WM_CANCELMODE)]);
         await Assert.That(taskbar.Calls).DoesNotContain(FakeTaskbar.SetFocus);
     }
 
@@ -214,7 +271,7 @@ public sealed class NotificationMenuTests
     {
         var icon = taskbar.CreateIcon(Id);
         icon.Show();
-        taskbar.ProcessPosted();
+        taskbar.RunQueued();
         return icon;
     }
 }
