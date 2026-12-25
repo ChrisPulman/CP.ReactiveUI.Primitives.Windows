@@ -50,10 +50,13 @@ public sealed class ShellLaunchBuilder
     /// <summary>Initializes a new instance of the <see cref="ShellLaunchBuilder"/> class.</summary>
     /// <param name="target">
     /// The file, folder, program or address. A full path is normalized, and any other text is passed to Windows unchanged. Windows looks for
-    /// a program without a path in the current directory and in the search path, so pass a full path when you can.
+    /// a program without a path in the current directory and in the search path, so pass a full path when you can. Windows also looks for a
+    /// program when the name has no extension: the path of a folder <c>Setup</c> starts a <c>Setup.exe</c> next to it. End the path of a
+    /// folder with a backslash, or use <see cref="ShellLauncher.Open"/>.
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="target"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="target"/> is empty, has only white space, or contains a null character.</exception>
+    /// <exception cref="PathTooLongException"><paramref name="target"/> is a path that is longer than Windows allows.</exception>
     public ShellLaunchBuilder(string target)
     {
         Throw.IfNullOrWhiteSpace(target, nameof(target));

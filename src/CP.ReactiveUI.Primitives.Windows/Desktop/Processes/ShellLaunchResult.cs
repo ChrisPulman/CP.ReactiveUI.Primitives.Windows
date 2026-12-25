@@ -23,6 +23,18 @@ public sealed class ShellLaunchResult
     /// <summary>The Windows error for a denied access.</summary>
     private const int AccessDenied = 5;
 
+    /// <summary>The Windows error for a share on a computer that does not exist.</summary>
+    private const int NetworkPathNotFound = 53;
+
+    /// <summary>The Windows error for a share that does not exist.</summary>
+    private const int NetworkNameNotFound = 67;
+
+    /// <summary>The Windows error for a name that no file can have.</summary>
+    private const int InvalidName = 123;
+
+    /// <summary>The Windows error for a path that no file can have.</summary>
+    private const int InvalidPath = 161;
+
     /// <summary>The Windows error for a file type or address without an application.</summary>
     private const int NoAssociation = 1155;
 
@@ -41,7 +53,7 @@ public sealed class ShellLaunchResult
 
         Status = outcome.ErrorCode switch
         {
-            FileNotFound or PathNotFound => ShellLaunchStatus.NotFound,
+            FileNotFound or PathNotFound or NetworkPathNotFound or NetworkNameNotFound or InvalidName or InvalidPath => ShellLaunchStatus.NotFound,
             AccessDenied => ShellLaunchStatus.AccessDenied,
             NoAssociation => ShellLaunchStatus.NoAssociation,
             Cancelled => ShellLaunchStatus.Cancelled,

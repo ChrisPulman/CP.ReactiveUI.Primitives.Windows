@@ -36,6 +36,7 @@ internal sealed unsafe partial class ShellLaunchApi : IShellLaunchApi
                 Parameters = parameters,
                 Directory = directory,
                 Show = (int)request.WindowState,
+                IdentifierList = (HANDLE)request.Item,
             };
             var isStarted = NativeMethods.ShellExecuteEx(&info);
             var errorCode = Marshal.GetLastWin32Error();

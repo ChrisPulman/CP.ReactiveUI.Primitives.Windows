@@ -34,6 +34,18 @@ public sealed class ShellLauncherTests
     /// <summary>The Windows error for a denied access.</summary>
     private const int AccessDenied = 5;
 
+    /// <summary>The Windows error for a share on a computer that does not exist.</summary>
+    private const int NetworkPathNotFound = 53;
+
+    /// <summary>The Windows error for a share that does not exist.</summary>
+    private const int NetworkNameNotFound = 67;
+
+    /// <summary>The Windows error for a name that no file can have.</summary>
+    private const int InvalidName = 123;
+
+    /// <summary>The Windows error for a path that no file can have.</summary>
+    private const int InvalidPath = 161;
+
     /// <summary>The Windows error for a file type without an application.</summary>
     private const int NoAssociation = 1155;
 
@@ -45,6 +57,9 @@ public sealed class ShellLauncherTests
 
     /// <summary>The flag that hides the error messages of Windows.</summary>
     private const uint NoErrorMessages = 0x400;
+
+    /// <summary>The flag for a target that is an identifier list.</summary>
+    private const uint UseIdentifierList = 0x4;
 
     /// <summary>The flag that takes the action from the shortcut menu.</summary>
     private const uint InvokeIdentifierList = 0xC;
@@ -58,14 +73,12 @@ public sealed class ShellLauncherTests
     /// <summary>The longest wait for Windows.</summary>
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
-    /// <summary>Verifies Windows reports a missing file, and that an address or a name of the shell is only a missing file.</summary>
+    /// <summary>Verifies Windows reports a missing file.</summary>
     /// <param name="path">The path.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     [Arguments(@"C:\CP.ReactiveUI.Primitives.Windows\missing.txt")]
     [Arguments("missing CP.ReactiveUI.Primitives.Windows.txt")]
-    [Arguments("https://example.com/page")]
-    [Arguments("shell:startup")]
     public async Task Open_MissingFile_ReportsNotFoundAsync(string path)
     {
         var result = ShellLauncher.Open(path);
@@ -77,27 +90,88 @@ public sealed class ShellLauncherTests
         await Assert.That(result.ProcessId).IsNull();
     }
 
-    /// <summary>Verifies a name with a character that no file name can have is a result of Windows and not an exception.</summary>
+    /// <summary>Verifies an address, a name of the shell and a name that no file can have open nothing. They are results and not exceptions.</summary>
+    /// <param name="path">The path.</param>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Open_InvalidName_ReportsFailureAsync()
+    [Arguments("https://example.com/page")]
+    [Arguments("shell:startup")]
+    [Arguments("a|b.txt")]
+    public async Task Open_InvalidName_ReportsFailureAsync(string path)
     {
-        var result = ShellLauncher.Open("a|b.txt");
+        var result = ShellLauncher.Open(path);
 
         await Assert.That(result.IsSuccess).IsFalse();
         await Assert.That(result.Status is ShellLaunchStatus.NotFound or ShellLaunchStatus.Failed).IsTrue();
         await Assert.That(result.ErrorCode).IsNotEqualTo(Zero);
+        await Assert.That(result.ProcessId).IsNull();
     }
 
-    /// <summary>Verifies a file without an application does not start anything.</summary>
+    /// <summary>Verifies a script runs, and that the path without its extension does not run it, with and without a file at this path.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Open_UnknownFileType_ReportsFailureAsync()
+    public async Task Open_Script_RunsOnlyWithItsOwnPathAsync()
+    {
+        const string MarkerName = "done.txt";
+        using var folder = ProcessTestFolder.Create();
+        var script = folder.Write("tool.cmd", $"@echo done>\"%~dp0{MarkerName}\"\r\n");
+        var missing = ShellLauncher.Open(Path.Combine(folder.FullPath, "tool"));
+        await Task.Delay(Hundred);
+
+        await Assert.That(missing.Status).IsEqualTo(ShellLaunchStatus.NotFound);
+        await Assert.That(File.Exists(Path.Combine(folder.FullPath, MarkerName))).IsFalse();
+        var opened = ShellLauncher.Open(script);
+
+        await Assert.That(opened.Message).IsEmpty();
+        await Assert.That(opened.Status).IsEqualTo(ShellLaunchStatus.Started);
+        await Assert.That(SpinWait.SpinUntil(() => new FileInfo(Path.Combine(folder.FullPath, MarkerName)) is { Exists: true, Length: > 0 }, Timeout)).IsTrue();
+    }
+
+    /// <summary>Verifies Windows gets the item of the path, which is released, and that a missing item starts nothing.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Open_Path_PassesItemAsync()
+    {
+        const string MissingPath = @"C:\missing";
+        var api = new FakeShellLaunchApi { FailingPath = MissingPath, Outcome = new(true, Zero, Two) };
+        ShellLaunchResult opened;
+        ShellLaunchResult missing;
+        using (ShellLauncher.OverrideApiForTesting(api))
+        {
+            opened = ShellLauncher.Open($@"{SampleFolder}\..\{FileA}");
+            missing = ShellLauncher.Open(MissingPath);
+        }
+
+        await Assert.That(opened.ProcessId).IsEqualTo(Two);
+        await Assert.That(missing.Status).IsEqualTo(ShellLaunchStatus.NotFound);
+        await Assert.That(missing.ErrorCode).IsEqualTo(FileNotFound);
+        await Assert.That(api.ParsedPaths).IsEquivalentTo([$@"C:\{FileA}", MissingPath]);
+        await Assert.That(api.Requests.Count).IsEqualTo(One);
+        await Assert.That(api.Requests[Zero]).IsEqualTo(new(null, null, string.Empty, null, ShowWindowCommands.Normal, Zero, ShowsErrors: false) { Item = new(One) });
+        await Assert.That(api.Requests[Zero].Mask).IsEqualTo(BasicMask | NoErrorMessages | UseIdentifierList);
+        await Assert.That(api.Released).IsEquivalentTo([One]);
+        await Assert.That(api.Apartments).IsEquivalentTo([ApartmentState.STA]);
+    }
+
+    /// <summary>Verifies a file without an application is a result. Windows can also ask the user for an application, which the test closes.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Open_UnknownFileType_ReportsResultAsync()
     {
         using var folder = ProcessTestFolder.Create();
+        var choosers = FindChoosers();
         var result = ShellLauncher.Open(folder.Write($"a.{Guid.NewGuid():N}", "text"));
+        if (result.IsSuccess)
+        {
+            await CloseChooserAsync(choosers);
+        }
 
-        await Assert.That(result.Status).IsEqualTo(result.ErrorCode == NoAssociation ? ShellLaunchStatus.NoAssociation : ShellLaunchStatus.Failed);
+        await Assert.That(result.Status).IsEqualTo(result.ErrorCode switch
+        {
+            Zero => ShellLaunchStatus.Started,
+            NoAssociation => ShellLaunchStatus.NoAssociation,
+            _ => ShellLaunchStatus.Failed,
+        });
     }
 
     /// <summary>Verifies a real program gets its arguments and its working folder, and that its process is reported.</summary>
@@ -127,11 +201,19 @@ public sealed class ShellLauncherTests
     [Test]
     [Arguments(FileNotFound, ShellLaunchStatus.NotFound)]
     [Arguments(PathNotFound, ShellLaunchStatus.NotFound)]
+    [Arguments(NetworkPathNotFound, ShellLaunchStatus.NotFound)]
+    [Arguments(NetworkNameNotFound, ShellLaunchStatus.NotFound)]
+    [Arguments(InvalidName, ShellLaunchStatus.NotFound)]
+    [Arguments(InvalidPath, ShellLaunchStatus.NotFound)]
     [Arguments(AccessDenied, ShellLaunchStatus.AccessDenied)]
     [Arguments(NoAssociation, ShellLaunchStatus.NoAssociation)]
     [Arguments(Cancelled, ShellLaunchStatus.Cancelled)]
     [Arguments(Zero, ShellLaunchStatus.Failed)]
     [Arguments(One, ShellLaunchStatus.Failed)]
+    [Arguments(Four, ShellLaunchStatus.Failed)]
+    [Arguments(Fifty, ShellLaunchStatus.Failed)]
+    [Arguments(Hundred, ShellLaunchStatus.Failed)]
+    [Arguments(int.MaxValue, ShellLaunchStatus.Failed)]
     public async Task Start_Failure_HasStatusAsync(int errorCode, ShellLaunchStatus expected)
     {
         var api = new FakeShellLaunchApi { Outcome = new(false, errorCode, One) };
@@ -235,7 +317,7 @@ public sealed class ShellLauncherTests
             await Assert.That(static () => ShellLauncher.OpenWebPage(null!)).Throws<ArgumentNullException>();
         }
 
-        await Assert.That(api.Requests.ConvertAll(static request => request.Target)).IsEquivalentTo(["https://example.com/a%20%22b%22", "http://example.com/"]);
+        await Assert.That(api.Requests.ConvertAll(static request => request.Target!)).IsEquivalentTo(["https://example.com/a%20%22b%22", "http://example.com/"]);
         await Assert.That(ShellLauncher.Api).IsNotSameReferenceAs(api);
     }
 
@@ -287,6 +369,8 @@ public sealed class ShellLauncherTests
     [Arguments("a/b")]
     [Arguments("a:b")]
     [Arguments("a\0b")]
+    [Arguments("a|b")]
+    [Arguments("a*")]
     public async Task ShowInExplorer_ItemThatIsNoName_ThrowsAsync(string? itemName)
     {
         var failure = await Assert.That(() => ShellLauncher.ShowInExplorer(@"C:\", "a", itemName!)).ThrowsExactly<ArgumentException>();
@@ -372,8 +456,9 @@ public sealed class ShellLauncherTests
             await Assert.That(failure!.NativeErrorCode).IsEqualTo(PathNotFound);
         }
 
-        await Assert.That(api.Requests[Zero].Target).IsEqualTo(SampleFolder);
-        await Assert.That(api.ParsedPaths).IsEmpty();
+        await Assert.That(api.ParsedPaths).IsEquivalentTo([SampleFolder, SampleFolder]);
+        await Assert.That(api.Requests.ConvertAll(static request => request.Item.ToInt32())).IsEquivalentTo([One, Two]);
+        await Assert.That(api.OpenedFolder).IsEqualTo(Zero);
     }
 
     /// <summary>Verifies Windows reports a missing item.</summary>
@@ -398,18 +483,23 @@ public sealed class ShellLauncherTests
         using var folder = ProcessTestFolder.Create();
         var first = folder.Write(FileA, FileA);
         _ = folder.Write(FileB, FileB);
+        NativeWin32Exception? single = null;
+        NativeWin32Exception? several = null;
         try
         {
-            var single = await TaskTimeout.WithinAsync(Task.Run(() => TryShow(() => ShellLauncher.ShowInExplorer(first))), Timeout);
-            var several = await TaskTimeout.WithinAsync(Task.Run(() => TryShow(() => ShellLauncher.ShowInExplorer(folder.FullPath, FileA, FileB))), Timeout);
-
-            await Assert.That(single?.NativeErrorCode).IsNotEqualTo(Zero);
-            await Assert.That(several?.NativeErrorCode).IsNotEqualTo(Zero);
+            single = await TaskTimeout.WithinAsync(Task.Run(() => TryShow(() => ShellLauncher.ShowInExplorer(first))), Timeout);
+            several = await TaskTimeout.WithinAsync(Task.Run(() => TryShow(() => ShellLauncher.ShowInExplorer(folder.FullPath, FileA, FileB))), Timeout);
         }
         finally
         {
-            await CloseWindowAsync(folder.Name);
+            if (single is null || several is null)
+            {
+                await CloseWindowsAsync(folder.Name);
+            }
         }
+
+        await Assert.That(single?.NativeErrorCode).IsNotEqualTo(Zero);
+        await Assert.That(several?.NativeErrorCode).IsNotEqualTo(Zero);
     }
 
     /// <summary>Verifies the native structure has the size and the order of the Windows header.</summary>
@@ -484,19 +574,59 @@ public sealed class ShellLauncherTests
         }
     }
 
-    /// <summary>Closes the Explorer window of a folder, which can appear a moment after the call.</summary>
+    /// <summary>Closes the Explorer windows of a folder, which can appear a moment after the call. A session without Explorer has none.</summary>
     /// <param name="folderName">The name of the folder, which is a part of the title.</param>
     /// <returns>A task representing the operation.</returns>
-    private static async Task CloseWindowAsync(string folderName)
+    private static async Task CloseWindowsAsync(string folderName)
     {
-        const int Attempts = 20;
-        List<IntPtr> windows = [];
-        for (var attempt = 0; attempt < Attempts && windows.Count == 0; attempt++)
+        const int Attempts = 100;
+        const int QuietAttempts = 10;
+        var isFound = false;
+        var quietAttempts = 0;
+        for (var attempt = 0; attempt < Attempts && quietAttempts < QuietAttempts; attempt++)
         {
             await Task.Delay(Hundred);
-            windows.AddRange(WindowsEnumerator.EnumerateWindowHandles(null!, window => User32Api.GetTextFromWindow(window).Contains(folderName)));
+            List<IntPtr> windows = [.. WindowsEnumerator.EnumerateWindowHandles(null!, window => User32Api.GetTextFromWindow(window).Contains(folderName))];
+            windows.ForEach(static window => _ = PInvoke.PostMessage((HWND)window, (uint)WindowsMessages.WM_CLOSE, default, default));
+            isFound |= windows.Count != 0;
+            quietAttempts = isFound && windows.Count == 0 ? quietAttempts + 1 : 0;
+        }
+    }
+
+    /// <summary>Finds the windows in which Windows asks the user for an application.</summary>
+    /// <returns>The identifiers of their processes.</returns>
+    private static HashSet<int> FindChoosers()
+    {
+        HashSet<int> identifiers = [];
+        foreach (var process in Process.GetProcessesByName("OpenWith"))
+        {
+            using (process)
+            {
+                _ = identifiers.Add(process.Id);
+            }
         }
 
-        windows.ForEach(static window => _ = PInvoke.PostMessage((HWND)window, (uint)WindowsMessages.WM_CLOSE, default, default));
+        return identifiers;
+    }
+
+    /// <summary>Ends the window that a launch opened to ask for an application. It can appear a moment after the launch.</summary>
+    /// <param name="earlier">The windows from before the launch, which stay open.</param>
+    /// <returns>A task representing the operation.</returns>
+    private static async Task CloseChooserAsync(HashSet<int> earlier)
+    {
+        const int Attempts = 100;
+        HashSet<int> choosers = [];
+        for (var attempt = 0; attempt < Attempts && choosers.Count == 0; attempt++)
+        {
+            await Task.Delay(Hundred);
+            choosers = FindChoosers();
+            choosers.ExceptWith(earlier);
+        }
+
+        foreach (var identifier in choosers)
+        {
+            using var process = Process.GetProcessById(identifier);
+            process.Kill();
+        }
     }
 }

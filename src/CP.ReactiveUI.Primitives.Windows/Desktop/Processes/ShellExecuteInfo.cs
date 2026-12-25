@@ -24,7 +24,7 @@ namespace CP.ReactiveUI.Primitives.Windows.Desktop.Processes;
 /// <param name="Directory">The working folder (lpDirectory).</param>
 /// <param name="Show">The state of the window (nShow).</param>
 /// <param name="Instance">Receives an old form of the result (hInstApp).</param>
-/// <param name="IdentifierList">The target as an identifier list (lpIDList), which this library does not use.</param>
+/// <param name="IdentifierList">The target as an identifier list (lpIDList), or zero.</param>
 /// <param name="ClassName">The name of a file type (lpClass), which this library does not use.</param>
 /// <param name="ClassKey">The registry key of a file type (hkeyClass), which this library does not use.</param>
 /// <param name="HotKey">A hot key for the application (dwHotKey), which this library does not use.</param>

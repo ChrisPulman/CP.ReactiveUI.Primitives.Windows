@@ -26,8 +26,8 @@ public static class ShellLauncher
     /// <summary>The verb that starts a program with administrator rights.</summary>
     private const string ElevationVerb = "runas";
 
-    /// <summary>The characters that separate folders or start a stream, so no name of a file has them.</summary>
-    private static readonly char[] NameSeparators = ['\\', '/', ':', '\0'];
+    /// <summary>The characters that no name of a file has, for example the separators of folders.</summary>
+    private static readonly char[] InvalidNameCharacters = Path.GetInvalidFileNameChars();
 
     /// <summary>The native functions used by this process.</summary>
     private static IShellLaunchApi _api = new ShellLaunchApi();
@@ -37,17 +37,21 @@ public static class ShellLauncher
 
     /// <summary>Opens a file or folder with its default application. A program or script runs.</summary>
     /// <param name="path">
-    /// The path. A relative path starts at the current directory. An address such as <c>https://example.com</c> is a file that does not exist,
-    /// so this method never starts the application of an address.
+    /// The path. A relative path starts at the current directory. The method opens only the file or folder that has exactly this path. So it
+    /// never starts the application of an address such as <c>https://example.com</c>, and never the program <c>Setup.exe</c> for the path of
+    /// a folder <c>Setup</c>.
     /// </param>
     /// <returns>The outcome, for example <see cref="ShellLaunchStatus.NotFound"/> for a missing file.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="path"/> is empty, has only white space, or contains a null character.</exception>
+    /// <exception cref="PathTooLongException"><paramref name="path"/> is longer than Windows allows.</exception>
     /// <exception cref="Win32Exception">COM cannot be initialized.</exception>
     public static ShellLaunchResult Open(string path)
     {
         Throw.IfNullOrWhiteSpace(path, nameof(path));
-        return new ShellLaunchBuilder(ShellPath.GetFullPath(path)).Start();
+        var fullPath = ShellPath.GetFullPath(path);
+        var api = Api;
+        return new(ComApartment.Run(ApartmentState.STA, () => ShellItemLaunch.Open(api, fullPath)));
     }
 
     /// <summary>Opens a web page in the default browser.</summary>
@@ -88,6 +92,7 @@ public static class ShellLauncher
     /// <param name="path">The path. A relative path starts at the current directory.</param>
     /// <exception cref="ArgumentNullException"><paramref name="path"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="path"/> is empty, has only white space, or contains a null character.</exception>
+    /// <exception cref="PathTooLongException"><paramref name="path"/> is longer than Windows allows.</exception>
     /// <exception cref="Win32Exception">The file or folder does not exist, or Explorer cannot show it.</exception>
     public static void ShowInExplorer(string path)
     {
@@ -102,8 +107,10 @@ public static class ShellLauncher
     /// <param name="itemNames">The names of files and folders directly inside the folder. An empty list only opens the folder.</param>
     /// <exception cref="ArgumentNullException">An argument of the method is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException">
-    /// <paramref name="directory"/> is empty, has only white space, or contains a null character, or an item is not a name but a path.
+    /// <paramref name="directory"/> is empty, has only white space, or contains a null character, or an item is not the name of a file or
+    /// folder, for example because it is a path.
     /// </exception>
+    /// <exception cref="PathTooLongException"><paramref name="directory"/> is longer than Windows allows.</exception>
     /// <exception cref="Win32Exception">The folder or an item does not exist, or Explorer cannot show it.</exception>
     public static void ShowInExplorer(string directory, params string[] itemNames)
     {
@@ -140,5 +147,5 @@ public static class ShellLauncher
     /// <summary>Checks a name. A name of only dots and spaces is a folder itself, its parent, or nothing.</summary>
     /// <param name="name">The name.</param>
     /// <returns><see langword="true"/> when the name can be the one of a file or folder.</returns>
-    private static bool IsItemName(string? name) => name is not null && name.IndexOfAny(NameSeparators) < 0 && name.Trim('.', ' ').Length != 0;
+    private static bool IsItemName(string? name) => name is not null && name.IndexOfAny(InvalidNameCharacters) < 0 && name.Trim('.', ' ').Length != 0;
 }
