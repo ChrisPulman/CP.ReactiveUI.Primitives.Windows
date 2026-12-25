@@ -24,6 +24,7 @@ internal static class ShellAotChecks
         new("Shortcut", static () => RunInFolder(RoundTripShortcut)),
         new("File association", RegisterFileType),
         new("File icon", static () => RunInFolder(ReadIcon)),
+        new("File properties", static () => RunInFolder(ReadProperties)),
     ];
 
     /// <summary>
@@ -108,6 +109,18 @@ internal static class ShellAotChecks
         File.WriteAllText(path, string.Empty);
         using var icon = FileThumbnail.GetBitmap(path, Size, FileImageKind.Icon);
         return $"{Positive((ulong)icon.Width)} x {Positive((ulong)icon.Height)}";
+    }
+
+    /// <summary>Reads properties of a file.</summary>
+    /// <param name="folder">The temporary folder.</param>
+    /// <returns>The result.</returns>
+    private static string ReadProperties(string folder)
+    {
+        const string Content = "Native AOT";
+        var path = Path.Combine(folder, "Properties.txt");
+        File.WriteAllText(path, Content);
+        var values = $"{ShellFileProperties.GetNumber(path, "System.Size")} {ShellFileProperties.GetText(path, "System.Title") ?? "none"}";
+        return Expect($"{Content.Length} none", values);
     }
 
     /// <summary>Runs a check in a temporary folder.</summary>
