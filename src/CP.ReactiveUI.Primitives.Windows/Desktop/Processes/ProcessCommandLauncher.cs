@@ -143,7 +143,7 @@ internal static class ProcessCommandLauncher
 
         // This call only gives the size of the list.
         _ = PInvoke.InitializeProcThreadAttributeList(default, 1, 0, &size);
-        fixed (byte* attributes = new byte[(int)size])
+        fixed (byte* attributes = new byte[(int)size].AsSpan())
         {
             startup.lpAttributeList = new(attributes);
             ThrowIfFailed(PInvoke.InitializeProcThreadAttributeList(startup.lpAttributeList, 1, 0, &size));
@@ -157,7 +157,7 @@ internal static class ProcessCommandLauncher
                 (nuint)(handles.Length * sizeof(HANDLE)),
                 null,
                 null));
-            fixed (char* line = commandLine, environment = variables, directory = workingDirectory)
+            fixed (char* line = commandLine.AsSpan(), environment = variables.AsSpan(), directory = workingDirectory.AsSpan())
             {
                 var isCreated = PInvoke.CreateProcess(null, line, null, null, true, CreationFlags, environment, directory, (STARTUPINFOW*)&startup, &program);
                 PInvoke.DeleteProcThreadAttributeList(startup.lpAttributeList);
