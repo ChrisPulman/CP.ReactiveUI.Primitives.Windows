@@ -293,6 +293,7 @@ Console.ReadLine();
 | `WirelessMonitoring.ObserveChanges()` | Observe the end of scans, connections, adapters, and saved profiles. |
 
 ```csharp
+using System.ComponentModel;
 using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
 using ReactiveUI.Primitives;
 
@@ -315,14 +316,22 @@ using IDisposable scans = WirelessMonitoring.ObserveChanges()
         },
         error => Console.Error.WriteLine(error.Message));
 
-WirelessMonitoring.Scan(adapter.Id);
+try
+{
+    WirelessMonitoring.Scan(adapter.Id);
+}
+catch (Win32Exception exception)
+{
+    // The radio is off, or the user does not allow the use of the location.
+    Console.Error.WriteLine(exception.Message);
+}
 
 Console.WriteLine("Press Enter to stop.");
 Console.ReadLine();
 ```
 
 - `Scan` starts the scan and returns at once. `ObserveChanges()` reports `ScanCompleted` or `ScanFailed`, usually within four seconds.
-- Windows does not report changes of the signal. Use `Observe(interval)` for them. It delivers every reading, also when nothing changed.
+- `ObserveChanges()` does not report changes of the signal. Use `Observe(interval)` for them, which delivers every reading, also when nothing changed.
 - `Capture()` and `Observe(interval)` give an empty list when the computer has no Wi-Fi adapter or the Wi-Fi service does not run.
 
 ### Location permission
