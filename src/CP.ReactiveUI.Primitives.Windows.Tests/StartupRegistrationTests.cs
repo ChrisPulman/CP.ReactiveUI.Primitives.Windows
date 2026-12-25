@@ -130,6 +130,8 @@ public sealed class StartupRegistrationTests
         await Assert.That(() => registration.Register(ProgramPath, null!)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(() => registration.Register(ProgramPath, "a", null!)).ThrowsExactly<ArgumentException>();
         await Assert.That(() => registration.Register(ProgramPath, $"{longest}a")).ThrowsExactly<ArgumentException>();
+        await Assert.That(() => registration.Register("C:\\Editor\0.exe")).ThrowsExactly<ArgumentException>().WithParameterName("executablePath");
+        await Assert.That(() => registration.Register(ProgramPath, "--profile", "a\0b")).ThrowsExactly<ArgumentException>().WithParameterName("arguments");
         await Assert.That(registration.GetCommandLine()).IsNull();
         registration.Register(ProgramPath, longest);
         await Assert.That(registration.GetCommandLine()!.Length).IsEqualTo(StartupRegistration.MaxCommandLineLength);

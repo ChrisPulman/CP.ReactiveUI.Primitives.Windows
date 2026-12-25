@@ -106,8 +106,8 @@ public sealed class StartupRegistration
     /// <param name="arguments">The arguments, which are quoted when needed.</param>
     /// <exception cref="ArgumentNullException">The path or the list of arguments is <see langword="null" />.</exception>
     /// <exception cref="ArgumentException">
-    /// The path is not a full path, an argument is <see langword="null" />, or the command line is longer than
-    /// <see cref="MaxCommandLineLength" />.
+    /// The path is not a full path, an argument is <see langword="null" />, the path or an argument contains a null character, or the
+    /// command line is longer than <see cref="MaxCommandLineLength" />.
     /// </exception>
     /// <exception cref="NativeWin32Exception">The registry cannot be changed.</exception>
     /// <remarks>
@@ -117,6 +117,7 @@ public sealed class StartupRegistration
     public void Register(string executablePath, params string[] arguments)
     {
         Throw.IfNullOrWhiteSpace(executablePath, nameof(executablePath));
+        ShellPath.ThrowIfCut(executablePath, nameof(executablePath));
         if (Path.GetPathRoot(executablePath)!.Length < ShortestRoot)
         {
             throw new ArgumentException("The path of the program is not a full path.", nameof(executablePath));
@@ -124,6 +125,7 @@ public sealed class StartupRegistration
 
         // Windows would start "C:\Program.exe" for a path with a space and without quotes.
         var commandLine = $"{CommandLineArguments.Join([executablePath], alwaysQuote: true)} {CommandLineArguments.Join(arguments)}".TrimEnd(' ');
+        ShellPath.ThrowIfCut(commandLine, nameof(arguments));
         if (commandLine.Length > MaxCommandLineLength)
         {
             throw new ArgumentException("The command line is longer than 260 characters.", nameof(arguments));
