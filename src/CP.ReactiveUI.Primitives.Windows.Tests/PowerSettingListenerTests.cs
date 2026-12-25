@@ -105,7 +105,7 @@ public sealed class PowerSettingListenerTests
         using var handles = new BehaviorSignal<long>(OriginalWindow);
         var count = 0;
         var released = new List<nint>();
-        Exception failure = null;
+        var observer = new StreamRecorder<PowerSettingChange>();
         using var subscription = PowerSettingListener.ObserveCore(
             messages,
             handles,
@@ -115,7 +115,8 @@ public sealed class PowerSettingListenerTests
                 return count == FailureRegistration ? throw new InvalidOperationException("Registration failure") : (nint)count;
             },
             released.Add,
-            DefaultSettings).Subscribe(static _ => { }, error => failure = error);
+            DefaultSettings).Subscribe(observer);
+        var failure = await observer.WaitForEndAsync();
         await Assert.That(count).IsEqualTo(FailureRegistration);
         await Assert.That(released.Count).IsEqualTo(1);
         await Assert.That(failure).IsTypeOf<InvalidOperationException>();
@@ -130,7 +131,7 @@ public sealed class PowerSettingListenerTests
         using var handles = new BehaviorSignal<long>(OriginalWindow);
         var count = 0;
         var released = new List<nint>();
-        Exception failure = null;
+        var observer = new StreamRecorder<PowerSettingChange>();
         using var subscription = PowerSettingListener.ObserveCore(
             messages,
             handles,
@@ -140,9 +141,60 @@ public sealed class PowerSettingListenerTests
                 return count == FailureRegistration ? 0 : (nint)count;
             },
             released.Add,
-            DefaultSettings).Subscribe(static _ => { }, error => failure = error);
-        await Assert.That(failure).IsTypeOf<NativeWin32Exception>();
+            DefaultSettings).Subscribe(observer);
+        await Assert.That(await observer.WaitForEndAsync()).IsTypeOf<NativeWin32Exception>();
         await Assert.That(released).IsEquivalentTo([(nint)1]);
+        await Assert.That(messages.HasObservers).IsFalse();
+        await Assert.That(handles.HasObservers).IsFalse();
+    }
+
+    /// <summary>
+    /// An error handler can wait for another thread that starts to use the shared window. The window publishes its handle under a lock,
+    /// which this thread also needs, so the error does not arrive under that lock.
+    /// </summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Registration_Refused_HandlerCanWaitForAnotherUserOfTheWindow()
+    {
+        using var window = new FakeMessageWindow();
+        using var handled = new ManualResetEventSlim();
+        var timeout = TimeSpan.FromSeconds(TimeoutSeconds);
+        var isUserServed = false;
+        using var subscription = PowerSettingListener.ObserveCore(
+            SharedMessageWindow.ObserveWindowMessages(),
+            SharedMessageWindow.ObserveHandleChanges(),
+            static (_, _) => 0,
+            static _ => { },
+            DefaultSettings).Subscribe(static _ => { }, _ =>
+        {
+            // The failed stream was the only user of the window, so the other thread starts it again.
+            var user = new Thread(static () => SharedMessageWindow.ObserveWindowMessages().Subscribe(static _ => { }).Dispose()) { IsBackground = true };
+            user.Start();
+            isUserServed = user.Join(timeout);
+            handled.Set();
+        });
+        window.Enqueue(() => _ = handled.Wait(timeout));
+        window.RunMessageLoop();
+
+        await Assert.That(handled.IsSet).IsTrue();
+        await Assert.That(isUserServed).IsTrue();
+        await Assert.That(window.DestroyedCount).IsEqualTo(1);
+    }
+
+    /// <summary>A refused registration of a stream without an error handler is logged. On a thread pool thread, the exception would end the process.</summary>
+    /// <returns>The asynchronous test.</returns>
+    [Test]
+    public async Task Registration_RefusedWithoutErrorHandler_IsLogged()
+    {
+        using var log = new RecordedLog();
+        using var messages = new Signal<WindowMessage>();
+        using var handles = new BehaviorSignal<long>(0);
+        using var subscription = PowerSettingListener.ObserveCore(messages, handles, static (_, _) => 0, static _ => { }, DefaultSettings).Subscribe(static _ => { });
+        handles.OnNext(OriginalWindow);
+        var isLogged = SpinWait.SpinUntil(() => log.ObserverFailures.Count != 0, TimeSpan.FromSeconds(TimeoutSeconds));
+
+        await Assert.That(isLogged).IsTrue();
+        await Assert.That(log.ObserverFailures[0]).IsTypeOf<NativeWin32Exception>();
     }
 
     /// <summary>The end of the window stream releases the tokens and completes the settings once.</summary>
@@ -161,17 +213,19 @@ public sealed class PowerSettingListenerTests
         await Assert.That(released.Count).IsEqualTo(SettingCount);
     }
 
-    /// <summary>A completion that arrives after disposal is not delivered and releases nothing twice.</summary>
+    /// <summary>An error and a completion that arrive after disposal are not delivered and release nothing twice.</summary>
     /// <returns>The asynchronous test.</returns>
     [Test]
-    public async Task Completion_AfterDisposal_IsIgnored()
+    public async Task End_AfterDisposal_IsIgnored()
     {
         var messages = new LateSource();
         using var handles = new BehaviorSignal<long>(OriginalWindow);
         var released = new List<nint>();
         var observer = new CoreInteropCoverageTests.RecordingObserver<PowerSettingChange>();
         PowerSettingListener.ObserveCore(messages, handles, static (_, _) => (nint)1, released.Add, DefaultSettings).Subscribe(observer).Dispose();
+        messages.Observer.OnError(new InvalidOperationException());
         messages.Observer.OnCompleted();
+        await Assert.That(observer.Error).IsNull();
         await Assert.That(observer.Completed).IsFalse();
         await Assert.That(released.Count).IsEqualTo(SettingCount);
     }

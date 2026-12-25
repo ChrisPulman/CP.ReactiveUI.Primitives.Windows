@@ -63,7 +63,7 @@ public static class PowerSettingListener
     /// <returns>
     /// A stream of the values. Each subscription has its own registrations. Windows sends the current value of each setting first. The
     /// values arrive on the thread of the shared message window. The stream ends with a <see cref="NativeWin32Exception"/> when Windows
-    /// refuses a registration.
+    /// refuses a registration. This error arrives on a thread pool thread.
     /// </returns>
     /// <exception cref="ArgumentNullException">The list is null.</exception>
     /// <exception cref="ArgumentException">The list is empty.</exception>
@@ -186,7 +186,8 @@ public static class PowerSettingListener
 
             if (failure is not null)
             {
-                OnError(failure);
+                // The window publishes its handle under a lock, which an observer must not hold.
+                _ = ThreadPool.UnsafeQueueUserWorkItem(_ => OnError(failure), null);
             }
         }
 
@@ -217,13 +218,13 @@ public static class PowerSettingListener
             }
         }
 
-        /// <summary>Ends the stream and releases native resources.</summary>
+        /// <summary>Ends the stream and releases native resources. An exception of the error handler is logged, because no caller can handle it.</summary>
         /// <param name="error">The terminal error.</param>
         public void OnError(Exception error)
         {
             if (TryDispose())
             {
-                observer.OnError(error);
+                GuardedDelivery.Error(observer, error);
             }
         }
 
