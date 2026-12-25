@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 #nullable enable
+using System.Diagnostics.CodeAnalysis;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Networking.NetworkListManager;
@@ -20,6 +21,9 @@ internal sealed unsafe class WindowsNetworkListApi(Func<IntPtr> createManager) :
 {
     /// <summary>The part of the cost that contains the level.</summary>
     private const uint CostLevelMask = 0xFFFF;
+
+    /// <summary>The logger.</summary>
+    private static readonly HostLogger Log = new(typeof(NetworkMonitoring));
 
     /// <summary>Gets the network list of this computer.</summary>
     internal static WindowsNetworkListApi Instance { get; } = new(CreateManager);
@@ -64,17 +68,18 @@ internal sealed unsafe class WindowsNetworkListApi(Func<IntPtr> createManager) :
         try
         {
             NativeError.ThrowIfFailed(manager->GetNetworks(NLM_ENUM_NETWORK.NLM_ENUM_NETWORK_CONNECTED, &items));
-            while (TryReadNext(items, out var network))
+            while (TryReadNext(items, out var network, out var status))
             {
-                if (network is not null)
+                if (status.Succeeded)
                 {
                     networks.Add(network);
                     continue;
                 }
 
-                // A removed network is no error. A list that fails as a whole is one, and its manager fails too.
+                // Windows does not document the error of a removed network. An error of the whole list also stops the manager.
                 NLM_CONNECTIVITY connectivity;
                 NativeError.ThrowIfFailed(manager->GetConnectivity(&connectivity));
+                Log.NetworkSkipped(network.Id, status.Value);
             }
         }
         finally
@@ -176,15 +181,16 @@ internal sealed unsafe class WindowsNetworkListApi(Func<IntPtr> createManager) :
 
     /// <summary>Reads the next network of the list.</summary>
     /// <param name="items">The networks.</param>
-    /// <param name="profile">Receives the description, or null when Windows removed the network after it created the list.</param>
+    /// <param name="profile">Receives the description. Only its identifier is valid when the status is a failure.</param>
+    /// <param name="status">Receives the first failure for the values of the network, or a success.</param>
     /// <returns><see langword="false"/> at the end of the list.</returns>
-    private static bool TryReadNext(IEnumNetworks* items, out NetworkProfile? profile)
+    private static bool TryReadNext(IEnumNetworks* items, [NotNullWhen(true)] out NetworkProfile? profile, out HRESULT status)
     {
         INetwork* network;
         uint count;
-        var status = items->Next(1, &network, &count);
-        NativeError.ThrowIfFailed(status);
         profile = null;
+        status = items->Next(1, &network, &count);
+        NativeError.ThrowIfFailed(status);
         if (status != HRESULT.S_OK)
         {
             return false;
@@ -192,7 +198,7 @@ internal sealed unsafe class WindowsNetworkListApi(Func<IntPtr> createManager) :
 
         try
         {
-            profile = Read(network);
+            profile = Read(network, out status);
             return true;
         }
         finally
@@ -203,25 +209,21 @@ internal sealed unsafe class WindowsNetworkListApi(Func<IntPtr> createManager) :
 
     /// <summary>Reads the values of a network.</summary>
     /// <param name="network">The network.</param>
-    /// <returns>The description, or null when Windows removed the network.</returns>
-    /// <remarks>Windows documents that only the identifier of a removed network can still be read. It does not document the error of the other values.</remarks>
-    private static NetworkProfile? Read(INetwork* network)
+    /// <param name="status">Receives the first failure, or a success. The identifier has no part in it, because Windows returns it also for a removed network.</param>
+    /// <returns>The description. Only its identifier is valid after a failure.</returns>
+    private static NetworkProfile Read(INetwork* network, out HRESULT status)
     {
         Guid id;
-        BSTR name;
-        BSTR description;
-        NLM_NETWORK_CATEGORY category;
-        NLM_CONNECTIVITY connectivity;
+        BSTR name = default;
+        BSTR description = default;
+        NLM_NETWORK_CATEGORY category = default;
+        NLM_CONNECTIVITY connectivity = default;
         NativeError.ThrowIfFailed(network->GetNetworkId(&id));
-        if (network->GetCategory(&category).Failed || network->GetConnectivity(&connectivity).Failed || network->GetName(&name).Failed)
-        {
-            return null;
-        }
-
-        var nameText = Take(name);
-        return network->GetDescription(&description).Failed
-            ? null
-            : new(id, nameText, Take(description), (NetworkCategory)category, ToIpv4Reach(connectivity), ToIpv6Reach(connectivity));
+        status = network->GetCategory(&category);
+        status = status.Failed ? status : network->GetConnectivity(&connectivity);
+        status = status.Failed ? status : network->GetName(&name);
+        status = status.Failed ? status : network->GetDescription(&description);
+        return new(id, Take(name), Take(description), (NetworkCategory)category, ToIpv4Reach(connectivity), ToIpv6Reach(connectivity));
     }
 
     /// <summary>Copies and frees a string that Windows allocated.</summary>

@@ -70,7 +70,7 @@ public static class NetworkMonitoring
     public static IObservable<NetworkConnectivity> ObserveConnectivity() => NetworkList.ObserveConnectivity();
 
     /// <summary>Reads the networks that the computer is connected to. More than one is normal with a VPN or a virtual switch.</summary>
-    /// <returns>The connected networks, or an empty list when there are none. A network that Windows removes during the call is left out.</returns>
+    /// <returns>The connected networks, or an empty list when there are none. A network that Windows cannot describe, for example because it was removed during the call, is left out.</returns>
     /// <exception cref="NativeWin32Exception">Windows cannot read the network list, for example because its service is disabled.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IReadOnlyList<NetworkProfile> CaptureNetworks() => WindowsNetworkListApi.Instance.ReadNetworks();
@@ -78,7 +78,8 @@ public static class NetworkMonitoring
     /// <summary>Observes the networks that the computer is connected to.</summary>
     /// <returns>
     /// A stream that starts with the current list and continues after a network was added, removed or renamed, or got another category or
-    /// reach. The first list arrives while the subscription is created, and later lists arrive on a thread that belongs to the stream.
+    /// reach. The first list arrives while the subscription is created, and later lists arrive on a thread that belongs to the stream. A list
+    /// leaves out a network that Windows cannot describe, for example because it was removed during the read.
     /// </returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<IReadOnlyList<NetworkProfile>> ObserveNetworks() => NetworkList.ObserveNetworks();

@@ -18,6 +18,9 @@ public sealed class NetworkProfileTests
     /// <summary>The name of a network.</summary>
     private const string NetworkName = "Office";
 
+    /// <summary>The event id for a network that is left out of the list.</summary>
+    private const int NetworkSkippedEventId = 3300;
+
     /// <summary>The status for a denied access.</summary>
     private const int AccessDenied = unchecked((int)0x80070005);
 
@@ -117,6 +120,7 @@ public sealed class NetworkProfileTests
     [Arguments(nameof(INetwork.GetCategory), Unexpected)]
     public async Task ReadNetworks_NetworkRemoved_LeavesItOutAsync(string method, int status)
     {
+        using var log = new RecordedLog();
         using var native = new NetworkListStub();
         native.Networks.Add(new("First"));
         native.Networks.Add(new(NetworkName));
@@ -129,6 +133,8 @@ public sealed class NetworkProfileTests
         await Assert.That(networks[0].Id).IsEqualTo(native.Networks[0].Id);
         await Assert.That(networks[1].Id).IsEqualTo(native.Networks[Two].Id);
         await Assert.That(native.IsReleased).IsTrue();
+        await Assert.That(log.Entries.ConvertAll(static entry => (entry.EventId, entry.Level, entry.Message)))
+            .IsEquivalentTo([(NetworkSkippedEventId, LogLevel.Debug, $"Network {native.Networks[1].Id} was left out, because Windows returned 0x{status:X8} for its values")]);
     }
 
     /// <summary>Verifies the failure of the service of the network list is reported, and not an empty list, when no network can be read.</summary>
@@ -136,6 +142,7 @@ public sealed class NetworkProfileTests
     [Test]
     public async Task ReadNetworks_ManagerFailsToo_ThrowsAsync()
     {
+        using var log = new RecordedLog();
         using var native = new NetworkListStub();
         native.Networks.Add(new(NetworkName));
         native.Networks[0].Failures[nameof(INetwork.GetCategory)] = Unexpected;
@@ -145,6 +152,7 @@ public sealed class NetworkProfileTests
 
         await Assert.That(error!.NativeErrorCode).IsEqualTo(Five);
         await Assert.That(native.IsReleased).IsTrue();
+        await Assert.That(log.Entries.Count).IsEqualTo(0);
     }
 
     /// <summary>Verifies the stream continues with the other networks when one is removed while the list is read.</summary>
