@@ -28,7 +28,7 @@ internal interface IShellChangeApi
 
     /// <summary>Ends the messages.</summary>
     /// <param name="registration">The registration.</param>
-    /// <returns>Whether Windows knew the registration.</returns>
+    /// <returns>The result of Windows, which is also <see langword="true"/> for an unknown registration.</returns>
     bool Unregister(uint registration);
 
     /// <summary>Opens the data of a message.</summary>

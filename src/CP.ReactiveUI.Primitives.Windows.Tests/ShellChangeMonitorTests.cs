@@ -443,7 +443,7 @@ public sealed class ShellChangeMonitorTests
         await Assert.That(shell.Unlocked).IsEquivalentTo([1]);
     }
 
-    /// <summary>Verifies the functions of Windows: names of real items, no data for a wrong message, and an unknown registration.</summary>
+    /// <summary>Verifies the functions of Windows: names of real items, no data for a wrong message, and no error for an unknown registration.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task WindowsApi_WrongInput_IsRefusedAsync()
@@ -458,7 +458,7 @@ public sealed class ShellChangeMonitorTests
         await Assert.That(result.Value).IsEqualTo(0);
         await Assert.That(text).IsEqualTo(Path.GetPathRoot(Environment.SystemDirectory));
         await Assert.That(api.Lock(IntPtr.Zero, 0, out _, out _)).IsEqualTo(IntPtr.Zero);
-        await Assert.That(api.Unregister(UnknownRegistration)).IsFalse();
+        await Assert.That(() => api.Unregister(UnknownRegistration)).ThrowsNothing();
     }
 
     /// <summary>
