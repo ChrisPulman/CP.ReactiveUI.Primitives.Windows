@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using CP.ReactiveUI.Primitives.Windows.Desktop.Appearance;
 using ReactiveUI.Primitives;
 
 namespace CP.ReactiveUI.Primitives.Windows.Example.WpfExample;
@@ -9,6 +10,9 @@ namespace CP.ReactiveUI.Primitives.Windows.Example.WpfExample;
 /// <summary>Abstracts the Windows-specific edge so the view model remains independent of WPF controls and native types.</summary>
 internal interface IWindowsLabService
 {
+    /// <summary>Gets the name of the global hot key that brings the laboratory window to the front.</summary>
+    string HotKeyName { get; }
+
     /// <summary>Observes selected messages of the laboratory window.</summary>
     /// <returns>The event stream.</returns>
     IObservable<LabEvent> ObserveLocalWindowEvents();
@@ -32,6 +36,18 @@ internal interface IWindowsLabService
     /// <summary>Observes sampled global mouse events.</summary>
     /// <returns>The event stream.</returns>
     IObservable<LabEvent> ObserveMouseEvents();
+
+    /// <summary>Observes the colors that the user selected for Windows and for apps, beginning with the current ones.</summary>
+    /// <returns>The theme stream.</returns>
+    IObservable<ThemeSnapshot> ObserveTheme();
+
+    /// <summary>Shows an icon in the notification area while subscribed, and observes what the user requests there.</summary>
+    /// <returns>The request stream. Its values arrive on a background thread.</returns>
+    IObservable<WindowRequest> ObserveNotificationIcon();
+
+    /// <summary>Observes the global hot key.</summary>
+    /// <returns>The request stream, which fails when another application owns the keys. Its values arrive on a background thread.</returns>
+    IObservable<WindowRequest> ObserveHotKey();
 
     /// <summary>Creates a guard that is active while subscribed.</summary>
     /// <param name="mode">The interaction to block.</param>
@@ -63,6 +79,12 @@ internal interface IWindowsLabService
 
     /// <summary>Centers the laboratory window in the work area.</summary>
     void CenterWindow();
+
+    /// <summary>Requests foreground for the laboratory window, also when it is minimized.</summary>
+    void ShowLaboratory();
+
+    /// <summary>Closes the laboratory window.</summary>
+    void CloseLaboratory();
 
     /// <summary>Requests foreground for a window.</summary>
     /// <param name="window">The window, or null to do nothing.</param>

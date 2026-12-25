@@ -7,6 +7,7 @@ using System.Reactive;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
 using System.Windows.Media;
+using CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance;
 using ReactiveUI.Binding.Reactive;
 using ReactiveUI.Reactive;
 
@@ -301,6 +302,19 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel, IDisp
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal void ReportGuardFailure(Exception exception) => ReportFailure("Window guard", exception);
 
+    /// <summary>Observes the theme of Windows on the UI thread and adds each one to the event log.</summary>
+    /// <returns>The theme stream.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal IObservable<ThemeSnapshot> ObserveTheme() =>
+        _service.ObserveTheme()
+            .ObserveOn(_mainScheduler)
+            .Do(theme => AddEvent(new("Theme", DescribeTheme(theme))));
+
+    /// <summary>Reports that the theme cannot be observed.</summary>
+    /// <param name="exception">The failure.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    internal void ReportThemeFailure(Exception exception) => ReportFailure("Theme", exception);
+
     /// <summary>Turns a source failure into an event.</summary>
     /// <param name="source">The source.</param>
     /// <param name="sourceName">The name shown in the event.</param>
@@ -309,6 +323,13 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel, IDisp
     private static IObservable<LabEvent> SafeStream(IObservable<LabEvent> source, string sourceName) =>
         source.Catch<LabEvent, Exception>(exception =>
             Observable.Return(new LabEvent(sourceName, $"Unavailable: {exception.Message}")));
+
+    /// <summary>Describes a theme in one line.</summary>
+    /// <param name="theme">The theme.</param>
+    /// <returns>The description.</returns>
+    private static string DescribeTheme(ThemeSnapshot theme) => theme.IsHighContrast
+        ? "A contrast theme is active."
+        : $"Apps {theme.AppMode} · Windows {theme.SystemMode} · accent {System.Drawing.ColorTranslator.ToHtml(theme.Accent.Accent)}";
 
     /// <summary>Tests a value against a filter, ignoring case.</summary>
     /// <param name="value">The value.</param>
@@ -330,6 +351,7 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel, IDisp
     private void Activate(Action<IDisposable> disposables)
     {
         ObserveWindowStreams(disposables);
+        ObserveWindowRequests(disposables);
         ObserveFilters(disposables);
         ObserveCommandErrors(disposables);
 
@@ -366,6 +388,21 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel, IDisp
                 _service.ObserveMouseEvents,
                 "Mouse hook")
             .Subscribe(AddEvent)
+            .TrackWith(disposables);
+    }
+
+    /// <summary>Follows the notification icon and the global hot key. A refused hot key becomes an event, and the application goes on without it.</summary>
+    /// <param name="disposables">Ties a subscription to the activation.</param>
+    private void ObserveWindowRequests(Action<IDisposable> disposables)
+    {
+        AddEvent(new("Hot key", $"{_service.HotKeyName} brings this window to the front."));
+        _service.ObserveHotKey()
+            .ObserveOn(_mainScheduler)
+            .Subscribe(HandleWindowRequest, exception => ReportFailure($"Hot key {_service.HotKeyName}", exception))
+            .TrackWith(disposables);
+        _service.ObserveNotificationIcon()
+            .ObserveOn(_mainScheduler)
+            .Subscribe(HandleWindowRequest, exception => ReportFailure("Notification icon", exception))
             .TrackWith(disposables);
     }
 
@@ -525,6 +562,20 @@ public sealed class MainViewModel : ReactiveObject, IActivatableViewModel, IDisp
         {
             ReportFailure("Window discovery", exception);
         }
+    }
+
+    /// <summary>Shows or closes the laboratory window.</summary>
+    /// <param name="request">What the user requested.</param>
+    private void HandleWindowRequest(WindowRequest request)
+    {
+        if (request == WindowRequest.Close)
+        {
+            _service.CloseLaboratory();
+            return;
+        }
+
+        _service.ShowLaboratory();
+        AddEvent(new("Laboratory", "Foreground requested for this window."));
     }
 
     /// <summary>Requests foreground for the selected window.</summary>
