@@ -40,6 +40,20 @@ public sealed class InteropWindowStateExtensionsTests
         await Assert.That(window.SetTopmost(false)).IsTrue();
     }
 
+    /// <summary>Verifies the result is right for a window that was never shown. Windows can accept or ignore the change.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SetTopmost_WindowNeverShown_ReturnsWhetherTheStateFitsAsync()
+    {
+        using var form = new Form();
+        var window = new InteropWindow(form.Handle);
+        var isChanged = window.SetTopmost(true);
+
+        await Assert.That(window.IsTopmost()).IsEqualTo(isChanged);
+        await Assert.That(window.SetTopmost(false)).IsTrue();
+        await Assert.That(window.IsTopmost()).IsFalse();
+    }
+
     /// <summary>Verifies the exclusion is set and removed. Windows accepts it only while it composes the desktop.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
