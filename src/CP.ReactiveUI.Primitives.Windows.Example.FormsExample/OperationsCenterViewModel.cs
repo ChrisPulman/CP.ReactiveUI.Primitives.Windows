@@ -197,10 +197,11 @@ internal sealed class OperationsCenterViewModel : ReactiveObject, IDisposable
         var keepAwakeWasEnabled = false;
         var uiSequencer = new ControlSequencer(control);
 
-        activation.Add(_service.StartPassiveMonitoring());
+        // The events have no replay, so the subscription stands before everything that publishes one.
         activation.Add(_service.Events
             .ObserveOn(uiSequencer)
             .Subscribe(AddEvent, exception => Status = "Event stream error: " + exception.Message));
+        activation.Add(_service.StartPassiveMonitoring());
         activation.Add(_service.StartShellIntegration());
         activation.Add(_service.ObserveTheme()
             .ObserveOn(uiSequencer)

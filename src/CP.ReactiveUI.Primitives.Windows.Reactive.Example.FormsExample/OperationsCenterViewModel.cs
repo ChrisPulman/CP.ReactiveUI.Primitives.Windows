@@ -193,10 +193,11 @@ internal sealed class OperationsCenterViewModel : ReactiveObject, IDisposable
         var synchronizationContext = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         var uiScheduler = new SynchronizationContextScheduler(synchronizationContext);
 
-        activation.Add(_service.StartPassiveMonitoring());
+        // The events have no replay, so the subscription stands before everything that publishes one.
         activation.Add(_service.Events
             .ObserveOn(uiScheduler)
             .Subscribe(AddEvent, exception => Status = "Event stream error: " + exception.Message));
+        activation.Add(_service.StartPassiveMonitoring());
         activation.Add(_service.StartShellIntegration());
         activation.Add(_service.ObserveTheme()
             .ObserveOn(uiScheduler)

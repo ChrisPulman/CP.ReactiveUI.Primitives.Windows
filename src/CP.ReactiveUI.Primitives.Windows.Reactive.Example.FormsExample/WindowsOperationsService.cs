@@ -65,7 +65,7 @@ internal sealed class WindowsOperationsService : IDisposable
     public IDisposable StartPassiveMonitoring()
     {
         var subscriptions = new CompositeDisposable();
-        Subscribe("Message window", SharedMessageWindow.ObserveHandleChanges, handle =>
+        Subscribe("Message window", () => SharedMessageWindow.ObserveHandleChanges().Where(handle => handle != 0), handle =>
             Publish("Lifecycle", "Info", "Shared native message window ready: 0x" + handle.ToString("X")), subscriptions);
         Subscribe("Display topology", DisplayTopology.ObserveChanges, displays =>
             Publish("Display", "Info", "Display topology changed; " + displays.Count + " monitor(s) detected."), subscriptions);
