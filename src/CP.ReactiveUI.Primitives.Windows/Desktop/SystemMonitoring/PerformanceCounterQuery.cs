@@ -53,6 +53,7 @@ public sealed class PerformanceCounterQuery : ISystemSampler<IReadOnlyList<Perfo
 
     /// <summary>Initializes a new instance of the <see cref="PerformanceCounterQuery"/> class. Native resources are acquired on the first capture.</summary>
     /// <param name="englishCounterPaths">Nonempty English PDH counter paths.</param>
+    /// <exception cref="ArgumentException">There is no path, or a path is null, empty or white space.</exception>
     public PerformanceCounterQuery(IEnumerable<string> englishCounterPaths)
         : this(englishCounterPaths, new PerformanceCounterApi())
     {

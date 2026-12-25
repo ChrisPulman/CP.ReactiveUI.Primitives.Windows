@@ -38,6 +38,7 @@ public static class ProcessMonitoring
     /// <summary>Observes every running process.</summary>
     /// <param name="interval">The positive sampling interval.</param>
     /// <returns>The sampled process inventory.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ProcessSnapshot> Observe(TimeSpan interval) => Observe(interval, null, false);
 
@@ -45,6 +46,7 @@ public static class ProcessMonitoring
     /// <param name="interval">The positive sampling interval.</param>
     /// <param name="processId">The process identifier.</param>
     /// <returns>The sampled process inventory.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ProcessSnapshot> Observe(TimeSpan interval, int processId) => Observe(interval, processId, false);
 
@@ -53,6 +55,7 @@ public static class ProcessMonitoring
     /// <param name="processId">An optional process identifier to select.</param>
     /// <param name="includeExtendedIdentity">Whether to query WMI for parent and command line identity.</param>
     /// <returns>The sampled process inventory.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ProcessSnapshot> Observe(TimeSpan interval, int? processId, bool includeExtendedIdentity) =>
         SystemPolling.Observe(() => new ProcessSampler(processId, includeExtendedIdentity), interval);

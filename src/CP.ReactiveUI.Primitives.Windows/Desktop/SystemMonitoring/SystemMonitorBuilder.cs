@@ -151,6 +151,7 @@ public sealed class SystemMonitorBuilder
     /// <summary>Sets the delay after a completed sampling cycle; slow reads never overlap.</summary>
     /// <param name="interval">A positive delay of at least one millisecond.</param>
     /// <returns>A new configuration.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     public SystemMonitorBuilder Every(TimeSpan interval)
     {
         SystemPolling.ValidateInterval(interval);
@@ -160,6 +161,7 @@ public sealed class SystemMonitorBuilder
     /// <summary>Sets how frequently hardware inventory may be refreshed.</summary>
     /// <param name="interval">The positive refresh interval.</param>
     /// <returns>A new configuration.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     public SystemMonitorBuilder RefreshHardwareEvery(TimeSpan interval)
     {
         SystemPolling.ValidateInterval(interval);
@@ -169,6 +171,7 @@ public sealed class SystemMonitorBuilder
     /// <summary>Sets how frequently thermal zones may be refreshed.</summary>
     /// <param name="interval">The positive refresh interval.</param>
     /// <returns>A new configuration.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     public SystemMonitorBuilder RefreshThermalsEvery(TimeSpan interval)
     {
         SystemPolling.ValidateInterval(interval);

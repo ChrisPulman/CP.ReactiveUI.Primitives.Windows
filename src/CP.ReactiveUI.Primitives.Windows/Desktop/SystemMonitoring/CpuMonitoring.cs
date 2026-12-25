@@ -24,6 +24,7 @@ public static class CpuMonitoring
     /// <summary>Observes CPU information with independent counter history per subscription.</summary>
     /// <param name="interval">The positive polling interval.</param>
     /// <returns>A stream of CPU samples.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<CpuSample> Observe(TimeSpan interval) =>
         SystemPolling.Observe(static () => new CpuSampler(), interval);

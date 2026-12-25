@@ -28,6 +28,7 @@ public static class PowerMonitoring
     /// <summary>Observes power status with an independent sampler per subscriber.</summary>
     /// <param name="interval">The positive sampling interval.</param>
     /// <returns>The sampled status stream.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<PowerSample> Observe(TimeSpan interval) => SystemPolling.Observe(static () => new PowerSampler(), interval);
 

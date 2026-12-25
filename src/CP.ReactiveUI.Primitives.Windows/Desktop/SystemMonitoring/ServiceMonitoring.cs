@@ -43,6 +43,7 @@ public static class ServiceMonitoring
     /// <summary>Observes local services with a sampler owned by each subscription.</summary>
     /// <param name="interval">The positive polling interval.</param>
     /// <returns>The cold service observable.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ServiceSnapshot> Observe(TimeSpan interval) =>
         SystemPolling.Observe(static () => new ServiceSampler(), interval);

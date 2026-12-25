@@ -28,6 +28,7 @@ public static class StorageMonitoring
     /// <summary>Observes storage snapshots immediately and at the requested interval.</summary>
     /// <param name="interval">A positive sampling interval.</param>
     /// <returns>A stream owning one native performance counter query per subscription.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="interval"/> is shorter than one millisecond or too long for a Windows timer.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<StorageSnapshot> Observe(TimeSpan interval) => SystemPolling.Observe(static () => new StorageSampler(), interval);
 

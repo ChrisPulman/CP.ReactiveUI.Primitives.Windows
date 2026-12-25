@@ -14,7 +14,7 @@ public enum MonitoringStatus
     /// <summary>The provider was not selected.</summary>
     NotRequested = 0,
 
-    /// <summary>A snapshot was captured; its individual measurements may still be warming up.</summary>
+    /// <summary>A snapshot was captured. Values can still be missing, for example rates in the first sample or the values of a failed WMI query.</summary>
     Available = 1,
 
     /// <summary>The operating system or provider does not expose this capability.</summary>
