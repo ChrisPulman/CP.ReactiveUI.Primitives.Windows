@@ -107,7 +107,7 @@ internal sealed class InstanceConnection(NamedPipeServerStream pipe) : IDisposab
     }
 
     /// <summary>Disconnects the client. This can run on a timer, where an exception would end the process.</summary>
-    /// <returns><see langword="false" /> when the pipe does not exist any more, which disconnected the client already.</returns>
+    /// <returns><see langword="false" /> when there is no client any more, or the pipe does not exist any more.</returns>
     private bool TryDisconnect()
     {
         try
@@ -115,7 +115,7 @@ internal sealed class InstanceConnection(NamedPipeServerStream pipe) : IDisposab
             pipe.Disconnect();
             return true;
         }
-        catch (ObjectDisposedException)
+        catch (Exception exception) when (InstanceClient.IsConnectionFailure(exception))
         {
             return false;
         }

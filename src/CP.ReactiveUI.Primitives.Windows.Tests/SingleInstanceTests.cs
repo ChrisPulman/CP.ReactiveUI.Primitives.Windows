@@ -215,6 +215,16 @@ public sealed class SingleInstanceTests
         await Assert.That(old.IsEmpty).IsTrue();
     }
 
+    /// <summary>Verifies the end of a connection without a client does not throw, because it can run on a timer.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Connection_WithoutClient_EndsQuietlyAsync()
+    {
+        var connection = EndWithoutClient();
+
+        await Assert.That(connection.ReceiveAsync).ThrowsExactly<ObjectDisposedException>();
+    }
+
     /// <summary>Verifies an observer that throws loses only its own subscription.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -417,6 +427,16 @@ public sealed class SingleInstanceTests
         var pipe = InstancePipe.TryCreate(CreateId(), user)!;
         pipe.Dispose();
         return pipe;
+    }
+
+    /// <summary>Ends a connection that never had a client.</summary>
+    /// <returns>The connection.</returns>
+    private static InstanceConnection EndWithoutClient()
+    {
+        using var pipe = new NamedPipeServerStream(CreateId());
+        var connection = new InstanceConnection(pipe);
+        connection.Dispose();
+        return connection;
     }
 
     /// <summary>Connects to a pipe and leaves at once.</summary>
