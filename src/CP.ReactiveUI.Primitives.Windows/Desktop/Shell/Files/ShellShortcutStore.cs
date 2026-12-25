@@ -33,7 +33,7 @@ internal sealed class ShellShortcutStore(Func<IntPtr> createShellLink)
     /// <param name="path">The full path.</param>
     /// <param name="data">The values.</param>
     /// <exception cref="Win32Exception">The file cannot be written, or an existing file cannot be read.</exception>
-    /// <exception cref="InvalidOperationException">The file is new, and there is no target.</exception>
+    /// <exception cref="InvalidOperationException">There is no target, and the file is new or has one.</exception>
     internal void Save(string path, ShellShortcutData data)
     {
         var exists = File.Exists(path);

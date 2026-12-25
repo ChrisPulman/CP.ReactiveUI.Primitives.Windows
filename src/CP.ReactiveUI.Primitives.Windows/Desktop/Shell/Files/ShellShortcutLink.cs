@@ -111,11 +111,17 @@ internal sealed unsafe class ShellShortcutLink(IntPtr link) : IDisposable
     /// <summary>Changes all values that differ from the current ones.</summary>
     /// <param name="data">The new values.</param>
     /// <exception cref="Win32Exception">A value cannot be written.</exception>
+    /// <exception cref="InvalidOperationException">There is no new target, but the shell link has one.</exception>
     internal void Write(ShellShortcutData data)
     {
         // Setting a target replaces the identifier list of the item, and with it targets that are not files. So an unchanged target stays.
         if (ReadTarget() != data.TargetPath)
         {
+            if (data.TargetPath.Length == 0)
+            {
+                throw new InvalidOperationException("The shortcut file has a target, but the new values have none.");
+            }
+
             NativeError.ThrowIfFailed(_link->SetPath(data.TargetPath));
         }
 

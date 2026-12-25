@@ -59,6 +59,9 @@ public sealed class ShellShortcutTests
     /// <summary>The number of methods of the native shell link.</summary>
     private const int ShellLinkSlots = 21;
 
+    /// <summary>The references of the fake shell link and its three other interfaces when everything is released.</summary>
+    private const string OneReferenceEach = "1 1 1 1";
+
     /// <summary>The number of methods of the native file.</summary>
     private const int PersistFileSlots = 9;
 
@@ -271,7 +274,27 @@ public sealed class ShellShortcutTests
         link.Actions.Clear();
         store.Save(path, new() { TargetPath = Target });
         await Assert.That(string.Join(",", link.Actions)).IsEqualTo("load Test.lnk,Arguments,Working folder,Description,Icon file,remove Id,commit,save Test.lnk");
-        await Assert.That(link.References).IsEqualTo("1 1 1 1");
+        await Assert.That(link.References).IsEqualTo(OneReferenceEach);
+    }
+
+    /// <summary>Verifies a shortcut without a path can be written to a file whose target is no file, but not over another target.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task Store_NoTargetPath_NeverReplacesTargetAsync()
+    {
+        using var folder = new TestFolder();
+        using var link = new FakeShellLink();
+        var path = folder.GetPath(FileName);
+        var store = new ShellShortcutStore(() => TakeReference(link.Pointer));
+        WriteText(path);
+        store.Save(path, new());
+        await Assert.That(string.Join(",", link.Actions)).IsEqualTo("load Test.lnk,Arguments,Working folder,Description,Icon file,save Test.lnk");
+
+        store.Save(path, new() { TargetPath = Target });
+        link.Actions.Clear();
+        await Assert.That(() => store.Save(path, new())).ThrowsExactly<InvalidOperationException>();
+        await Assert.That(string.Join(",", link.Actions)).IsEqualTo("load Test.lnk");
+        await Assert.That(link.References).IsEqualTo(OneReferenceEach);
     }
 
     /// <summary>Verifies a shell link without values has empty texts, because Windows then does not write into the buffer.</summary>
@@ -283,7 +306,7 @@ public sealed class ShellShortcutTests
         var store = new ShellShortcutStore(() => TakeReference(link.Pointer));
 
         await Assert.That(store.Load(FileName)).IsEqualTo(new());
-        await Assert.That(link.References).IsEqualTo("1 1 1 1");
+        await Assert.That(link.References).IsEqualTo(OneReferenceEach);
     }
 
     /// <summary>Verifies a failure of Windows is reported, and that the shell link and its file are released.</summary>

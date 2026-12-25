@@ -173,7 +173,10 @@ public sealed class ShellShortcut
     /// <exception cref="ArgumentNullException"><paramref name="shortcutPath"/> is <see langword="null"/>.</exception>
     /// <exception cref="ArgumentException"><paramref name="shortcutPath"/> does not end with <c>.lnk</c>, or contains a null character.</exception>
     /// <exception cref="Win32Exception">The file cannot be written, or an existing file is no shortcut.</exception>
-    /// <exception cref="InvalidOperationException"><see cref="TargetPath"/> is empty, and the file does not exist.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// <see cref="TargetPath"/> is empty, and the file does not exist or has a target. A shortcut to an item that is not a file can only be
+    /// written to its own file.
+    /// </exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Save(string shortcutPath) => ShellShortcutStore.Windows.Save(GetShortcutPath(shortcutPath), _data);
 
