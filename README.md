@@ -76,7 +76,18 @@ A project file for a console application or service looks like this. A WPF or Wi
 </Project>
 ```
 
-Replace `*` with the version you installed. For .NET Framework, set `TargetFramework` to a value such as `net48` and add `<LangVersion>latest</LangVersion>`, because the samples on this page use current C#.
+Replace `*` with the version you installed. For .NET Framework, set `TargetFramework` to a value such as `net48` and add `<LangVersion>latest</LangVersion>`, because the samples on this page use current C#. Two samples use methods that .NET Framework does not have: `File.ReadAllTextAsync`, and `HttpClient.GetStringAsync` with a cancellation token.
+
+### Windows Forms With ReactiveUI
+
+`ReactiveUI.WinForms` 28.1.0 and `ReactiveUI.WinForms.Reactive` 28.1.0 were built for version 10 of `ReactiveUI.Primitives`. The packages on this page need version 11.2.0 or later. A project with both compiles, but `this.WhenActivated(...)` in a form or a control throws a `TypeLoadException` for the type `KeepSignal<T>`. This happens on .NET Framework and on .NET 10 and later. Do not go back to version 10 of `ReactiveUI.Primitives`, because the packages on this page need version 11.
+
+Only `WhenActivated` of a view is affected. Bindings, commands, and `WhenAnyValue` work. `ReactiveUI.WPF` is not affected.
+
+Use one of these ways:
+
+- Do the work of `WhenActivated` yourself. Create the bindings in `OnHandleCreated`, and dispose them in `OnHandleDestroyed`. When the view model has its own `WhenActivated` block, call `ViewModel.Activator.Activate()` in `OnHandleCreated`, and dispose the result in `OnHandleDestroyed`. The bindings then also stay active while the form is hidden. `WhenActivated` ends them when the form is hidden and creates them again when it is shown. The [Windows Forms example](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/src/CP.ReactiveUI.Primitives.Windows.Example.FormsExample/OperationsCenterForm.cs) connects its bindings this way.
+- Keep `WhenActivated`, and register your own `IActivationForViewFetcher` when your application starts. Return a number above 10 from `GetAffinityForView` for your controls, so that ReactiveUI takes your class. Return a stream from `GetActivationForView` that reports `true` in the event `HandleCreated`, the value of `Visible` in the event `VisibleChanged`, and `false` in the event `HandleDestroyed`. Report a value only when it is different from the last one.
 
 ## Features
 
@@ -171,7 +182,8 @@ Each feature has its own namespace below `CP.ReactiveUI.Primitives.Windows.Deskt
 | [WPF windows and Windows Forms forms](#shell-dialog-window-and-ui-framework-extensions) | `.Windows` |
 | [Window messages and sessions](#messaging-and-session-state) | `.Messaging` |
 | [Notification icon](#notifications-and-app-bars) | `.Shell.Notifications` |
-| [App bars, taskbar, and jump lists](#taskbar-and-jump-lists) | `.Shell.Taskbar` |
+| [Window attention and app bars](#notifications-and-app-bars) | `.Shell.Taskbar` |
+| [Taskbar and jump lists](#taskbar-and-jump-lists) | `.Shell.Taskbar` |
 | [Dialogs](#shell-dialogs) | `.Shell.Dialogs` |
 | [Icons and cursors](#icons-cursors-and-shell-images) | `.Shell.Icons` |
 | [Files and shell](#files-and-shell) | `.Shell.Files`, `.Shell.Associations` |
@@ -229,19 +241,28 @@ No stream moves its events to your UI thread. The source decides on which thread
 | Source | Thread of the observer |
 | --- | --- |
 | Window messages: `SharedMessageWindow`, clipboard, devices, raw input, power, `WindowsSessionListener`, end of session, environment and display changes | The background thread of the shared message window. Return quickly, because a slow observer delays all of these streams. |
-| `ThemeMonitor`, `AccessibilityMonitor`, `HotKeys`, `TaskbarMonitor`, `ShellChangeMonitor`, and the events and menu of a `NotificationIcon` | The same background thread. |
+| `ThemeMonitor`, `AccessibilityMonitor`, `HotKeys`, `TaskbarMonitor.ObserveCreated()`, `ShellChangeMonitor`, and the events and menu of a `NotificationIcon` | The same background thread. |
 | `KeyboardHook`, `MouseHook`, `WinEventHook`, and `ObservePlacementChanges()`, `ObserveCloakedChanges()`, and the other streams of an `IInteropWindow` | The thread of the first subscriber. It must run a message loop. |
-| Streams of a Windows Forms control or a WPF window: `ObserveWindowMessages()`, `ObservePointerInput()`, `ObserveAppCommands()`, `DockToEdge(...)`, `ObserveThumbnailButtonClicks()` | The UI thread of the control or window. |
+| Streams of a Windows Forms control or a WPF window: `ObserveWindowMessages()`, `ObserveDpiChanges()`, `ObservePointerInput()`, `ObserveAppCommands()`, `DockToEdge(...)`, `ObserveThumbnailButtonClicks()` | The UI thread of the control or window. |
 | Every stream that takes an interval, `WindowsSystem.Monitor()`, `LockKeys`, `KeyboardLayouts`, `ObserveUserActivity(...)`, `GameControllers` | A thread pool thread. |
-| `RegistryMonitor`, `WaitableTimer`, `SingleInstance`, `StartupRegistration`, `ProcessMonitoring.ObserveExit(...)`, `FileSystemMonitor`, `KnownFolderPaths`, `FileAssociations`, `ServiceMonitoring.ObserveStatus(...)`, `EventLogMonitoring`, `SessionMonitoring`, `PrinterMonitoring`, `SecurityCenter`, `NotificationIcon.ObserveShown()` | A thread pool thread. |
+| `RegistryMonitor`, `WaitableTimer`, `SingleInstance`, `StartupRegistration`, `ProcessMonitoring.ObserveExit(...)`, `FileSystemMonitor`, `KnownFolderPaths`, `FileAssociations`, `ServiceMonitoring.ObserveStatus(...)`, `EventLogMonitoring`, `SessionMonitoring`, `PrinterMonitoring`, `SecurityCenter`, `TaskbarMonitor.ObserveChanges()`, `NotificationIcon.ObserveShown()`, `WindowsEnumerator` | A thread pool thread. |
 | `WindowsManagement.ObserveChanges(...)`, `AudioDevices`, `AudioTarget.ObserveDevice()` and `ObserveVolume()`, `NetworkMonitoring.ObserveConnectivity()` and `ObserveNetworks()`, `WirelessMonitoring.ObserveChanges()`, `ProcessCommand`, `ProcessJob`, `ShellFileOperationBuilder` | A background thread that belongs to the stream. |
 | `NetworkMonitoring.ObserveAddressChanges()`, `ObserveAvailabilityChanges()` | The thread on which .NET reports network changes. |
 | `ConsoleControl.ObserveSignals()` | A thread that Windows makes for each signal. Windows waits for your observer. |
 | `KeepSystemAwake(...)`, `KeepDisplayOn(...)`, `ShowOnTaskbar(...)`, `ShowActivityOnTaskbar(...)` on your own stream | The thread of your stream. |
 
-Two streams use two of these threads. `UserNotificationMonitor` uses the thread of the shared message window and the thread pool. `EventLogMonitoring.ObserveAfter(...)` delivers the stored events on a thread that belongs to the subscription, and the new events on the thread pool.
+[Optional Integrations](#optional-integrations) names the threads of the Citrix streams.
 
-A stream that starts with the current value can deliver that value while `Subscribe` runs, on the thread that subscribes. `DisplayTopology.ObserveChanges()`, `SharedMessageWindow.ObserveHandleChanges()`, `ThemeMonitor`, `AccessibilityMonitor`, `TaskbarMonitor.ObserveChanges()`, `ObserveForegroundWindow()`, `DockToEdge(...)`, `StartupRegistration`, `KnownFolderPaths`, `FileAssociations`, `UserNotificationMonitor`, `NotificationIcon.ObserveShown()`, and the streams for the audio devices, the volume, the connectivity, and the networks always do so. `ProcessCommand` reports the start of the program in the same way. `ClipboardUpdateEvents` does so when the shared message window already exists.
+Some streams use two of these threads:
+
+- `UserNotificationMonitor` uses the thread of the shared message window and the thread pool.
+- `EventLogMonitoring.ObserveAfter(...)` delivers the stored events on a thread that belongs to the subscription, and the new events on the thread pool.
+- `PowerSettingListener` delivers its values on the thread of the shared message window, but reports a setting that Windows refuses on a thread pool thread.
+- `NotificationIcon.ObserveShown()` also uses the thread that hides or disposes the icon, and the thread of the shared message window when that window ends.
+- `ProcessCommand` delivers the lines on threads that belong to the stream. The end of the program can arrive on a thread pool thread.
+- `ThemeMonitor` and `AccessibilityMonitor` can deliver one more value on a thread pool thread, when the shared message window did not exist before the subscription.
+
+A stream that starts with the current value can deliver that value while `Subscribe` runs, on the thread that subscribes. `DisplayTopology.ObserveChanges()`, `SharedMessageWindow.ObserveHandleChanges()`, `ThemeMonitor`, `AccessibilityMonitor`, `TaskbarMonitor.ObserveChanges()`, `ObserveForegroundWindow()`, `DockToEdge(...)`, `StartupRegistration`, `KnownFolderPaths`, `FileAssociations`, `UserNotificationMonitor`, `NotificationIcon.ObserveShown()`, and the streams for the audio devices, the volume, the connectivity, and the networks always do so. `ProcessCommand` reports the start of the program in the same way. `ClipboardUpdateEvents` does so when the shared message window already exists, and `DpiHandler.ObserveDpiChanges()` when the handler already knows the DPI. `RestartManager` closes or restarts the applications and delivers its progress while `Subscribe` runs.
 
 Use `ObserveOn` to continue on the UI thread:
 
@@ -315,19 +336,30 @@ WindowsLogging.LoggerFactory = host.Services.GetRequiredService<ILoggerFactory>(
 
 The logger category is the full name of the type that wrote the entry, so filters on `CP.ReactiveUI.Primitives.Windows` cover every package. A factory that you assign later applies to all later messages. Assign `null` to turn logging off again. A message is lost when a provider cannot write it, for example after the host was disposed.
 
-These entries report events or exceptions that your code does not see in another way:
+These are all entries of the packages:
 
 | Event id | Level | Meaning |
 | --- | --- | --- |
+| 1000 | Debug | `SafeCurrentInputDesktopHandle` switched the thread to another desktop, or back to the earlier one. |
+| 1001 | Error | `SafeCurrentInputDesktopHandle` could not switch the thread to a desktop. |
+| 1002 | Error | `SafeCurrentInputDesktopHandle` could not open the desktop that gets the input. |
+| 1003 | Error | A blur operation of `GdiPlusApi` failed. |
+| 1004 | Error | A blur function of GDI+ is not available. `GdiPlusApi` does not try it again in this process. |
 | 1005 | Warning | The device context of a `Graphics` object could not be released, or the object could not be disposed with it. |
 | 2001 | Error | Windows refused to copy a window, and `PrintWindow(...)` returned null. |
+| 2002, 2003 | Debug | The scroll information of a window, or the reason why Windows did not return it. |
+| 2004 | Warning | A registry value of the installed software could not be read or converted and was left out. |
 | 2005 | Warning | A registry key of the installed software could not be read and was skipped. |
+| 2100 to 2110 | Debug | The DPI messages, the DPI changes, and the DPI awareness that the library handled. |
+| 2200 | Warning | Windows did not release the registration for raw input. |
 | 2202 | Warning | Windows did not return a raw input record, and the event was skipped. |
 | 2300 | Error | An observer of Windows events [threw an exception](#exceptions-in-your-observer), or did not handle an error of its stream. |
 | 2400 | Warning | A clipboard update was skipped because another application had the clipboard open. |
 | 2500 | Warning | The connection of a later start of a [single-instance application](#application-lifecycle-and-console) failed. |
 | 2510 | Error | A crash dump could not be written, or an old one could not be deleted. |
+| 3000 | Warning | `WinFrame.IsAvailable` returned `false`, because the Citrix API could not be used. This is normal on a computer without Citrix. |
 | 3100 | Warning | A folder that `FileSystemMonitor` watches is no longer available. The monitor tries again. |
+| 3300 | Debug | A connected network was left out of the list, because Windows could not describe it. This is normal when the network was removed at that moment. |
 
 ## Native AOT And Trimming
 
@@ -1006,9 +1038,9 @@ Use the taskbar button of a window, follow the taskbar, and fill the jump list. 
 | API | Purpose |
 | --- | --- |
 | `form.CreateTaskbarButton()`, `window.CreateTaskbarButton()` | Create a `TaskbarButton` for a form or a WPF window. |
-| `SetProgress(...)`, `SetOverlayIcon(...)`, `SetThumbnailButtons(...)`, `ObserveThumbnailButtonClicks()` of the button | Show progress, a small icon, and up to seven buttons below the thumbnail of the window. |
+| `SetProgress(...)`, `SetOverlayIcon(...)`, `SetThumbnailButtons(...)`, `ObserveThumbnailButtonClicks()` of the button | Show progress, a small icon, and up to seven buttons below the thumbnail of the window. In an elevated process, the window then accepts `WM_COMMAND` from every process on the desktop, so ask the user before a dangerous command. |
 | `source.ShowOnTaskbar(button)`, `ShowActivityOnTaskbar(button)` | Show the progress of a stream until it ends. |
-| `TaskbarMonitor.ObserveChanges()`, `ObserveCreated()` | Observe the position of the taskbar and whether it hides itself, or each new start of Explorer. |
+| `TaskbarMonitor.GetSnapshot()`, `ObserveChanges()`, `ObserveCreated()` | Read or observe the position of the taskbar and whether it hides itself, or observe each new start of Explorer. |
 | `JumpList.Update(content)`, `Delete(id)`, `AddRecentDocument(path)` | Set the tasks, categories, and documents of the jump list. |
 | `AppUserModelId.SetForProcess(id)`, `SetForWindow(...)` | Set the identity by which the taskbar groups windows. |
 
@@ -1022,12 +1054,12 @@ JumpListContent content = new() { Documents = JumpListDocuments.Recent };
 content.Tasks.Add(new("New window", "/new"));
 JumpList.Update(content);
 
-// Create the button on the UI thread. The other methods work on every thread.
+// Create the button on the UI thread. You can change it on every thread.
 TaskbarButton button = myForm.CreateTaskbarButton();
 button.SetProgress(0.4);
 button.SetProgress(TaskbarProgressState.Error, 1);
 
-// Dispose the button before the window closes.
+// Dispose the button on the UI thread, before the window closes.
 button.Dispose();
 ```
 
@@ -2046,7 +2078,7 @@ Open files and web pages, run commands, keep processes together, and work with a
 | `ShellLauncher.Open(path)`, `OpenWebPage(address)`, `ShowInExplorer(path)` | Open a file, folder, or web page with its default application, or select a file in Explorer. |
 | `ShellLaunchBuilder` | Open a target with another action, such as `print`, or with arguments and an owner window. |
 | `ProcessCommand` | Run a program without a window, and get its output line by line or as one result. |
-| `ProcessJob` | Keep processes together, limit their memory and processor time, and end them with your application. |
+| `ProcessJob` | Keep processes together, limit their number, their memory, and their share of the processors, and end them with your application. |
 | `ProcessElevation.IsElevated`, `TryRestart(...)`, `ShellLauncher.RunAsAdministrator(...)` | Check for administrator rights, and start a program with them. |
 | `ProcessMonitoring.ObserveExit(processId)`, `ObserveLifetime(interval)` | Observe the end of one process, or the start and end of all. |
 | `CommandLineArguments.Join(arguments)` | Build one command line from separate arguments. |
@@ -2445,7 +2477,7 @@ IDisposable notifications = CitrixHostSessionManagement
 
 #### Citrix Monitor telemetry
 
-You supply the transport that sends the request and returns the JSON text. Each subscription sends its first request at once and then one per `CitrixMonitorTelemetryOptions.PollingInterval`, which is one minute by default. A failed request ends the stream with that error. Disposing the subscription cancels the request in progress. A snapshot is one page. Citrix returns at most 1000 records and an `@odata.nextLink` for the next ones. Limit the result with the query options, such as `SessionsQuery`, or follow the link in your transport.
+You supply the transport that sends the request and returns the JSON text. Each subscription sends its first request at once and then one per `CitrixMonitorTelemetryOptions.PollingInterval`, which is one minute by default. The snapshots arrive on the thread on which your transport ends, normally a thread pool thread. A failed request ends the stream with that error. Disposing the subscription cancels the request in progress. A snapshot is one page. Citrix returns at most 1000 records and an `@odata.nextLink` for the next ones. Limit the result with the query options, such as `SessionsQuery`, or follow the link in your transport.
 
 ```csharp
 using System.Net.Http;
@@ -2594,7 +2626,7 @@ dotnet build .\src\CP.ReactiveUI.Primitives.Windows.slnx -c Release
 
 ### What CI Runs
 
-The workflow [`BuildOnly.yml`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/.github/workflows/BuildOnly.yml) runs for every push to a branch other than `main`. It compiles the solution, and then runs the tests, checks the coverage, tests Native AOT, and signs a test package. The [signing guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/.github/workflows/README.md) describes how the release workflow signs the packages.
+The workflow [`BuildOnly.yml`](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/.github/workflows/BuildOnly.yml) runs for every push to a branch other than `main`. It compiles the solution, and then runs the tests, checks the coverage and the .NET Framework references of the packages, tests Native AOT, and signs a test package. The [signing guide](https://github.com/ChrisPulman/CP.ReactiveUI.Primitives.Windows/blob/main/.github/workflows/README.md) describes how the release workflow signs the packages.
 
 The tests run five times. The Reactive runs compile the test sources against the `.Reactive` package.
 
@@ -2663,6 +2695,7 @@ foreach ($framework in 'net10.0-windows', 'net11.0-windows') {
 - Write tests with TUnit, and use only TUnit assertions.
 - Core generates its internal [CsWin32](https://github.com/microsoft/CsWin32) bindings from `src/CP.ReactiveUI.Primitives.Windows.Core/NativeMethods.txt`. Add native functions to that list, and keep the generated types behind the managed API of the library.
 - Package versions are in `Directory.Packages.props`.
+- Add a `Reference` item to the project when a public member uses a type of another .NET Framework assembly. NuGet writes it into the package. CI packs the libraries and checks this with `dotnet run ./tools/check-package-references.cs -- <packages folder>`.
 - Run `pwsh ./tools/Update-ApiReference.ps1` after a change to the public API. It writes the API reference again and compiles its examples.
 
 <!-- BEGIN GENERATED API REFERENCE -->
