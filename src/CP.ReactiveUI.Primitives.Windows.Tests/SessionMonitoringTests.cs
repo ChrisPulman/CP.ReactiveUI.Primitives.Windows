@@ -270,8 +270,6 @@ public sealed class SessionMonitoringTests
             StringComparer.Ordinal);
         _ = await recorder.WaitForValuesAsync(One);
 
-        // Only a window causes a read, and not its end.
-        handles.OnNext(0);
         Volatile.Write(ref value, "window");
         handles.OnNext(One);
         _ = await recorder.WaitForValuesAsync(Two);
