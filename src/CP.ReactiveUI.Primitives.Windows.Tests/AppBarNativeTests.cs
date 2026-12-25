@@ -56,41 +56,47 @@ public sealed class AppBarNativeTests
         await Assert.That(AppBarNative.Send(AppBarMessages.QueryPosition, AppBarData.Create())).IsEqualTo((true, free));
     }
 
-    /// <summary>Verifies the order and the bounds of a real window.</summary>
+    /// <summary>
+    /// Verifies a visible window becomes topmost, and ends that at the bottom. The top is no topmost place. Windows can refuse it to a process
+    /// in the background, so the test does not check which windows are below.
+    /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Window_OrderAndBounds_ChangeAsync()
+    public async Task SetOrder_VisibleWindow_ChangesTopmostStateAsync()
     {
-        using var form = new Form { FormBorderStyle = FormBorderStyle.None, ShowInTaskbar = false, StartPosition = FormStartPosition.Manual };
-        var window = form.Handle;
-        await Assert.That(AppBarNative.IsTopmost(window)).IsFalse();
+        using var form = CreateForm();
+        var bounds = form.Bounds;
+        await Assert.That(AppBarNative.IsTopmost(form.Handle)).IsFalse();
 
-        AppBarNative.SetOrder(window, AppBarNative.Topmost);
-        await Assert.That(AppBarNative.IsTopmost(window)).IsTrue();
+        AppBarNative.SetOrder(form.Handle, AppBarNative.Topmost);
+        await Assert.That(AppBarNative.IsTopmost(form.Handle)).IsTrue();
 
-        AppBarNative.SetOrder(window, AppBarNative.Bottom);
-        AppBarNative.SetOrder(window, AppBarNative.Top);
-        AppBarNative.Move(window, new(Ten, Twenty, ThreeHundred, Hundred));
-        await Assert.That(form.Bounds).IsEqualTo(new(Ten, Twenty, ThreeHundred, Hundred));
-        await Assert.That(AppBarNative.GetDisplay(window)!.Value.Width).IsGreaterThan(Zero);
+        AppBarNative.SetOrder(form.Handle, AppBarNative.Bottom);
+        await Assert.That(AppBarNative.IsTopmost(form.Handle)).IsFalse();
+
+        AppBarNative.SetOrder(form.Handle, AppBarNative.Top);
+        await Assert.That(AppBarNative.IsTopmost(form.Handle)).IsFalse();
+        await Assert.That(form.Bounds).IsEqualTo(bounds);
     }
 
-    /// <summary>Verifies a window that moves stays below another one until it is brought to the top.</summary>
+    /// <summary>Verifies the bottom is below another window, which needs no rights, and that a window that moves stays there.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task Move_LowerWindow_KeepsOrderAsync()
+    public async Task Move_WindowAtTheBottom_KeepsOrderAsync()
     {
-        using var lower = new Form();
-        using var upper = new Form();
-        AppBarNative.SetOrder(lower.Handle, AppBarNative.Top);
-        AppBarNative.SetOrder(upper.Handle, AppBarNative.Top);
+        using var first = CreateForm();
+        using var second = CreateForm();
+        AppBarNative.SetOrder(first.Handle, AppBarNative.Bottom);
+        AppBarNative.SetOrder(second.Handle, AppBarNative.Bottom);
+        await Assert.That(IsBelow(second.Handle, first.Handle)).IsTrue();
 
-        AppBarNative.Move(lower.Handle, new(Ten, Twenty, ThreeHundred, Hundred));
-        await Assert.That(IsBelow(lower.Handle, upper.Handle)).IsTrue();
+        AppBarNative.SetOrder(first.Handle, AppBarNative.Bottom);
+        await Assert.That(IsBelow(first.Handle, second.Handle)).IsTrue();
 
-        AppBarNative.SetOrder(lower.Handle, AppBarNative.Top);
-        await Assert.That(IsBelow(lower.Handle, upper.Handle)).IsFalse();
-        await Assert.That(lower.Bounds).IsEqualTo(new(Ten, Twenty, ThreeHundred, Hundred));
+        AppBarNative.Move(first.Handle, new(Ten, Twenty, ThreeHundred, Hundred));
+        await Assert.That(IsBelow(first.Handle, second.Handle)).IsTrue();
+        await Assert.That(first.Bounds).IsEqualTo(new(Ten, Twenty, ThreeHundred, Hundred));
+        await Assert.That(AppBarNative.GetDisplay(first.Handle)!.Value.Width).IsGreaterThan(Zero);
     }
 
     /// <summary>Verifies a missing window changes nothing, and a missing display is reported.</summary>
@@ -108,6 +114,18 @@ public sealed class AppBarNativeTests
 
         using var scope = User32Api.OverrideOperationsForTesting(new() { GetMonitorInfo = static (IntPtr _, ref MonitorInfoEx _) => false });
         await Assert.That(AppBarNative.GetDisplay(window)).IsNull();
+    }
+
+    /// <summary>
+    /// Creates and shows a form. Windows can ignore the order of a form that was never shown. The form has a taskbar button, because a form
+    /// without one has a hidden owner, which takes part in the order.
+    /// </summary>
+    /// <returns>The form.</returns>
+    private static Form CreateForm()
+    {
+        var form = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual };
+        form.Show();
+        return form;
     }
 
     /// <summary>Checks whether a window is somewhere below another one.</summary>

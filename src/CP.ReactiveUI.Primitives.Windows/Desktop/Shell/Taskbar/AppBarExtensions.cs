@@ -32,6 +32,10 @@ public static class AppBarExtensions
         /// with an <see cref="InvalidOperationException"/> when there is no taskbar or the form is docked already.
         /// </returns>
         /// <exception cref="ArgumentOutOfRangeException">The edge is unknown, or the thickness is less than one.</exception>
+        /// <remarks>
+        /// The form is behind other windows while a full-screen application is open. Set <see cref="Form.TopMost"/>, because Windows can
+        /// leave a form that is not topmost behind the windows that overlap it afterwards.
+        /// </remarks>
         public IObservable<AppBarPlacement> DockToEdge(AppBarEdges edge, int thickness)
         {
             Throw.IfNull(form);
@@ -55,6 +59,10 @@ public static class AppBarExtensions
         /// <see cref="InvalidOperationException"/> when the window has no handle yet, there is no taskbar, or the window is docked already.
         /// </returns>
         /// <exception cref="ArgumentOutOfRangeException">The edge is unknown, or the thickness is less than one.</exception>
+        /// <remarks>
+        /// The window is behind other windows while a full-screen application is open. Set <see cref="Window.Topmost"/>, because Windows
+        /// can leave a window that is not topmost behind the windows that overlap it afterwards.
+        /// </remarks>
         public IObservable<AppBarPlacement> DockToEdge(AppBarEdges edge, int thickness)
         {
             Throw.IfNull(window);
