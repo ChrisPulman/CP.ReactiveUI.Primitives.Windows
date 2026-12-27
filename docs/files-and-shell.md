@@ -10,6 +10,7 @@
 
 The namespace `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files` watches folders, copies and deletes files like Explorer, and works with the Recycle Bin, the standard folders of Windows, shortcuts, and file properties. File types and URI schemes are in `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations`, previews of files in `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons`, and the free space of a folder in `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring`. The `.Reactive` package has the same API below `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop`.
 
+- [Choose a NuGet package](#choose-a-nuget-package)
 - [Watch folders](#watch-folders)
 - [Wait for complete files](#wait-for-complete-files)
 - [Copy, move, rename and delete files](#copy-move-rename-and-delete-files)
@@ -28,6 +29,20 @@ The namespace `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files` watches fol
 - [Limits](#limits)
 
 All features of this guide work on every thread and need no window and no message loop. The features for files, folders, and shortcuts also work in a service, except [`ShellChangeMonitor`](#changes-in-explorer), which receives changes only from Explorer. A service uses the folders, the Recycle Bin, and the file types of its own account.
+
+## Choose a NuGet package
+
+Install the desktop package in your Windows application:
+
+```powershell
+dotnet add package CP.ReactiveUI.Primitives.Windows
+```
+
+The examples use this package and `using ReactiveUI.Primitives;` for delegate subscriptions. For an application that uses System.Reactive, install `CP.ReactiveUI.Primitives.Windows.Reactive` instead, change the feature namespaces from `.Windows.Desktop` to `.Windows.Reactive.Desktop`, and replace `using ReactiveUI.Primitives;` with `using System;` and `using System.Reactive.Linq;`. Choose one desktop package per project. See [Install](getting-started.md#install) for target frameworks and application project settings.
+
+Keep each subscription alive for as long as you need notifications, then dispose it. Console examples wait for Enter so that their subscriptions remain active. In a desktop application, keep the subscription with the view or service that owns the operation and marshal changes to the UI thread before updating controls.
+
+For opening documents and URLs, selecting files, or working with taskbar buttons and jump lists, see the [feature index](README.md#find-a-c-example).
 
 ## Watch folders
 
@@ -129,6 +144,7 @@ Console.ReadLine();
 - A file is ready when it did not change for the quiet period and no program has it open for writing. The stream checks a file in use again after the quiet period, then after two, four, and more times of it, and at least every 30 seconds.
 - To check a file, the stream opens it for a moment. Other programs cannot write to it during this time.
 - Another program can open the file between the report and your code. So be ready for an `IOException` when you open it.
+- Readiness describes the last quiet period and the write-access check; a producer that closes a file between batches can still write more later. For a durable import, agree on a completion marker or a final rename with the producer, and make processing safe to repeat.
 - A file is reported again after it was written again, renamed, or deleted and created again. Empty files are reported like others. A file that you may not read is never reported.
 - The stream handles lost changes itself: it reads the folder again. You do not get a `Rescan` here.
 - With `ExistingFiles.Ignore`, `Subscribe` first reads the list of the files that are already there, on the thread that subscribes.
@@ -167,9 +183,23 @@ using IDisposable backup = new ShellFileOperationBuilder()
     .WithoutUserInterface()
     .Observe()
     .Subscribe(
-        progress => Console.WriteLine($"{progress.Kind}: {progress.Fraction:P0}"),
+        progress =>
+        {
+            if (progress.Kind == ShellFileOperationProgressKind.Completed && progress.Result is { } result)
+            {
+                Console.WriteLine(result.IsSuccess ? "Backup succeeded" : "Backup was incomplete");
+                foreach (ShellFileItemResult item in result.Items)
+                {
+                    Console.WriteLine($"{item.Action}: {item.SourcePath}, success: {item.IsSuccess}, HRESULT: 0x{item.HResult:X8}");
+                }
+            }
+            else
+            {
+                Console.WriteLine($"{progress.Kind}: {progress.Fraction:P0}");
+            }
+        },
         error => Console.Error.WriteLine(error.Message),
-        () => Console.WriteLine("Done"));
+        () => Console.WriteLine("Operation finished"));
 
 Console.WriteLine("Press Enter to stop.");
 Console.ReadLine();
@@ -373,7 +403,7 @@ Console.ReadLine();
 
 - For files and folders use [`FileSystemMonitor`](#watch-folders). The shell joins many changes into one `FolderContentChanged` and can report them late.
 - `ObserveFolder(...)` and `ObserveFolderTree(...)` also accept a shell name that starts with `shell:` or `::`, for example `shell:AppsFolder`, which holds all installed applications.
-- The streams need Explorer in the session of the user. A service receives no changes, and normally a process with administrator rights does not receive them either. To observe volumes there, use `DeviceNotification`, see [Devices and raw input](../README.md#devices-and-raw-input).
+- The streams need Explorer in the session of the user. A service receives no changes, and normally a process with administrator rights does not receive them either. To observe volumes there, use `DeviceNotification`, see [Devices and raw input](input-recipes.md#devices-and-raw-input).
 - When Explorer starts again, the streams register again. They have no first value and never complete.
 - All callers of `ObserveAssociationChanges()` share one registration. For the other methods, the observers of one returned stream share one.
 
@@ -602,7 +632,7 @@ associations.OpenSettings();
 - `FileSystemMonitor` opens the folder while `Subscribe` runs. A folder that does not exist ends the stream on the thread that subscribes.
 - `ShellChangeMonitor.ObserveFolder(...)` and `ObserveFolderTree(...)` look up the folder while `Subscribe` runs. This can take a while for a folder in a network.
 - The methods block the thread that calls them until they are done. `ShellFileOperationBuilder.Execute()` waits until the operation ends. `FileThumbnail` and `ShellFileProperties` can take seconds, so call them on a background thread.
-- Use `ObserveOn` to continue on the UI thread, as shown in [Threads](../README.md#threads).
+- Use `ObserveOn` to continue on the UI thread, as shown in [Threads](observables.md#threads).
 
 ## Errors
 
@@ -627,10 +657,10 @@ A stream reports a failure through `OnError`, so pass an error handler to `Subsc
 | The time of a file property is later than the year 9999 | `ArgumentOutOfRangeException` |
 | The registry cannot be read or changed | `ApplicationAssociations` throws a `Win32Exception`. Values that were written or removed before the failure stay so. The stream of `ObserveAssociation(...)` ends with a `Win32Exception`. The error code is 5 when the access is denied. |
 
-What happens when your own observer throws depends on the stream. See also [Exceptions in your observer](../README.md#exceptions-in-your-observer).
+What happens when your own observer throws depends on the stream. See also [Exceptions in your observer](observables.md#exceptions-in-your-observer).
 
 - `RecycleBin.ObserveInfo(...)`, `StorageMonitoring.ObserveSpace(...)`, and `StorageMonitoring.ObserveLowSpace(...)`: the exception is unhandled and ends the process.
-- All other streams of this guide: only your subscription ends. The exception is [logged](../README.md#logging) with event id 2300 and passed to your `OnError` handler. For `ShellFileOperationBuilder.Observe()` this also cancels the operation.
+- All other streams of this guide: only your subscription ends. The exception is [logged](observables.md#logging) with event id 2300 and passed to your `OnError` handler. For `ShellFileOperationBuilder.Observe()` this also cancels the operation.
 
 ## Log events
 
@@ -638,7 +668,7 @@ What happens when your own observer throws depends on the stream. See also [Exce
 | --- | --- | --- |
 | 3100 | Warning | A folder that `FileSystemMonitor` watches is no longer available. The entry contains the reason. The monitor tries again. |
 
-See [Logging](../README.md#logging) to turn the log on.
+See [Logging](observables.md#logging) to turn the log on.
 
 ## Limits
 

@@ -10,6 +10,10 @@
 
 The namespace `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring` reads the state of the computer, once or periodically, and controls processes, services, power plans, and display brightness. The `.Reactive` package has the same API in `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring`.
 
+Install [`CP.ReactiveUI.Primitives.Windows`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows), or use [`CP.ReactiveUI.Primitives.Windows.Reactive`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows.Reactive) for System.Reactive. See [installation and requirements](getting-started.md#install) for supported Windows targets and project setup. Reference only one desktop package.
+
+The samples assume the implicit usings in the [quick start](getting-started.md#quick-start). `using ReactiveUI.Primitives;` supplies the observable operators and delegate-based `Subscribe` overloads. For the `.Reactive` package, change the namespace shown above and use `System` and `System.Reactive.Linq` instead.
+
 - [Monitor several categories together](#monitor-several-categories-together)
 - [Monitor one category](#monitor-one-category)
 - [Subscriptions, threads, and errors](#subscriptions-threads-and-errors)
@@ -47,8 +51,10 @@ using IDisposable subscription = snapshots.Subscribe(
     {
         if (snapshot.Cpu.Value is { } cpu)
         {
-            // TotalPercent is null in the first snapshot, because a rate needs two readings.
-            Console.WriteLine($"CPU: {cpu.Total.TotalPercent:F0} %");
+            // The first snapshot has no rate because it needs two readings.
+            Console.WriteLine(cpu.Total.TotalPercent is { } percent
+                ? $"CPU: {percent:F0} %"
+                : "CPU: waiting for another reading");
         }
         else
         {
@@ -146,7 +152,7 @@ The snapshot for a process id that is not running has an empty `Processes` list.
 
 - Nothing is read before you subscribe. Each subscription has its own samples and its own rate history.
 - The first sample is read at once. The interval starts again when a sample was delivered, so two readings never overlap. An interval that is shorter than one millisecond or longer than about 49 days throws an `ArgumentOutOfRangeException`.
-- Samples are read and delivered on a thread pool thread. Move to your UI thread before you update controls, as shown in [Threads](../README.md#threads).
+- Samples are read and delivered on a thread pool thread. Move to your UI thread before you update controls, as shown in [Threads](observables.md#threads).
 - `Capture()` blocks the calling thread until the reading is complete. The WMI queries of the hardware, the services, and the sensors can take seconds, so don't call it on the UI thread.
 - An exception while reading a single category ends its stream with `OnError`, and `Capture()` throws it. In a `SystemSnapshot` it becomes the `Status` and `Error` of that category, and the stream continues.
 - An exception that your own `OnNext` throws is not caught. It is unhandled on the sampling thread and ends the process, so catch it in your observer. `WindowsManagement.ObserveChanges(...)` behaves in the same way. The streams of [network changes](#network-changes) end only your subscription.
@@ -208,7 +214,7 @@ if (!result.IsAccepted)
 
 **Power plans.** `PowerPlans.GetPlans()` and `GetActive()` return the plans, and `PowerPlans.SetActive(id)` or `PowerPlan.Activate()` switches to one. `WithAcValue` stores a setting for external power, and `WithDcValue` stores it for the battery. `Activate()` also applies the stored settings. `ReadAcValue` and `ReadDcValue` read a setting. `PowerSettings` contains the ids of common settings. Failures are thrown as a `Win32Exception`, and `PowerPlan.ForId(...)` throws an `ArgumentException` for an empty id.
 
-Each command also has a deferred form, such as `PriorityOperation`, `StartOperation`, or `ActivateOperation`. It returns a [`WindowsOperation`](../README.md#fluent-operations-and-observable-results) that runs when you call `Capture()` or subscribe:
+Each command also has a deferred form, such as `PriorityOperation`, `StartOperation`, or `ActivateOperation`. It returns a [`WindowsOperation`](observables.md#fluent-operations-and-observable-results) that runs when you call `Capture()` or subscribe:
 
 ```csharp
 using CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring;
@@ -377,7 +383,7 @@ IObservable<SystemSnapshot> sensors = WindowsSystem.Monitor()
 
 ## Log events
 
-[Logging](../README.md#logging) in the README shows how you receive these entries.
+[Logging](observables.md#logging) shows how you receive these entries.
 
 | Event id | Level | Meaning |
 | --- | --- | --- |

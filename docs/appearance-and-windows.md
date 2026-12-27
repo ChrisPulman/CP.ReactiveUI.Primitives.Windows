@@ -13,6 +13,7 @@ This guide shows how your windows follow the colors and the accessibility settin
 - [Theme and accent color](#theme-and-accent-color)
 - [Accessibility settings](#accessibility-settings)
 - [Title bar, border and material](#title-bar-border-and-material)
+- [Window queries and change notifications](#window-queries-and-change-notifications)
 - [Foreground window](#foreground-window)
 - [Restore the placement of a window](#restore-the-placement-of-a-window)
 - [Virtual desktops](#virtual-desktops)
@@ -23,7 +24,9 @@ This guide shows how your windows follow the colors and the accessibility settin
 - [Log events](#log-events)
 - [Limits](#limits)
 
-The README describes the other members for windows in [Desktop Windows](../README.md#desktop-windows) and [Desktop Composition](../README.md#desktop-composition).
+The examples use implicit usings and `ReactiveUI.Primitives` for delegate subscriptions. For `CP.ReactiveUI.Primitives.Windows.Reactive`, replace the namespace prefix with `CP.ReactiveUI.Primitives.Windows.Reactive` and import `System.Reactive.Linq` for operators.
+
+The linked guide describes the other members for windows in [Desktop Windows](window-recipes.md#desktop-windows) and [Desktop Composition](window-recipes.md#desktop-composition).
 
 ## Theme and accent color
 
@@ -143,10 +146,15 @@ Rules:
 | `DwmApi.SetCaptionColor(handle, color)`, `SetCaptionTextColor(handle, color)` | Set the color of the title bar and of its text. Null gives the color back to Windows. |
 | `DwmApi.SetBorderColor(handle, color)` | Set the color of the border. Null gives the color back to Windows, and a color with alpha zero removes the border. |
 | `DwmApi.SetSystemBackdrop(handle, type)` | Select the material that Windows draws behind the window. |
+| `DwmApi.GetWindowCornerPreference(handle)`, `SetWindowCornerPreference(handle, preference)` | Read or request `Default`, `DoNotRound`, `Round`, or `RoundSmall` corners on Windows 11. |
+| `DwmApi.GetExtendedFrameBounds(handle, out rectangle)` | Read the visible frame bounds. |
+| `DwmApi.IsDwmEnabled`, `ColorizationDrawingColor` | Read composition availability and the DWM colorization color. |
 | `DwmApi.GetSystemBackdrop(handle)` | Read the material. The result is `Auto` when Windows cannot read it. |
 | `DwmSystemBackdropType` | `MainWindow` is Mica, for a window that lives long. `TabbedWindow` is Mica Alt, for a window with tabs in its title bar. `TransientWindow` is Desktop Acrylic, for a window that is open for a short time. `None` draws no material. With `Auto`, Windows decides. |
 | `DwmApi.ExtendFrameIntoClientArea(handle, margins)` | Extend the frame, and with it the material, into the client area. |
 | `DwmMargins` | The distances `Left`, `Right`, `Top`, and `Bottom` in pixels by which the frame reaches into the client area. `DwmMargins.WholeWindow` covers the complete client area. |
+
+The lower-level `DwmApi` also exposes blur-behind, window attributes, and live thumbnails through `DwmEnableBlurBehindWindow`, `DwmGetWindowAttribute`, `DwmSetWindowAttribute`, `DwmRegisterThumbnail`, `DwmQueryThumbnailSourceSize`, `DwmUpdateThumbnailProperties`, and `DwmUnregisterThumbnail`. Release every registered thumbnail with `DwmUnregisterThumbnail` when the preview closes. These APIs return native results; check them before using output values.
 
 This WPF window shows the Mica material in its title bar and in its client area:
 
@@ -218,6 +226,44 @@ Rules:
 - The alpha value of a color is ignored. Only `SetBorderColor(...)` gives alpha zero a meaning.
 - Windows does not change your border color when the window becomes active or inactive. Change it yourself, as the form above does.
 
+## Window queries and change notifications
+
+Use `InteropWindowFactory.CreateFor(handle)` for an existing native handle, or `form.AsInteropWindow()` / `window.AsInteropWindow()` for a Windows Forms or WPF window. The wrapper identifies the native window; it does not keep the window alive. Check `Exists()` when acting on a window that another application can close.
+
+| API | Purpose |
+| --- | --- |
+| `InteropWindowQueryExtensions.GetTopLevelWindows()`, `GetTopWindows()` | Enumerate desktop windows. |
+| `GetCaption()`, `GetClassname()`, `GetProcessId()` | Identify a window. |
+| `GetInfo()`, `GetPlacement()`, `GetChildren()`, `GetParentWindow()` | Read geometry, placement and hierarchy. Pass `forceUpdate: true` on queries that support it to refresh cached values. |
+| `IsVisible()`, `IsMinimized()`, `IsMaximized()` | Read the window state. |
+| `Maximize()`, `Minimize()`, `Restore()`, `MoveTo(location)`, `SetPlacement(placement)` | Change state or placement. |
+| `ToForegroundAsync()` | Request foreground activation, subject to Windows activation rules. |
+| `ObserveCaptionChanges()`, `ObserveBoundsChanges()` | Observe later caption or bounds changes without an initial snapshot. |
+| `WinEventHook.ObserveWindowTitleChanges()`, `ObserveWindowLifecycleEvents()` | Observe desktop title or lifecycle events as `WinEventInfo`. |
+| `WinEventHook.ObserveWinEvents(...)`, `window.ObserveEvents(events)` | Select native event ranges, optionally by process/thread, and filter a stream to one window. |
+| `CaptionOperation()`, `MaximizeOperation()`, `MinimizeOperation()`, `RestoreOperation()`, `MoveToOperation(location)` | Build deferred window queries and commands for composition with `WindowsOperation`. |
+
+```csharp
+using System.Windows.Forms;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Windows;
+using ReactiveUI.Primitives;
+
+public static class WindowTitles
+{
+    // Call after the form has a handle, on its UI thread. Dispose on that thread.
+    public static IDisposable Follow(Form form)
+    {
+        IInteropWindow window = form.AsInteropWindow();
+        Console.WriteLine(window.GetCaption(forceUpdate: true));
+        return window.ObserveCaptionChanges().Subscribe(
+            caption => Console.WriteLine(caption),
+            error => Console.Error.WriteLine(error.Message));
+    }
+}
+```
+
+Native event hooks need a running message loop on the subscribing thread. Subscribe and dispose there, and keep callbacks short. Reading captions or sending commands to another window can wait for that window's thread; do those operations outside hook callbacks. Observation of caption changes reads the title Windows stores without sending a message to the target.
+
 ## Foreground window
 
 `WinEventHook.ObserveForegroundWindow()` gives the current foreground window, and then each window that comes to the foreground. Use it for time tracking, for profiles that depend on the application, or to paste into the last window.
@@ -258,7 +304,7 @@ Rules:
 | `RestorePlacement(placement)` of an `IInteropWindow` | Do the same for any window. The member is in `InteropWindowPlacementExtensions`, and it returns the window. |
 | `ObservePlacementChanges()` of an `IInteropWindow` | Observe the placement after the window was moved, resized, minimized, maximized, or restored. The current value is not reported first. |
 
-[`RetrievePlacement()`](../README.md#shell-dialog-window-and-ui-framework-extensions) reads the placement of a form or a WPF window, and `WindowPlacementTypeConverter` converts it to text and back.
+[`RetrievePlacement()`](window-recipes.md#shell-dialog-window-and-ui-framework-extensions) reads the placement of a form or a WPF window, and `WindowPlacementTypeConverter` converts it to text and back.
 
 ```csharp
 using System.IO;
@@ -428,7 +474,7 @@ Rules:
 
 - When the shared message window does not exist yet, `ThemeMonitor` and `AccessibilityMonitor` can deliver one more value on a thread pool thread. This happens when the settings changed before the window was ready.
 - Return quickly from an observer on the thread of the shared message window, because all streams that use this window wait for you.
-- [Threads](../README.md#threads) in the README shows how `ObserveOn` moves the values to the UI thread.
+- [Threads](observables.md#threads) shows how `ObserveOn` moves the values to the UI thread.
 
 ## Errors
 
@@ -444,11 +490,11 @@ Rules:
 
 A null window, form, or `IInteropWindow` throws an `ArgumentNullException`.
 
-When your observer throws, your subscription ends, and the exception is [logged](#log-events). `ThemeMonitor` and `AccessibilityMonitor` also pass it to your `OnError` handler. The three hook streams contain operators, so your `OnError` handler does not always get it. See [Exceptions in your observer](../README.md#exceptions-in-your-observer).
+When your observer throws, your subscription ends, and the exception is [logged](#log-events). `ThemeMonitor` and `AccessibilityMonitor` also pass it to your `OnError` handler. The three hook streams contain operators, so your `OnError` handler does not always get it. See [Exceptions in your observer](observables.md#exceptions-in-your-observer).
 
 ## Log events
 
-[Logging](../README.md#logging) in the README shows how you receive these entries.
+[Logging](observables.md#logging) shows how you receive these entries.
 
 | Event id | Level | Meaning |
 | --- | --- | --- |

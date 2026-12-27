@@ -10,6 +10,7 @@
 
 This guide shows how your application reports to the user: with an icon in the notification area, with a balloon, with a flashing window, or with a window at an edge of the screen. The notifications are in the namespace `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications`. Window attention and app bars are in `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar`. The `.Reactive` package has the same API below `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop`.
 
+- [Package and application setup](#package-and-application-setup)
 - [Notification icon](#notification-icon)
 - [Events of the icon](#events-of-the-icon)
 - [Balloons](#balloons)
@@ -24,6 +25,21 @@ This guide shows how your application reports to the user: with an icon in the n
 - [Limits](#limits)
 
 [Taskbar and jump lists](taskbar-and-jump-lists.md) describes the progress, the small icon, and the thumbnail buttons on the taskbar button of a window.
+
+
+## Package and application setup
+
+Install the desktop package in your application:
+
+```powershell
+dotnet add package CP.ReactiveUI.Primitives.Windows
+```
+
+Use a Windows target framework supported by the package. Enable `<UseWindowsForms>true</UseWindowsForms>` for the form examples, or `<UseWPF>true</UseWPF>` for the WPF examples. The C# examples use implicit `System` usings and modern C# syntax. Supply your own image files where an example loads an icon.
+
+For an application using System.Reactive, install `CP.ReactiveUI.Primitives.Windows.Reactive` instead. Replace the desktop namespace prefix with `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop` and use `System.Reactive.Linq` for observable operators and `Subscribe` overloads. Native types such as `SafeIconHandle` retain the `CP.ReactiveUI.Primitives.Windows.Native` namespace.
+
+Choose `NotificationIcon` for an application that stays available in the notification area, `WindowAttention` to draw attention to an existing window, or `DockToEdge(...)` for a persistent desktop panel. Keep the icon or subscription alive for as long as that feature is needed, and dispose it when the application or window closes.
 
 ## Notification icon
 
@@ -286,7 +302,7 @@ Rules:
 
 ## Can the user see a notification?
 
-`UserNotificationMonitor` tells whether the user can see a notification at the moment. Use it to wait with a balloon while a presentation or a full-screen game runs, or while the computer is locked.
+`UserNotificationMonitor` reports the Windows notification availability state. Treat it as a hint when deciding when to notify; it does not guarantee delivery or visibility. Use it to wait with a balloon while a presentation or a full-screen game runs, or while the computer is locked.
 
 | API | Purpose |
 | --- | --- |
@@ -485,7 +501,7 @@ Rules:
 | `DockToEdge(...)` | The UI thread of the window. The first placement arrives while `Subscribe` runs. |
 
 - Return quickly from an observer on the thread of the shared message window, because all streams that use this window wait for you.
-- [Threads](../README.md#threads) in the README shows how `ObserveOn` moves the values to the UI thread.
+- [Threads](observables.md#threads) shows how `ObserveOn` moves the values to the UI thread.
 
 ## Errors
 
@@ -505,11 +521,11 @@ A null argument throws an `ArgumentNullException`.
 
 A taskbar that does not accept the icon is not an error. `IsShown` stays false, and the icon waits for the next start of the taskbar.
 
-When your observer throws, your subscription ends, and the exception is [logged](#log-events) and passed to your `OnError` handler. `ObserveSelections()` and `ObserveContextMenuRequests()` contain an operator, so your `OnError` handler does not always get it. An exception in the observer of `DockToEdge(...)` also gives the area back. See [Exceptions in your observer](../README.md#exceptions-in-your-observer).
+When your observer throws, your subscription ends, and the exception is [logged](#log-events) and passed to your `OnError` handler. `ObserveSelections()` and `ObserveContextMenuRequests()` contain an operator, so your `OnError` handler does not always get it. An exception in the observer of `DockToEdge(...)` also gives the area back. See [Exceptions in your observer](observables.md#exceptions-in-your-observer).
 
 ## Log events
 
-[Logging](../README.md#logging) in the README shows how you receive this entry.
+[Logging](observables.md#logging) shows how you receive this entry.
 
 | Event id | Level | Meaning |
 | --- | --- | --- |

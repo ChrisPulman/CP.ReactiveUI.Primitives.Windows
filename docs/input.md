@@ -11,6 +11,9 @@
 This guide describes global hot keys, the lock keys, keyboard layouts, the activity of the user, touch and pen input, media keys, and game controllers. The namespaces are `CP.ReactiveUI.Primitives.Windows.Desktop.Input`, `.Input.Keyboard`, `.Input.Pointers`, `.Input.Controllers`, `.Input.Enums`, and `.Input.Structs`. The `.Reactive` package has the same API below `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop`.
 
 - [Global hot keys](#global-hot-keys)
+- [Keyboard and mouse hooks](#keyboard-and-mouse-hooks)
+- [Raw input and device changes](#raw-input-and-device-changes)
+- [Send keyboard and mouse input](#send-keyboard-and-mouse-input)
 - [Lock keys and keyboard layouts](#lock-keys-and-keyboard-layouts)
 - [User activity](#user-activity)
 - [Touch and pen in Windows Forms](#touch-and-pen-in-windows-forms)
@@ -21,9 +24,9 @@ This guide describes global hot keys, the lock keys, keyboard layouts, the activ
 - [Log events](#log-events)
 - [Limits](#limits)
 
-The samples need implicit usings, as described in the [Quick start](../README.md#quick-start). `using ReactiveUI.Primitives;` provides the `Subscribe` overloads that take delegates. With the `.Reactive` package, import `System` and `System.Reactive.Linq` instead.
+The samples need implicit usings, as described in the [Quick start](getting-started.md#quick-start). `using ReactiveUI.Primitives;` provides the `Subscribe` overloads that take delegates. With the `.Reactive` package, import `System` and `System.Reactive.Linq` instead.
 
-The README describes [keyboard and mouse hooks](../README.md#keyboard-and-mouse-hooks), [raw input](../README.md#devices-and-raw-input), and how to send input.
+The linked guide describes [keyboard and mouse hooks](input-recipes.md#keyboard-and-mouse-hooks), [raw input](input-recipes.md#devices-and-raw-input), and how to send input.
 
 ## Global hot keys
 
@@ -96,6 +99,73 @@ In WPF, use `(VirtualKeyCode)KeyInterop.VirtualKeyFromKey(e.Key == Key.System ? 
 - The text for `Parse` has the modifiers `Ctrl`, `Alt`, `Shift`, and `Win`, and one key: a letter, a digit, a name of `VirtualKeyCode`, or the number of a virtual key with at least two digits. The order, and upper and lower case, do not matter.
 - Do not store the result of `ToDisplayText()`, because it depends on the language of the keyboard.
 
+## Keyboard and mouse hooks
+
+`KeyboardHook.KeyboardHookEvents` and `MouseHook.MouseHookEvents` observe low-level keyboard and mouse events across applications. Their namespaces are `.Desktop.Input.Keyboard` and `.Desktop.Input.Mouse`. Subscriptions share each hook, and disposing the last subscription releases it.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
+using ReactiveUI.Primitives;
+
+using IDisposable keyboard = KeyboardHook.KeyboardHookEvents.Subscribe(
+    input => Console.WriteLine($"{input.Key}: {(input.IsKeyDown ? "down" : "up")}"),
+    error => Console.Error.WriteLine(error.Message));
+Console.ReadLine();
+```
+
+Keyboard events include modifier state, lock state, timestamps, and injection flags. Mouse events describe position, button and wheel activity. Setting `Handled` during the synchronous callback suppresses forwarding to later hook handlers. Keep callbacks short: hook delivery is time sensitive, and Windows can remove a slow hook. Move lengthy work or UI updates to an appropriate scheduler; a later scheduled callback cannot suppress the original event. Prefer `HotKeys` when you only need named shortcuts.
+
+## Raw input and device changes
+
+Raw input distinguishes physical devices and exposes HID reports. It does not suppress ordinary keyboard or mouse events.
+
+| API | Purpose |
+| --- | --- |
+| `RawInputMonitor.ObserveRawInput(devices)` | Observe selected `RawInputDevices`, including `Keyboard`, `Mouse`, and `GamePad`. Equivalent device sets share a stream and registration. |
+| `RawInputDeviceMonitor.GetDevicesSnapshot()` | Read a snapshot keyed by native device handle. |
+| `RawInputDeviceMonitor.ObserveDeviceChanges(devices)` | Observe arrival and removal for selected device types. |
+| `RawInputApi` | Read raw input, device lists, names and device information directly. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
+using ReactiveUI.Primitives;
+
+using IDisposable gamepad = RawInputMonitor.ObserveRawInput(RawInputDevices.GamePad).Subscribe(
+    input => Console.WriteLine($"HID bytes: {input.HidData.Length}; foreground: {input.IsForeground}"),
+    error => Console.Error.WriteLine(error.Message));
+Console.ReadLine();
+```
+
+`RawInputEventArgs.RawInput` holds the native header and keyboard, mouse, or HID description. `HidData` contains consecutive HID reports; the report size and count describe their boundaries. Decode those bytes using the device's report format. Device handles identify the current attachment, so refresh information after removal and reconnection. Removal events can contain only the handle when Windows can no longer describe the device.
+
+The monitor owns a background message window, so your application does not need its own message loop. Observers run on that shared window's thread; marshal UI updates and return quickly. Windows raw-input registrations are process wide, so coordinate these monitors with other raw-input libraries in the same application.
+
+## Send keyboard and mouse input
+
+`KeyboardInputGenerator` and `MouseInputGenerator` send input through `NativeInput.SendInput`. Input goes to Windows' current input target, so choose the foreground window before sending it.
+
+| API | Purpose |
+| --- | --- |
+| `KeyboardInputGenerator.KeyPresses(keys)` | Press and release each key in order. |
+| `KeyCombinationPress(keys)` | Press all keys and then release them, for a combination such as Ctrl+C. |
+| `KeyDown(keys)`, `KeyUp(keys)` | Send separate transitions. Release every key your application holds down. |
+| `MouseInputGenerator.MouseClick(buttons)`, `MouseDown(buttons)`, `MouseUp(buttons)` | Send mouse button transitions, optionally at a location and with a timestamp. |
+| `MoveMouse(location)` | Move to a screen position. |
+| `MoveMouseWheel(delta)`, `MoveMouseHorizontalWheel(delta)` | Send vertical or horizontal wheel movement. |
+| `NativeInput.SendInput(inputs)` | Send custom keyboard, mouse or hardware input records. |
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums;
+using CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard;
+
+// Call from an explicit user action after selecting the destination window.
+uint sent = KeyboardInputGenerator.KeyCombinationPress(VirtualKeyCode.Control, VirtualKeyCode.KeyC);
+Console.WriteLine($"Inserted {sent} of 4 input records.");
+```
+
+The return value is the number of records inserted, not confirmation that the destination application processed them. Windows can block input across integrity levels, so check the count. Physical modifier keys that the user holds also affect generated input.
+
 ## Lock keys and keyboard layouts
 
 `LockKeys` tells whether Caps Lock, Num Lock, and Scroll Lock are on, for example for a hint next to a password box. `KeyboardLayouts` lists the layouts of the user, and follows the layout of the application that the user works with.
@@ -144,6 +214,7 @@ Console.ReadLine();
 | --- | --- |
 | `NativeInput.ObserveUserActivity(idleAfter)`, `ObserveUserActivity(idleAfter, interval)` | Observe the current `UserActivityState` and each change. |
 | `UserActivityState` | `Active`, or `Idle` when the last input is at least `idleAfter` ago. |
+| `NativeInput.LastInputTimeSpan`, `LastInputDateTime` | Read the elapsed time or estimated date of the last input once. |
 | `NativeInput.ObserveIdleTime(interval)` | Observe the time since the last input, at once and then after every interval. |
 
 ```csharp
@@ -350,11 +421,11 @@ Console.ReadLine();
 - A controller that is not connected has a state with `IsConnected` set to `false` and all other values at zero. `TrySetVibration` and `TryGetBattery` return `false`.
 - The motors keep their speed until the next call. Set both to 0 to stop them.
 - The type of a battery is `Disconnected`, `Wired` (no battery), `Alkaline`, `NickelMetalHydride`, or `Unknown`. The level is `Empty`, `Low`, `Medium`, or `Full`, and has a meaning only for a battery with a known type.
-- For other controllers use `RawInputMonitor.ObserveRawInput(RawInputDevices.GamePad)`, which reports the bytes of the device. See [raw input](../README.md#devices-and-raw-input).
+- For other controllers use `RawInputMonitor.ObserveRawInput(RawInputDevices.GamePad)`, which reports the bytes of the device. See [raw input](input-recipes.md#devices-and-raw-input).
 
 ## Threads
 
-No stream moves its values to your UI thread. The README shows how to [continue on the UI thread](../README.md#threads).
+No stream moves its values to your UI thread. See how to [continue on the UI thread](observables.md#threads).
 
 | Source | Thread of the observer |
 | --- | --- |
@@ -382,10 +453,10 @@ Catch exceptions in your own observer. This happens otherwise:
 
 ## Log events
 
-Event id 2300 (error) means that an observer of `HotKeys`, `ObservePointerInput()`, or `ObserveAppCommands()` threw an exception, or did not handle an error of its stream. The README describes how to assign a [logger factory](../README.md#logging).
+Event id 2300 (error) means that an observer of `HotKeys`, `ObservePointerInput()`, or `ObserveAppCommands()` threw an exception, or did not handle an error of its stream. The linked guide describes how to assign a [logger factory](observables.md#logging).
 
 ## Limits
 
-- All features of this guide need the session of a user. A service has no keyboard and no user, so they are of no use there. A service can observe the sessions with [`WindowsSessionListener`](../README.md#messaging-and-session-state).
+- All features of this guide need the session of a user. A service has no keyboard and no user, so they are of no use there. A service can observe the sessions with [`WindowsSessionListener`](messages-and-clipboard.md#messaging-and-session-state).
 - Touch and pen messages need Windows 8. On older versions, `ObservePointerInput()` has no values.
 - `GameControllers` needs XInput 1.4, which is a part of Windows since Windows 8. Without it, no controller is connected.

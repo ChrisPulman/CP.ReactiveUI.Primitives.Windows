@@ -25,6 +25,8 @@ The namespace `CP.ReactiveUI.Primitives.Windows.Desktop.Media` lists the audio d
 
 All features of this guide work on every thread. They need no window and no message loop, and the audio and network features need no special rights. Wi-Fi can need the [permission to use the location](#location-permission).
 
+Install `CP.ReactiveUI.Primitives.Windows` for the examples below. If your application uses System.Reactive, install `CP.ReactiveUI.Primitives.Windows.Reactive` and change the Windows namespaces to their `.Reactive.Desktop` equivalents. Replace `using ReactiveUI.Primitives;` with `using System;` and `using System.Reactive.Linq;`. See the [Quick start](getting-started.md#quick-start) for project settings. The examples assume implicit usings; keep subscriptions alive for as long as your feature is active, then dispose them when the view or application closes.
+
 ## Audio devices
 
 `AudioDevices` lists the playback and recording devices and reports their changes. `AudioTarget` selects one device, which you can then observe and control. Use them for a list in the settings of your application, and to notice that a headset was unplugged.
@@ -184,7 +186,13 @@ using CP.ReactiveUI.Primitives.Windows.Desktop.Media;
 using ReactiveUI.Primitives;
 
 // Mute every browser window.
-int[] browsers = Process.GetProcessesByName("msedge").Select(process => process.Id).ToArray();
+int[] browsers = Process.GetProcessesByName("msedge").Select(process =>
+{
+    using (process)
+    {
+        return process.Id;
+    }
+}).ToArray();
 foreach (AudioSession session in AudioTarget.DefaultOutput.GetSessions())
 {
     if (browsers.Contains(session.ProcessId))
@@ -420,7 +428,7 @@ Console.ReadLine();
 - The observers of a stream with its own thread share this thread. Return quickly, because a slow observer delays the others.
 - The next interval starts when your observer has handled the last value, so two readings never overlap.
 - The methods run on the thread that calls them. You can call them on every thread.
-- Use `ObserveOn` to continue on the UI thread, as shown in [Threads](../README.md#threads).
+- Use `ObserveOn` to continue on the UI thread, as shown in [Threads](observables.md#threads).
 
 ## Errors
 
@@ -440,14 +448,14 @@ A stream reports a failure through `OnError`, so pass an error handler to `Subsc
 | The caller may not use the profile or disconnect the adapter | `Connect` and `Disconnect` throw a `Win32Exception` with the error 5. |
 | An interval is shorter than one millisecond or longer than about 49 days | `ArgumentOutOfRangeException` |
 
-What happens when your own observer throws depends on the stream. See also [Exceptions in your observer](../README.md#exceptions-in-your-observer).
+What happens when your own observer throws depends on the stream. See also [Exceptions in your observer](observables.md#exceptions-in-your-observer).
 
 - `ObservePeak(interval)`, `ObserveSessions(interval)`, and `WirelessMonitoring.Observe(interval)`: the exception is unhandled and ends the process.
-- All other streams of this guide: only your subscription ends. The exception is [logged](../README.md#logging) with event id 2300 and passed to your `OnError` handler.
+- All other streams of this guide: only your subscription ends. The exception is [logged](observables.md#logging) with event id 2300 and passed to your `OnError` handler.
 
 ## Log events
 
-These events appear when you assign a [logger factory](../README.md#logging):
+These events appear when you assign a [logger factory](observables.md#logging):
 
 | Event id | Level | Meaning |
 | --- | --- | --- |
@@ -457,6 +465,6 @@ These events appear when you assign a [logger factory](../README.md#logging):
 ## Limits
 
 - Windows has no documented function to change the default audio device, so the library has none.
-- The library does not play, record, or change audio data. For short sounds see [Sounds](../README.md#sounds).
+- The library does not play, record, or change audio data. For short sounds see [Sounds](power-and-recovery.md#sounds).
 - The library connects only with saved Wi-Fi profiles. It does not create, change, or delete them.
 - On Windows Server, Wi-Fi needs the feature "Wireless LAN Service".
