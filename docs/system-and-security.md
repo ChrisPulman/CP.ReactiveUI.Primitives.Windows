@@ -10,6 +10,7 @@
 
 The namespace `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring` observes single services, event logs, and the Windows sessions of the computer. The listener for all sessions is in `CP.ReactiveUI.Primitives.Windows.Desktop.Messaging`. Credentials and Windows Security Center are in `CP.ReactiveUI.Primitives.Windows.Desktop.Security`, and printers are in `CP.ReactiveUI.Primitives.Windows.Desktop.Printing`. The `.Reactive` package has the same API below `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop`.
 
+- [Choose a NuGet package](#choose-a-nuget-package)
 - [Status of one service](#status-of-one-service)
 - [Event logs](#event-logs)
 - [Windows sessions](#windows-sessions)
@@ -23,6 +24,18 @@ The namespace `CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring` observ
 - [Limits](#limits)
 
 The features of this guide need no window and no message loop of your own. Except the [credential dialog](#credential-dialog), they also work in services and in console applications.
+
+## Choose a NuGet package
+
+Install the desktop package in your Windows application:
+
+```powershell
+dotnet add package CP.ReactiveUI.Primitives.Windows
+```
+
+The examples use this package and `using ReactiveUI.Primitives;` for delegate subscriptions. For an application that uses System.Reactive, install `CP.ReactiveUI.Primitives.Windows.Reactive` instead, change the feature namespaces from `.Windows.Desktop` to `.Windows.Reactive.Desktop`, and replace `using ReactiveUI.Primitives;` with `using System;` and `using System.Reactive.Linq;`. Choose one desktop package per project. See [Install](getting-started.md#install) for target frameworks and application project settings.
+
+Dispose subscriptions when their owning view or service stops. Console examples wait for Enter to keep monitoring active. Notifications can arrive on background threads; dispatch updates to your application's UI thread before changing controls. Account-specific APIs use the identity of the running process: a Windows service sees its own credentials and printer connections.
 
 ## Status of one service
 
@@ -71,7 +84,7 @@ Console.ReadLine();
 
 ## Event logs
 
-`EventLogMonitoring` reads and observes the event logs of Windows. Each event has a bookmark, which is its position in the log. Store the bookmark to continue there after a restart of your application, without a lost or repeated event.
+`EventLogMonitoring` reads and observes the event logs of Windows. Each event has a bookmark, which is its position in the log. Store the bookmark after successfully handling an event to resume after that position when your application restarts.
 
 | API | Purpose |
 | --- | --- |
@@ -114,6 +127,7 @@ Console.ReadLine();
 
 - With `null` as the bookmark, `ObserveAfter` starts with the oldest event of the log.
 - The bookmark can come from an event of another filter. When its event no longer exists, for example because the log was cleared, the stream continues with the next event. A text that is not a bookmark ends the stream with an error.
+- Resume cannot recover events that Windows has cleared or overwritten. Handling an event and saving its bookmark are separate operations: a crash between them can replay the event. Make durable processing safe to repeat, and protect the bookmark file from partial writes when persisting it in production.
 - Both streams deliver one event at a time and end only with an error. New events that arrive faster than your observer handles them wait in memory.
 - `Read` works on the calling thread. `maximumCount` must be positive.
 - The text of an event can take milliseconds. Set `IncludesMessages` to `false` when you do not need it, for example `errors with { IncludesMessages = false }`.
@@ -218,7 +232,7 @@ Console.ReadLine();
 
 - Listeners with different scopes can run at the same time. Each one reports only the sessions of its own scope.
 - With `SessionListenerScope.AllSessions`, `SharedMessageWindow` gets `WM_WTSSESSION_CHANGE` for all sessions until the last `WindowsSessionListener` of the process ends. Compare `LParam`, which is the session id, when you read this message yourself.
-- The README describes the other members of the listener in [Messaging and session state](../README.md#messaging-and-session-state).
+- The linked guide describes the other members of the listener in [Messaging and session state](messages-and-clipboard.md#messaging-and-session-state).
 
 ## Stored credentials
 
@@ -465,7 +479,7 @@ if (PrinterMonitoring.GetDefaultPrinter() is { } printer)
 - Each subscription works on its own, except those of one `WindowsSessionListener`.
 - An error can arrive on another thread than the values, also on the thread that subscribes.
 - The methods run on the thread that calls them, and you can call them on every thread. `CredentialPrompt` belongs on the UI thread when it has an owner window.
-- Use `ObserveOn` to continue on the UI thread, as shown in [Threads](../README.md#threads).
+- Use `ObserveOn` to continue on the UI thread, as shown in [Threads](observables.md#threads).
 
 ## Errors
 
@@ -491,7 +505,7 @@ A stream reports a failure through `OnError`, so pass an error handler to `Subsc
 
 `EventLogNotFoundException` and `EventLogException` are in the namespace `System.Diagnostics.Eventing.Reader`.
 
-When your own observer throws, only your subscription ends. The exception is [logged](../README.md#logging) with event id 2300 and passed to your `OnError` handler. Your handler does not get it when an operator such as `Where` or `Select` is between the stream and your observer. `ObserveSessionLockChanges()` and `ObserveSessionLogonChanges()` of `WindowsSessionListener` contain such an operator. See also [Exceptions in your observer](../README.md#exceptions-in-your-observer).
+When your own observer throws, only your subscription ends. The exception is [logged](observables.md#logging) with event id 2300 and passed to your `OnError` handler. Your handler does not get it when an operator such as `Where` or `Select` is between the stream and your observer. `ObserveSessionLockChanges()` and `ObserveSessionLogonChanges()` of `WindowsSessionListener` contain such an operator. See also [Exceptions in your observer](observables.md#exceptions-in-your-observer).
 
 ## Limits
 

@@ -8,21 +8,23 @@
 
 # Public callable API reference
 
-Every public method, overload, constructor, operator, conversion, delegate invocation, property and indexer has an exact signature, description and compiled C# example in the linked reference pages. Availability is recorded for each target framework. Examples accept valid existing typed inputs and are compiled without execution; retain native resources for their required lifetime. Observable sources subscribe directly; operation adapters observe their result before subscribing. Subscription examples return an IDisposable that the caller retains and disposes to control the subscription lifetime. Synchronous desktop methods support deferred fluent observation. Native buffer, pointer, span and by-reference methods retain direct calls.
+Choose a package, then find a namespace and type. Each member includes its signature, description, supported targets and a C# example. For complete scenarios, start with the [feature guide](README.md).
 
-Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
+[Core](#cpreactiveuiprimitiveswindowscore) · [Integrations](#cpreactiveuiprimitiveswindowsintegrations) · [System.Reactive](#cpreactiveuiprimitiveswindowsreactive) · [Desktop](#cpreactiveuiprimitiveswindows)
+
+Supply valid handles, buffers and callbacks to the examples. Keep native resources alive while Windows uses them. Retain the `IDisposable` returned by a subscription and dispose it when you stop listening.
 
 ## CP.ReactiveUI.Primitives.Windows.Core
 
 ### CP.ReactiveUI.Primitives.Windows
 
-- [CP.ReactiveUI.Primitives.Windows.WindowsLogging](api/77c478a6eeb4.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.WindowsLogging](api/77c478a6eeb4.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages](api/2cf081ec3bab.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessagesExtensions](api/499ea87d0c89.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WtsSessionChangeEvents](api/0c2bc78d6c93.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessages](api/2cf081ec3bab.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WindowsMessagesExtensions](api/499ea87d0c89.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Enumerations.WtsSessionChangeEvents](api/0c2bc78d6c93.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.Native
 
@@ -36,8 +38,8 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Interop.Com
 
 - [CP.ReactiveUI.Primitives.Windows.Interop.Com.ComProgIdAttribute](api/ebccf0099889.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Interop.Com.DisposableCom](api/f050cd85f8f9.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Interop.Com.IDisposableCom<T>](api/8896458d7eb4.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Interop.Com.DisposableCom](api/f050cd85f8f9.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Interop.Com.IDisposableCom<T>](api/8896458d7eb4.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Interop.Com.IOleCommandTarget](api/6916915ef95e.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Interop.Com.IOleWindow](api/a07b4bb66a66.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Interop.Com.Ole32Api](api/7f54299001e3.md) — 2 callable members.
@@ -53,9 +55,9 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Native.Enums.AdjacentTo](api/08c43bab4e54.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Enums.HResult](api/4b3ffbd1eaa5.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Enums.Win32Error](api/467d54215bf2.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Native.Enums.AdjacentTo](api/08c43bab4e54.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Enums.HResult](api/4b3ffbd1eaa5.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Enums.Win32Error](api/467d54215bf2.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.Extensions
 
@@ -76,13 +78,13 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.BitmapCompressionMethods](api/71ab7197e8eb.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.ColorSpace](api/625bb485c4ff.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.DeviceCaps](api/3ceefd54bcb0.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.DibColors](api/8a3e3c6e91d6.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.GdiPlusStatus](api/e03d89f441fe.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.GpUnit](api/b3449925d4fa.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.RasterOperations](api/93300528c710.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.BitmapCompressionMethods](api/71ab7197e8eb.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.ColorSpace](api/625bb485c4ff.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.DeviceCaps](api/3ceefd54bcb0.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.DibColors](api/8a3e3c6e91d6.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.GdiPlusStatus](api/e03d89f441fe.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.GpUnit](api/b3449925d4fa.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Gdi.Enums.RasterOperations](api/93300528c710.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.Gdi.SafeHandles
 
@@ -111,7 +113,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Native.Kernel
 
 - [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Kernel32Api](api/46eb5f44d720.md) — 51 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Kernel32ApiExtensions](api/7034b84ab6d9.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Kernel32ApiExtensions](api/7034b84ab6d9.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Native.Kernel.PackageInfo](api/547d4fd85ec7.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Native.Kernel.PsApi](api/9b66a5074834.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Native.Kernel.RestartManager](api/6a9a21d06376.md) — 22 callable members.
@@ -120,17 +122,17 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.DefaultDllDirectories](api/15e32245b754.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.GlobalMemorySettings](api/ae3e8dff6a31.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.ProcessAccessRights](api/33276baf3b43.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.RmAppStatus](api/f99aff0b136e.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.RmAppType](api/f38ee5e717da.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.RmRebootReason](api/0a62b6aa7c63.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.RmShutdownType](api/379d3342b611.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.ThreadAccess](api/65279dd1e806.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.WindowsProducts](api/2a90b8255bf3.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.WindowsProductTypes](api/c95c1a3fe671.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.WindowsSuites](api/9bb029ddd5c4.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.DefaultDllDirectories](api/15e32245b754.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.GlobalMemorySettings](api/ae3e8dff6a31.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.ProcessAccessRights](api/33276baf3b43.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.RmAppStatus](api/f99aff0b136e.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.RmAppType](api/f38ee5e717da.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.RmRebootReason](api/0a62b6aa7c63.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.RmShutdownType](api/379d3342b611.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.ThreadAccess](api/65279dd1e806.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.WindowsProducts](api/2a90b8255bf3.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.WindowsProductTypes](api/c95c1a3fe671.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Kernel.Enums.WindowsSuites](api/9bb029ddd5c4.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.Kernel.Structs
 
@@ -140,15 +142,15 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.Security
 
-- [CP.ReactiveUI.Primitives.Windows.Native.Security.Advapi32Api](api/4ccf7d79d006.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Native.Security.Advapi32Api](api/4ccf7d79d006.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Native.Security.RegistryMonitor](api/e4eefe9f45ea.md) — 4 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.Security.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Native.Security.Enums.RegistryKeySecurityAccessRights](api/462b6104a66d.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Security.Enums.RegistryNotifyFilter](api/98d4394204ab.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Security.Enums.RegistryOpenOptions](api/bcc3250b6991.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Security.Enums.TokenInformationClasses](api/6c95c1e7d8fe.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Native.Security.Enums.RegistryKeySecurityAccessRights](api/462b6104a66d.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Security.Enums.RegistryNotifyFilter](api/98d4394204ab.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Security.Enums.RegistryOpenOptions](api/bcc3250b6991.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Security.Enums.TokenInformationClasses](api/6c95c1e7d8fe.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.Shell
 
@@ -156,11 +158,11 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums.AppBarEdges](api/c5753f215fc6.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums.AppBarMessages](api/4805b2d422fc.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums.AppBarStates](api/20e3d798d3e6.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums.ShellFileAttributeFlags](api/f4f7363918a9.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums.ShellGetFileInfoFlags](api/7f8e621fe6ff.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums.AppBarEdges](api/c5753f215fc6.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums.AppBarMessages](api/4805b2d422fc.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums.AppBarStates](api/20e3d798d3e6.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums.ShellFileAttributeFlags](api/f4f7363918a9.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.Shell.Enums.ShellGetFileInfoFlags](api/7f8e621fe6ff.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.Shell.SafeHandles
 
@@ -203,40 +205,40 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ClassLongIndex](api/e69c6046e7a4.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.CursorInfoFlags](api/de52ee71db44.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.DesktopAccessRight](api/ec2f3671f402.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ExtendedWindowStyleFlags](api/282e67d38679.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.GetWindowCommands](api/3d18ae7fe6eb.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.MonitorFrom](api/c997b4fa106e.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.MonitorInfoFlags](api/f820bc30b49b.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ObjectIdentifiers](api/4e3a68972402.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ObjectStates](api/becb1d62606b.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.PrintWindowFlags](api/e2d4a52acaab.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.RegionResults](api/1bf2a7a99be9.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ScrollBarCommands](api/096965c1c336.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ScrollBarStateIndexes](api/3e4e52c96ef5.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ScrollBarTypes](api/078e177a3c58.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ScrollInfoMask](api/b4778e73e53b.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ScrollModes](api/8705f8501a0e.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.SendMessageTimeoutFlags](api/d093a52f0e55.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ShowWindowCommands](api/b76603271c87.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.SysCommands](api/46e80610fcc3.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ClassLongIndex](api/e69c6046e7a4.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.CursorInfoFlags](api/de52ee71db44.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.DesktopAccessRight](api/ec2f3671f402.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ExtendedWindowStyleFlags](api/282e67d38679.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.GetWindowCommands](api/3d18ae7fe6eb.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.MonitorFrom](api/c997b4fa106e.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.MonitorInfoFlags](api/f820bc30b49b.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ObjectIdentifiers](api/4e3a68972402.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ObjectStates](api/becb1d62606b.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.PrintWindowFlags](api/e2d4a52acaab.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.RegionResults](api/1bf2a7a99be9.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ScrollBarCommands](api/096965c1c336.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ScrollBarStateIndexes](api/3e4e52c96ef5.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ScrollBarTypes](api/078e177a3c58.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ScrollInfoMask](api/b4778e73e53b.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ScrollModes](api/8705f8501a0e.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.SendMessageTimeoutFlags](api/d093a52f0e55.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.ShowWindowCommands](api/b76603271c87.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.SysCommands](api/46e80610fcc3.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.SystemColorIndex](api/0b1b863bea6b.md) — 40 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.SystemMetric](api/f127cce27129.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.SystemParametersInfoActions](api/7167c8e12718.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.SystemParametersInfoBehaviors](api/7dd40b8b3f7d.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.TitleBarInfoIndexes](api/84f66cc67f55.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowDisplayAffinity](api/d77ba7eb9323.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowLongIndex](api/76ae0f0403bd.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowPlacementFlags](api/20f366ef4be4.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowPos](api/248f34b94b8e.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowsClassStyles](api/5236c1c5430a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.SystemMetric](api/f127cce27129.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.SystemParametersInfoActions](api/7167c8e12718.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.SystemParametersInfoBehaviors](api/7dd40b8b3f7d.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.TitleBarInfoIndexes](api/84f66cc67f55.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowDisplayAffinity](api/d77ba7eb9323.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowLongIndex](api/76ae0f0403bd.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowPlacementFlags](api/20f366ef4be4.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowPos](api/248f34b94b8e.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowsClassStyles](api/5236c1c5430a.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums.WindowStyleFlags](api/e6f20592833a.md) — 27 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Native.UserInterface.SafeHandles
 
-- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.SafeHandles.SafeCurrentInputDesktopHandle](api/79c1f493f9fa.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.SafeHandles.SafeCurrentInputDesktopHandle](api/79c1f493f9fa.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.SafeHandles.SafeCursorReferenceHandle](api/cf0b947fac81.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Native.UserInterface.SafeHandles.SafeMonitorHandle](api/c76ce59645af.md) — 3 callable members.
 
@@ -269,7 +271,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Browser
 
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Browser.ExtendedWebBrowser](api/ff2055f379ac.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Browser.ExtendedWebBrowser](api/ff2055f379ac.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Browser.InternetExplorerVersion](api/8569876cbc58.md) — 9 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix
@@ -278,9 +280,9 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.ConnectStates](api/6fe0b14ae608.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.EventMask](api/a4f328091bf5.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.InfoClasses](api/d7f06c4bd388.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.ConnectStates](api/6fe0b14ae608.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.EventMask](api/a4f328091bf5.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Enums.InfoClasses](api/d7f06c4bd388.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host
 
@@ -294,14 +296,14 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host.IWtsSessionNotificationApi](api/51d9263463c9.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host.NativeCitrixCcmHostSessionApi](api/c87a1716b088.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host.WtsSessionNotificationRegistration](api/a95e55a4c04b.md) — 13 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host.WtsSessionNotificationScope](api/0aeb19e05d2d.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Host.WtsSessionNotificationScope](api/0aeb19e05d2d.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc
 
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelCloseResult](api/16fe2004e239.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelData](api/8c9bfe560a7b.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelEvent](api/fc8047e257c0.md) — 7 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelEventKind](api/58779c86d458.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelEventKind](api/58779c86d458.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelFeature](api/7bd6dffbf419.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelFeatureRegistration](api/04455733a282.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelHandle](api/6d74ea4ac18a.md) — 11 callable members.
@@ -309,31 +311,31 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelOpenRequest](api/90576e6df796.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelOpenResult](api/aadfde401cad.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelSession](api/d0e44228c151.md) — 9 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelStatus](api/52333b4d4a4f.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelStatus](api/52333b4d4a4f.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelWriteRequest](api/4b1f78e5cf18.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.CitrixVirtualChannelWriteResult](api/26f299d13c2a.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Ipc.ICitrixVirtualDriverAdapter](api/4cf29ca98c12.md) — 6 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle
 
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixConnectEvent](api/7178637a4eab.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixDisconnectEvent](api/f563a962baf9.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixConnectEvent](api/7178637a4eab.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixDisconnectEvent](api/f563a962baf9.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixICAFileInfo](api/254db8968d5d.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixICAFileParseEvent](api/3bece47b7d47.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixLifecycleEvent](api/e945bb583adc.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixLifecycleExtensions](api/8b3e937130d6.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixLifecycleObservables](api/0d9f92c68cc9.md) — 6 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixLoginEvent](api/8c851e983ac0.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixLogoffEvent](api/096df60965d4.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixLoginEvent](api/8c851e983ac0.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixLogoffEvent](api/096df60965d4.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixObservableLifecycleEventSource](api/9d8b4e0fee19.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixSessionInfo](api/0ac399a40687.md) — 8 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixSessionLifecycleEvent](api/3f5107a8c9b9.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixSessionLifecycleEvent](api/3f5107a8c9b9.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixSessionStateChangeEvent](api/26e2a87fb799.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixWindowCreatedEvent](api/f2ab9ef92876.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixWindowDestroyedEvent](api/c081c7c31af5.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixWindowInfo](api/b0fb240f1513.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.CitrixWinFrameLifecycleEventSource](api/81a22bbf7d2c.md) — 4 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.ICitrixLifecycleEventSource](api/587d9d476e0c.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Lifecycle.ICitrixLifecycleEventSource](api/587d9d476e0c.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Structs
 
@@ -348,15 +350,15 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry
 
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixApplicationFailureTelemetryEntity](api/eef983f1022b.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMachineResourceUtilizationTelemetryEntity](api/07b5c8b05a58.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixApplicationFailureTelemetryEntity](api/eef983f1022b.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMachineResourceUtilizationTelemetryEntity](api/07b5c8b05a58.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMonitorTelemetry](api/55a2a9c43472.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMonitorTelemetryOptions](api/084e1d09a894.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMonitorTelemetryRequest](api/aab84466fbd3.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMonitorTelemetrySnapshot](api/9becf60b9ff9.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.CitrixMonitorTelemetryUriBuilder](api/70e2f7b8041e.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.DelegateCitrixMonitorTelemetryTransport](api/fe831b5825f4.md) — 2 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.ICitrixMonitorTelemetryTransport](api/a226a8b235ac.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Integrations.Citrix.Telemetry.ICitrixMonitorTelemetryTransport](api/a226a8b235ac.md) — 1 callable member.
 
 ## CP.ReactiveUI.Primitives.Windows.Reactive
 
@@ -367,7 +369,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance.AccessibilitySnapshot](api/a4ad7e8dae12.md) — 19 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance.ThemeMonitor](api/03f9a1c44ac5.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance.ThemeSnapshot](api/d0d84743701b.md) — 13 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance.WindowsColorMode](api/3b9219c9d1a6.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Appearance.WindowsColorMode](api/3b9219c9d1a6.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Apps
 
@@ -388,7 +390,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardStringExtensions](api/80958bc275ef.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.ClipboardUpdateInformation](api/eac9cdc5a0b1.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.IClipboardAccessToken](api/be31ea83ce42.md) — 4 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.StandardClipboardFormats](api/fcf5dec3f920.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Clipboard.StandardClipboardFormats](api/fcf5dec3f920.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition
 
@@ -396,12 +398,12 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmBlurBehindFlags](api/de17838084c0.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmSetIconicLivePreviewFlags](api/aedaf8c43b2b.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmSystemBackdropType](api/e49768a352e1.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmThumbnailPropertyFlags](api/aa823da67670.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmWindowAttributes](api/8597aff539bd.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmWindowCornerPreference](api/f12c47781124.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmBlurBehindFlags](api/de17838084c0.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmSetIconicLivePreviewFlags](api/aedaf8c43b2b.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmSystemBackdropType](api/e49768a352e1.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmThumbnailPropertyFlags](api/aa823da67670.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmWindowAttributes](api/8597aff539bd.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Enums.DwmWindowCornerPreference](api/f12c47781124.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Composition.Structs
 
@@ -418,10 +420,10 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Enums.DeviceBroadcastDeviceType](api/3c41a9978458.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Enums.DeviceChangeEvent](api/0f3da537eec6.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Enums.DeviceInterfaceClass](api/973a689077f9.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Enums.DeviceNotifyFlags](api/6b6d0413f259.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Enums.DeviceBroadcastDeviceType](api/3c41a9978458.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Enums.DeviceChangeEvent](api/0f3da537eec6.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Enums.DeviceInterfaceClass](api/973a689077f9.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Enums.DeviceNotifyFlags](api/6b6d0413f259.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Devices.Structs
 
@@ -434,7 +436,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.DisplayPath](api/01ea6cf52829.md) — 19 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.DisplayRotation](api/0b609bddb408.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.DisplayRotation](api/0b609bddb408.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.DisplayTopology](api/bc8b01c30bb9.md) — 5 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi
@@ -449,12 +451,12 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums.DialogDpiChangeBehaviors](api/4c9cdb3db133.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums.DialogScalingBehaviors](api/e72ded9c4d60.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums.DpiAwareness](api/9ab4102698b6.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums.DpiAwarenessContext](api/89bb890aef2f.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums.DpiHostingBehavior](api/b5c8280d8e84.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums.MonitorDpiType](api/fd324cdbdfbf.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums.DialogDpiChangeBehaviors](api/4c9cdb3db133.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums.DialogScalingBehaviors](api/e72ded9c4d60.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums.DpiAwareness](api/9ab4102698b6.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums.DpiAwarenessContext](api/89bb890aef2f.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums.DpiHostingBehavior](api/b5c8280d8e84.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Enums.MonitorDpiType](api/fd324cdbdfbf.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Display.Dpi.Forms
 
@@ -468,7 +470,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.AppCommandFormsExtensions](api/823c31d774b4.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.AppCommandFormsExtensions](api/823c31d774b4.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.InputOperationExtensions](api/35b05363b6ac.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.InputOperations](api/48c4e32ef542.md) — 24 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.NativeInput](api/f3ef2b2697de.md) — 6 callable members.
@@ -477,53 +479,53 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.RawInputDeviceInformation](api/7516ed275831.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.RawInputDeviceMonitor](api/5ac84c14ad30.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.RawInputEventArgs](api/06334e316492.md) — 4 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.RawInputMonitor](api/8a15035a49e6.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.RawInputMonitor](api/8a15035a49e6.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerBattery](api/e77c8f2327fd.md) — 11 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerBatteryLevel](api/63fc89f1a145.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerBatteryType](api/fddafdfdea72.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerButtons](api/c3b5b18897ae.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerBatteryLevel](api/63fc89f1a145.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerBatteryType](api/fddafdfdea72.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerButtons](api/c3b5b18897ae.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllers](api/9be391c13eb9.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerState](api/0b305448eebb.md) — 15 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Controllers.GameControllerStick](api/698c829a112a.md) — 11 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.AppCommand](api/823ea576dbf5.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.AppCommandSource](api/60f8b8f443d3.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.ExtendedKeyFlags](api/7e93eb421431.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.ExtendedMouseFlags](api/0ef0195e156e.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.HidUsagePages](api/0897d48fde3c.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.HidUsagesConsumer](api/40db543ca357.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.HidUsagesGeneric](api/0a8987323a7d.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.HookTypes](api/4b4723b89f54.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.InputTypes](api/f19c426f4377.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.KeyEventFlags](api/fa6400d08078.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.MouseButtons](api/95aa590c2000.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.MouseButtonStates](api/dbbfadf80953.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.MouseEventFlags](api/4f962dfe0b94.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.MouseStates](api/120a17adbdc6.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawInputDataCommands](api/91edf8ef0067.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawInputDeviceFlags](api/34ecc0b9ac43.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawInputDeviceInfoCommands](api/8d1975046d00.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawInputDevices](api/8798ba436180.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawInputDeviceTypes](api/d04a566826d9.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawKeyboardFlags](api/c70c5d1c6d29.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.UserActivityState](api/f1b043379c7f.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode](api/d92eb45b66ac.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.AppCommand](api/823ea576dbf5.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.AppCommandSource](api/60f8b8f443d3.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.ExtendedKeyFlags](api/7e93eb421431.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.ExtendedMouseFlags](api/0ef0195e156e.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.HidUsagePages](api/0897d48fde3c.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.HidUsagesConsumer](api/40db543ca357.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.HidUsagesGeneric](api/0a8987323a7d.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.HookTypes](api/4b4723b89f54.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.InputTypes](api/f19c426f4377.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.KeyEventFlags](api/fa6400d08078.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.MouseButtons](api/95aa590c2000.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.MouseButtonStates](api/dbbfadf80953.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.MouseEventFlags](api/4f962dfe0b94.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.MouseStates](api/120a17adbdc6.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawInputDataCommands](api/91edf8ef0067.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawInputDeviceFlags](api/34ecc0b9ac43.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawInputDeviceInfoCommands](api/8d1975046d00.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawInputDevices](api/8798ba436180.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawInputDeviceTypes](api/d04a566826d9.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.RawKeyboardFlags](api/c70c5d1c6d29.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.UserActivityState](api/f1b043379c7f.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Enums.VirtualKeyCode](api/d92eb45b66ac.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.HotKey](api/1a50bea64afe.md) — 15 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.HotKeyModifiers](api/76acb6de4e30.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.HotKeyModifiers](api/76acb6de4e30.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.HotKeys](api/06d34a75a6af.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.IKeyboardHookEventHandler](api/56b304b61f95.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardHandlerExtensions](api/ab0e6175f8ed.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardHook](api/7207b6ffe22e.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardHook](api/7207b6ffe22e.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardHookEventArgs](api/8c34c449ba20.md) — 30 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardHookExtensions](api/3264882ce1c3.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardHookExtensions](api/3264882ce1c3.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardInputGenerator](api/2a79521b6478.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyboardLayouts](api/52b924989cd7.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyCombinationHandler](api/579816142837.md) — 10 callable members.
@@ -531,21 +533,21 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeyOrCombinationHandler](api/f7263cf9d240.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.KeySequenceHandler](api/600dc15505b2.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.LockKeys](api/71b9d5a9cdc0.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.VirtualKeyCodeExtensions](api/6dbcc84ce006.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Keyboard.VirtualKeyCodeExtensions](api/6dbcc84ce006.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Mouse
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Mouse.MouseHook](api/0fd5aae2277d.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Mouse.MouseHook](api/0fd5aae2277d.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Mouse.MouseHookEventArgs](api/e4b355c71d6b.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Mouse.MouseInputGenerator](api/f9f36c89c67b.md) — 17 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PenButtons](api/edb156a6c20b.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PointerAction](api/75cef96589e6.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PointerDeviceKind](api/9ffa82f2d40d.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PenButtons](api/edb156a6c20b.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PointerAction](api/75cef96589e6.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PointerDeviceKind](api/9ffa82f2d40d.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PointerInput](api/387a518feb96.md) — 22 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PointerInputFormsExtensions](api/13febfd2d4bb.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Pointers.PointerInputFormsExtensions](api/13febfd2d4bb.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Input.Structs
 
@@ -577,52 +579,52 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ApplicationRestartManager](api/a8fb4920b90f.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.CrashDump](api/ec4ebab253bf.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.CrashDumpKind](api/bdda34720829.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.CrashDumpKind](api/bdda34720829.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.EndSessionMessage](api/b817bf0deee5.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.InstanceActivation](api/9f55d87c4253.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.ShutdownBlockReason](api/fcb3af055464.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.SingleInstance](api/728349d15909.md) — 4 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.SingleInstanceScope](api/0a3531bbfcad.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.SingleInstanceScope](api/0a3531bbfcad.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.StartupRegistration](api/176eef5724a2.md) — 8 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.StartupState](api/fc1a14786797.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.StartupState](api/fc1a14786797.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.ApplicationRestartFlags](api/59eee43728fe.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.ApplicationRestartFlags](api/59eee43728fe.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Lifecycle.Enums.EndSessionReasons](api/98fe47ca0497.md) — 27 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDevice](api/e92208dd9aa8.md) — 15 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDeviceChange](api/72d119cb8a9a.md) — 14 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDeviceChangeKind](api/f118c1abed2f.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDeviceKind](api/50cafb8c0aff.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDeviceChangeKind](api/f118c1abed2f.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDeviceKind](api/50cafb8c0aff.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDevices](api/89ee9c6c3b7a.md) — 7 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDeviceStates](api/a3b07d78819b.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioFormFactor](api/a64383d3ad36.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioRole](api/a4a51fd1ef14.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioDeviceStates](api/a3b07d78819b.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioFormFactor](api/a64383d3ad36.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioRole](api/a4a51fd1ef14.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioSession](api/93de9c205cee.md) — 16 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioSessionState](api/483b49c4bcd9.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioSessionState](api/483b49c4bcd9.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioTarget](api/d50868084b56.md) — 17 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.AudioVolume](api/a4ba5ad3c435.md) — 13 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.WinMm](api/3624e0399f44.md) — 12 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.Enums.SoundSettings](api/50460cae413a.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.Enums.SystemSounds](api/fcea4bb140c1.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.Enums.SoundSettings](api/50460cae413a.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Media.Enums.SystemSounds](api/fcea4bb140c1.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.MessageLoop](api/9ac2b31b98b5.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.MessageLoop.MessageProc](api/125a7b207f15.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.SessionChangeEventArgs](api/52abcaf3c48a.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.SessionListenerScope](api/edd1338b270e.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.SessionListenerScope](api/edd1338b270e.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.SharedMessageWindow](api/d945639a635a.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WindowMessageInfo](api/06f7a95e3bda.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WindowsMessage](api/788d22585fac.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WindowsSessionListener](api/b3a8a0d0caca.md) — 10 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WinProcFormsExtensions](api/29a7eb327fec.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WinProcFormsExtensions](api/29a7eb327fec.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WinProcHandler](api/9897d01f4c8e.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WinProcHandlerHook](api/56e6fb80ccf8.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Messaging.WinProcListener](api/208071362219.md) — 5 callable members.
@@ -630,67 +632,67 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.DisplayPowerState](api/78e54cd2ace2.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.EnergySaverMode](api/def8826800e5.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.DisplayPowerState](api/78e54cd2ace2.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.EnergySaverMode](api/def8826800e5.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerBroadcastListener](api/ea4df67468df.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerManagementApi](api/c2de32f97108.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerRequest](api/0f0ed72c332d.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerRequestExtensions](api/a5d7b1ae541c.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerSettingChange](api/abb8917ee435.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerSettingListener](api/c2156a87d107.md) — 2 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerSource](api/be8ab357e9f0.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.PowerSource](api/be8ab357e9f0.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.SystemStateApi](api/3d2092853b12.md) — 10 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.UserPresence](api/a096a8dfee01.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.UserPresence](api/a096a8dfee01.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.WaitableTimer](api/d7ae510fb59d.md) — 21 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums.ExitWindowsFlags](api/44611dbe08d2.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums.PowerBroadcastEvent](api/a7d72860ca16.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums.ExitWindowsFlags](api/44611dbe08d2.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums.PowerBroadcastEvent](api/a7d72860ca16.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Power.Enums.ThreadExecutionStateFlags](api/742c79d6dd38.md) — 27 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrinterConditions](api/a4579f132207.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrinterConditions](api/a4579f132207.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrinterInfo](api/cd28642da750.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrinterMonitoring](api/e6a6fa121848.md) — 7 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrintJobCommand](api/b4a43222018b.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrintJobConditions](api/b800b298ab80.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrintJobCommand](api/b4a43222018b.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrintJobConditions](api/b800b298ab80.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrintJobInfo](api/2b9dda5ca95f.md) — 18 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Printing.PrintQueueSnapshot](api/b238f59feb99.md) — 4 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.CommandLineArguments](api/480d0c0cd1f2.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.CommandLineArguments](api/480d0c0cd1f2.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessCommand](api/285ed8f5a305.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessElevation](api/259f6acdda70.md) — 4 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessElevationKind](api/af436e769df3.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessElevationKind](api/af436e769df3.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessElevationState](api/fc06333e8349.md) — 12 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessIntegrityLevel](api/2e6dd44a09a0.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessIntegrityLevel](api/2e6dd44a09a0.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessJob](api/2dc89a24b06c.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessJobEvent](api/6441dc5972fe.md) — 11 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessJobEventKind](api/1364f642bd32.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessJobEventKind](api/1364f642bd32.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessJobLimits](api/9bce907a15d8.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessJobStatistics](api/32f8475ea077.md) — 18 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessMessage](api/919db0805d62.md) — 13 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessMessageKind](api/b14e0b06ab0a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessMessageKind](api/b14e0b06ab0a.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ProcessResult](api/dd6e9389be30.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ShellLaunchBuilder](api/aade94a27e33.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ShellLauncher](api/7ac075ab8ed6.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ShellLaunchResult](api/2f6e64cec34c.md) — 5 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ShellLaunchStatus](api/06999b42103e.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Processes.ShellLaunchStatus](api/06999b42103e.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialKind](api/5a82a13430f3.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialPersistence](api/86835dedcd76.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialKind](api/5a82a13430f3.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialPersistence](api/86835dedcd76.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialPrompt](api/e033f104325e.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialPromptOptions](api/109b71521f6f.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialPromptResult](api/1f835e43f468.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.CredentialStore](api/678c3376f9ad.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.SecurityCenter](api/fd94bd9325c2.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.SecurityCenterStatus](api/f151b866bfd9.md) — 14 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.SecurityHealth](api/c5cbef503d17.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.SecurityHealth](api/c5cbef503d17.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Security.StoredCredential](api/2cb5dbc7d68d.md) — 11 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Associations
@@ -712,27 +714,27 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ExistingFiles](api/3dae3dc2e690.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ExistingFiles](api/3dae3dc2e690.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.FileSystemChange](api/e54562511849.md) — 10 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.FileSystemChangeKind](api/59d35d7206fe.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.FileSystemChangeKind](api/59d35d7206fe.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.FileSystemMonitor](api/4eb7a7d1c7b3.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.FileSystemMonitorOptions](api/c4afc759fab1.md) — 12 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.KnownFolder](api/aaadd68452ee.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.KnownFolderOptions](api/57d08d918d85.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.KnownFolder](api/aaadd68452ee.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.KnownFolderOptions](api/57d08d918d85.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.KnownFolderPaths](api/ff03c1228ee4.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.RecycleBin](api/f1c02bf7199c.md) — 6 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.RecycleBinEmptyOptions](api/52a5f1e8d029.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.RecycleBinEmptyOptions](api/52a5f1e8d029.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.RecycleBinInfo](api/fa1c1c328eed.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellChange](api/beccab86423c.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellChangeKinds](api/67e82088fc27.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellChangeKinds](api/67e82088fc27.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellChangeMonitor](api/3e22381fc497.md) — 7 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellDeleteMode](api/754e946cd4bc.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileAction](api/e0b3713b3cec.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellDeleteMode](api/754e946cd4bc.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileAction](api/e0b3713b3cec.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileItemResult](api/a50f9b1ad7db.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileOperationBuilder](api/fc0f9ed3d6cf.md) — 14 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileOperationOptions](api/690b7b8d8eb1.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileOperationOptions](api/690b7b8d8eb1.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileOperationProgress](api/11e825d0082d.md) — 5 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileOperationProgressKind](api/3504463dd4c2.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileOperationProgressKind](api/3504463dd4c2.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileOperationResult](api/53b07adc0def.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellFileProperties](api/a216d7f7f6d2.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Files.ShellShortcut](api/8ec78149d737.md) — 20 callable members.
@@ -742,23 +744,23 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.BitmapIconExtensions](api/f75e7d3fbb1f.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.CapturedCursor](api/b473c69dca04.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.CursorHelper](api/0187fea7601f.md) — 14 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.FileImageKind](api/d9f58afb3686.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.FileImageKind](api/d9f58afb3686.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.FileThumbnail](api/626bd1c36139.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.IconExtensions](api/bf04dcb116c7.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.IconFileWriter](api/53f2d26e0db5.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.IconHelper](api/746e182e6dc2.md) — 26 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.IconStreamExtensions](api/e07308fe7035.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.IconStreamExtensions](api/e07308fe7035.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.NativeIconMethods](api/df5b5a380b7f.md) — 16 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.CopyImageFlags](api/b45a393da8b9.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.DrawIconExFlags](api/7ec51bacc7c7.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.FolderIconType](api/04b48b171567.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.IconMetricSize](api/32c8f74c8a0d.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.IconSize](api/62c43b928447.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.ImageType](api/c140e07bfe1a.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.LoadImageFlags](api/81eb0f6b6481.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.CopyImageFlags](api/b45a393da8b9.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.DrawIconExFlags](api/7ec51bacc7c7.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.FolderIconType](api/04b48b171567.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.IconMetricSize](api/32c8f74c8a0d.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.IconSize](api/62c43b928447.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.ImageType](api/c140e07bfe1a.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Enums.LoadImageFlags](api/81eb0f6b6481.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Icons.Structs
 
@@ -772,13 +774,13 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications
 
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationBalloon](api/312d7a2dabbf.md) — 9 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationBalloonIcon](api/b5957ced2bcf.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationBalloonIcon](api/b5957ced2bcf.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationIcon](api/15feb7dfacf1.md) — 18 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationIconEvent](api/5d23a4818f66.md) — 11 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationIconEventKind](api/947b667fb2df.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationIconEventKind](api/947b667fb2df.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.NotificationMenuItem](api/4d935f090e3b.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.UserNotificationMonitor](api/7b03f2f44d43.md) — 4 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.UserNotificationState](api/92c0b62f9542.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Notifications.UserNotificationState](api/92c0b62f9542.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar
 
@@ -788,24 +790,24 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.JumpList](api/50d89af05d27.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.JumpListCategory](api/6fe1c55f9c77.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.JumpListContent](api/aec6dff6b34c.md) — 5 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.JumpListDocuments](api/1dd522e5ef12.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.JumpListDocuments](api/1dd522e5ef12.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.JumpListItem](api/9771f1bbec79.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.JumpListUpdate](api/84cc85f503bc.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarButton](api/936a8a6bafd9.md) — 13 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarButtonFormsExtensions](api/3f695d8e3373.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarButtonWindowsExtensions](api/fc877d9a869a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarButtonFormsExtensions](api/3f695d8e3373.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarButtonWindowsExtensions](api/fc877d9a869a.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarMonitor](api/f6e9404f1703.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarProgressExtensions](api/8c374fe97700.md) — 2 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarProgressState](api/42c960676dfa.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarProgressState](api/42c960676dfa.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.TaskbarSnapshot](api/2e6d1ef9defa.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.ThumbnailButton](api/9219d990097d.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.WindowAppIdentity](api/34bdf45eb367.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.WindowAttention](api/54dc8b259d66.md) — 8 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.WindowFlashParts](api/882318b90e66.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Shell.Taskbar.WindowFlashParts](api/882318b90e66.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Software
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Software.InstallationInformation](api/5412044e292a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Software.InstallationInformation](api/5412044e292a.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Software.SoftwareDetails](api/10e50f70d4a2.md) — 29 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring
@@ -815,17 +817,17 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.BrightnessPanel](api/f866f6e92d1c.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.BrightnessSample](api/be104d821ad2.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.BrightnessSnapshot](api/6337dd0c713d.md) — 4 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.BrightnessTransport](api/638c3b83c049.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.BrightnessTransport](api/638c3b83c049.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuMonitoring](api/5e716a482f48.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuSample](api/f119094cfafe.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuSetInfo](api/c7d095ac51e2.md) — 9 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuTopologyMonitoring](api/81212f215855.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuTopologyMonitoring](api/81212f215855.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuTopologySnapshot](api/ea9c7e681ab8.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.CpuUtilization](api/8a2c65ccb0b1.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.EventLogFilter](api/bc62fd671598.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.EventLogItem](api/2a042cb16496.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.EventLogMonitoring](api/fc273d78cb43.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.EventLogSeverity](api/938b3c2ba3d3.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.EventLogSeverity](api/938b3c2ba3d3.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.GraphicsAdapter](api/92094b180928.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.GraphicsEngineSample](api/12f305072fa5.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.GraphicsMonitoring](api/aecdc5881dde.md) — 2 callable members.
@@ -842,31 +844,31 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwarePnpDevice](api/f51e3c1270ae.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareProcessor](api/42cd1defede4.md) — 16 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.HardwareSnapshot](api/12aa9462e906.md) — 12 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.IThermalSensorProvider](api/6ad9ebacdd0a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.IThermalSensorProvider](api/6ad9ebacdd0a.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.LogicalProcessorSample](api/28649362479f.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.MemoryMonitoring](api/dd1891fd2ed7.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.MemorySample](api/686b60a0ce2d.md) — 17 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.MonitoringOperationExtensions](api/8a1ca2a63f8f.md) — 19 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.MonitoringResult<T>](api/09d6da1a588d.md) — 5 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.MonitoringSections](api/148e7863fa8c.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.MonitoringStatus](api/b4a9115cdf47.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkCategory](api/4d7af2de7d50.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.MonitoringSections](api/148e7863fa8c.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.MonitoringStatus](api/b4a9115cdf47.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkCategory](api/4d7af2de7d50.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkConnectionsSnapshot](api/6f2b22dabcb2.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkConnectivity](api/d430b9f22508.md) — 18 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkCostLevel](api/659834687636.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkCostLevel](api/659834687636.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkInterfaceSnapshot](api/7f19058c0595.md) — 27 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkMonitoring](api/7018932c354a.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkProfile](api/ad0acf548f66.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkProtocolStatistics](api/76cdbacc7a70.md) — 13 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkReach](api/c54c4eba028e.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkReach](api/c54c4eba028e.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkSnapshot](api/3e44349c1b64.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NetworkTcpConnection](api/20031da81541.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.NvidiaSensorProvider](api/4ae749e31872.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PerformanceCounterMonitoring](api/75bfe737e72a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PerformanceCounterMonitoring](api/75bfe737e72a.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PerformanceCounterQuery](api/24dbaa8bc432.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PerformanceCounterSample](api/14d9b79df1e6.md) — 5 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PowerBatteryFlags](api/3652e2dcafa2.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PowerConnection](api/b3b57c45673c.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PowerBatteryFlags](api/3652e2dcafa2.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PowerConnection](api/b3b57c45673c.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PowerMonitoring](api/82dbaaf9feec.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PowerPlan](api/8626281dbe0b.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.PowerPlans](api/992325b866ff.md) — 3 callable members.
@@ -875,7 +877,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessExit](api/c7529c727ed5.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessInfo](api/670f117db9b6.md) — 26 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessLifetimeChange](api/aad5ebee97e9.md) — 13 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessLifetimeKind](api/d5514accad9e.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessLifetimeKind](api/d5514accad9e.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessMonitoring](api/469dd46d3170.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessSnapshot](api/ef7995ac35a0.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ProcessTarget](api/ae6c3de7f6c0.md) — 6 callable members.
@@ -883,8 +885,8 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceInfo](api/e9f1fb5ec930.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceMonitoring](api/e2cf13c919f7.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceSnapshot](api/bb784f8198e0.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceStartMode](api/a5887080a11b.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceState](api/e1cab0592f18.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceStartMode](api/a5887080a11b.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceState](api/e1cab0592f18.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceStatus](api/1bd856bcfe30.md) — 15 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.ServiceTarget](api/4ca383f8027f.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.SessionMonitoring](api/30b23811c3a1.md) — 7 callable members.
@@ -901,24 +903,24 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsManagement](api/f8ad7bd3faef.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsManagementException](api/2edb32fa9938.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsSession](api/4076c719033a.md) — 22 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsSessionState](api/4219f2dab28c.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsSystem](api/416f45ef28b3.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsSessionState](api/4219f2dab28c.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WindowsSystem](api/416f45ef28b3.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessChange](api/19d2c5a4adf6.md) — 15 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessChangeKind](api/f327679953c6.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessChangeKind](api/f327679953c6.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessConnection](api/a05daf3dfbf6.md) — 15 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessInterface](api/c088f67d721f.md) — 13 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessInterfaceState](api/6748d72cf7ed.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessInterfaceState](api/6748d72cf7ed.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessMonitoring](api/b4bcb0cc4293.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessNetwork](api/af62de6e1e62.md) — 16 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessSecurity](api/c1456d2ebc07.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WirelessSecurity](api/c1456d2ebc07.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WmiQueryResult](api/fa2cd19589df.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WmiQueryStatus](api/d8d572bcbfff.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WmiQueryStatus](api/d8d572bcbfff.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.SystemMonitoring.WmiRow](api/fcd77033adcf.md) — 2 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Terminal
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Terminal.ConsoleControl](api/384a472e99ba.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Terminal.ConsoleControlKind](api/f32baab2afa1.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Terminal.ConsoleControl](api/384a472e99ba.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Terminal.ConsoleControlKind](api/f32baab2afa1.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Terminal.ConsoleControlMessage](api/f2743061260b.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Terminal.ConsoleWindow](api/33656da70437.md) — 2 callable members.
 
@@ -944,15 +946,15 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsEnumerator](api/fdb3d181f0f4.md) — 16 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsExtensions](api/04321bdfc7e2.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMove](api/fce9c9d9cdd0.md) — 7 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMoveBlockMode](api/e5c2433927be.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WindowsMoveBlockMode](api/e5c2433927be.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WinEventHook](api/104051b9cbdd.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.WinEventInfo](api/29bb4b069de6.md) — 11 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.Enums.InteropWindowRetrieveSettings](api/e107d516fbc7.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.Enums.WinEventHookFlags](api/0b6e6a24c512.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.Enums.WinEvents](api/6f2895a417f3.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.Enums.InteropWindowRetrieveSettings](api/e107d516fbc7.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.Enums.WinEventHookFlags](api/0b6e6a24c512.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Reactive.Desktop.Windows.Enums.WinEvents](api/6f2895a417f3.md) — 1 callable member.
 
 ## CP.ReactiveUI.Primitives.Windows
 
@@ -963,7 +965,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Appearance.AccessibilitySnapshot](api/c2c49bee323c.md) — 19 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Appearance.ThemeMonitor](api/631b6ded660b.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Appearance.ThemeSnapshot](api/f648d82be3fe.md) — 13 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Appearance.WindowsColorMode](api/ec8537693cbb.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Appearance.WindowsColorMode](api/ec8537693cbb.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Apps
 
@@ -984,7 +986,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard.ClipboardStringExtensions](api/cbe4edf10c79.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard.ClipboardUpdateInformation](api/e41c14736320.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard.IClipboardAccessToken](api/31a94bdab7dd.md) — 4 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard.StandardClipboardFormats](api/d87d5492e3ad.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Clipboard.StandardClipboardFormats](api/d87d5492e3ad.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Composition
 
@@ -992,12 +994,12 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmBlurBehindFlags](api/9fc69ffdba4e.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSetIconicLivePreviewFlags](api/b12c21a2deb9.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType](api/f99b180d0f11.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmThumbnailPropertyFlags](api/f6d6b1ccfd7d.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmWindowAttributes](api/80ef324cbcac.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmWindowCornerPreference](api/e6137e274aba.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmBlurBehindFlags](api/9fc69ffdba4e.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSetIconicLivePreviewFlags](api/b12c21a2deb9.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmSystemBackdropType](api/f99b180d0f11.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmThumbnailPropertyFlags](api/f6d6b1ccfd7d.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmWindowAttributes](api/80ef324cbcac.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Enums.DwmWindowCornerPreference](api/e6137e274aba.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Composition.Structs
 
@@ -1014,10 +1016,10 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Enums.DeviceBroadcastDeviceType](api/b3d519389eaf.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Enums.DeviceChangeEvent](api/86ebe0eadb21.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Enums.DeviceInterfaceClass](api/ea9f4d0cd8c2.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Enums.DeviceNotifyFlags](api/9e7b18daea1a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Enums.DeviceBroadcastDeviceType](api/b3d519389eaf.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Enums.DeviceChangeEvent](api/86ebe0eadb21.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Enums.DeviceInterfaceClass](api/ea9f4d0cd8c2.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Enums.DeviceNotifyFlags](api/9e7b18daea1a.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Devices.Structs
 
@@ -1030,7 +1032,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Display
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Display.DisplayPath](api/2f9647832db9.md) — 19 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.DisplayRotation](api/35cba13c663a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.DisplayRotation](api/35cba13c663a.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Display.DisplayTopology](api/34ee41b785b2.md) — 5 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi
@@ -1045,12 +1047,12 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums.DialogDpiChangeBehaviors](api/487fb48643a6.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums.DialogScalingBehaviors](api/991089b2f409.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums.DpiAwareness](api/ba4f46665a41.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums.DpiAwarenessContext](api/2f44b7644b3a.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums.DpiHostingBehavior](api/df4a2403dd33.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums.MonitorDpiType](api/18b0266a655d.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums.DialogDpiChangeBehaviors](api/487fb48643a6.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums.DialogScalingBehaviors](api/991089b2f409.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums.DpiAwareness](api/ba4f46665a41.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums.DpiAwarenessContext](api/2f44b7644b3a.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums.DpiHostingBehavior](api/df4a2403dd33.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Enums.MonitorDpiType](api/18b0266a655d.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Display.Dpi.Forms
 
@@ -1064,7 +1066,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Input
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.AppCommandFormsExtensions](api/c03fcbd884b5.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.AppCommandFormsExtensions](api/c03fcbd884b5.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperationExtensions](api/9c1bc93f4010.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.InputOperations](api/a769aa9cb7ef.md) — 24 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.NativeInput](api/1a6b9f812fcb.md) — 6 callable members.
@@ -1073,53 +1075,53 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.RawInputDeviceInformation](api/3048e8faf071.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.RawInputDeviceMonitor](api/84403513f568.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.RawInputEventArgs](api/ed44fd1008b4.md) — 4 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.RawInputMonitor](api/0ad80cf6193d.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.RawInputMonitor](api/0ad80cf6193d.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerBattery](api/f6d712325d46.md) — 11 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerBatteryLevel](api/a6457685559c.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerBatteryType](api/a4c8e4adc2bc.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerButtons](api/50a68954bad2.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerBatteryLevel](api/a6457685559c.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerBatteryType](api/a4c8e4adc2bc.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerButtons](api/50a68954bad2.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllers](api/d8c500b5b4c3.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerState](api/b265f898b0c1.md) — 15 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Controllers.GameControllerStick](api/f35139551b2a.md) — 11 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.AppCommand](api/2c65fd4674b7.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.AppCommandSource](api/33358a9317b9.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.ExtendedKeyFlags](api/538cafa70e90.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.ExtendedMouseFlags](api/7a67129c5252.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.HidUsagePages](api/0e9c19b60926.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.HidUsagesConsumer](api/6f25d2c31a7e.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.HidUsagesGeneric](api/e7b390f1607c.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.HookTypes](api/ec5b5d7b1a07.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.InputTypes](api/c3bf653443d7.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.KeyEventFlags](api/4b14a1c10646.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons](api/aaae8649a743.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtonStates](api/61dc0c443949.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseEventFlags](api/c69c299f51db.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseStates](api/4b14d53d568a.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawInputDataCommands](api/91e2b62b7d36.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawInputDeviceFlags](api/87ce9fd0f9b5.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawInputDeviceInfoCommands](api/f66f2b1e82d1.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawInputDevices](api/add68c6d4696.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawInputDeviceTypes](api/b43863226566.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawKeyboardFlags](api/30c480e9b456.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.UserActivityState](api/e7e0dd3bf17a.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode](api/1810ba78d5d2.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.AppCommand](api/2c65fd4674b7.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.AppCommandSource](api/33358a9317b9.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.ExtendedKeyFlags](api/538cafa70e90.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.ExtendedMouseFlags](api/7a67129c5252.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.HidUsagePages](api/0e9c19b60926.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.HidUsagesConsumer](api/6f25d2c31a7e.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.HidUsagesGeneric](api/e7b390f1607c.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.HookTypes](api/ec5b5d7b1a07.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.InputTypes](api/c3bf653443d7.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.KeyEventFlags](api/4b14a1c10646.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtons](api/aaae8649a743.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseButtonStates](api/61dc0c443949.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseEventFlags](api/c69c299f51db.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.MouseStates](api/4b14d53d568a.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawInputDataCommands](api/91e2b62b7d36.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawInputDeviceFlags](api/87ce9fd0f9b5.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawInputDeviceInfoCommands](api/f66f2b1e82d1.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawInputDevices](api/add68c6d4696.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawInputDeviceTypes](api/b43863226566.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.RawKeyboardFlags](api/30c480e9b456.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.UserActivityState](api/e7e0dd3bf17a.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Enums.VirtualKeyCode](api/1810ba78d5d2.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.HotKey](api/e3d66e2a7471.md) — 15 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.HotKeyModifiers](api/3d79dc6557e6.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.HotKeyModifiers](api/3d79dc6557e6.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.HotKeys](api/8a4f357c6c26.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.IKeyboardHookEventHandler](api/cfb67567e8eb.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardHandlerExtensions](api/12c9af82ed8a.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardHook](api/1b111112e33d.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardHook](api/1b111112e33d.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardHookEventArgs](api/0efe4adfeda9.md) — 30 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardHookExtensions](api/4072fdea3a1a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardHookExtensions](api/4072fdea3a1a.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardInputGenerator](api/570373e9d6a4.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyboardLayouts](api/3b70dc4e90da.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyCombinationHandler](api/ca178d42481e.md) — 10 callable members.
@@ -1127,21 +1129,21 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeyOrCombinationHandler](api/8e927ac0e440.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.KeySequenceHandler](api/b50778b88629.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.LockKeys](api/72d94b09495d.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.VirtualKeyCodeExtensions](api/c70fc86868aa.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Keyboard.VirtualKeyCodeExtensions](api/c70fc86868aa.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse.MouseHook](api/9f1436d26742.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse.MouseHook](api/9f1436d26742.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse.MouseHookEventArgs](api/c7f0cafa99f8.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Mouse.MouseInputGenerator](api/4d743dc992ab.md) — 17 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PenButtons](api/1ca05b627d3b.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PointerAction](api/c25e35aa392c.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PointerDeviceKind](api/d2a71afffdb5.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PenButtons](api/1ca05b627d3b.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PointerAction](api/c25e35aa392c.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PointerDeviceKind](api/d2a71afffdb5.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PointerInput](api/0cab8f8cec8e.md) — 22 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PointerInputFormsExtensions](api/c5d790f6efa2.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Input.Pointers.PointerInputFormsExtensions](api/c5d790f6efa2.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Input.Structs
 
@@ -1173,52 +1175,52 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ApplicationRestartManager](api/0cbab8d99ebf.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.CrashDump](api/e78872a255c6.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.CrashDumpKind](api/965923107677.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.CrashDumpKind](api/965923107677.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.EndSessionMessage](api/5651fdab1d63.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.InstanceActivation](api/94626b0ffd6b.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.ShutdownBlockReason](api/1b3ad32da9ae.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.SingleInstance](api/e0821e937b01.md) — 4 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.SingleInstanceScope](api/968553355d49.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.SingleInstanceScope](api/968553355d49.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.StartupRegistration](api/50a707fd515d.md) — 8 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.StartupState](api/d807a1c3d8be.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.StartupState](api/d807a1c3d8be.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.ApplicationRestartFlags](api/d1609b9b5aef.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.ApplicationRestartFlags](api/d1609b9b5aef.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle.Enums.EndSessionReasons](api/091cab8b9a2a.md) — 27 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Media
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDevice](api/cf1456f9941f.md) — 15 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDeviceChange](api/a3057818b6fe.md) — 14 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDeviceChangeKind](api/69a4445ac89d.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDeviceKind](api/ca26f437e162.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDeviceChangeKind](api/69a4445ac89d.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDeviceKind](api/ca26f437e162.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDevices](api/3af9ebf57339.md) — 7 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDeviceStates](api/3dc32100bdb0.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioFormFactor](api/84709fc7da32.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioRole](api/b4eb39d30b10.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioDeviceStates](api/3dc32100bdb0.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioFormFactor](api/84709fc7da32.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioRole](api/b4eb39d30b10.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioSession](api/847048480d4b.md) — 16 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioSessionState](api/03b30b5b11a9.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioSessionState](api/03b30b5b11a9.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioTarget](api/347a739b3699.md) — 17 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Media.AudioVolume](api/5576d8da29ae.md) — 13 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Media.WinMm](api/b436329080b9.md) — 12 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Media.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.Enums.SoundSettings](api/8ad1fe5519ba.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.Enums.SystemSounds](api/a8dea39301f2.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.Enums.SoundSettings](api/8ad1fe5519ba.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Media.Enums.SystemSounds](api/a8dea39301f2.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Messaging
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.MessageLoop](api/fcb36746e826.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.MessageLoop.MessageProc](api/dd5db9325eee.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.SessionChangeEventArgs](api/af7d9d3b47ae.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.SessionListenerScope](api/49facf2b82d3.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.SessionListenerScope](api/49facf2b82d3.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.SharedMessageWindow](api/51512b94fb1a.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowMessageInfo](api/6ed54e685b85.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowsMessage](api/ecd541e5914e.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WindowsSessionListener](api/78d384b36ef2.md) — 10 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WinProcFormsExtensions](api/83e98fc7139a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WinProcFormsExtensions](api/83e98fc7139a.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WinProcHandler](api/1debbd1583e7.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WinProcHandlerHook](api/eed464a6e4de.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Messaging.WinProcListener](api/15a762a322b3.md) — 5 callable members.
@@ -1226,67 +1228,67 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Power
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.DisplayPowerState](api/1dd7df1b60bb.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.EnergySaverMode](api/d507367acb27.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.DisplayPowerState](api/1dd7df1b60bb.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.EnergySaverMode](api/d507367acb27.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerBroadcastListener](api/bd1d55e2045e.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerManagementApi](api/7c65f00d0989.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerRequest](api/1843f5e636b2.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerRequestExtensions](api/8fe7be8e21f9.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerSettingChange](api/7984e347f481.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerSettingListener](api/e8de01943b57.md) — 2 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerSource](api/2177a19b6da8.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.PowerSource](api/2177a19b6da8.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.SystemStateApi](api/17e82683d24a.md) — 10 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.UserPresence](api/87735800d932.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.UserPresence](api/87735800d932.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.WaitableTimer](api/e0cfdd7ec1aa.md) — 21 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums.ExitWindowsFlags](api/f8f598f8b22b.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums.PowerBroadcastEvent](api/5d0dc7c112aa.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums.ExitWindowsFlags](api/f8f598f8b22b.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums.PowerBroadcastEvent](api/5d0dc7c112aa.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Power.Enums.ThreadExecutionStateFlags](api/72b817cde3fa.md) — 27 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Printing
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrinterConditions](api/de92cdab787a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrinterConditions](api/de92cdab787a.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrinterInfo](api/5bb361d58485.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrinterMonitoring](api/fa1ac2052218.md) — 7 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrintJobCommand](api/bae325bf5a6b.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrintJobConditions](api/199c1383228e.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrintJobCommand](api/bae325bf5a6b.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrintJobConditions](api/199c1383228e.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrintJobInfo](api/f3fff691ef7e.md) — 18 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Printing.PrintQueueSnapshot](api/1c26bcf465c1.md) — 4 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Processes
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.CommandLineArguments](api/5b14f993eb85.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.CommandLineArguments](api/5b14f993eb85.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessCommand](api/08d109fd7134.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessElevation](api/32dc1eaeaf53.md) — 4 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessElevationKind](api/ef87441aad68.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessElevationKind](api/ef87441aad68.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessElevationState](api/40e4e9056ef7.md) — 12 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessIntegrityLevel](api/d4ff2bff0883.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessIntegrityLevel](api/d4ff2bff0883.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessJob](api/40e8d99b21f2.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessJobEvent](api/a7cd6e151a97.md) — 11 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessJobEventKind](api/c7cbfe92e67a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessJobEventKind](api/c7cbfe92e67a.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessJobLimits](api/9ab4ae160114.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessJobStatistics](api/78fb2038a395.md) — 18 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessMessage](api/17c6f2d9f488.md) — 13 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessMessageKind](api/3baa4a60f247.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessMessageKind](api/3baa4a60f247.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ProcessResult](api/eae91d694ce3.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ShellLaunchBuilder](api/2802f7b773e6.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ShellLauncher](api/92d7d4a85ba2.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ShellLaunchResult](api/af51dc2ce08a.md) — 5 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ShellLaunchStatus](api/0d88515b9d63.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Processes.ShellLaunchStatus](api/0d88515b9d63.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Security
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialKind](api/dd3f4fd6759a.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialPersistence](api/aa97012ae438.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialKind](api/dd3f4fd6759a.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialPersistence](api/aa97012ae438.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialPrompt](api/dc4cbb39d31f.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialPromptOptions](api/423ea0acc1bc.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialPromptResult](api/1486b5ea1d9f.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Security.CredentialStore](api/22246e651744.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Security.SecurityCenter](api/64d6d2a979ae.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Security.SecurityCenterStatus](api/03b5005851d2.md) — 14 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.SecurityHealth](api/a5c18704c035.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Security.SecurityHealth](api/a5c18704c035.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Security.StoredCredential](api/6abfb3710ade.md) — 11 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Associations
@@ -1308,27 +1310,27 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ExistingFiles](api/9c4122e9e874.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ExistingFiles](api/9c4122e9e874.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.FileSystemChange](api/5ba5e1d62ba0.md) — 10 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.FileSystemChangeKind](api/7df6f0750c70.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.FileSystemChangeKind](api/7df6f0750c70.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.FileSystemMonitor](api/64d67383b41c.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.FileSystemMonitorOptions](api/7d998204243f.md) — 12 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.KnownFolder](api/81fdd24564f4.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.KnownFolderOptions](api/6be42f343541.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.KnownFolder](api/81fdd24564f4.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.KnownFolderOptions](api/6be42f343541.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.KnownFolderPaths](api/774d1d0cfa88.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.RecycleBin](api/c158e02a7431.md) — 6 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.RecycleBinEmptyOptions](api/506b58ad7d41.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.RecycleBinEmptyOptions](api/506b58ad7d41.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.RecycleBinInfo](api/cfa39866e277.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellChange](api/7e0f2170c42d.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellChangeKinds](api/c67b59accc17.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellChangeKinds](api/c67b59accc17.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellChangeMonitor](api/2e9e1680b1c8.md) — 7 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellDeleteMode](api/309168768966.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileAction](api/2812778cf2e4.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellDeleteMode](api/309168768966.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileAction](api/2812778cf2e4.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileItemResult](api/27be8e480bb9.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileOperationBuilder](api/dcd66b3ebfdb.md) — 14 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileOperationOptions](api/ce1f631b3b25.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileOperationOptions](api/ce1f631b3b25.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileOperationProgress](api/7ef77426e1a8.md) — 5 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileOperationProgressKind](api/07c3a0135ba5.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileOperationProgressKind](api/07c3a0135ba5.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileOperationResult](api/8ad6abb30029.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellFileProperties](api/065403ee71fa.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Files.ShellShortcut](api/d210b0b56094.md) — 20 callable members.
@@ -1338,23 +1340,23 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.BitmapIconExtensions](api/28efb5befbdb.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.CapturedCursor](api/9f45c2e15358.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.CursorHelper](api/8887ce04c5fd.md) — 14 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.FileImageKind](api/2f0db3447dd0.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.FileImageKind](api/2f0db3447dd0.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.FileThumbnail](api/af657bcff9a1.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.IconExtensions](api/6ce189e5a59b.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.IconFileWriter](api/91836a046b02.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.IconHelper](api/fd73ddd1c6ae.md) — 26 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.IconStreamExtensions](api/1b02c181b844.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.IconStreamExtensions](api/1b02c181b844.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.NativeIconMethods](api/c75d146bb0be.md) — 16 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.CopyImageFlags](api/2a6fbdf51df9.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.DrawIconExFlags](api/e98c4ef4e249.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.FolderIconType](api/1ca56c0e7a9b.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.IconMetricSize](api/1e98429e903f.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.IconSize](api/2fcc1ab82ba1.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.ImageType](api/6b81269f1f7e.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.LoadImageFlags](api/62d277bb8386.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.CopyImageFlags](api/2a6fbdf51df9.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.DrawIconExFlags](api/e98c4ef4e249.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.FolderIconType](api/1ca56c0e7a9b.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.IconMetricSize](api/1e98429e903f.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.IconSize](api/2fcc1ab82ba1.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.ImageType](api/6b81269f1f7e.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Enums.LoadImageFlags](api/62d277bb8386.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Icons.Structs
 
@@ -1368,13 +1370,13 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications
 
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationBalloon](api/3d7322caad60.md) — 9 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationBalloonIcon](api/fb7f1ee1d262.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationBalloonIcon](api/fb7f1ee1d262.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationIcon](api/59f4640c07f9.md) — 18 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationIconEvent](api/9569ed6f3760.md) — 11 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationIconEventKind](api/a1ebd7256f71.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationIconEventKind](api/a1ebd7256f71.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.NotificationMenuItem](api/e2fcdbf03c9a.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.UserNotificationMonitor](api/ee8be4fca4ac.md) — 4 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.UserNotificationState](api/39c72444d5f6.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Notifications.UserNotificationState](api/39c72444d5f6.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar
 
@@ -1384,24 +1386,24 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpList](api/a45e35c1829e.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpListCategory](api/f3d2fff4c470.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpListContent](api/196624299bce.md) — 5 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpListDocuments](api/cfc425a0c33a.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpListDocuments](api/cfc425a0c33a.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpListItem](api/c9ce57564816.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.JumpListUpdate](api/6b2d7371969d.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarButton](api/2c66bff39142.md) — 13 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarButtonFormsExtensions](api/af94bd52c139.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarButtonWindowsExtensions](api/98ae9dbfd8e4.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarButtonFormsExtensions](api/af94bd52c139.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarButtonWindowsExtensions](api/98ae9dbfd8e4.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarMonitor](api/657adc80ea36.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarProgressExtensions](api/27812e41cdd3.md) — 2 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarProgressState](api/b44ee5c6cb31.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarProgressState](api/b44ee5c6cb31.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.TaskbarSnapshot](api/6f73a6297efa.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.ThumbnailButton](api/d1de814845c2.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.WindowAppIdentity](api/79027ee2fa62.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.WindowAttention](api/fc1d1172de6d.md) — 8 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.WindowFlashParts](api/a251ae50fc9d.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar.WindowFlashParts](api/a251ae50fc9d.md) — 1 callable member.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Software
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Software.InstallationInformation](api/bb9577972ecc.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Software.InstallationInformation](api/bb9577972ecc.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Software.SoftwareDetails](api/facfb0f1f98b.md) — 29 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring
@@ -1411,17 +1413,17 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessPanel](api/9cda2188931a.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessSample](api/870518ea5d2d.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessSnapshot](api/0d31345b16d2.md) — 4 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessTransport](api/a87eb827f76e.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.BrightnessTransport](api/a87eb827f76e.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuMonitoring](api/f0452510d823.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuSample](api/ddb88f099754.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuSetInfo](api/46cc2da85707.md) — 9 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuTopologyMonitoring](api/ceeb96ce467f.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuTopologyMonitoring](api/ceeb96ce467f.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuTopologySnapshot](api/ac648e4844de.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.CpuUtilization](api/06f8abf6079b.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.EventLogFilter](api/df9a846a1fae.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.EventLogItem](api/55363276ccb6.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.EventLogMonitoring](api/6cd1a798882e.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.EventLogSeverity](api/5e420351cf3d.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.EventLogSeverity](api/5e420351cf3d.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.GraphicsAdapter](api/2bb419565cf7.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.GraphicsEngineSample](api/1c6bcd7a5275.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.GraphicsMonitoring](api/e62b5e2cfd51.md) — 2 callable members.
@@ -1438,31 +1440,31 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwarePnpDevice](api/041806aed722.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareProcessor](api/7eec3c003d5c.md) — 16 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.HardwareSnapshot](api/aab40a1ff0f2.md) — 12 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.IThermalSensorProvider](api/f2d854378cd5.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.IThermalSensorProvider](api/f2d854378cd5.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.LogicalProcessorSample](api/d7889d1865f7.md) — 6 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MemoryMonitoring](api/e8522a311ee5.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MemorySample](api/a465f0a9eb04.md) — 17 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringOperationExtensions](api/dfee4f5bd422.md) — 19 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringResult<T>](api/5a7d1aa32461.md) — 5 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringSections](api/5e263ff56fed.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringStatus](api/cd15af85a04e.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkCategory](api/049a4fd8d6b7.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringSections](api/5e263ff56fed.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.MonitoringStatus](api/cd15af85a04e.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkCategory](api/049a4fd8d6b7.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkConnectionsSnapshot](api/1d459ae4116d.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkConnectivity](api/ab71b29a7646.md) — 18 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkCostLevel](api/d6f451087a82.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkCostLevel](api/d6f451087a82.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkInterfaceSnapshot](api/2d8dfbc2efd7.md) — 27 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkMonitoring](api/207c8ed4b2df.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkProfile](api/c1aa72e73d95.md) — 14 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkProtocolStatistics](api/35659947a38a.md) — 13 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkReach](api/5ad445a9fd4b.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkReach](api/5ad445a9fd4b.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkSnapshot](api/2d5f4cd1d68d.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NetworkTcpConnection](api/884b5f4fb16c.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.NvidiaSensorProvider](api/1a28f5b0bd6f.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PerformanceCounterMonitoring](api/75e282d37b75.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PerformanceCounterMonitoring](api/75e282d37b75.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PerformanceCounterQuery](api/4352382459a3.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PerformanceCounterSample](api/18ff167cee0f.md) — 5 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerBatteryFlags](api/469c7b617684.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerConnection](api/74bc703be61f.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerBatteryFlags](api/469c7b617684.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerConnection](api/74bc703be61f.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerMonitoring](api/78809c107068.md) — 2 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlan](api/27a3b8116c02.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.PowerPlans](api/1e39b7893ba8.md) — 3 callable members.
@@ -1471,7 +1473,7 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessExit](api/ed6bfb4f0483.md) — 11 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessInfo](api/40bf72f9a5ca.md) — 26 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessLifetimeChange](api/2bda4647dce6.md) — 13 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessLifetimeKind](api/e8ee273967ff.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessLifetimeKind](api/e8ee273967ff.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessMonitoring](api/40b12f0ea559.md) — 9 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessSnapshot](api/8ac0ec4cbdaa.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ProcessTarget](api/3a73701fef83.md) — 6 callable members.
@@ -1479,8 +1481,8 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceInfo](api/620d08370219.md) — 12 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceMonitoring](api/add01a13d70e.md) — 4 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceSnapshot](api/7f253375eedf.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceStartMode](api/9a07194413c6.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceState](api/c250bb720332.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceStartMode](api/9a07194413c6.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceState](api/c250bb720332.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceStatus](api/4f6e126c13ea.md) — 15 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.ServiceTarget](api/3faa56d05e72.md) — 7 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.SessionMonitoring](api/eebe60b3be99.md) — 7 callable members.
@@ -1497,24 +1499,24 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WindowsManagement](api/5ea07c0192ce.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WindowsManagementException](api/85418b6ffc42.md) — 5 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WindowsSession](api/b5ac436775ff.md) — 22 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WindowsSessionState](api/b316b2a92a30.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WindowsSystem](api/b995515601c3.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WindowsSessionState](api/b316b2a92a30.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WindowsSystem](api/b995515601c3.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessChange](api/89d1aef4420f.md) — 15 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessChangeKind](api/3f17a1b22fcc.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessChangeKind](api/3f17a1b22fcc.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessConnection](api/187fd74356aa.md) — 15 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessInterface](api/a5b71c9e852d.md) — 13 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessInterfaceState](api/1b4f7944727d.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessInterfaceState](api/1b4f7944727d.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessMonitoring](api/3be12928f69a.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessNetwork](api/4ca3da14435f.md) — 16 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessSecurity](api/2a70360773e2.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WirelessSecurity](api/2a70360773e2.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiQueryResult](api/fd7c53a6cc9a.md) — 3 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiQueryStatus](api/6f65bd489142.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiQueryStatus](api/6f65bd489142.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.SystemMonitoring.WmiRow](api/57f1748508d9.md) — 2 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Terminal
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Terminal.ConsoleControl](api/93deb1dc336d.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Terminal.ConsoleControlKind](api/6315a1aa0e54.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Terminal.ConsoleControl](api/93deb1dc336d.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Terminal.ConsoleControlKind](api/6315a1aa0e54.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Terminal.ConsoleControlMessage](api/c07211583556.md) — 3 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Terminal.ConsoleWindow](api/ef7218ebcd90.md) — 2 callable members.
 
@@ -1540,12 +1542,12 @@ Regenerate: `pwsh ./tools/Update-ApiReference.ps1`.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsEnumerator](api/9d317935b8aa.md) — 16 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsExtensions](api/0dffca382eb4.md) — 10 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsMove](api/1fc51f6c18b4.md) — 7 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsMoveBlockMode](api/9c1dca44a146.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WindowsMoveBlockMode](api/9c1dca44a146.md) — 1 callable member.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WinEventHook](api/6252b0d5d6c1.md) — 8 callable members.
 - [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.WinEventInfo](api/1293277fd9dc.md) — 11 callable members.
 
 ### CP.ReactiveUI.Primitives.Windows.Desktop.Windows.Enums
 
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.Enums.InteropWindowRetrieveSettings](api/7fa708fa8f48.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.Enums.WinEventHookFlags](api/ba24f3a0018c.md) — 1 callable members.
-- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.Enums.WinEvents](api/98905557e9ab.md) — 1 callable members.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.Enums.InteropWindowRetrieveSettings](api/7fa708fa8f48.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.Enums.WinEventHookFlags](api/ba24f3a0018c.md) — 1 callable member.
+- [CP.ReactiveUI.Primitives.Windows.Desktop.Windows.Enums.WinEvents](api/98905557e9ab.md) — 1 callable member.

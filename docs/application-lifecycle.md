@@ -11,6 +11,7 @@
 This guide describes how to run one instance of an application, start it at sign-in, write crash dumps, keep the computer awake, react to changes of the power, the display, the time, and the region, and work with a console. The namespaces are `CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle`, `.Desktop.Power`, `.Desktop.Windows`, and `.Desktop.Terminal`. The `.Reactive` package has the same API below `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop`.
 
 - [Keep a single instance](#keep-a-single-instance)
+- [Explain a shutdown refusal](#explain-a-shutdown-refusal)
 - [Start at sign-in](#start-at-sign-in)
 - [Write crash dumps](#write-crash-dumps)
 - [Keep the computer awake](#keep-the-computer-awake)
@@ -23,9 +24,9 @@ This guide describes how to run one instance of an application, start it at sign
 - [Log events](#log-events)
 - [Limits](#limits)
 
-The samples need implicit usings, as described in the [Quick start](../README.md#quick-start). `using ReactiveUI.Primitives;` provides the `Subscribe` overloads that take delegates. With the `.Reactive` package, import `System` and `System.Reactive.Linq` instead.
+The samples need implicit usings, as described in the [Quick start](getting-started.md#quick-start). `using ReactiveUI.Primitives;` provides the `Subscribe` overloads that take delegates. With the `.Reactive` package, import `System` and `System.Reactive.Linq` instead.
 
-These features are described in the README: [restart by Windows and end of the session](../README.md#application-restart-and-end-session), [suspend, resume, and power commands](../README.md#power-timers-and-multimedia).
+Related guides cover [restart by Windows and end of the session](power-and-recovery.md#application-restart-and-end-session), [suspend, resume, and power commands](power-and-recovery.md#power-timers-and-multimedia).
 
 ## Keep a single instance
 
@@ -128,6 +129,37 @@ With the `.Reactive` package, pass the context itself: `.ObserveOn(Synchronizati
 - Up to 100 starts wait until you subscribe. When there are more, the oldest ones are dropped. `Dispose()` drops the ones that nobody received.
 - An application that restarts itself, for example [as an administrator](processes.md#elevation), must dispose the `SingleInstance` first. Otherwise the new process only forwards its arguments and ends.
 - `TryAcquire` throws a `TimeoutException` when the running instance does not answer in time, an `UnauthorizedAccessException` when another user holds the name, and a `Win32Exception` when Windows cannot create the connection for later starts.
+
+## Explain a shutdown refusal
+
+`ShutdownBlockReason` supplies the text Windows shows when a visible application refuses sign-out or shutdown because work is unfinished. It does not refuse shutdown by itself: answer the query through `ApplicationRestartManager.ObserveEndSessionMessages` as well.
+
+| Member | Purpose |
+| --- | --- |
+| `ShutdownBlockReason.Create(windowHandle, reason)` | Set or replace the reason for a window. Dispose the returned object to remove that registration. |
+| `ShutdownBlockReason.Query(windowHandle)` | Read the reason, or `null` when there is none or the query fails. |
+
+Call this method on the thread that created your visible window. Both registrations last only while the save runs; the reason is removed on that same thread before the method returns.
+
+```csharp
+using CP.ReactiveUI.Primitives.Windows.Desktop.Lifecycle;
+using ReactiveUI.Primitives;
+
+static void SaveDocument(IntPtr windowHandle, Action save)
+{
+    using IDisposable reason = ShutdownBlockReason.Create(windowHandle, "Saving a document.");
+    using IDisposable shutdown = ApplicationRestartManager.ObserveEndSessionMessages(
+            onQuerySession: _ => false)
+        .Subscribe(
+            message => Console.WriteLine($"Session message: {message.Msg}"),
+            error => Console.Error.WriteLine(error.Message));
+    save();
+}
+```
+
+The query handler runs synchronously on the stream's message thread. Return promptly. A supplied `onQuerySession` callback answers the query itself, so that query is not also emitted to subscribers. An observer that answers queries must do so before returning; do not switch threads with `ObserveOn` before that observer. Windows can ignore a refusal, and the user can still force shutdown, so save recoverable state throughout the application's lifetime.
+
+`Create` throws `Win32Exception` when Windows refuses the registration, and `ArgumentException` for an empty or whitespace reason. Remove the reason on the window's owning thread before destroying the window. Replacing the reason makes disposal of an older registration harmless. Disposal does not throw when Windows refuses removal, so using the owning thread matters.
 
 ## Start at sign-in
 
@@ -339,7 +371,7 @@ IDisposable region = EnvironmentMonitor.ObserveRegionChanges().Subscribe(
 
 - Both streams have no first value. Read `DateTimeOffset.Now` and `CultureInfo.CurrentCulture` for it.
 - They need no message loop and no window of your application.
-- For other changed settings, such as environment variables, use [`EnvironmentMonitor.EnvironmentChangeEvents`](../README.md#desktop-windows).
+- For other changed settings, such as environment variables, use [`EnvironmentMonitor.EnvironmentChangeEvents`](window-recipes.md#desktop-windows).
 - Windows can report one change more than once. The synchronization of the clock with the internet also counts as a change.
 - Windows does not report the start and the end of daylight saving time. A clock must read the time again by itself.
 - An application that sets `CultureInfo.DefaultThreadCurrentCulture` keeps its own culture, and `ObserveRegionChanges()` delivers that culture.
@@ -385,7 +417,7 @@ static void SaveState() => File.WriteAllText("state.txt", "saved");
 - Set `Handled` before your observer returns. An operator that changes the thread, such as `ObserveOn`, answers too late. When one observer sets it, it stays set.
 - Windows calls the handlers of the process one after another and starts with the one that was added last. When `Handled` is set, the handlers that were added before your first subscription do not get the signal. A handler that is added later, for example by `Console.CancelKeyPress` or by the generic host, gets the signal before your observer and can take it. So subscribe after the other handlers were added.
 - Do not wait in your observer for a thread that ends the subscription. Windows can let that thread wait until your observer returns.
-- A service gets `Logoff` and `Shutdown` only while its process does not use `user32.dll` or `gdi32.dll`. Many features of this package use them. Use [`ApplicationRestartManager.ObserveEndSessionMessages()`](../README.md#application-restart-and-end-session) for the end of the session.
+- A service gets `Logoff` and `Shutdown` only while its process does not use `user32.dll` or `gdi32.dll`. Many features of this package use them. Use [`ApplicationRestartManager.ObserveEndSessionMessages()`](power-and-recovery.md#application-restart-and-end-session) for the end of the session.
 - A process without a console gets no signal. Windows forgets the registration when the process opens, joins, or leaves a console. `ConsoleWindow` registers again by itself. After `AllocConsole`, `AttachConsole`, or `FreeConsole` of `Kernel32Api`, dispose all subscriptions of `ObserveSignals()` and then subscribe again. All subscriptions share one registration, so a new one alone does not help.
 
 ## Give an application with windows a console
@@ -423,7 +455,7 @@ static void RunApplication() => Console.WriteLine("Running");
 
 ## Threads
 
-No stream moves its values to your UI thread. The README shows how to [continue on the UI thread](../README.md#threads).
+No stream moves its values to your UI thread. See how to [continue on the UI thread](observables.md#threads).
 
 | Source | Thread of the observer |
 | --- | --- |
@@ -457,7 +489,7 @@ Catch exceptions in your own observer. This happens otherwise:
 
 ## Log events
 
-These events appear when you assign a [logger factory](../README.md#logging):
+These events appear when you assign a [logger factory](observables.md#logging):
 
 | Event id | Level | Meaning |
 | --- | --- | --- |

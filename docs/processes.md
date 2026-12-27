@@ -21,9 +21,11 @@ The namespace `CP.ReactiveUI.Primitives.Windows.Desktop.Processes` opens documen
 - [Log events](#log-events)
 - [Limits](#limits)
 
-All features need no window and no message loop. They work on every thread and in a service.
+Install [`CP.ReactiveUI.Primitives.Windows`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows), or use [`CP.ReactiveUI.Primitives.Windows.Reactive`](https://www.nuget.org/packages/CP.ReactiveUI.Primitives.Windows.Reactive) for System.Reactive. See [installation and requirements](getting-started.md#install) for supported Windows targets and project setup. Reference only one desktop package.
 
-The samples need implicit usings, as described in the [Quick start](../README.md#quick-start). `using ReactiveUI.Primitives;` provides the `Subscribe` overloads that take delegates. With the `.Reactive` package, import `System` and `System.Reactive.Linq` instead.
+These APIs do not require a window or a message loop. Shell launches from a service run in session 0, where the interactive user cannot see them.
+
+The samples need implicit usings, as described in the [Quick start](getting-started.md#quick-start). `using ReactiveUI.Primitives;` provides the `Subscribe` overloads that take delegates. With the `.Reactive` package, import `System` and `System.Reactive.Linq` instead.
 
 To read the memory, the load, and the other values of processes, or to change the priority of a process, see [Windows system monitoring](windows-system-monitoring.md).
 
@@ -88,6 +90,7 @@ using CP.ReactiveUI.Primitives.Windows.Native.UserInterface.Enums;
 ShellLaunchResult printed = new ShellLaunchBuilder(@"C:\Reports\June.pdf").WithVerb("print").Start();
 Console.WriteLine(printed.IsSuccess ? "Windows started the print command." : printed.Message);
 
+// In a Windows Forms application, myForm is the form that owns Windows dialogs.
 ShellLaunchResult viewer = new ShellLaunchBuilder(@"C:\Tools\viewer.exe")
     .WithArguments("--open", @"C:\My files\June.pdf")
     .WithWorkingDirectory(@"C:\Tools")
@@ -196,7 +199,7 @@ using IDisposable running = build.Observe().Subscribe(
     error => Console.Error.WriteLine(error.Message));
 
 ProcessResult version = await ProcessCommand.ForExecutable("dotnet").WithArguments("--version").RunAsync();
-Console.WriteLine(version.ExitCode == 0 ? version.Output[0] : string.Join(Environment.NewLine, version.Errors));
+Console.WriteLine(string.Join(Environment.NewLine, version.ExitCode == 0 ? version.Output : version.Errors));
 
 Console.ReadLine();
 ```
@@ -365,7 +368,7 @@ using Process? viewer = Process.Start(new ProcessStartInfo(@"C:\Tools\viewer.exe
 
 ## Threads
 
-You can call all methods on every thread. No stream moves its values to your UI thread. The README shows how to [continue on the UI thread](../README.md#threads).
+You can call all methods on every thread. No stream moves its values to your UI thread. See how to [continue on the UI thread](observables.md#threads).
 
 | Source | Thread of the observer |
 | --- | --- |
@@ -398,7 +401,7 @@ Catch exceptions in your own observer. This happens otherwise:
 
 ## Log events
 
-Event id 2300 (error) means that an observer threw an exception, or did not handle an error of its stream. The other failures reach your code as a status, an exception, or an error of the stream. The README describes how to assign a [logger factory](../README.md#logging).
+Event id 2300 (error) means that an observer threw an exception, or did not handle an error of its stream. The other failures reach your code as a status, an exception, or an error of the stream. The linked guide describes how to assign a [logger factory](observables.md#logging).
 
 ## Limits
 

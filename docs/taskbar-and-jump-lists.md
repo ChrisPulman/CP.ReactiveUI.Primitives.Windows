@@ -10,6 +10,7 @@
 
 This guide shows how you use the taskbar button of a window, follow the taskbar, group windows, and fill the jump list. Everything is in the namespace `CP.ReactiveUI.Primitives.Windows.Desktop.Shell.Taskbar`. The `.Reactive` package has the same API below `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop`.
 
+- [Package and application setup](#package-and-application-setup)
 - [Taskbar button of a window](#taskbar-button-of-a-window)
 - [Thumbnail buttons](#thumbnail-buttons)
 - [Progress of a stream](#progress-of-a-stream)
@@ -22,6 +23,19 @@ This guide shows how you use the taskbar button of a window, follow the taskbar,
 - [Limits](#limits)
 
 [Notifications, window attention and app bars](notifications-and-app-bars.md) describes the notification icon, a flashing taskbar button, and a window that is docked like the taskbar.
+
+
+## Package and application setup
+
+Install the desktop package in your application:
+
+```powershell
+dotnet add package CP.ReactiveUI.Primitives.Windows
+```
+
+Use a Windows target framework supported by the package. Enable `<UseWindowsForms>true</UseWindowsForms>` for the form examples, or `<UseWPF>true</UseWPF>` for the WPF examples. The C# examples use implicit `System` usings and modern C# syntax. Supply your own image files where an example loads an icon.
+
+For an application using System.Reactive, install `CP.ReactiveUI.Primitives.Windows.Reactive` instead. Replace the desktop namespace prefix with `CP.ReactiveUI.Primitives.Windows.Reactive.Desktop` and use `System.Reactive.Linq` for observable operators and `Subscribe` overloads. Native types such as `SafeIconHandle` retain the `CP.ReactiveUI.Primitives.Windows.Native` namespace.
 
 ## Taskbar button of a window
 
@@ -53,6 +67,13 @@ public sealed class BackupForm : Form
 
     public void Report(int finished, int total, bool isWaiting)
     {
+        if (total <= 0)
+        {
+            _taskbar.SetProgress(TaskbarProgressState.Indeterminate, 0);
+            _taskbar.SetThumbnailToolTip("Preparing the backup");
+            return;
+        }
+
         _taskbar.SetProgress(isWaiting ? TaskbarProgressState.Paused : TaskbarProgressState.Normal, (double)finished / total);
         _taskbar.SetThumbnailToolTip($"{finished} of {total} files");
     }
@@ -375,7 +396,7 @@ Rules:
 | `TaskbarMonitor.ObserveCreated()` | The background thread of the shared message window. |
 
 - Return quickly from an observer of `ObserveCreated()`, because all streams that use the shared message window wait for you.
-- [Threads](../README.md#threads) in the README shows how `ObserveOn` moves the values to the UI thread.
+- [Threads](observables.md#threads) shows how `ObserveOn` moves the values to the UI thread.
 
 ## Errors
 
@@ -401,11 +422,11 @@ When your observer throws, the result depends on the stream:
 - `TaskbarMonitor` and `ObserveThumbnailButtonClicks()`: only your subscription ends, and the exception is [logged](#log-events) and passed to your `OnError` handler.
 - `ShowOnTaskbar(...)` and `ShowActivityOnTaskbar(...)`: the subscription ends, the progress disappears, and the exception goes to the code that produced the value.
 
-See [Exceptions in your observer](../README.md#exceptions-in-your-observer).
+See [Exceptions in your observer](observables.md#exceptions-in-your-observer).
 
 ## Log events
 
-[Logging](../README.md#logging) in the README shows how you receive this entry.
+[Logging](observables.md#logging) shows how you receive this entry.
 
 | Event id | Level | Meaning |
 | --- | --- | --- |
